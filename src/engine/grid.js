@@ -303,6 +303,25 @@ export function marcarPuertasPiezas(place) {
     const [u, v] = tableroAPieza(place[f.pi], (k % G.nx + 0.5) * GRES, (Math.floor(k / G.nx) + 0.5) * GRES);
     if (lista.some(([x0, z0, x1, z1]) => u >= x0 && u <= x1 && v >= z0 && v <= z1)) G.acc[k] = 1;
   }
+  ensancharPuertas();
+}
+// Las puertas perdonan: cada una se ensancha ENSANCHE_PUERTA celdas (0.1″ cada una) hacia las celdas bloqueantes de
+// su misma pieza, para que la peana quepa aunque el rectángulo marcado sea justo o la pieza esté girada en ángulo.
+export const ENSANCHE_PUERTA = 2;
+function ensancharPuertas() {
+  for (let paso = 0; paso < ENSANCHE_PUERTA; paso++) {
+    const antes = G.acc.slice();
+    for (let k = 0; k < G.n; k++) {
+      if (!antes[k]) continue;
+      const i = k % G.nx, j = Math.floor(k / G.nx);
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const ii = i + di, jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= G.nx || jj >= G.ny) continue;
+        const q = jj * G.nx + ii, c = G.cls[q];
+        if (!antes[q] && c >= C_WALL && c <= C_LIGHT && G.fid[q] === G.fid[k]) G.acc[q] = 1;
+      }
+    }
+  }
 }
 // Draw lists for a fine map: greedy rectangles over runs of cells with the same class,
 // climbing height and source (scanned mesh or template, so the 3D view knows which

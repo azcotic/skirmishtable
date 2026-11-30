@@ -100,10 +100,13 @@ export function crossingZq(ax, ay, bx, by) {
   return zq;
 }
 // ¿Un cruce recto de la peana (su eje y los dos flancos) solo toca terreno accesible?: cruza al menos
-// una celda accesible por el eje y ninguna celda bloqueante que no lo sea.
+// una celda accesible por el eje y ninguna celda bloqueante que no lo sea. Las puertas perdonan: los flancos se
+// miden a solo un 35 % del radio (la peana "se aprieta" al pasar), porque las puertas marcadas son apenas más
+// anchas que una peana y con el borde real casi nunca cabía.
+export const HOLGURA_PUERTA = 0.35;
 export function crossingAcc(ax, ay, bx, by) {
   const L = dist(ax, ay, bx, by); if (L < 1e-9) return false;
-  const f = NAV_R * 0.82, qx = -(by - ay) / L * f, qy = (bx - ax) / L * f;
+  const f = NAV_R * HOLGURA_PUERTA, qx = -(by - ay) / L * f, qy = (bx - ax) / L * f;
   let any = false, bad = false;
   for (const s of [0, -1, 1]) {
     gridWalk(ax + qx * s, ay + qy * s, bx + qx * s, by + qy * s, k => {
@@ -161,6 +164,42 @@ export function findPortals() {
       }
     }
   }
+  // Puertas (terreno accesible): además del barrido, un paso por el centro de cada puerta en las cuatro
+  // direcciones, para no depender de que una línea del barrido (cada 0.5″) caiga justo en su centro.
+  if (G.acc) for (const [cx, cy] of centrosDePuertas()) {
+    for (const [dx, dy] of [[1, 0], [0, 1], [Math.SQRT1_2, Math.SQRT1_2], [Math.SQRT1_2, -Math.SQRT1_2]]) {
+      const libre = sg => {
+        for (let t = STEP; t <= MAX_ACROSS; t += STEP) {
+          const x = cx + dx * t * sg, y = cy + dy * t * sg;
+          if (x < 0 || y < 0 || x > BW || y > BH) return null;
+          if (ptFree(x, y)) return [x, y];
+        }
+        return null;
+      };
+      const a = libre(-1), b = libre(1);
+      if (a && b) add(a[0], a[1], b[0], b[1]);
+    }
+  }
+}
+// El centro de cada puerta (grupo de celdas accesibles contiguas): [[x, y], ...]
+function centrosDePuertas() {
+  const vis = new Uint8Array(G.nx * G.ny), out = [];
+  for (let k = 0; k < vis.length; k++) {
+    if (!G.acc[k] || vis[k]) continue;
+    const pila = [k]; let sx = 0, sy = 0, n = 0; vis[k] = 1;
+    while (pila.length) {
+      const c = pila.pop(), i = c % G.nx, j = (c / G.nx) | 0;
+      sx += (i + 0.5) * GRES; sy += (j + 0.5) * GRES; n++;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ii = i + di, jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= G.nx || jj >= G.ny) continue;
+        const q = jj * G.nx + ii;
+        if (G.acc[q] && !vis[q]) { vis[q] = 1; pila.push(q); }
+      }
+    }
+    out.push([sx / n, sy / n]);
+  }
+  return out;
 }
 // a spot more than 0.3" in under floor L (a base whose middle is just under its lip is
 // still outside it)

@@ -155,6 +155,8 @@ describe('random routes on every map are legal', () => {
                 expect(grid.onLayer(la, () => grid.ptFree(p[i - 1][0], p[i - 1][1]))).toBe(true);
                 expect(grid.onLayer(lb, () => grid.ptFree(p[i][0], p[i][1]))).toBe(true);
                 expect(Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])).toBeLessThanOrEqual(2 * grid.NAV_R + 1 + 1e-9);
+              } else if (p[i][2] === mv.Z_PUERTA) {                                     // por una puerta: cualquier movimiento, solo terreno accesible
+                expect(mv.crossingAcc(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1])).toBe(true);
               } else if (p[i][2]) {
                 expect(hi).toBeGreaterThanOrEqual(0);                                   // never climb in a Dash
                 const z = mv.crossingHeight(p[i - 1][0], p[i - 1][1], p[i][0], p[i][1]);
