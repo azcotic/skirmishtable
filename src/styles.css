@@ -1056,3 +1056,9 @@ body.apaisado .topbar { left: calc(var(--seg-i) + 64px); }
 body.apaisado .pendientes:not([hidden]) { display: flex; align-items: center; }
 body.pend-plegada .pe-lista { display: none; }
 body.apaisado .pe-lista { background: rgba(20, 17, 14, .4); }
+/* durante el despliegue la lista de agentes por colocar ocupa la derecha: la caja de dados se aparta */
+body.apaisado:has(.acciones.especial) .dicedock.s1 { right: 226px; }
+/* duelo: botones en fila (menos alto) y sin chips de tarjetas de estado debajo */
+body.duelo-activo .scards { display: none; }
+body.apaisado .du-botones { flex-direction: row; align-items: center; }
+body.apaisado .du-etq { top: 62px; }
