@@ -225,6 +225,7 @@ export const T = {
     tipoDisparo: 'Disparo', tipoCombate: 'Combate',
     sinArma: 'Sin arma para esto',
     ordenOculto: 'Orden: ocultarse', ordenTrabado: 'Orden: trabarse',
+    teDispara: n => `${n} te dispara`, teAtaca: n => `${n} te ataca`,
   },
 
   ayuda: {

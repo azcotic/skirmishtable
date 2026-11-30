@@ -1173,3 +1173,6 @@ body.apaisado .dmsum .hint { display: inline; }
 body.apaisado .dmbar { flex-wrap: nowrap; }
 body.apaisado .dmbar .mini { padding: 0 3px; min-width: 26px; }
 body.apaisado .dmbar .dmthrow { padding: 0 8px; }
+/* ataca el oponente o la computadora: una etiqueta informativa, sin botones, y el marcador se aparta un momento */
+body.duelo-info .hudbot { display: none !important; }
+body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events: none; border-color: var(--hud-borde); }

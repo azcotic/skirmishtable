@@ -111,3 +111,19 @@ describe('relevancia de los botones del abanico', () => {
     expect(r.botones[0].id).toBe('apuntar');
   });
 });
+
+import { controlaAtacante } from '../../src/ui/relevancia.js';
+describe('quién ve el abanico y el botón de confirmar del duelo', () => {
+  // puedeControlar = mayControl (en línea: solo el agente de tu asiento y conectado); esIA; motivoNoActua = reglas de turno
+  const caso = (nombre, e, espera) => it(nombre, () => expect(controlaAtacante(e)).toBe(espera));
+  caso('en línea, mi agente en mi activación: sí', { puedeControlar: true, esIA: false, motivoNoActua: null }, true);
+  caso('en línea, el agente del oponente dispara: el que defiende no lo ve', { puedeControlar: false, esIA: false, motivoNoActua: null }, false);
+  caso('en línea, mi agente pero no es mi turno: no', { puedeControlar: true, esIA: false, motivoNoActua: 'No es el turno de tu bando' }, false);
+  caso('en línea, sin conexión (no controla): no', { puedeControlar: false, esIA: false, motivoNoActua: null }, false);
+  caso('contra la computadora, mi agente: sí', { puedeControlar: true, esIA: false, motivoNoActua: null }, true);
+  caso('contra la computadora, ataca la computadora: nunca', { puedeControlar: true, esIA: true, motivoNoActua: 'Es de la computadora' }, false);
+  caso('contra la computadora, aunque esté jugando (sin motivo de turno): nunca', { puedeControlar: true, esIA: true, motivoNoActua: null }, false);
+  caso('dos jugadores en un dispositivo, bando que activa: sí', { puedeControlar: true, esIA: false, motivoNoActua: null }, true);
+  caso('dos jugadores en un dispositivo, el bando que no activa: no', { puedeControlar: true, esIA: false, motivoNoActua: 'Termina primero otro agente' }, false);
+  caso('sin datos: no', undefined, false);
+});

@@ -16,7 +16,10 @@ import { accionesLegales, enZonaDeControl } from '../game/acciones.js';
 import { retrato } from '../view3d/units.js';
 import { aviso, pistaBreve } from './dom.js';
 import { renderHabilidades, alternarHabilidades, activables } from './habilidades.js';
-import { relevancia } from './relevancia.js';
+import { relevancia, controlaAtacante } from './relevancia.js';
+import { mayControl } from '../net/sync.js';
+import { esDeLaIA } from './control.js';
+import { porQueNoActua } from './turno.js';
 import { pintarBotonDados } from './dadounico.js';
 
 // [id del botón original, clase extra]
@@ -67,6 +70,8 @@ function abanico(conAgente) {
     return piezas;
   }
   const s = state.sel;
+  // el turno del oponente (en línea), de la computadora o del otro bando: ningún botón de acción
+  if (!controlaAtacante({ puedeControlar: mayControl(s), esIA: esDeLaIA(s.team), motivoNoActua: porQueNoActua(s) })) return piezas;
   if (subDe !== s.id) { sub = null; subDe = s.id; }
   const legal = Object.fromEntries(accionesLegales(s, OPS).map(a => [a.accion, a]));
   if (!document.getElementById("mv-charge")) delete legal.charge;
@@ -119,6 +124,7 @@ export function renderAcciones() {
   if (propio != null) {
     for (const id of ["quitarsel", "fichasel", "volarsel", "minicard"]) { const b = document.getElementById(id); if (b) b.hidden = true; }
     bar.classList.remove("con-agente");
+    bar.classList.remove("abanico");
     bar.classList.add("especial");
     if (bar._html !== propio) { bar.innerHTML = propio; bar._html = propio; }
     return;

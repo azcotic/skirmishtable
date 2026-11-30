@@ -63,3 +63,13 @@ export function relevancia(e) {
   if (principal) botones.sort((a, b) => (b.id === principal) - (a.id === principal));
   return { botones, principal, mover, fin: true };
 }
+
+/**
+ * ¿Quien mira este dispositivo decide las acciones del agente seleccionado (el atacante)? Solo entonces se muestran
+ * el abanico de acciones, la vista previa del duelo y su botón de confirmar. No se muestran cuando:
+ *   · es un agente de la computadora (esIA), ni siquiera mientras juega;
+ *   · en línea, el agente es del asiento del otro jugador o este no está conectado (puedeControlar = mayControl de net/sync.js);
+ *   · las reglas de turno dicen que ahora no le toca (motivoNoActua, de turno.js: activaciones alternas, etc.).
+ * Con dos jugadores en un mismo dispositivo, puedeControlar es siempre verdadero y manda el turno: solo el bando que activa.
+ */
+export const controlaAtacante = ({ puedeControlar, esIA, motivoNoActua } = {}) => !!puedeControlar && !esIA && !motivoNoActua;

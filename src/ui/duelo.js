@@ -14,6 +14,13 @@ import { opGap } from '../engine/geometry.js';
 import { retrato } from '../view3d/units.js';
 import { disparo, combate } from '../game/probabilidades.js';
 import { SHOT_KINDS } from '../engine/shots.js';
+import { mayControl } from '../net/sync.js';
+import { esDeLaIA } from './control.js';
+import { porQueNoActua } from './turno.js';
+import { controlaAtacante } from './relevancia.js';
+
+// ¿este dispositivo decide el ataque del agente `a`? (si no, solo se avisa; relevancia.js explica la regla)
+export const controlaElAtaque = a => controlaAtacante({ puedeControlar: mayControl(a), esIA: esDeLaIA(a.team), motivoNoActua: porQueNoActua(a) });
 
 const D = T.duelo;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -59,7 +66,20 @@ export function renderDuelo() {
   const box = document.getElementById("duelo");
   if (!box) return;
   const a = state.sel, b = state.target;
-  const activo = document.body.classList.contains("apaisado") && a && b && a.alive && b.alive && a.team !== b.team;
+  const apaisado = document.body.classList.contains("apaisado") && a && b && a.alive && b.alive && a.team !== b.team;
+  // ataca el oponente o la computadora: quien defiende no decide nada. Solo una indicación breve, sin cálculo ni botones.
+  const ajeno = apaisado && !controlaElAtaque(a);
+  document.body.classList.toggle("duelo-info", !!(ajeno && mayControl(b)));
+  if (ajeno) {
+    document.body.classList.remove("duelo-activo");
+    if (!mayControl(b)) { box.hidden = true; ultimo = ""; return; }
+    const cuerpo = opGap(a, b) <= CTRL + 1e-9;
+    const html = `<div class="du-etq info" role="status">${esc(cuerpo ? D.teAtaca(a.name) : D.teDispara(a.name))}</div>`;
+    box.hidden = false;
+    if (html !== ultimo) { box.innerHTML = html; ultimo = html; }
+    return;
+  }
+  const activo = apaisado;
   let res = null;
   if (activo) { try { res = resumen(a, b); } catch (e) { res = null; } }
   document.body.classList.toggle("duelo-activo", !!(activo && res));
@@ -77,14 +97,14 @@ export function wireDuelo(onCancelar) {
   const box = document.getElementById("duelo");
   if (!box) return;
   box.addEventListener("click", ev => {
-    if (ev.target.closest("#dux")) { alCancelar(); return; }
+    if (ev.target.closest("#dux")) { if (state.sel && controlaElAtaque(state.sel)) alCancelar(); return; }
     const ok = ev.target.closest("#duok");
     if (ok && !ok.disabled) { const src = document.getElementById(ok.dataset.press); if (src) src.click(); }
   });
   // un toque en el mapa vacío (2D) cancela la elección del blanco; sobre un agente, selecciona como siempre
   const svg = document.getElementById("board");
   if (svg) svg.addEventListener("click", ev => {
-    if (!document.body.classList.contains("duelo-activo") || state.suppressClick) return;
+    if (!document.body.classList.contains("duelo-activo") || state.suppressClick || !state.sel || !controlaElAtaque(state.sel)) return;
     if (ev.target.closest && ev.target.closest("[data-oid]")) return;
     alCancelar();
   });
