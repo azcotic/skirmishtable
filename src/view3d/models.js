@@ -45,6 +45,33 @@ export function useSteamSource() {
   progress.loaded = 0; progress.total = 0;
   return manifest;
 }
+// Precarga en la caché del navegador, sin montar la mesa: el mapa elegido y las miniaturas de los equipos se bajan de
+// fondo mientras se arma el equipo, y al empezar la partida la mesa 3D los toma de la caché. Con prioridad baja: los
+// retratos que se están viendo pasan delante (priorizar). precarga: { total, hecho, fallos, listo } en archivos.
+export const precarga = { total: 0, hecho: 0, fallos: 0, listo: true, alCambiar: null };
+const precargadas = new Set();
+let colaPrecarga = [], activas = 0;
+const avisarPrecarga = () => { precarga.listo = precarga.hecho + precarga.fallos >= precarga.total; if (precarga.alCambiar) precarga.alCambiar(precarga); };
+function siguientePrecarga() {
+  while (activas < 3 && colaPrecarga.length) {
+    const url = colaPrecarga.shift();
+    activas++;
+    cachedFetch(url).then(r => { precarga.hecho++; return r; }, () => { precarga.fallos++; precargadas.delete(url); })
+      .finally(() => { activas--; avisarPrecarga(); siguientePrecarga(); });
+  }
+}
+export function precargar(urls) {
+  if (typeof caches === "undefined") return;
+  for (const u of urls) if (u && !precargadas.has(u)) { precargadas.add(u); colaPrecarga.push(u); precarga.total++; }
+  avisarPrecarga(); siguientePrecarga();
+}
+export const precargarMapa = map => precargar(recursosDeMapa(map).map(r => r.url));
+// Vuelve a pedir lo que falló (botón Reintentar de la pantalla de carga)
+export function reintentarPrecarga() {
+  const fallidas = precarga.fallos; precarga.fallos = 0; precarga.total -= fallidas;
+  avisarPrecarga();
+  return fallidas;
+}
 // Lo que necesita el mapa en pantalla: [{ url, bytes }] sin repetir (modelos y texturas)
 function recursosDeMapa(map) {
   const por = new Map();
@@ -77,9 +104,29 @@ async function download(url) {
   if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { download: true });
   return r;
 }
+// Descargas con prioridad: los retratos de las pantallas de inicio se ven al momento, mientras que el mapa se baja de
+// fondo. Mientras haya archivos prioritarios pendientes, las demás descargas que aún no empezaron esperan su turno
+// (como mucho 30 s, para no quedarse colgadas). priorizar(urls) devuelve la función que las suelta.
+const prioritarias = new Map();          // url -> nº de peticiones prioritarias que la esperan
+let enEspera = [];
+export function priorizar(urls) {
+  const lista = urls.filter(Boolean);
+  for (const u of lista) prioritarias.set(u, (prioritarias.get(u) || 0) + 1);
+  let hecho = false;
+  return () => {
+    if (hecho) return;
+    hecho = true;
+    for (const u of lista) { const n = prioritarias.get(u) - 1; if (n > 0) prioritarias.set(u, n); else prioritarias.delete(u); }
+    if (!prioritarias.size) { const l = enEspera; enEspera = []; for (const f of l) f(); }
+  };
+}
+const esperarTurno = url => prioritarias.size && !prioritarias.has(url)
+  ? new Promise(r => { enEspera.push(r); setTimeout(r, 30000); }) : null;
 export async function cachedFetch(url) {
   let cache = null;
   try { cache = await caches.open(STEAM_CACHE); const hit = await cache.match(url); if (hit) return hit; } catch (e) {}
+  const turno = esperarTurno(url);
+  if (turno) await turno;
   const r = await download(url);
   if (cache) try { await cache.put(url, r.clone()); } catch (e) {}
   return r;

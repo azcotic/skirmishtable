@@ -14,6 +14,7 @@ import { TTS_OPS } from '../data/tts-ops.js';
 import { TEAMCOL, TEAMNAME } from '../config.js';
 import { state } from '../state.js';
 import { cachedFetch } from '../view3d/models.js';
+import { descargasEnPausa } from '../view3d/units.js';
 import { hint, logLine, HINT0 } from './dom.js';
 import { renderAll } from './board.js';
 import { snapshot, tray, undoExtras } from './panels.js';
@@ -155,13 +156,13 @@ export function renderOps() {
     ${set.extras.length ? `<details><summary>${T.operaciones.iniciativa}</summary><div class="cardrow">${set.extras.map((c, i) => cardImg("extra:" + i, c.name, "small")).join("")}</div></details>` : ""}
     <details><summary>${T.operaciones.equipo}</summary><div class="cardrow">${TTS_OPS.equipment.map((c, i) => cardImg("eq:" + i, c.name, "small")).join("")}</div></details>
     <details${fichasPuestas().length || markerPick !== null ? " open" : ""}><summary>${T.operaciones.marcadores(fichasPuestas().length)}</summary>
-      <div class="tokrow">${TTS_OPS.tokens.map((t, i) => `<button class="tok${markerPick === i ? " active" : ""}" data-k="${i}" title="${T.operaciones.marcadorTitulo(t.name)}"${dis(mine(0) || mine(1))}><img src="${t.img}" alt="${t.name}" crossorigin="anonymous"></button>`).join("")}</div>
+      <div class="tokrow">${TTS_OPS.tokens.map((t, i) => `<button class="tok${markerPick === i ? " active" : ""}" data-k="${i}" title="${T.operaciones.marcadorTitulo(t.name)}"${dis(mine(0) || mine(1))}><img ${descargasEnPausa() ? "data-src" : "src"}="${t.img}" alt="${t.name}" crossorigin="anonymous"></button>`).join("")}</div>
       ${options.objetivosColocables === 'si' ? `<button class="mini${markerPick === 'objetivo' ? " active" : ""}" id="opobjetivo" title="${T.operaciones.objetivoTitulo}"${dis(host())}>${T.operaciones.objetivoBoton}</button>` : ""}
       ${fichasPuestas().length ? `<div class="toklist">${fichasPuestas().map(m => `<span>${nombreDe(m)} <button class="mini" data-rm="${m.id}" title="${T.operaciones.quitar}"${dis(mine(0) || mine(1))}>×</button></span>`).join(" ")}</div>` : ""}
     </details>
     <div class="hint">${T.puntosObjetivos.resumen(TEAMNAME[0], pvObjetivos(0), TEAMNAME[1], pvObjetivos(1))}</div>
     <div class="hint">${T.operaciones.nota}</div>`;
-  fillImages(box);
+  if (!descargasEnPausa()) fillImages(box);   // con las pantallas de inicio abiertas no se baja nada (se pinta al empezar)
   box.querySelectorAll("img[data-card]").forEach(im => im.onclick = () => showCard(im.dataset.card));
   const sel = (q, fn) => { const e = box.querySelector(q); if (e) e.onchange = () => fn(e.value); };
   sel("#opset", v => { snapshot(); Object.assign(opsState, { set: +v, crit: null, tac: [null, null] }); changed(); });

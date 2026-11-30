@@ -40,15 +40,17 @@ import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarN
 import { ventanaInicioPI } from './sacerdotes-sl.js';
 import { d6 } from '../engine/dice.js';
 import { showRoll } from './dicetray.js';
-import { gradoActual, puntuarKillOp, reiniciarPuntos } from './ops.js';
-import { setPick } from '../view3d/units.js';
+import { gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
+import { pausarRetratos2D, setPick } from '../view3d/units.js';
+import { precarga, precargar, precargarMapa } from '../view3d/models.js';
+import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
 import { bandoEnTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
 import { mapaRecordado, pantallaModoMapa, recordarMapa } from './modomapa.js';
 import { cargarRetrato, facciones, pantallaFaccion, precargarVecinas } from './facciones.js';
-import { accionFormacion, nuevoEstadoUI, pantallaFormacion } from './formacion.js';
+import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pantallaFormacion } from './formacion.js';
 import * as FM from '../game/formacion.js';
 import { guardarEquipo } from '../game/equiposGuardados.js';
 
@@ -123,7 +125,7 @@ function trasConfig(s) {
 const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antiguo/.test(location.search));
 let flujo = false;
 const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "resumen"];
-const PASOS_NUEVOS = /^t(modo|faccion|formacion|aviso)\d?$/;
+const PASOS_NUEVOS = /^t(modo|faccion|formacion|aviso|carga)\d?$/;
 const tmodo = { modo: "ia", mapa: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
 const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
 const avisoUI = [{ guardar: false, nombre: "", error: "" }, { guardar: false, nombre: "", error: "" }];
@@ -156,6 +158,13 @@ function contenidoNuevo() {
         ${u.error ? `<p class="fm-error">${esc(u.error)}</p>` : ""}</div>`,
         pie: `<button class="tel-principal" data-a="entrar">${A.entrar}</button>` };
     }
+    case "tcarga": {
+      const C = T.carga, p = precarga, pc = Math.round(100 * (p.hecho + p.fallos) / Math.max(1, p.total));
+      return { titulo: C.titulo, cuerpo: `<div class="carga"><p class="carga-sub">${C.sub}</p>
+        <div class="carga-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div>
+        <p class="carga-txt">${C.progreso(p.hecho + p.fallos, p.total)}</p></div>`,
+        pie: `<button class="tel-sec-btn" data-a="carga-ya">${C.sinEsperar}</button>` };
+    }
   }
   return { titulo: "", cuerpo: "", pie: "" };
 }
@@ -163,14 +172,15 @@ function renderNuevo(el) {
   const c = contenidoNuevo();
   const i = ORDEN_NUEVO.indexOf(paso.replace(/^taviso/, "tformacion"));
   const puntos = ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
-  const antes = el.querySelector(".fm-contenido"), scr = antes ? [antes.dataset.tab, antes.scrollTop] : null;
+  // al repintar se conserva el desplazamiento de las zonas con scroll (panel del agente, listas de equipo y reglas)
+  const ZONAS = [".fm2-panel-cont", ".fm2-lista", ".fm2-cuadricula", ".fm2-det", ".fm2-hoja"];
+  const scr = ZONAS.map(z => { const e = el.querySelector(z); return e ? e.scrollTop : 0; });
   el.classList.add("inicio-nuevo");
   el.innerHTML = `<div class="tel" data-paso="${paso}">
     <header class="tel-cab">${pila.length ? `<button class="pant-atras" id="pantatras" aria-label="${T.inicio.atras}">←</button>` : `<span class="pant-marca">Skirmish<b>Table</b></span>`}
       <h2 class="tel-titulo">${c.titulo}</h2><div class="pant-puntos" aria-hidden="true">${puntos}</div></header>
     <div class="tel-cuerpo">${c.cuerpo}</div><footer class="tel-pie">${c.pie}</footer></div>`;
-  const nuevo = el.querySelector(".fm-contenido");
-  if (scr && nuevo && nuevo.dataset.tab === scr[0]) nuevo.scrollTop = scr[1];
+  ZONAS.forEach((z, k) => { const e = el.querySelector(z); if (e && scr[k]) e.scrollTop = scr[k]; });
   if (/^tfaccion/.test(paso)) {
     const t = tfac[+paso.slice(-1)], lista = facciones();
     cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx);
@@ -179,6 +189,9 @@ function renderNuevo(el) {
 function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
   switch (paso) {
+    case "tcarga":
+      if (a === "carga-ya") { esperandoCarga = false; empezarYa(); }
+      return;
     case "tmodo":
       if (a.startsWith("modo:")) { tmodo.modo = a.slice(5); return render(); }
       if (a.startsWith("mapa:")) { tmodo.mapa = a.slice(5); return render(); }
@@ -494,7 +507,13 @@ function render() {
 }
 
 function ir(siguiente) { pila.push(paso); paso = siguiente; render(); }
-function atras() { if (pila.length) { paso = pila.pop(); render(); } }
+function atras() {
+  esperandoCarga = false;
+  if (flujo && /^tformacion/.test(paso) && atrasFormacion(uiForm[+paso.slice(-1)])) return render();   // de Equipo o Reglas a la formación
+  if (pila.length) { paso = pila.pop(); render(); }
+}
+// En la formación, cuando ya llegaron las miniaturas, empieza a bajar de fondo lo de la partida (mapa y modelos)
+alTerminarRetratos(() => { if (flujo && /^tformacion/.test(paso)) precargarPartida(); });
 
 function elegir(v) {
   switch (paso) {
@@ -677,8 +696,36 @@ async function aTiroteo() {
   control.alEmpezarTiroteo();        // si la IA tiene la iniciativa, empieza ella (ia.js)
 }
 
-// Arma la partida con lo elegido y cierra las pantallas (en línea: antes, la de invitar).
+// Lo que la partida va a bajar (mapa elegido y miniaturas de los agentes elegidos), de fondo y a la caché del navegador.
+// Empieza en la formación, cuando ya llegaron sus retratos; al empezar se completa con lo del rival.
+export function precargarPartida() {
+  const m = MAPS[eleccion.mapa || tmodo.mapa];
+  if (m) precargarMapa(m);
+  for (const s of [0, 1]) {
+    const b = borrador[s], c = b && comandoPorId(b.comando);
+    if (!c) continue;
+    for (const k of new Set(b.agentes)) { const mo = modeloDeAgente(c.id, k); if (mo) precargar(urlsDeModelo(mo)); }
+  }
+}
+// "¡A jugar!": si lo de la partida aún se está bajando, pantalla de carga con barra; al terminar, empieza sola.
+let esperandoCarga = false;
 function empezar() {
+  if (!flujo) return empezarYa();
+  precargarPartida();
+  if (precarga.listo) return empezarYa();
+  esperandoCarga = true;
+  ir("tcarga");
+}
+precarga.alCambiar = p => {
+  if (!esperandoCarga) return;
+  if (p.listo) { esperandoCarga = false; return empezarYa(); }
+  const barra = document.querySelector(".carga-barra i"), txt = document.querySelector(".carga-txt");
+  if (barra) barra.style.width = `${Math.round(100 * (p.hecho + p.fallos) / Math.max(1, p.total))}%`;
+  if (txt) txt.textContent = T.carga.progreso(p.hecho + p.fallos, p.total);
+};
+// Arma la partida con lo elegido y cierra las pantallas (en línea: antes, la de invitar).
+function empezarYa() {
+  pausarRetratos2D(false); renderOps();   // ya se pueden bajar las cartas y fichas del panel de operaciones
   ultimaEleccion = JSON.parse(JSON.stringify(eleccion)); partidaIniciada = true;   // para Reiniciar y para guardar
   control.ia = eleccion.modo === "ia" ? 1 : null;   // contra la computadora: la IA lleva el comando rival
   setOption("despliegue", eleccion.despliegue);
@@ -717,6 +764,7 @@ export function abrirInicio() {
   const el = pantalla();
   if (!el) return;
   finMostrado = false;
+  pausarRetratos2D(true);   // las fichas de la partida de fondo no bajan nada mientras se elige
   partidaIniciada = false; ultimaEleccion = null;   // el menú principal: la partida anterior se abandona
   try { localStorage.removeItem(KEY_PARTIDA); } catch (e) {}
   Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null });
@@ -849,6 +897,11 @@ export function wireInicio() {
       return;
     }
     if (b.dataset.v !== undefined) elegir(b.dataset.v);
+  });
+  // los desplegables de la formación (equipos guardados y recomendados): su acción es data-a + ":" + el valor
+  el.addEventListener("change", ev => {
+    const sel = ev.target.closest && ev.target.closest("select[data-a]");
+    if (sel && flujo && PASOS_NUEVOS.test(paso)) accionNuevo({ dataset: { a: `${sel.dataset.a}:${sel.value}` } });
   });
   el.addEventListener("input", ev => {
     const s = +paso.slice(-1);

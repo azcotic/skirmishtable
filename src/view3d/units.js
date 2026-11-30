@@ -17,6 +17,7 @@ import { state } from '../state.js';
 
 const PREF = "skirmishtable.minis";
 // per side: the team mod's id (or null for plain tokens) and the model index per operative
+let retratos2DPausados = false;   // ver pausarRetratos2D
 export const minis = { sides: [{ team: null, picks: {} }, { team: null, picks: {} }] };
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(PREF)); } catch (e) {}
@@ -156,7 +157,7 @@ export function syncBases() {
     let mm;
     if (model) {
       const key = keyOf(model);
-      if (!(key in ready)) { load(model); continue; }   // keep the base it has until this one is measured
+      if (!(key in ready)) { if (!retratos2DPausados) load(model); continue; }   // keep the base it has until this one is measured
       mm = (ready[key] && ready[key].userData.mm) || undefined;
     }
     const fija = KINDS[op.kind] && KINDS[op.kind].peana;   // la peana que da la ficha del agente (comandos caseros): manda sobre la medida
@@ -198,11 +199,16 @@ export function soltarModeloSolo(model) {
 }
 // La imagen de la miniatura de un agente para su ficha 2D (dataURL), o null mientras carga el
 // modelo o si no hay (la ficha muestra entonces su número). Ver retratos.js.
+// Mientras están abiertas las pantallas de inicio, las fichas 2D de la partida de fondo (que nadie ve) no bajan modelos:
+// las descargas son para las miniaturas que se están eligiendo. pausarRetratos2D(false) las reanuda.
+
+export function pausarRetratos2D(si) { retratos2DPausados = !!si; if (!si) notify(); }
+export const descargasEnPausa = () => retratos2DPausados;
 export function retrato(op) {
   const model = modelOf(op);
   if (!model) return null;
   const key = keyOf(model);
-  if (!(key in ready)) { load(model); return null; }
+  if (!(key in ready)) { if (!retratos2DPausados) load(model); return null; }
   return ready[key] ? retratoDe(key, ready[key], { comando: minis.sides[op.team].team, nombre: claveFigura(teamOf(op.team), model) }) : null;
 }
 // The miniature for an operative, or null while it loads / when its side has no team.

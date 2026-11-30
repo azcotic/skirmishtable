@@ -14,6 +14,8 @@
 import { ENCUADRES } from '../data/retrato-encuadres.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { FACCION_INSIGNIA } from '../data/faccion-insignia.js';
+import { nombreES } from '../i18n/nombres.js';
+import { comandoPorId } from '../data/teams/index.js';
 
 export const TAM = 192;                // px del retrato (se recorta en círculo al dibujarlo)
 export const TAM_CUERPO = { w: 256, h: 384 };   // px del retrato de cuerpo entero (carrusel de facciones)
@@ -182,7 +184,7 @@ export function encuadreCuerpo(esc, g) {
   const { f, alto, origen } = esc, ancho = Math.max(f.max.x - f.min.x, f.max.z - f.min.z);
   const mira = Number.isFinite(g) ? [Math.sin(g * Math.PI / 180), Math.cos(g * Math.PI / 180)] : f.mira;
   const foco = new THREE.Vector3(f.med.x, f.min.y + alto * 0.5, f.med.z);
-  const el = 8 * Math.PI / 180, radio = Math.max(alto * 0.56, ancho * 0.6), dist = radio / Math.tan(FOV * Math.PI / 360);
+  const el = 8 * Math.PI / 180, radio = Math.max(alto * 0.62, ancho * 0.62), dist = radio / Math.tan(FOV * Math.PI / 360);
   const pos = new THREE.Vector3(foco.x + mira[0] * Math.cos(el) * dist, foco.y + Math.sin(el) * dist, foco.z + mira[1] * Math.cos(el) * dist);
   return { p: pos.sub(origen).divideScalar(alto).toArray(), t: foco.sub(origen).divideScalar(alto).toArray() };
 }
@@ -256,7 +258,8 @@ export function retratoDe(claveModelo, plantilla, donde) {
 // El modelo "insignia" de un comando (src/data/faccion-insignia.js: solo su nombre): { equipo, modelo, clave } o null
 export function modeloInsignia(idComando) {
   const nombre = FACCION_INSIGNIA[idComando], equipo = TTS_TEAMS.find(t => t.id === idComando);
-  const modelo = nombre && equipo && equipo.models.find(m => m.name === nombre);
+  // el catálogo se traduce al español al arrancar (nombres.js, traducirCatalogo): vale el nombre original o el traducido
+  const modelo = nombre && equipo && equipo.models.find(m => m.name === nombre || m.name === nombreES(nombre));
   return modelo ? { equipo, modelo, clave: claveFigura(equipo, modelo) } : null;
 }
 // ¿Conviene no bajar nada solo? Con ahorro de datos o una conexión 2g/3g, el retrato se pide con un botón.
@@ -266,33 +269,45 @@ export function conexionLenta() {
     return !!c && (c.saveData === true || /^(slow-2g|2g|3g)$/.test(c.effectiveType || ""));
   } catch (e) { return false; }
 }
-const claveFaccion = (id, m) => hash(`faccion|${id}|${m.clave}|cuerpo2`);
-const fallos = new Set();               // comandos cuyo modelo no se pudo bajar (no se reintenta solo)
+// Los enlaces de Steam de un modelo del catálogo (peana y piezas: malla, textura o bundle)
+export const urlsDeModelo = modelo => [modelo.base, ...(modelo.parts || [])]
+  .flatMap(x => x ? Object.values(x).filter(v => typeof v === "string" && /^https?:/.test(v)) : []);
+const claveCuerpo = (id, m) => hash(`faccion|${id}|${m.clave}|cuerpo3`);
+const fallos = new Set();               // figuras cuyo modelo no se pudo bajar (no se reintenta solo)
 let cola = Promise.resolve();           // un solo modelo a la vez: no se sostienen dos texturas grandes a la vez
+// La figura de un agente del comando para su retrato de cuerpo entero: { equipo, modelo, clave } o null (sin modelo en
+// el catálogo de Steam). El catálogo ya está en español: "Nombre" o "Nombre (arma)"; vale la primera variante.
+export function figuraDeAgente(idComando, claveAgente) {
+  const c = comandoPorId(idComando), a = c && c.agentes[claveAgente], equipo = TTS_TEAMS.find(t => t.id === idComando);
+  if (!a || !equipo) return null;
+  const modelo = equipo.models.find(m => m.name === a.nombre) || equipo.models.find(m => m.name.startsWith(a.nombre + ' ('));
+  return modelo ? { equipo, modelo, clave: claveFigura(equipo, modelo) } : null;
+}
+export const modeloDeAgente = (idComando, claveAgente) => (figuraDeAgente(idComando, claveAgente) || {}).modelo || null;
 // Lo que ya hay en la caché del navegador (sin tocar la red): dataURL o null
-export async function retratoDeFaccionEnCache(idComando) {
-  const m = modeloInsignia(idComando);
+export async function cuerpoEnCache(idComando, m) {
   if (!m) return null;
-  const k = claveFaccion(idComando, m);
+  const k = claveCuerpo(idComando, m);
   if (memoria.has(k) && memoria.get(k)) return memoria.get(k);
   const g = await leer(k);
   if (g) memoria.set(k, g);
   return g;
 }
-// El retrato de cuerpo entero de un comando: la imagen (dataURL), o null si no hay (sin WebGL, sin red, sin modelo, o
-// con ahorro de datos y sin `forzar`: la interfaz muestra entonces su respaldo y un botón "Ver miniatura").
-// Mira primero la caché; si no está, baja SOLO el modelo insignia, lo renderiza fuera de pantalla, suelta sus texturas
-// (para no sostener decenas de MB en memoria) y guarda la imagen en la caché. Un fallo no se reintenta salvo con `forzar`.
-export function retratoDeFaccion(idComando, { forzar = false } = {}) {
-  const m = modeloInsignia(idComando);
+// El retrato de cuerpo entero de una figura (m: { equipo, modelo, clave }): la imagen (dataURL), o null si no hay (sin
+// WebGL, sin red, o con ahorro de datos y sin `forzar`: la interfaz muestra entonces su respaldo y un botón).
+// Mira primero la caché; si no está, baja SOLO ese modelo (con prioridad sobre las descargas de fondo), lo renderiza
+// fuera de pantalla, suelta sus texturas (para no sostener decenas de MB en memoria) y guarda la imagen en la caché.
+// Un fallo no se reintenta salvo con `forzar`.
+export function retratoCuerpo(idComando, m, { forzar = false } = {}) {
   if (!m) return Promise.resolve(null);
-  const k = claveFaccion(idComando, m);
+  const k = claveCuerpo(idComando, m);
   const hecho = cola.then(async () => {
-    const enCache = await retratoDeFaccionEnCache(idComando);
+    const enCache = await cuerpoEnCache(idComando, m);
     if (enCache) return enCache;
-    if (typeof window === "undefined" || !window.THREE || (!forzar && (conexionLenta() || fallos.has(idComando)))) return null;
-    fallos.delete(idComando);
-    const u = await import("./units.js");
+    if (typeof window === "undefined" || !window.THREE || (!forzar && (conexionLenta() || fallos.has(m.clave)))) return null;
+    fallos.delete(m.clave);
+    const u = await import("./units.js"), mo = await import("./models.js");
+    const soltar = mo.priorizar(urlsDeModelo(m.modelo));
     let url = null;
     try {
       const plantilla = await u.cargarModeloSolo(m.modelo);
@@ -304,10 +319,14 @@ export function retratoDeFaccion(idComando, { forzar = false } = {}) {
         }
       }
     } catch (e) { url = null; }
+    soltar();
     u.soltarModeloSolo(m.modelo);
-    if (url) { guardar(k, url); memoria.set(k, url); } else fallos.add(idComando);
+    if (url) { guardar(k, url); memoria.set(k, url); } else fallos.add(m.clave);
     return url;
   }).catch(() => null);
   cola = hecho.then(() => {}, () => {});
   return hecho;
 }
+// Retrato de la facción (carrusel): el de su modelo insignia
+export const retratoDeFaccionEnCache = idComando => cuerpoEnCache(idComando, modeloInsignia(idComando));
+export const retratoDeFaccion = (idComando, opciones) => retratoCuerpo(idComando, modeloInsignia(idComando), opciones);

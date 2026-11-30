@@ -34,7 +34,7 @@ import { wireSidePanel } from './ui/sidepanel.js';
 import { wireAcciones } from './ui/acciones.js';
 import { despliegueActivo, wireDespliegue } from './ui/despliegue.js';
 import { wireVista2D } from './ui/vista2d.js';
-import { wireInicio } from './ui/inicio.js';
+import { inicioAlAbrir, wireInicio } from "./ui/inicio.js";
 import { wireColumnas } from './ui/columnas.js';
 import { wireApaisado } from './ui/apaisado.js';
 import { wireMenuUnico } from './ui/menuunico.js';
@@ -48,7 +48,7 @@ registrarComandos();              // perfiles reales de Garra Némesis y Aquelar
 import { cancelMode } from './ui/panels.js';
 import * as table3d from './view3d/table3d.js';
 import * as rules from './rules/index.js';
-import { minis, onMinisChange } from './view3d/units.js';
+import { minis, onMinisChange, pausarRetratos2D } from './view3d/units.js';
 import { onRetrato } from './view3d/retratos.js';
 import { TTS_TEAMS } from './data/tts-teams.js';
 import { aplicarTextos } from './i18n/aplicar.js';
@@ -107,6 +107,7 @@ if (import.meta.env.DEV) {
 /* ---------- go ---------- */
 world.initMaps();
 useRuleset("killteam", false);
+if (inicioAlAbrir()) pausarRetratos2D(true);   // nada de bajar modelos para la partida de fondo mientras se elige
 loadMap("v1");
 for (const l of T.partida.bienvenida) logLine(l);
 renderAll();
@@ -124,7 +125,8 @@ restaurarPartida();
 wireMenuPartida();
 wireInicio();                   // pantallas de inicio: modo, mapa, comandos, despliegue (si no hay partida en la dirección)
 // la mesa 3D es la vista por defecto, salvo durante el despliegue (se despliega en el mapa 2D)
-if (window.THREE && THREE.OrbitControls) table3d.setView(!despliegueActivo());
+// al abrir la app con las pantallas de inicio: mapa 2D y nada que bajar; la partida carga la mesa 3D desde la caché
+if (window.THREE && THREE.OrbitControls) table3d.setView(!despliegueActivo() && !inicioAlAbrir());
 // Editor de puertas de Volkus (?editor=puertas): marcar a mano las puertas de las Fortalezas y las Ruinas grandes (abre el mapa 2D)
 if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 
