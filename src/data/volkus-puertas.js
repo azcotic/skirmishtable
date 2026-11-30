@@ -14,16 +14,14 @@
  * Piezas (ver volkus-pieces.js, names): Fortaleza = CBEB9D46D0A30182 y 31A59AADFE3AB5A2;
  * Ruina grande = 329CEBBDF7CA55AE y 4D2F38A31D165FA8.
  *
- * Estado: PENDIENTE DE CALIBRAR. Las mallas de TTS no están en el repositorio y el raster no
- * distingue las puertas, así que la tabla va vacía hasta medirlas sobre la pieza (herramienta:
- * tools/, o `MAP.puertas` abajo para marcarlas ya sobre una mesa concreta).
+ * Estado: calibradas a mano por el usuario con el editor de puertas (?editor=puertas), una puerta por pieza.
  *
  * Alternativa por mapa: un mapa puede traer `puertas: [[x0, y0, x1, y1], ...]` en coordenadas de
  * la mesa (pulgadas); world.js lo aplica con marcarAccesible() tras componer el terreno.
  */
 export const PUERTAS_PIEZA = {
-  CBEB9D46D0A30182: [],
-  "31A59AADFE3AB5A2": [],
-  "329CEBBDF7CA55AE": [],
-  "4D2F38A31D165FA8": [],
+  "4D2F38A31D165FA8": [[-1.007, 1.922, 0.326, 2.255]],
+  "329CEBBDF7CA55AE": [[-0.68, -2.592, 0.423, -2.285]],
+  "CBEB9D46D0A30182": [[3.439, -0.545, 4.022, 0.756]],
+  "31A59AADFE3AB5A2": [[0.175, -3.92, 1.611, -3.356]],
 };
