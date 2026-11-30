@@ -5,7 +5,7 @@
 import { BASE_R } from '../config.js';
 import { FINE_PIECES } from '../data/fine-pieces.js';
 import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
-import { PUERTAS_PIEZA } from '../data/volkus-puertas.js';
+import { puertasDePieza } from '../data/puertas-usuario.js';
 import { wallSegments } from './geometry.js';
 import { BH, BW, TERRAIN } from './world.js';
 
@@ -217,13 +217,13 @@ export function fineCodes(k) {
 export function composeFine(place) {
   FEATS = [null];
   const count = {};
-  for (const p of place) {
+  for (const [pi, p] of place.entries()) {
     const fine = FINE_PIECES[p.k], tpl = VOLKUS_PIECES.templates[p.k];
     if (!fine && !tpl) continue;
     const base = VOLKUS_PIECES.names[p.k] || (tpl[4] === "heavy" ? "Heavy rubble" : tpl[4] === "light" ? "Light rubble" : "Fire step");
     count[base] = (count[base] || 0) + 1;
     const fid = FEATS.length;
-    FEATS.push({id: `${base} ${count[base]}`, kind: tpl ? tpl[4] : "wall", piece: p.k});
+    FEATS.push({id: `${base} ${count[base]}`, kind: tpl ? tpl[4] : "wall", piece: p.k, pi});
     const r = p.a * Math.PI / 180, ca = Math.cos(r), sa = Math.sin(r);
     let eff = 1, lx0, lz0, lx1, lz1;
     if (fine) {
@@ -242,7 +242,6 @@ export function composeFine(place) {
     const i0 = Math.max(0, Math.floor(bx0 / GRES)), i1 = Math.min(G.nx - 1, Math.floor(bx1 / GRES));
     const j0 = Math.max(0, Math.floor(by0 / GRES)), j1 = Math.min(G.ny - 1, Math.floor(by1 / GRES));
     const codes = fine ? fineCodes(p.k) : null;
-    const puertas = fine && PUERTAS_PIEZA[p.k] || null;               // rectángulos de puerta, en el marco del trazado
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const dx = (i + 0.5) * GRES - p.x, dy = (j + 0.5) * GRES - p.y;
       const lx = dx * ca - dy * sa, lz = dx * sa + dy * ca;            // R(-a): board -> piece frame
@@ -258,13 +257,51 @@ export function composeFine(place) {
         if (Math.abs(lx / p.s - cx) > tw / 2 || Math.abs(lz / p.s - cz) > th / 2) continue;
         c = KIND_CLS[kind]; zq = z * 2;
       }
-      const k = j * G.nx + i;
-      gridPut(k, c, zq, fid, fine ? 1 : 0);
-      if (puertas && G.fid[k] === fid && c >= C_WALL && c <= C_LIGHT) {
-        const u = lx / eff, v = lz / eff;
-        if (puertas.some(([x0, z0, x1, z1]) => u >= x0 && u <= x1 && v >= z0 && v <= z1)) G.acc[k] = 1;
-      }
+      gridPut(j * G.nx + i, c, zq, fid, fine ? 1 : 0);
     }
+  }
+  marcarPuertasPiezas(place);
+}
+// Marco de una pieza colocada: el tablero se pasa al marco del trazado (pulgadas a la escala s0) con la
+// rotación inversa y la escala. u = lx / eff, v = lz / eff, como en composeFine.
+function marcoPieza(p) {
+  const fine = FINE_PIECES[p.k], r = p.a * Math.PI / 180;
+  return {ca: Math.cos(r), sa: Math.sin(r), eff: fine ? p.s / fine[0] : 1};
+}
+export function tableroAPieza(p, x, y) {
+  const {ca, sa, eff} = marcoPieza(p), dx = x - p.x, dy = y - p.y;
+  return [(dx * ca - dy * sa) / eff, (dx * sa + dy * ca) / eff];
+}
+export function piezaATablero(p, u, v) {
+  const {ca, sa, eff} = marcoPieza(p), lx = u * eff, lz = v * eff;
+  return [p.x + lx * ca + lz * sa, p.y - lx * sa + lz * ca];
+}
+// Rectángulo [x0, z0, x1, z1] en el marco de la pieza que cubre un rectángulo de la mesa [x0, y0, x1, y1]
+// (la caja que envuelve sus cuatro esquinas: exacta si la pieza está girada un múltiplo de 90°)
+export function rectaAPieza(p, [x0, y0, x1, y1]) {
+  const q = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => tableroAPieza(p, x, y));
+  const r = v => +v.toFixed(3);
+  return [r(Math.min(...q.map(a => a[0]))), r(Math.min(...q.map(a => a[1]))), r(Math.max(...q.map(a => a[0]))), r(Math.max(...q.map(a => a[1])))];
+}
+// y al revés: la caja de la mesa que envuelve un rectángulo del marco de la pieza
+export function rectaATablero(p, [u0, v0, u1, v1]) {
+  const q = [[u0, v0], [u1, v0], [u0, v1], [u1, v1]].map(([u, v]) => piezaATablero(p, u, v));
+  const r = v => +v.toFixed(3);
+  return [r(Math.min(...q.map(a => a[0]))), r(Math.min(...q.map(a => a[1]))), r(Math.max(...q.map(a => a[0]))), r(Math.max(...q.map(a => a[1])))];
+}
+// (Re)marca las puertas de las piezas: las celdas bloqueantes de cada pieza cuyo punto, en el marco de esa pieza,
+// cae dentro de algún rectángulo de puertasDePieza(clave de la pieza) (tabla del repositorio + las del usuario).
+export function marcarPuertasPiezas(place) {
+  G.acc.fill(0);
+  for (let k = 0; k < G.n; k++) {
+    const c = G.cls[k];
+    if (c < C_WALL || c > C_LIGHT) continue;
+    const f = FEATS[G.fid[k]];
+    if (!f || f.pi === undefined || !FINE_PIECES[f.piece]) continue;
+    const lista = puertasDePieza(f.piece);
+    if (!lista.length) continue;
+    const [u, v] = tableroAPieza(place[f.pi], (k % G.nx + 0.5) * GRES, (Math.floor(k / G.nx) + 0.5) * GRES);
+    if (lista.some(([x0, z0, x1, z1]) => u >= x0 && u <= x1 && v >= z0 && v <= z1)) G.acc[k] = 1;
   }
 }
 // Draw lists for a fine map: greedy rectangles over runs of cells with the same class,

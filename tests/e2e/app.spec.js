@@ -63,6 +63,14 @@ test('loads Volkus AO 1 on the 3D table, with the grouped map and rules pickers'
   await expect(page.locator('#mapbtns button')).toHaveCount(15);
 });
 
+test('sin la bandera de todos los mapas, solo se ofrece Volkus 1', async ({ page }) => {
+  await page.evaluate(() => localStorage.removeItem('skirmishtable.mapas'));
+  await page.reload();
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);
+  await expect(page.locator('#mapbtns button')).toHaveCount(1);
+  await expect(page.locator('#mapbtns button[title="Volkus AO 1"]')).toHaveCount(1);
+});
+
 test('drags an operative into the stronghold corner nook on the 3D table', async ({ page }) => {
   await place(page, 'A2', 10.71, 7.48);
   const during = await drag(page, [10.71, 7.48], [12.05, 4.25], true);
@@ -371,4 +379,32 @@ test('the Miniatures panel adds and removes operatives, and undo brings one back
   expect(b7.name).toBe(groups[0]);
   expect(team.models[b7.pick].name).toBe(groups[0]);
   await expect(page.locator('#minis .minipick[data-op="B7"]')).toHaveValue(String(b7.pick));
+});
+
+test('editor de puertas: dibujar una puerta la marca en ámbar, se guarda, se exporta y sobrevive a recargar', async ({ page }) => {
+  await page.goto('/?deploy=zones&editor=puertas', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);
+  await page.evaluate(() => localStorage.removeItem('skirmishtable.puertas'));
+  await expect(page.locator('#epanel')).toBeVisible();
+  // un trozo de muro alto de la Fortaleza 1, con sitio alrededor
+  const c = await kz(page, () => {
+    const { G, FEATS, GRES } = skirmishtable.grid, f = FEATS.findIndex(x => x && x.id === 'Stronghold 1');
+    for (let k = 0; k < G.n; k++) if (G.fid[k] === f && G.cls[k] === 1 && G.zq[k] >= 4) return [(k % G.nx + 0.5) * GRES, (Math.floor(k / G.nx) + 0.5) * GRES];
+  });
+  expect(await kz(page, () => skirmishtable.world.TERRAIN.some(t => t.acc))).toBe(false);
+  await page.locator('#epdibujar').click();
+  const a = await toScreen(page, c[0] - 0.4, c[1] - 0.4), b = await toScreen(page, c[0] + 0.4, c[1] + 0.4);
+  await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 4 }); await page.mouse.up();
+  await expect(page.locator('#epestado')).toHaveText(T.editorPuertas.dibujada);
+  expect(await kz(page, () => skirmishtable.world.TERRAIN.some(t => t.acc))).toBe(true);
+  await expect(page.locator('#board [data-kind="puerta"]')).toHaveCount(1);
+  expect(await kz(page, () => Object.keys(JSON.parse(localStorage.getItem('skirmishtable.puertas'))).length)).toBe(1);
+  await page.locator('#epcodigo').click();
+  await expect(page.locator('#eptexto')).toHaveValue(/export const PUERTAS_PIEZA = \{/);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);
+  expect(await kz(page, () => skirmishtable.world.TERRAIN.some(t => t.acc))).toBe(true);   // las guardadas se aplican al construir el mundo
+  await page.locator('#epborrartodas').click();
+  expect(await kz(page, () => skirmishtable.world.TERRAIN.some(t => t.acc))).toBe(false);
+  await page.evaluate(() => localStorage.removeItem('skirmishtable.puertas'));
 });
