@@ -70,18 +70,13 @@ const faltanCuerpos = b => { const c = F.comandoDe(b); return b.agentes.some(k =
 
 /* ---------- piezas comunes ---------- */
 // Pedestal isométrico (dibujo propio): tapa en rombo con rejilla y dos caras laterales
-const PEDESTAL = `<svg class="fm2-ped-svg" viewBox="0 0 100 62" aria-hidden="true">
-  <path class="cara-i" d="M2 24 L50 46 L50 60 L2 38 Z"/><path class="cara-d" d="M50 46 L98 24 L98 38 L50 60 Z"/>
-  <path class="tapa" d="M50 2 L98 24 L50 46 L2 24 Z"/>
-  <path class="rejilla" d="M26 13 L74 35 M38 7.5 L86 29.5 M14 18.5 L62 40.5 M74 13 L26 35 M62 7.5 L14 29.5 M86 18.5 L38 40.5"/>
-  <path class="borde" d="M50 2 L98 24 L50 46 L2 24 Z"/></svg>`;
+// Pedestal: sprite de pixel art propio (src/assets/ui/pedestal.png y pedestal-sel.png, scripts/ui-pixelart.mjs), por CSS
+const PEDESTAL = `<span class="fm2-ped-img" aria-hidden="true"></span>`;
 // Silueta mientras llega la miniatura
 const SILUETA = `<svg class="fm2-silueta" viewBox="0 0 40 80" aria-hidden="true"><path d="M20 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14Zm-9 17h18l5 22-5 2-3-13v18l3 24h-7l-2-20-2 20h-7l3-24V31l-3 13-5-2Z"/></svg>`;
-const ICONO_ARMA = {
-  R: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h15l2-2h3v4h-3l-1 1H11l-2 6H5l1-6H2z"/></svg>`,
-  M: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2l2 2-11 11 2 2-2 2-2-2-4 4-2-2 4-4-2-2 2-2 2 2z"/></svg>`,
-};
-const ICONO_HAB = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.9L22 9.3l-5.6 4.7L18 21l-6-3.8L6 21l1.6-7L2 9.3l7.4-.4z"/></svg>`;
+// Iconos de pixel art (src/assets/ui/ic-*.png)
+const ICONO_ARMA = { R: `<i class="ico ico-pistola"></i>`, M: `<i class="ico ico-espada"></i>` };
+const ICONO_HAB = `<i class="ico ico-habilidad"></i>`;
 
 const datosAgente = (c, k) => c.agentes[k];
 // Las habilidades de un agente: [{ id, tipo: 'pasiva'|'accion', nombre, desc, pendiente }]
@@ -107,7 +102,7 @@ function selectores(b, ui, ctx) {
   const esGuardado = guardados.some(e => e.id === b.origen);
   const recs = recomendadosDe(c.id);
   const esRec = recs.some(r => r.id === b.origen);
-  const opsR = recs.map((r, n) => `<option value="${esc(r.id)}"${b.origen === r.id ? ' selected' : ''}>${esc(`${n + 1} · ${r.nombre}`)}</option>`).join('');
+  const opsR = recs.map((r, n) => `<option value="${esc(r.id)}"${b.origen === r.id ? ' selected' : ''}>${esc(`${T.formacion.equipos.recomendado(n + 1)} · ${r.nombre}`)}</option>`).join('');
   const acc = esGuardado ? `<button class="fm2-icono" data-a="ren:${esc(b.origen)}" aria-label="${M.renombrar}" title="${M.renombrar}">✎</button>
     <button class="fm2-icono" data-a="del:${esc(b.origen)}" aria-label="${M.borrar}" title="${M.borrar}">🗑</button>` : '';
   return `<div class="fm2-sel marco">
@@ -115,7 +110,8 @@ function selectores(b, ui, ctx) {
       <option value="" ${esGuardado ? '' : 'selected'}>${guardados.length ? M.sinGuardar : M.sinGuardados}</option>${opsG}</select></label>${acc}
     <label class="fm2-campo"><span>${M.recomendados}</span><select data-a="eq">
       ${esRec ? '' : `<option value="" selected>${b.origen === 'propio' && !b.agentes.length ? M.propio : M.personalizado}</option>`}${opsR}
-      <option value="propio">${M.propio}</option></select></label></div>`;
+      <option value="propio">${M.propio}</option></select></label>
+    <button class="fm2-libro" data-a="vista:reglas" aria-label="${M.reglasComando}" title="${M.reglasComando}"><i class="ico ico-libro"></i></button></div>`;
 }
 
 function escena(b, ui) {
@@ -164,7 +160,7 @@ function panelAgente(b, ui) {
     <button class="fm2-btn" data-a="vista:reglas">${M.reglasComando}</button></section>`;
   const a = c.agentes[k], clave = claveCuerpo(c, k), url = urlCuerpo(c, k);
   const perfil = [[M.perfil.mov, pulg(a.move)], [M.perfil.salv, `${a.save}+`], [M.perfil.heridas, a.wounds], [M.perfil.lpa, a.apl]]
-    .map(([e, v], n) => `<div class="fm2-stat s${n}"><span>${e}</span><b>${v}</b></div>`).join('');
+    .map(([e, v], n) => `<div class="fm2-stat s${n}"><span>${e}</span><b>${v}</b><i class="ico ico-${['mov', 'salv', 'heridas', 'lpa'][n]}"></i></div>`).join('');
   const armas = a.armas.map(w => {
     const x = c.armas[w];
     return x ? `<button class="fm2-fila-det" data-a="hoja:arma:${w}"><i class="fm2-ic">${ICONO_ARMA[x.type] || ICONO_ARMA.R}</i><span><b>${esc(x.name)}</b><small>${x.type === 'M' ? M.combate : M.distancia}</small></span><em>›</em></button>` : '';
@@ -239,7 +235,7 @@ function vistaEquipo(b, ui) {
   const tarjetas = lista.map(e => {
     const on = b.equipo.includes(e.id);
     return `<button class="fm2-tarjeta${on ? ' llevado' : ''}${ui.eqSel === e.id ? ' sel' : ''}" data-a="eqsel:${e.id}" aria-pressed="${ui.eqSel === e.id}">
-      <i class="fm2-ic grande">${e.id.startsWith('granadas') ? '💣' : fac.includes(e) ? '✠' : '⚙'}</i><b>${esc(E.nombre[e.id] || e.id)}</b>${on ? '<em>✓</em>' : ''}</button>`;
+      <i class="fm2-ic grande"><i class="ico ico-${e.id.startsWith('granadas') ? 'granada' : fac.includes(e) ? 'faccion' : 'caja'}"></i></i><b>${esc(E.nombre[e.id] || e.id)}</b>${on ? '<em>✓</em>' : ''}</button>`;
   }).join('');
   const sel = ui.eqSel && [...fac, ...uni].find(e => e.id === ui.eqSel);
   let det = `<p class="fm2-nota">${M.toca}</p>`;
@@ -266,7 +262,7 @@ function vistaReglas(b, ui, ctx) {
   const S = F.seccionesHabilidades(c);
   let lista = '', det = `<p class="fm2-nota">${R.toca}</p>`;
   if (ui.rgTab === 'faccion') {
-    const items = [];
+    const items = (T.reglasFaccion[c.id] || []).map(([nombre, desc], n) => ({ id: `rf${n}`, nombre, desc }));
     if (Object.values(c.agentes).some(a => a.astartes)) items.push({ id: 'astartes', nombre: T.fichaDatos.astartes, desc: c.astartesBolter ? T.fichaDatos.astartesBolterDesc : T.fichaDatos.astartesDesc });
     if (S.tacticas) items.push({ id: 'tacticas', nombre: T.formacion.habilidades.tacticas, elegir: true });
     if (S.plan) items.push({ id: 'plan', nombre: T.formacion.habilidades.plan, elegir: true });

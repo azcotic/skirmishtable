@@ -1417,20 +1417,8 @@ body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events:
 .fm2-fig.con-imagen .fm2-silueta, .fm2-fig:has(img.con-imagen) .fm2-silueta { opacity: 0; }
 .fm2-fig.cargando .fm2-silueta, .fm2-fig:has(img.cargando) .fm2-silueta { animation: fm2-pulso 1.2s ease-in-out infinite; }
 @keyframes fm2-pulso { 50% { fill: rgba(150, 190, 185, .34); } }
-.fm2-ped-svg { position: relative; z-index: 1; width: calc(var(--w) * 1.3); height: calc(var(--w) * 1.3 * .62); margin: 0 calc(var(--w) * -.15); overflow: visible;
-  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .55)); }
-.fm2-ped-svg .tapa { fill: #4b5d5e; }
-.fm2-ped-svg .cara-i { fill: #34413f; } .fm2-ped-svg .cara-d { fill: #242e2e; }
-.fm2-ped-svg .rejilla { stroke: rgba(20, 30, 30, .55); stroke-width: 1; fill: none; }
-.fm2-ped-svg .borde { fill: none; stroke: #8fa29e; stroke-width: 1.4; }
-.fm2-ped.sel .fm2-ped-svg .tapa { fill: #3aa866; }
-.fm2-ped.sel .fm2-ped-svg .rejilla { stroke: rgba(200, 255, 220, .35); }
-.fm2-ped.sel .fm2-ped-svg .borde { stroke: var(--kt-oro-claro); stroke-width: 2.6; }
-.fm2-ped.sel .fm2-ped-svg { filter: drop-shadow(0 0 10px rgba(95, 224, 138, .85)) drop-shadow(0 0 2px rgba(255, 215, 122, .9)); }
 .fm2-ped.sel .fm2-fig img { filter: drop-shadow(0 0 6px rgba(95, 224, 138, .45)) drop-shadow(0 4px 4px rgba(0, 0, 0, .6)); }
 .fm2-ped.mas .fm2-fig b { margin-bottom: 30%; font-size: calc(var(--w) * .42); color: rgba(233, 181, 74, .75); font-weight: 400; }
-.fm2-ped.mas .fm2-ped-svg .tapa { fill: rgba(43, 58, 60, .45); } .fm2-ped.mas .fm2-ped-svg .borde { stroke: rgba(233, 181, 74, .55); stroke-dasharray: 4 3; }
-.fm2-ped.mas .fm2-ped-svg .cara-i, .fm2-ped.mas .fm2-ped-svg .cara-d { fill: rgba(20, 30, 32, .5); }
 .fm2-nom { position: relative; z-index: 3; margin-top: -2px; max-width: calc(var(--w) + 10px); font: 600 12px/1.05 "Big Shoulders", sans-serif; text-align: center;
   text-shadow: 0 1px 2px #000, 0 0 4px #000; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .fm2-ped.sel .fm2-nom { color: var(--kt-oro-claro); }
@@ -1546,4 +1534,114 @@ body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events:
   .fm2-campo select { min-height: 38px; font-size: 15px; } .fm2-campo span { font-size: 15px; }
   .fm2-nom { font-size: 15px; } .fm2-busto { width: 72px; height: 72px; } .fm2-cab-t h3 { font-size: 28px; }
   .fm2-stat b { font-size: 28px; } .fm2-stat span { font-size: 12px; }
+}
+
+/* ===================== Skin de pixel art (src/assets/ui/*.png, generados por scripts/ui-pixelart.mjs) =====================
+ * Marco de acero oxidado (border-image, 9 partes), suelo de placas isométricas, pedestales e iconos son pixel art propio;
+ * el resto (casillas del perfil, botones, pestañas, filas) es CSS con la paleta de la referencia del usuario.
+ * Escala entera del pixel art: x2 en tablet y PC, x1 en teléfono horizontal (falta de alto). */
+.marco { border: 16px solid transparent; border-image: url("./assets/ui/marco.png") 8 round; border-image-width: 16px; image-rendering: pixelated;
+  border-radius: 0; background: var(--kt-panel) padding-box; box-shadow: 0 3px 10px rgba(0, 0, 0, .55); }
+.marco::before { content: none; }
+.marco * { image-rendering: auto; }
+.ico, .fm2-ped-img { image-rendering: pixelated !important; }
+
+/* suelo de la escena: placas isométricas, con luz verde en el centro y viñeta */
+.fm2-escena { border-radius: 4px;
+  background: radial-gradient(ellipse 55% 50% at 50% 66%, rgba(95, 224, 138, .16), transparent 70%),
+    radial-gradient(ellipse 90% 80% at 50% 60%, transparent 45%, rgba(0, 0, 0, .65) 100%),
+    url("./assets/ui/suelo.png") 0 0 / 96px 48px, #0b1516;
+  image-rendering: pixelated; box-shadow: inset 0 0 30px rgba(0, 0, 0, .8); }
+.fm2-escena * { image-rendering: auto; }
+
+/* pedestal de pixel art: la tapa (rombo de arriba) queda bajo la peana de la miniatura */
+.fm2-ped-img { position: relative; z-index: 1; display: block; width: calc(var(--w) * 1.2); height: calc(var(--w) * 1.2 * 46 / 52); margin: 0 calc(var(--w) * -.1);
+  background: url("./assets/ui/pedestal.png") center / 100% 100% no-repeat; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .6)); }
+.fm2-ped.sel .fm2-ped-img { background-image: url("./assets/ui/pedestal-sel.png"); filter: drop-shadow(0 0 10px rgba(95, 224, 138, .75)) drop-shadow(0 0 3px rgba(255, 215, 122, .6)); }
+.fm2-ped.mas .fm2-ped-img { opacity: .4; filter: none; }
+.fm2-fig { margin-bottom: calc(var(--w) * -.52); }
+.fm2-filas { --k: 2.95; } .fm2-filas.filas-1 { --k: 2.6; } .fm2-filas.filas-3 { --k: 3.6; }
+.fm2-fila.f1 { bottom: calc(var(--w) * .7 + 4px); } .fm2-fila.f2 { bottom: calc(var(--w) * 1.4 + 4px); }
+@container (max-aspect-ratio: 19/10) { .fm2-filas.filas-1 { --k: 3.45; } }
+@container (max-aspect-ratio: 13/10) { .fm2-filas.filas-1 { --k: 3.9; } }
+
+/* iconos */
+.ico { display: inline-block; width: 24px; height: 24px; flex: none; background: center / 100% 100% no-repeat; font-style: normal; }
+.ico-mov { background-image: url("./assets/ui/ic-mov.png"); } .ico-salv { background-image: url("./assets/ui/ic-salv.png"); }
+.ico-heridas { background-image: url("./assets/ui/ic-heridas.png"); } .ico-lpa { background-image: url("./assets/ui/ic-lpa.png"); }
+.ico-espada { background-image: url("./assets/ui/ic-espada.png"); } .ico-pistola { background-image: url("./assets/ui/ic-pistola.png"); }
+.ico-habilidad { background-image: url("./assets/ui/ic-habilidad.png"); }
+.ico-granada { background-image: url("./assets/ui/ic-granada.png"); } .ico-caja { background-image: url("./assets/ui/ic-caja.png"); } .ico-faccion { background-image: url("./assets/ui/ic-faccion.png"); }
+.fm2-ic.grande .ico { width: 30px; height: 30px; }
+.fm2-hoja { background: linear-gradient(180deg, #16303a, #0b1820) padding-box; } .ico-check { background-image: url("./assets/ui/ic-check.png"); }
+.fm2-ic { width: 34px; height: 34px; border-radius: 4px; background: #0a1418; border: 1px solid #2c4248; }
+.fm2-ic .ico { width: 24px; height: 24px; }
+
+/* casillas del perfil: verde, oliva, rojo y azul apagados, número blanco grande e icono naranja asomando abajo */
+.fm2-stats { gap: 6px; margin: 8px 0 12px; }
+.fm2-stat { position: relative; border-radius: 6px; border: 2px solid #46684a; background: linear-gradient(#24432f, #17301f); padding: 2px 0 8px; }
+.fm2-stat.s1 { border-color: #6a6440; background: linear-gradient(#423f24, #2c2a17); }
+.fm2-stat.s2 { border-color: #8a3d32; background: linear-gradient(#55211a, #3a1510); }
+.fm2-stat.s3 { border-color: #46607e; background: linear-gradient(#1f3247, #142233); }
+.fm2-stat span { color: #cfcdc2; font-size: 11px; }
+.fm2-stat b { color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+.fm2-stat .ico { position: absolute; left: 50%; bottom: -11px; width: 18px; height: 18px; margin-left: -9px; }
+
+/* filas de armas/habilidades y opciones: azul oscuro; la elegida, oliva con borde dorado */
+.fm2-fila-det { border-radius: 6px; border: 1px solid #2c4248; background: linear-gradient(90deg, #12242c, #0c1a20); }
+.fm2-fila-det.sel, .fm2-fila-det:active { border-color: #c9a050; background: linear-gradient(90deg, #3d3520, #2a2416); }
+.fm2-fila-det b { color: #ece6d6; }
+.fm2-op { border-radius: 6px; border: 1px solid #2c4248; background: #0f1e25; }
+.fm2-op.activa { border-color: #c9a050; background: linear-gradient(90deg, #3d3520, #2a2416); color: #f3e3b6; }
+.fm2-sec { color: #e9c27a; font-size: 14px; letter-spacing: .04em; text-transform: none; }
+
+/* botones: marrón oscuro con filete tostado y letras doradas */
+.inicio-nuevo .tel-principal, .fm2-btn.oro { border: 2px solid #8a7048; border-radius: 8px; background: linear-gradient(#352b1b, #221b10); color: #ecc98a;
+  text-shadow: 0 1px 0 #000; box-shadow: inset 0 1px 0 rgba(255, 220, 160, .15), 0 2px 6px rgba(0, 0, 0, .5); }
+.inicio-nuevo .tel-principal:not(:disabled):hover, .fm2-btn.oro:hover { border-color: #c9a050; color: #ffe0a0; }
+.inicio-nuevo .tel-principal:disabled { background: #1c1a16; color: #6a665c; border-color: #3a3428; }
+.fm2-btn { border-radius: 6px; border-color: #5a4a34; background: linear-gradient(#1d2a2e, #121c20); }
+.fm2-eqlinea em { border-radius: 6px; border: 1px solid #8a7048; background: linear-gradient(#352b1b, #221b10); color: #ecc98a; }
+
+/* pestañas: la activa marrón con borde dorado; las demás azul oscuro */
+.fm2-tab { border-radius: 8px 8px 0 0; border: 1px solid #2c4248; border-bottom: 0; background: #0d1a20; color: #8a9a9c; }
+.fm2-tab.activa { border-color: #c9a050; background: linear-gradient(#352b1b, #241d12); color: #ecc98a; }
+
+/* desplegables: el elegido con borde dorado */
+.fm2-campo select { border-radius: 6px; border-color: #c9a050; background-color: #2a2416; }
+.fm2-campo select:disabled { background-color: #0d1a20; border-color: #2c4248; }
+
+/* tarjetas de equipo */
+.fm2-tarjeta { border-radius: 6px; border-color: #2c4248; background: linear-gradient(#14262d, #0c181d); }
+.fm2-tarjeta.llevado { border-color: #c9a050; background: linear-gradient(#3d3520, #2a2416); box-shadow: none; }
+.fm2-tarjeta em { color: #ecc98a; }
+
+/* teléfono horizontal: pixel art a x1 (marco de 8 px) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .marco { border-width: 8px; border-image-width: 8px; }
+  .fm2-escena { background-size: auto, auto, 48px 24px, auto; }
+  .fm2-stat .ico { width: 14px; height: 14px; margin-left: -7px; bottom: -8px; }
+  .fm2-stats { margin-bottom: 9px; }
+  .fm2-ic { width: 30px; height: 30px; } .fm2-ic .ico { width: 20px; height: 20px; }
+  /* más alto para la escena: sin etiquetas sobre los desplegables (sus opciones ya dicen qué son) y arco más plano */
+  .fm2-campo span { display: none; } .fm2-sel { padding: 2px 4px; } .fm2-izq { gap: 4px; }
+  .fm2-filas.filas-1 { --k: 2.35; } .filas-1 .fm2-ped { --alza: -.22; }
+}
+@media (orientation: portrait) and (max-width: 899px) {
+  .marco { border-width: 8px; border-image-width: 8px; }
+}
+
+/* botón de reglas (libro) en la barra de desplegables */
+.fm2-libro { flex: none; width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid #8a7048;
+  background: linear-gradient(#352b1b, #221b10); }
+.fm2-libro .ico { width: 28px; height: 28px; }
+.ico-libro { background-image: url("./assets/ui/ic-libro.png"); }
+/* barra de abajo más baja */
+.fm2-pie { padding: 1px 4px 1px 10px; gap: 8px; }
+.fm2-pie .fm2-eqlinea { min-height: 38px; }
+.fm2-pie .fm2-eqlinea em { padding: 4px 8px; font-size: 13px; }
+.fm2-pie .tel-principal { min-height: 38px; min-width: 0; padding: 0 14px; font-size: 17px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .fm2-pie { padding: 0 3px 0 8px; } .fm2-pie .tel-principal, .fm2-pie .fm2-eqlinea { min-height: 36px; } .fm2-pie .tel-principal { font-size: 16px; }
+  .fm2-libro { width: 40px; height: 34px; } .fm2-libro .ico { width: 24px; height: 24px; }
 }

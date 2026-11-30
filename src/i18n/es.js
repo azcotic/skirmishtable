@@ -656,6 +656,13 @@ export const T = {
       seUsan: 'Se usan durante la partida, gastando PM.', sinArdides: 'Aún no tenemos estos ardides.', toca: 'Toca una regla para leerla.',
       sinDesc: 'Aún no tenemos la explicación de este ardid.', coste: n => `${n} PM`, sinFaccion: 'Este comando no tiene reglas de facción que elegir.' },
   },
+  // Reglas de facción de cada comando (pestaña Facción de Reglas del comando), con nuestras palabras: [nombre, explicación]
+  reglasFaccion: {
+    "3466172522": [
+      ["Veneno", "Algunas armas de este comando tienen la regla Veneno. Si un ataque con ellas hace daño, el agente atacado (salvo un Marine de Plaga amigo) recibe una ficha de Veneno, si no tenía ya una. Cada vez que se activa un agente con una de tus fichas de Veneno, sufre 1 de daño."],
+      ["Asquerosamente resistentes", "Cuando un dado de ataque le haría 3 o más de daño a un Marine de Plaga amigo, tira 1D6: con 4 o más, ese daño baja en 1."],
+    ],
+  },
   // pantalla de carga al empezar la partida (si el mapa y las miniaturas aún se están bajando)
   carga: {
     titulo: 'Preparando la zona de aniquilación',
