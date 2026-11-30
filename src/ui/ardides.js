@@ -327,7 +327,8 @@ registrarDisparador({
  * Balas hechizadas: bólteres infierno, pistolas bólter infierno y pistolas automáticas, Devastadora 1.
  * Armas faucesdaemónicas: armas de combate de los Marines Rúbrica, +1 Ataque; al contraatacar, Certera 1.
  * Túnicas arcanas: una vez por PI y agente, un dado de ataque que va a hacer daño crítico a un
- * Hechicero hace daño normal. */
+ * Hechicero hace daño normal. Vale en disparos y en combate (panels.js ofrece la ventana con cada
+ * golpe crítico; supuesto: mismo efecto que en disparos, también al contraatacar). */
 const equipo = (s, id) => !!(tray && tray.equipoFaccion && (tray.equipoFaccion[s] || []).includes(id));
 const BALAS = ['Bólter infierno', 'Pistola bólter infierno', 'Pistola automática'];
 ajustesArma.push((w, a, b, modo) => {

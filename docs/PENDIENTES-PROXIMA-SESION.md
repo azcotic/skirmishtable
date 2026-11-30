@@ -41,7 +41,7 @@ Texto de las 11 opciones en `src/i18n/es.js` (`T.equipo`), catálogo en `src/gam
 
 - [ ] **En línea:** ventanas de ardides y de equipo, y efectos que duran, no se sincronizan entre navegadores (el usuario dijo "luego vemos eso").
 - [ ] **La computadora:** no recibe ventanas ni equipo, y no aplica Autómata hechizado en sus propias activaciones.
-- [ ] **Túnicas arcanas:** solo actúan en disparos, falta el combate.
+- [x] **Túnicas arcanas:** ya actúan en disparos y en combate (golpe crítico, también al contraatacar); confirmar el supuesto con las reglas.
 - [ ] **Reglas de ficha sin efecto:** Líder heroico (Capitán de los Ángeles) y la acción Óptica del Francotirador.
 
 ## 5. Verificación que falta
