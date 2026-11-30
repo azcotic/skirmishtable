@@ -168,6 +168,12 @@ export const T = {
       endtp: ['⏭', 'Fin PI'], undo: ['↶', 'Deshacer'], rulerbtn: ['📏', 'Regla'], ardidestiroteo: ['♟', 'Ardides'],
       iasugerir: ['💡', 'Sugerir'], iajugar: ['▶', 'Jugar'],
     },
+    // abanico de acciones del teléfono horizontal (acciones.js, relevancia.js)
+    abanico: {
+      mover: ['➜', 'Mover'], arma: ['⌖', 'Arma'], volver: ['✕', 'Volver'], fin: 'Fin',
+      moverTitulo: 'Mover: elige cómo moverte', armaTitulo: 'Cambiar de arma', volverTitulo: 'Volver a las acciones',
+      armaActual: 'En mano', dado: ['🎲', 'Dados'], dadoTitulo: 'Dados: abre o cierra la caja de dados del bando en juego',
+    },
     paTitulo: (libres, lpa) => `Puntos de acción libres en esta activación: ${libres} de ${lpa}. Cada acción gasta 1 (algunas, más).`,
   },
 
@@ -219,6 +225,7 @@ export const T = {
     tipoDisparo: 'Disparo', tipoCombate: 'Combate',
     sinArma: 'Sin arma para esto',
     ordenOculto: 'Orden: ocultarse', ordenTrabado: 'Orden: trabarse',
+    teDispara: n => `${n} te dispara`, teAtaca: n => `${n} te ataca`,
   },
 
   ayuda: {

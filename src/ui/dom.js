@@ -38,10 +38,24 @@ export function logRemote(html, hit) {
   if (logHooks.rec) logHooks.rec(p.textContent);
 }
 // `corto`: versión de una línea para el teléfono horizontal (la pista no se recorta); el texto completo queda en el título
+// Teléfono horizontal: ninguna tira de texto fija sobre el mapa. La pista sale como una etiqueta de una línea unos segundos
+// y se va; con opt.cerca queda sobre el abanico de acciones (el motivo de un botón atenuado, al tocarlo).
+let pistaT = null, pistaUltima = "";
+export function pistaBreve(t, opt = {}) {
+  if (!t) return;
+  let el = document.getElementById("pistabreve");
+  if (!el) { el = document.createElement("div"); el.id = "pistabreve"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = t; el.className = "pistabreve" + (opt.cerca ? " cerca" : ""); el.hidden = false;
+  clearTimeout(pistaT);
+  pistaT = setTimeout(() => { el.hidden = true; pistaUltima = ""; }, opt.ms || 3500);
+}
 export function hint(t, corto) {
   const h = document.getElementById("hint");
-  h.textContent = corto && document.body.classList.contains("apaisado") ? corto : t;
+  const apaisado = document.body.classList.contains("apaisado");
+  h.textContent = corto && apaisado ? corto : t;
   if (corto) h.title = t; else h.removeAttribute("title");
+  const txt = corto && apaisado ? corto : t;
+  if (apaisado && txt && txt !== T.ayuda.inicio && txt !== pistaUltima) { pistaUltima = txt; pistaBreve(txt); }
 }
 
 // Un aviso en el centro de la pantalla que se queda hasta que lo cierras (tocándolo o con ✕):
