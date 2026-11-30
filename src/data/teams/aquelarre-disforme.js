@@ -106,4 +106,24 @@ export default {
       agentes: ["hechiceroDestino", "campeonTzaangor", "portacuernoTzaangor", "portaiconoTzaangor",
         "combatienteTzaangor", "combatienteTzaangor", "combatienteTzaangor", "combatienteTzaangor", "combatienteTzaangor"] },
   ],
+  // Equipos recomendados (pantalla de formación): 3 por comando, completos y con la forma de un equipo guardado
+  // (src/game/equiposGuardados.js): agentes en orden, elecciones de facción por índice de agente, equipo, granadas
+  // (cuántas de las 2 especiales son de humo y de las 2 explosivas son frag) y tácticas. `recomendadosDe(id)`
+  // (index.js) les añade el comando; tests/unit/equipos-guardados.test.js comprueba que todos cumplen las reglas.
+  recomendados: [
+    { id: "recomendado:ad-aquelarre", nombre: "Aquelarre", desc: "Dos hechiceros con escolta de Marines Rúbrica y un par de Tzaangor.",
+      agentes: ["hechiceroDestino", "hechiceroFuego", "tiradorRubrica", "portaiconoRubrica", "campeonTzaangor", "combatienteTzaangor"],
+      faccion: { 0: { dones: "giro" }, 1: { dones: "bombardeo" }, 2: { armasTirador: "canon" }, 4: { armasCampeon: "granHacha" }, 5: { armasTzaangor: "armasTz" } },
+      equipo: ["balas", "pergaminos", "granadasEspeciales"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
+    { id: "recomendado:ad-muro-rubrica", nombre: "Muro Rúbrica", desc: "Lentos pero muy resistentes (2+): avanzar y aguantar.",
+      agentes: ["hechiceroTempireo", "tiradorRubrica", "portaiconoRubrica", "combatienteRubrica", "combatienteRubrica"],
+      faccion: { 0: { dones: "hinchazon" }, 1: { armasTirador: "lanzallamasD" } },
+      equipo: ["tunicas", "balas", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
+    { id: "recomendado:ad-horda-tzaangor", nombre: "Horda Tzaangor", desc: "Muchos Tzaangor rápidos (cada uno cuenta como media selección) y un hechicero.",
+      agentes: ["hechiceroDestino", "campeonTzaangor", "portacuernoTzaangor", "portaiconoTzaangor",
+        "combatienteTzaangor", "combatienteTzaangor", "combatienteTzaangor", "combatienteTzaangor", "combatienteTzaangor"],
+      faccion: { 0: { dones: "caminante" }, 1: { armasCampeon: "espadon" }, 4: { armasTzaangor: "armasTz" }, 5: { armasTzaangor: "escudoTz" },
+        6: { armasTzaangor: "pistolaEspada" }, 7: { armasTzaangor: "armasTz" }, 8: { armasTzaangor: "escudoTz" } },
+      equipo: ["faucesdaemonicas", "tunicas", "granadasExplosivas"], granadas: { esp: 1, exp: 2 }, tacticas: [] },
+  ],
 };

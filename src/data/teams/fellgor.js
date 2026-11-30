@@ -85,4 +85,22 @@ export default {
     { nombre: "Furia a granel", desc: "Muchos Combatientes y los cazadores más brutales.",
       agentes: ["cuernoferreo", "triturador", "vandalo", "cuernoentranas", "domador", "chaman", "combatiente", "combatiente", "combatiente", "combatiente"] },
   ],
+  // Equipos recomendados (pantalla de formación): 3 por comando, completos y con la forma de un equipo guardado
+  // (src/game/equiposGuardados.js): agentes en orden, elecciones de facción por índice de agente, equipo, granadas
+  // (cuántas de las 2 especiales son de humo y de las 2 explosivas son frag) y tácticas. `recomendadosDe(id)`
+  // (index.js) les añade el comando; tests/unit/equipos-guardados.test.js comprueba que todos cumplen las reglas.
+  recomendados: [
+    { id: "recomendado:fg-manada-completa", nombre: "Manada completa", desc: "Un poco de todo: apoyo del Chamán, asalto y muchos golpes.",
+      agentes: ["cuernoferreo", "penaDeMuerte", "flujogrey", "portalacras", "cuernoentranas", "domador", "triturador", "chaman", "vandalo", "combatiente"],
+      faccion: { 0: { armasCuernoferreo: "corrompida" }, 9: { armasCombatiente: "maza" } },
+      equipo: ["adornos", "marcas", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
+    { id: "recomendado:fg-furia-a-granel", nombre: "Furia a granel", desc: "Muchos Combatientes y los cazadores más brutales.",
+      agentes: ["cuernoferreo", "triturador", "vandalo", "cuernoentranas", "domador", "chaman", "combatiente", "combatiente", "combatiente", "combatiente"],
+      faccion: { 0: { armasCuernoferreo: "plasma" }, 6: { armasCombatiente: "maza" }, 7: { armasCombatiente: "maza" }, 8: { armasCombatiente: "cuchilla" }, 9: { armasCombatiente: "cuchilla" } },
+      equipo: ["pintura", "selloCaos", "granadasExplosivas"], granadas: { esp: 1, exp: 2 }, tacticas: [] },
+    { id: "recomendado:fg-cazadores", nombre: "Cazadores", desc: "Un grupo variado de cazadores, todos distintos, con el Putrecuerno y el Domador al frente.",
+      agentes: ["cuernoferreo", "penaDeMuerte", "flujogrey", "portalacras", "domador", "triturador", "chaman", "vandalo", "putrecuerno", "combatiente"],
+      faccion: { 0: { armasCuernoferreo: "corrompida" }, 9: { armasCombatiente: "cuchilla" } },
+      equipo: ["marcas", "selloCaos", "granadasEspeciales"], granadas: { esp: 2, exp: 1 }, tacticas: [] },
+  ],
 };

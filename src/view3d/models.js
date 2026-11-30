@@ -297,6 +297,12 @@ function texture(path, renderer, steam = fromSteam) {
   if (renderer) t.anisotropy = renderer.capabilities.getMaxAnisotropy();   // none yet: measuring bases from the 2D map
   return texCache[path] = t;
 }
+// Suelta una textura de la caché de texturas y libera su memoria (GPU y, si es un ImageBitmap, la de la imagen):
+// se usa con los modelos que solo se bajaron para un retrato. Si algo vuelve a pedirla, se rehace desde la caché de red.
+export function olvidarTextura(t) {
+  for (const k of Object.keys(texCache)) if (texCache[k] === t) delete texCache[k];
+  try { t.dispose(); if (t.image && typeof t.image.close === "function") t.image.close(); } catch (e) {}
+}
 // material for a steamParts() part: textures always come from Steam; `color` is a TTS tint
 export function steamMaterial(p, color, material, renderer) {
   return new THREE.MeshStandardMaterial({

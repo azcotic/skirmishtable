@@ -16,7 +16,7 @@ export const SECTORES = {
     desc: 'Comandos y facciones: Ángeles, Aquelarre, Garra, Saurios, Marines de Plaga, equipos, ardides, tácticas',
     archivos: ['angeles-muerte', 'ardides-angeles-tiroteo', 'ardides-angeles', 'ardides-saurios', 'ardides', 'pergaminos',
       'marines-plaga', 'kommandos', 'fellgor', 'marines-plaga-ardides', 'saurios-combate', 'saurios-plan', 'sacerdotes-saurios',
-      'teams', 'comandos', 'faccion', 'tacticas'],
+      'teams', 'comandos', 'faccion', 'tacticas', 'equipos-guardados'],
   },
   red: {
     desc: 'Red y datos: protocolo, enlaces, repetición, dados justos, importación, roster, ops',
@@ -28,7 +28,7 @@ export const SECTORES = {
   },
   'ui-i18n': {
     desc: 'Interfaz e i18n: textos, nombres, caja de dados, Gallowdark 3D, importadores Unity/OBJ, reposo 3D',
-    archivos: ['i18n', 'nombres', 'dicebox', 'gallowdark3d', 'unity', 'obj', 'idle'],
+    archivos: ['faccion-insignia', 'i18n', 'nombres', 'dicebox', 'gallowdark3d', 'unity', 'obj', 'idle'],
   },
   meta: {
     desc: 'Comprobación de que los sectores cubren todas las pruebas',

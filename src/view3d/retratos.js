@@ -12,8 +12,11 @@
  * una miniatura no tenga encuadre guardado, se usa uno automático aproximado.
  */
 import { ENCUADRES } from '../data/retrato-encuadres.js';
+import { TTS_TEAMS } from '../data/tts-teams.js';
+import { FACCION_INSIGNIA } from '../data/faccion-insignia.js';
 
 export const TAM = 192;                // px del retrato (se recorta en círculo al dibujarlo)
+export const TAM_CUERPO = { w: 256, h: 384 };   // px del retrato de cuerpo entero (carrusel de facciones)
 export const FOV = 20;                 // grados; el mismo en el editor, para que se vea igual
 const BD = "skirmishtable.retratos3", TABLA = "retratos";
 const sesion = {};                     // lo guardado en esta sesión del editor (el archivo se lee al cargar)
@@ -172,6 +175,17 @@ export function encuadreAuto(esc, g) {
   const pos = new THREE.Vector3(foco.x + mira[0] * Math.cos(el) * dist, foco.y + Math.sin(el) * dist, foco.z + mira[1] * Math.cos(el) * dist);
   return { p: pos.sub(origen).divideScalar(alto).toArray(), t: foco.sub(origen).divideScalar(alto).toArray() };
 }
+// Encuadre de cuerpo entero (carrusel de facciones): la figura completa, de frente a donde parece mirar, con la
+// cámara apenas elevada y el centro de la figura en el centro del cuadro. { p, t } relativos a la figura, como los demás.
+// g: el frente en grados, si se conoce; si no, el que parece tener.
+export function encuadreCuerpo(esc, g) {
+  const { f, alto, origen } = esc, ancho = Math.max(f.max.x - f.min.x, f.max.z - f.min.z);
+  const mira = Number.isFinite(g) ? [Math.sin(g * Math.PI / 180), Math.cos(g * Math.PI / 180)] : f.mira;
+  const foco = new THREE.Vector3(f.med.x, f.min.y + alto * 0.5, f.med.z);
+  const el = 8 * Math.PI / 180, radio = Math.max(alto * 0.56, ancho * 0.6), dist = radio / Math.tan(FOV * Math.PI / 360);
+  const pos = new THREE.Vector3(foco.x + mira[0] * Math.cos(el) * dist, foco.y + Math.sin(el) * dist, foco.z + mira[1] * Math.cos(el) * dist);
+  return { p: pos.sub(origen).divideScalar(alto).toArray(), t: foco.sub(origen).divideScalar(alto).toArray() };
+}
 // Pone la cámara según el encuadre { p, t } (relativo a la figura)
 export function ponerCamara(cam, esc, enc) {
   const p = new THREE.Vector3(...enc.p).multiplyScalar(esc.alto).add(esc.origen);
@@ -190,19 +204,21 @@ export function encuadreDeCamara(cam, objetivo, esc) {
 }
 
 /* ---------- el render ---------- */
-export function renderizar(plantilla, enc) {
+// enc: encuadre { p, t } o una función (escena) => encuadre; tam: { w, h } en px (por defecto el cuadrado del busto)
+export function renderizar(plantilla, enc, tam) {
   if (!window.THREE) return null;
   let r;
   try {
     const esc = prepararEscena(plantilla);
     if (!esc) return null;
+    const w = (tam && tam.w) || TAM, h = (tam && tam.h) || TAM;
     const cv = document.createElement("canvas");
-    cv.width = cv.height = TAM;
+    cv.width = w; cv.height = h;
     r = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true });
     r.outputEncoding = THREE.sRGBEncoding;
-    r.setSize(TAM, TAM, false); r.setClearColor(0x000000, 0);
-    const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
-    ponerCamara(cam, esc, enc || encuadreAuto(esc));
+    r.setSize(w, h, false); r.setClearColor(0x000000, 0);
+    const cam = new THREE.PerspectiveCamera(FOV, w / h, 0.1, 100);
+    ponerCamara(cam, esc, (typeof enc === "function" ? enc(esc) : enc) || encuadreAuto(esc));
     r.render(esc.escena, cam);
     const url = cv.toDataURL("image/png");
     r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
@@ -234,4 +250,64 @@ export function retratoDe(claveModelo, plantilla, donde) {
     if (url) for (const fn of oyentes) fn();
   });
   return null;
+}
+
+/* ---------- retrato de facción (carrusel, antes de elegir equipo) ---------- */
+// El modelo "insignia" de un comando (src/data/faccion-insignia.js: solo su nombre): { equipo, modelo, clave } o null
+export function modeloInsignia(idComando) {
+  const nombre = FACCION_INSIGNIA[idComando], equipo = TTS_TEAMS.find(t => t.id === idComando);
+  const modelo = nombre && equipo && equipo.models.find(m => m.name === nombre);
+  return modelo ? { equipo, modelo, clave: claveFigura(equipo, modelo) } : null;
+}
+// ¿Conviene no bajar nada solo? Con ahorro de datos o una conexión 2g/3g, el retrato se pide con un botón.
+export function conexionLenta() {
+  try {
+    const c = typeof navigator !== "undefined" && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
+    return !!c && (c.saveData === true || /^(slow-2g|2g|3g)$/.test(c.effectiveType || ""));
+  } catch (e) { return false; }
+}
+const claveFaccion = (id, m) => hash(`faccion|${id}|${m.clave}|cuerpo2`);
+const fallos = new Set();               // comandos cuyo modelo no se pudo bajar (no se reintenta solo)
+let cola = Promise.resolve();           // un solo modelo a la vez: no se sostienen dos texturas grandes a la vez
+// Lo que ya hay en la caché del navegador (sin tocar la red): dataURL o null
+export async function retratoDeFaccionEnCache(idComando) {
+  const m = modeloInsignia(idComando);
+  if (!m) return null;
+  const k = claveFaccion(idComando, m);
+  if (memoria.has(k) && memoria.get(k)) return memoria.get(k);
+  const g = await leer(k);
+  if (g) memoria.set(k, g);
+  return g;
+}
+// El retrato de cuerpo entero de un comando: la imagen (dataURL), o null si no hay (sin WebGL, sin red, sin modelo, o
+// con ahorro de datos y sin `forzar`: la interfaz muestra entonces su respaldo y un botón "Ver miniatura").
+// Mira primero la caché; si no está, baja SOLO el modelo insignia, lo renderiza fuera de pantalla, suelta sus texturas
+// (para no sostener decenas de MB en memoria) y guarda la imagen en la caché. Un fallo no se reintenta salvo con `forzar`.
+export function retratoDeFaccion(idComando, { forzar = false } = {}) {
+  const m = modeloInsignia(idComando);
+  if (!m) return Promise.resolve(null);
+  const k = claveFaccion(idComando, m);
+  const hecho = cola.then(async () => {
+    const enCache = await retratoDeFaccionEnCache(idComando);
+    if (enCache) return enCache;
+    if (typeof window === "undefined" || !window.THREE || (!forzar && (conexionLenta() || fallos.has(idComando)))) return null;
+    fallos.delete(idComando);
+    const u = await import("./units.js");
+    let url = null;
+    try {
+      const plantilla = await u.cargarModeloSolo(m.modelo);
+      if (plantilla) {
+        for (let i = 0; i < 100 && !texturasListas(plantilla); i++) await new Promise(r => setTimeout(r, 400));
+        if (texturasListas(plantilla)) {
+          const g = encuadreGuardado(idComando, m.clave) ? frenteDe(idComando, m.clave) : undefined;
+          url = renderizar(plantilla, esc => encuadreCuerpo(esc, g === undefined ? frenteAuto(esc) : g), TAM_CUERPO);
+        }
+      }
+    } catch (e) { url = null; }
+    u.soltarModeloSolo(m.modelo);
+    if (url) { guardar(k, url); memoria.set(k, url); } else fallos.add(idComando);
+    return url;
+  }).catch(() => null);
+  cola = hecho.then(() => {}, () => {});
+  return hecho;
 }
