@@ -34,7 +34,8 @@ export function explicar(plan) {
     case "cargar": t = P.cargar(op, b, r.esperado, r.incapacitar, r.recibido); break;
     case "combatir": t = P.combatir(op, b, r.esperado, r.incapacitar, r.recibido); break;
     case "objetivo": t = P.objetivo(op); break;
-    case "cubrirse": t = P.cubrirse(op); break;
+    case "cubrirse": t = P.cubrirse(op) + (r.meta ? P.hacia : ""); break;
+    case "avanzar": t = P.avanzar(op); break;
     default: t = P.esperar(op);
   }
   if (r.riesgo) t += T.ia.riesgo(r.riesgo.carga, r.riesgo.expuesto);

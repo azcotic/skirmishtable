@@ -12,7 +12,7 @@
 import { BH, BW, OBJECTIVES, OPS } from '../engine/world.js';
 import { CTRL, WPN } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
-import { controlDeTodos, enObjetivo, objetivoControladoPor, objetivosControlados } from '../engine/objetivos.js';
+import { controlDeTodos, enObjetivo, enRangoDe, objetivoControladoPor, objetivosControlados } from '../engine/objetivos.js';
 import { SHOT_KINDS, judgeShot } from '../engine/shots.js';
 import { clampPath, nearestFree, planRoute, useBase } from '../engine/movement.js';
 import { foesNear } from '../engine/engage.js';
@@ -28,12 +28,14 @@ export const PESOS = {
   recibido: 0.7,      // en combate, por punto de daño que recibiría
   riesgo: 2,          // por enemigo que podría cargarle donde termina
   expuesto: 0.8,      // por enemigo que podría dispararle sin cobertura donde termina
-  objetivo: 4,        // por cada objetivo más que controlaría su bando si hace la jugada (libre o disputado)
-  perder: 6,          // por cada objetivo que dejaría de controlar (no abandonar el que sostiene solo)
-  disputar: 3,        // por cada objetivo que el enemigo dejaría de controlar por su jugada (queda disputado o mío)
-  presencia: 1,       // por entrar en la zona de un objetivo que su bando aún no controla
+  // cada objetivo controlado al terminar un PI vale 1 PV (src/ui/ops.js): pesan casi como incapacitar a un enemigo
+  objetivo: 7,        // por cada objetivo más que controlaría su bando si hace la jugada (libre o disputado)
+  perder: 8,          // por cada objetivo que dejaría de controlar (no abandonar el que sostiene solo)
+  disputar: 4,        // por cada objetivo que el enemigo dejaría de controlar por su jugada (queda disputado o mío)
+  presencia: 2,       // por entrar en la zona de un objetivo que su bando aún no controla
+  acercar: 0.9,       // por pulgada que se acerca a su objetivo meta (el más cercano que su bando no controla)
   romper: 4,          // por objetivo que cambia de manos si incapacita a un enemigo que lo sostiene (x prob. de incapacitar)
-  sostener: 2,        // por quedarse oculto dentro de un objetivo que ya controla
+  sostener: 4,        // por quedarse oculto dentro de un objetivo que ya controla
   cubierto: 1.5,      // terminar oculto a cubierto cuando no hay nada mejor
   azar: 0.6,          // ruido para no ser idéntica cada partida
 };
@@ -71,11 +73,21 @@ function destinos(op, tipo, cache) {
   const hi = tipo === "dash" ? -1 : allow;   // correr no trepa
   const R = opR(op);
   useBase(R);
-  const out = [];
+  const out = [], metas = [];
   for (let k = 0; k < 16; k++) for (const f of [0.5, 1]) {
     const a = 2 * Math.PI * k / 16;
-    const gx = Math.min(BW - R, Math.max(R, op.x + Math.cos(a) * allow * f));
-    const gy = Math.min(BH - R, Math.max(R, op.y + Math.sin(a) * allow * f));
+    metas.push([op.x + Math.cos(a) * allow * f, op.y + Math.sin(a) * allow * f]);
+  }
+  // derecho hacia cada objetivo (hasta donde llega) y, si lo alcanza, a su centro: sin esto la IA no "ve" los objetivos
+  for (const o of OBJECTIVES) {
+    const d = dist(op.x, op.y, o.x, o.y);
+    if (d < 1e-6) continue;
+    const ux = (o.x - op.x) / d, uy = (o.y - op.y) / d, paso = Math.min(allow, d);
+    metas.push([op.x + ux * paso, op.y + uy * paso], [op.x + ux * paso * .7, op.y + uy * paso * .7]);
+    if (d <= allow) metas.push([o.x, o.y]);
+  }
+  for (const [mx, my] of metas) {
+    const gx = Math.min(BW - R, Math.max(R, mx)), gy = Math.min(BH - R, Math.max(R, my));
     const p = nearestFree(gx, gy, op.id, 0);
     if (!p) continue;
     const clave = p[0].toFixed(1) + "," + p[1].toFixed(1);
@@ -114,6 +126,36 @@ export function valorObjetivos(op, x, y) {
   const presencia = c && !sostiene ? 1 : 0;
   return { ganan, pierden, disputa, obj: aqui, sostiene,
     puntos: PESOS.objetivo * ganan - PESOS.perder * pierden + PESOS.disputar * disputa + PESOS.presencia * presencia };
+}
+// El objetivo al que conviene que vaya `op`: el más cercano que su bando no controla y que ningún amigo está ya
+// disputando (o que controla el enemigo). Con él la IA avanza hacia objetivos lejanos, no solo hacia los que alcanza.
+export function objetivoMeta(op) {
+  if (!OBJECTIVES.length) return null;
+  let mejor = null, dmin = Infinity;
+  for (const c of controlDeTodos()) {
+    if (c.controla === op.team) continue;
+    const amigo = OPS.some(o => o.alive && o.id !== op.id && o.team === op.team && o.deployed !== false && enRangoDe(o, c.obj));
+    if (amigo && c.controla === null) continue;   // ya hay un amigo disputándolo
+    const d = dist(op.x, op.y, c.obj.x, c.obj.y);
+    if (d < dmin) { dmin = d; mejor = c.obj; }
+  }
+  return mejor;
+}
+// Puntos por acercarse a la meta terminando en (x, y)
+const valorAcercar = (op, meta, x, y) => meta ? Math.max(0, dist(op.x, op.y, meta.x, meta.y) - dist(x, y, meta.x, meta.y)) * PESOS.acercar : 0;
+// Desde (x, y), adónde llega corriendo (3″, sin trepar) hacia la meta: { x, y } o null
+function correrHacia(op, meta, x, y) {
+  const d = dist(x, y, meta.x, meta.y);
+  if (d < 0.5) return null;
+  const paso = Math.min(3, d), R = opR(op);
+  const p = nearestFree(Math.min(BW - R, Math.max(R, x + (meta.x - x) / d * paso)), Math.min(BH - R, Math.max(R, y + (meta.y - y) / d * paso)), op.id, 0);
+  if (!p) return null;
+  const desde = { ...op, x, y };
+  useBase(R);
+  const raw = planRoute(desde, p[0], p[1], 0, -1, 3, false, 0);
+  if (!raw || raw.partial || clampPath(raw, 3).clamped) return null;
+  if (foesNear(p[0], p[1], op.team, op.id, R).length) return null;
+  return { x: p[0], y: p[1] };
 }
 // Cuántos objetivos cambian de manos a favor de `op` si el enemigo `e` sale del juego (0 si no sostiene ninguno)
 export function valorRomper(op, e, x = op.x, y = op.y) {
@@ -156,17 +198,29 @@ export function planesDe(op, rng = Math.random) {
 
   // 3. moverse (y disparar si puede), ir a un objetivo o ponerse a cubierto
   if (!cerca.length && op.apl >= 1) {
-    const vistos = new Set();
+    const vistos = new Set(), meta = objetivoMeta(op);
+    let avance = null;   // el mejor "reposicionarse y correr hacia la meta" (uno por agente: correr cuesta pensarlo)
     for (const p of destinos(op, "reposition", vistos)) {
-      const rg = riesgo(mapa, p.x, p.y), vo = valorObjetivos(op, p.x, p.y), obj = vo.obj;
+      const rg = riesgo(mapa, p.x, p.y), vo = valorObjetivos(op, p.x, p.y), obj = vo.obj, ac = valorAcercar(op, meta, p.x, p.y);
+      if (meta && !obj && op.apl >= 2 && (!avance || ac > avance.ac)) avance = { p, ac };
       const d = op.apl >= 2 ? mejorDisparo(op, p.x, p.y) : null;
       if (d) planes.push({ op, tipo: "moverYDisparar", orden: "engage",
         pasos: [{ accion: "reposition", x: p.x, y: p.y }, { accion: "shoot", blanco: d.blanco, arma: d.arma }],
-        puntos: d.puntos - rg.puntos + vo.puntos + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r, riesgo: rg, objetivo: obj, obj: vo } });
+        puntos: d.puntos - rg.puntos + vo.puntos + ac * 0.5 + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r, riesgo: rg, objetivo: obj, obj: vo } });
       if (obj) planes.push({ op, tipo: "objetivo", orden: "conceal", pasos: [{ accion: "reposition", x: p.x, y: p.y }],
         puntos: vo.puntos + (vo.sostiene ? PESOS.sostener : 0) - rg.puntos + ruido(), razon: { objetivo: obj, riesgo: rg, obj: vo } });
       planes.push({ op, tipo: "cubrirse", orden: "conceal", pasos: [{ accion: "reposition", x: p.x, y: p.y }],
-        puntos: PESOS.cubierto + vo.puntos - rg.puntos + ruido(), razon: { riesgo: rg, obj: vo } });
+        puntos: PESOS.cubierto + vo.puntos + ac - rg.puntos + ruido(), razon: { riesgo: rg, obj: vo, meta: ac > 0 ? meta : null } });
+    }
+    // avanzar: reposicionarse y correr hacia un objetivo lejano (2 PA)
+    if (avance) {
+      const q = correrHacia(op, meta, avance.p.x, avance.p.y);
+      if (q) {
+        const rg = riesgo(mapa, q.x, q.y), vo = valorObjetivos(op, q.x, q.y);
+        planes.push({ op, tipo: "avanzar", orden: "conceal", pasos: [{ accion: "reposition", x: avance.p.x, y: avance.p.y }, { accion: "dash", x: q.x, y: q.y }],
+          puntos: PESOS.cubierto * 0.5 + valorAcercar(op, meta, q.x, q.y) + vo.puntos + (vo.sostiene ? PESOS.sostener : 0) - rg.puntos + ruido(),
+          razon: { riesgo: rg, obj: vo, meta } });
+      }
     }
   }
 

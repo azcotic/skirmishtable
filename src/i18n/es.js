@@ -1553,6 +1553,8 @@ export const T = {
       combatir: (op, b, e, p, rec) => `${op} combate contra ${b}: ${num(e)} de daño esperado (${Math.round(p * 100)} % de incapacitarlo); recibiría unos ${num(rec)}.`,
       objetivo: op => `${op} va a controlar un objetivo, con orden de ocultarse.`,
       cubrirse: op => `${op} se reposiciona a un lugar más seguro, con orden de ocultarse.`,
+      avanzar: op => `${op} se reposiciona y corre hacia un objetivo, con orden de ocultarse.`,
+      hacia: ' Se acerca a un objetivo (cada uno controlado al final del PI da 1 PV).',
       esperar: op => `${op} no tiene nada útil que hacer: se queda oculto y termina su activación.`,
     },
     riesgo: (carga, expuesto) => carga || expuesto ? ` Allí ${carga} ${carga === 1 ? 'enemigo podría' : 'enemigos podrían'} cargarle y ${expuesto} dispararle sin cobertura.` : ' Allí no corre peligro inmediato.',
