@@ -18,6 +18,9 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.js'], environment: 'node',
     fsModuleCache: true,   // guarda las transformaciones entre ejecuciones
+    // sin aislamiento entre archivos: cada worker reutiliza los módulos ya cargados (el import/transform dominaba: 53 s -> 15 s).
+    // Los archivos no deben depender de estado global ajeno; si uno lo necesita, que lo restablezca en beforeEach.
+    isolate: false,
     maxWorkers: Number(process.env.VITEST_MAX_WORKERS) || Math.max(2, Math.min(4, Math.floor(os.availableParallelism() / 2))),
     testTimeout: 30000,    // con el equipo cargado una prueba de rutas puede pasar de los 5 s por defecto
   },
