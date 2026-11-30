@@ -1709,6 +1709,14 @@ export const T = {
     },
   },
 
+  // app instalable y pantalla completa (src/ui/pwa.js)
+  pwa: {
+    instalar: 'Instalar app', instalarTitulo: 'Instala la app en tu dispositivo para abrirla a pantalla completa, sin la barra del navegador',
+    instalada: 'App instalada. Ábrela desde tu pantalla de inicio.',
+    pantallaCompleta: 'Pantalla completa', pantallaCompletaTitulo: 'Oculta la barra del navegador para ganar espacio en la pantalla',
+    salirPantallaCompleta: 'Salir de pantalla completa',
+  },
+
   opciones: {
     orientacion: { label: 'Orientación del teléfono', help: 'Automático: como siempre (el mapa va vertical con el teléfono de pie). Vertical: el mapa siempre vertical. Horizontal: con el teléfono acostado, el tablero ocupa todo el alto y las acciones van en una columna a la derecha.',
       auto: 'Automático', vertical: 'Vertical', horizontal: 'Horizontal',

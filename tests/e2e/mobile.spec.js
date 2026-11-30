@@ -343,3 +343,25 @@ test('la lista de despliegue en horizontal es compacta y se pliega con su asa', 
   await page.locator('#plegardesp').tap();
   await expect(lista).toBeVisible();
 });
+
+/* ---------- PWA ---------- */
+test('la app es instalable: manifiesto, iconos y service worker del shell (sin tocar otros orígenes)', async ({ page }) => {
+  const m = await kz(page, () => fetch('manifest.webmanifest').then(r => r.json()));
+  expect(m.display).toBe('fullscreen');
+  expect(m.display_override).toContain('standalone');
+  expect(m.orientation).toBe('any');
+  expect(m.lang).toBe('es');
+  for (const i of m.icons) expect((await page.request.get(new URL(i.src, page.url()).href)).ok()).toBe(true);
+  expect(await kz(page, () => document.querySelector('meta[name=viewport]').content)).toContain('viewport-fit=cover');
+  expect(await kz(page, () => document.querySelector('meta[name=apple-mobile-web-app-capable]').content)).toBe('yes');
+  // el service worker se registra (en producción) y solo cachea el shell: ningún recurso de otro origen
+  await expect.poll(() => kz(page, () => navigator.serviceWorker.getRegistration().then(r => !!r))).toBe(true);
+  await kz(page, () => navigator.serviceWorker.ready);
+  const claves = await kz(page, async () => { const out = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(r.url); return out; });
+  expect(claves.length).toBeGreaterThan(0);
+  for (const u of claves) expect(new URL(u).origin).toBe(new URL(page.url()).origin);
+  // Opciones: el botón de pantalla completa existe y no hay avisos sueltos en inglés
+  await page.locator('#optionsbtn').tap();
+  await expect(page.locator('#pantallacompleta')).toBeVisible();
+  await expect(page.locator('#pantallacompleta')).toHaveText('Pantalla completa');
+});
