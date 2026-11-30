@@ -6,11 +6,11 @@
 export const SECTORES = {
   motor: {
     desc: 'Motor: dados, tiros, vista, movimiento, trabarse, reglas, objetivos, bases, mapas, niveles, amenaza, despliegue',
-    archivos: ['dice', 'shots', 'sight', 'movement', 'engage', 'rules', 'objetivos', 'bases', 'maps', 'levels', 'threat', 'deploy'],
+    archivos: ['dice', 'shots', 'sight', 'movement', 'engage', 'rules', 'objetivos', 'bases', 'maps', 'levels', 'threat', 'deploy', 'puertas'],
   },
   juego: {
     desc: 'Juego: acciones, fases, disparadores, únicas, equipo, granadas, marcadores, probabilidades, killop',
-    archivos: ['acciones', 'fases', 'disparadores', 'unicas', 'equipo', 'granadas', 'marcadores', 'probabilidades', 'killop'],
+    archivos: ['acciones', 'fases', 'disparadores', 'unicas', 'equipo', 'granadas', 'marcadores', 'probabilidades', 'killop', 'puertas-pelea'],
   },
   comandos: {
     desc: 'Comandos y facciones: Ángeles, Aquelarre, Garra, Saurios, Marines de Plaga, equipos, ardides, tácticas',

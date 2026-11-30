@@ -5,6 +5,7 @@
 import { BASE_R } from '../config.js';
 import { FINE_PIECES } from '../data/fine-pieces.js';
 import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
+import { PUERTAS_PIEZA } from '../data/volkus-puertas.js';
 import { wallSegments } from './geometry.js';
 import { BH, BW, TERRAIN } from './world.js';
 
@@ -22,6 +23,11 @@ export const KIND_CLS = {wall: C_WALL, heavy: C_HEAVY, light: C_LIGHT, step: C_S
 export const CLS_KIND = ["", "wall", "heavy", "light", "step", "overhead"];
 export const zqHeight = zq => Math.max(1, Math.ceil(zq / 2 - 1e-9)); // half-inch code -> whole climbing inches
 export const FREE_EPS = 1e-6;
+// Terreno accesible (puertas de los edificios de Volkus, marcador de Brecha): sus celdas siguen
+// siendo muro/pesado/ligero, así que bloquean la visión y la peana no cabe en ellas, pero un
+// agente puede atravesarlas directo (sin trepar ni abrirlas) pagando COSTE_ACCESIBLE pulgadas más.
+// G.acc vale 1 en las celdas accesibles.
+export const COSTE_ACCESIBLE = 1;
 export let G = null, FEATS = [null];
 // The base radius routing works for (G.free, ptFree, segFree): the ruleset's base after
 // buildClearance, the moving operative's own base while a move is planned (useBase).
@@ -159,13 +165,26 @@ export function zoneSegFree(x1, y1, x2, y2) {
 export function newGrid() {
   const nx = Math.ceil(BW / GRES - 1e-9), ny = Math.ceil(BH / GRES - 1e-9), n = nx * ny;
   G = {nx, ny, n, cls: new Uint8Array(n), zq: new Uint8Array(n), fid: new Int32Array(n),
-       src: new Uint8Array(n), clear: new Float32Array(n), free: new Uint8Array(n)};
+       src: new Uint8Array(n), acc: new Uint8Array(n), clear: new Float32Array(n), free: new Uint8Array(n)};
 }
 export function gridPut(k, c, zq, fid, src) {
   const cur = G.cls[k];
   if (CLS_PRIO[c] > CLS_PRIO[cur] || (c === cur && zq > G.zq[k])) {
-    G.cls[k] = c; G.zq[k] = zq; G.fid[k] = fid; G.src[k] = src;
+    G.cls[k] = c; G.zq[k] = zq; G.fid[k] = fid; G.src[k] = src; G.acc[k] = 0;
   }
+}
+// Marca como accesibles (on = 0: deja de serlo) las celdas bloqueantes (muro, pesado, ligero)
+// dentro del rectángulo [x0,x1]×[y0,y1], en pulgadas. Devuelve cuántas tocó. Tras cambiar el
+// terreno hay que llamar a buildNav() (movement.js) para que las rutas lo vean. Lo usará Brecha.
+export function marcarAccesible(x0, y0, x1, y1, on = 1) {
+  const i0 = Math.max(0, Math.floor(x0 / GRES)), i1 = Math.min(G.nx - 1, Math.floor(x1 / GRES));
+  const j0 = Math.max(0, Math.floor(y0 / GRES)), j1 = Math.min(G.ny - 1, Math.floor(y1 / GRES));
+  let n = 0;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const k = j * G.nx + i, c = G.cls[k];
+    if (c >= C_WALL && c <= C_LIGHT) { G.acc[k] = on ? 1 : 0; n++; }
+  }
+  return n;
 }
 // rect maps: each TERRAIN rect (walls per height section) fills the cells it covers
 export function rasterizeRects() {
@@ -178,7 +197,11 @@ export function rasterizeRects() {
       const i0 = Math.max(0, Math.round(s.x / GRES)), j0 = Math.max(0, Math.round(s.y / GRES));
       const i1 = Math.min(G.nx, Math.max(i0 + 1, Math.round((s.x + s.w) / GRES)));
       const j1 = Math.min(G.ny, Math.max(j0 + 1, Math.round((s.y + s.h) / GRES)));
-      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) gridPut(j * G.nx + i, c, zq, fid, 0);
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+        const k = j * G.nx + i;
+        gridPut(k, c, zq, fid, 0);
+        if (t.acc && G.fid[k] === fid && G.cls[k] === c) G.acc[k] = 1;   // una puerta u otro terreno accesible
+      }
     }
   }
 }
@@ -219,6 +242,7 @@ export function composeFine(place) {
     const i0 = Math.max(0, Math.floor(bx0 / GRES)), i1 = Math.min(G.nx - 1, Math.floor(bx1 / GRES));
     const j0 = Math.max(0, Math.floor(by0 / GRES)), j1 = Math.min(G.ny - 1, Math.floor(by1 / GRES));
     const codes = fine ? fineCodes(p.k) : null;
+    const puertas = fine && PUERTAS_PIEZA[p.k] || null;               // rectángulos de puerta, en el marco del trazado
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const dx = (i + 0.5) * GRES - p.x, dy = (j + 0.5) * GRES - p.y;
       const lx = dx * ca - dy * sa, lz = dx * sa + dy * ca;            // R(-a): board -> piece frame
@@ -234,7 +258,12 @@ export function composeFine(place) {
         if (Math.abs(lx / p.s - cx) > tw / 2 || Math.abs(lz / p.s - cz) > th / 2) continue;
         c = KIND_CLS[kind]; zq = z * 2;
       }
-      gridPut(j * G.nx + i, c, zq, fid, fine ? 1 : 0);
+      const k = j * G.nx + i;
+      gridPut(k, c, zq, fid, fine ? 1 : 0);
+      if (puertas && G.fid[k] === fid && c >= C_WALL && c <= C_LIGHT) {
+        const u = lx / eff, v = lz / eff;
+        if (puertas.some(([x0, z0, x1, z1]) => u >= x0 && u <= x1 && v >= z0 && v <= z1)) G.acc[k] = 1;
+      }
     }
   }
 }
@@ -247,9 +276,9 @@ export function deriveFineLists() {
   for (let k = 0; k < n; k++) {
     const c = cls[k]; if (!c) continue;
     const Z = c === C_OVER || c === C_STEP ? 0 : zqHeight(zq[k]);
-    const key = c * 1000 + Z * 10 + src[k];
+    const ac = G.acc[k] ? 1 : 0, key = c * 2000 + ac * 1000 + Z * 10 + src[k];
     let g = gk.get(key);
-    if (g === undefined) { g = groups.length; groups.push({c, Z, src: src[k]}); gk.set(key, g); }
+    if (g === undefined) { g = groups.length; groups.push({c, Z, src: src[k], acc: ac}); gk.set(key, g); }
     gid[k] = g;
   }
   const used = new Uint8Array(n);
@@ -268,6 +297,7 @@ export function deriveFineLists() {
     const r = {id: "F" + (terrain.length + decor.length + overhead.length), kind: CLS_KIND[gr.c], z: gr.Z,
                x: +(i * GRES).toFixed(2), y: +(j * GRES).toFixed(2), w: +(w * GRES).toFixed(2), h: +(h * GRES).toFixed(2), fine: 1};
     if (gr.src) r.m = 1;
+    if (gr.acc) r.acc = 1;
     (gr.c === C_OVER ? overhead : gr.c === C_STEP ? decor : terrain).push(r);
   }
   return {terrain, decor, overhead};

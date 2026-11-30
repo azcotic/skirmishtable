@@ -4,7 +4,7 @@
  */
 import { CTRL } from '../config.js';
 import { dist, opR } from './geometry.js';
-import { C_LIGHT, C_WALL, FEATS, G, GRES, LEVELS, NAV_R, ZONES, clearAt, floorAt, gridWalk, layerAt, layerBox, layerZ, layerZq,
+import { COSTE_ACCESIBLE, C_LIGHT, C_WALL, FEATS, G, GRES, LEVELS, NAV_R, ZONES, clearAt, floorAt, gridWalk, layerAt, layerBox, layerZ, layerZq,
          onLayer, ptFree, segFree, setLayer, setNavRadius, setZones, startTol, zoneFree, zoneSegFree, zqHeight } from './grid.js';
 import { BH, BW, OPS } from './world.js';
 import { RULES, legCost } from '../rules/index.js';
@@ -64,6 +64,9 @@ export function nearestFree(x, y, excludeId, l = 0, maxR = 1.5) {
 export const climbUp = h => RULES.climbUp(h);
 export const climbDown = h => RULES.climbDown(h);
 export const climbCost = h => h > 0 ? climbUp(h) + climbDown(h) : 0;   // walking legs: no climb, no cost
+// Un tramo de ruta por terreno accesible (una puerta, una Brecha) lleva este valor en el campo de
+// altura del punto: no se trepa, se atraviesa directo y cuesta COSTE_ACCESIBLE pulgadas más.
+export const Z_PUERTA = -1;
 export let PORTALS = [], EPX = new Float64Array(0), EPY = new Float64Array(0), EPL = new Uint8Array(0), EP_CELLS = [], CELL_SP = new Map(), NAVVER = 0;
 // Route nodes: every layer's cells (layer l from LOFF[l]; the table's first), then the
 // start, then the portal endpoints.
@@ -86,7 +89,7 @@ export function crossingZq(ax, ay, bx, by) {
   for (const s of [0, -1, 1]) {
     gridWalk(ax + qx * s, ay + qy * s, bx + qx * s, by + qy * s, k => {
       const c = G.cls[k];
-      if (c < C_WALL || c > C_LIGHT) return false;
+      if (c < C_WALL || c > C_LIGHT || G.acc[k]) return false;   // lo accesible no se trepa: se atraviesa (crossingAcc)
       const f = FEATS[G.fid[k]];
       if (f && f.noclimb) { bad = true; return true; }
       if (G.zq[k] > zq) zq = G.zq[k];
@@ -95,6 +98,23 @@ export function crossingZq(ax, ay, bx, by) {
     if (bad) return Infinity;
   }
   return zq;
+}
+// ¿Un cruce recto de la peana (su eje y los dos flancos) solo toca terreno accesible?: cruza al menos
+// una celda accesible por el eje y ninguna celda bloqueante que no lo sea.
+export function crossingAcc(ax, ay, bx, by) {
+  const L = dist(ax, ay, bx, by); if (L < 1e-9) return false;
+  const f = NAV_R * 0.82, qx = -(by - ay) / L * f, qy = (bx - ax) / L * f;
+  let any = false, bad = false;
+  for (const s of [0, -1, 1]) {
+    gridWalk(ax + qx * s, ay + qy * s, bx + qx * s, by + qy * s, k => {
+      const c = G.cls[k];
+      if (c < C_WALL || c > C_LIGHT) return false;
+      if (G.acc[k]) { if (!s) any = true; return false; }
+      bad = true; return true;
+    });
+    if (bad) return false;
+  }
+  return any;
 }
 export function findPortals() {
   PORTALS = [];
@@ -112,8 +132,9 @@ export function findPortals() {
   const add = (ax, ay, bx, by) => {
     const len = Math.hypot(bx - ax, by - ay);
     if (len > MAX_ACROSS) return;
-    const z = crossingHeight(ax, ay, bx, by);
-    if (!isFinite(z) || z <= 0 || dup(ax, ay, bx, by)) return;
+    const acc = crossingAcc(ax, ay, bx, by), z = acc ? Z_PUERTA : crossingHeight(ax, ay, bx, by);
+    if (!acc && (!isFinite(z) || z <= 0)) return;
+    if (dup(ax, ay, bx, by)) return;
     const P = {ax, ay, bx, by, z, len, la: 0, lb: 0};
     PORTALS.push(P);
     for (const [x, y] of [[ax, ay], [bx, by]]) {
@@ -271,7 +292,7 @@ Heap.prototype.pop = function() {
 export function buildField(sx, sy, lo, hi, bound, sl = 0) {
   const nx = G.nx, ny = G.ny, NC = NCELL, NC0 = G.n, S0 = NC, N = NC + 1 + EPX.length, NL = LOFF.length - 1;
   const g = new Float64Array(N).fill(Infinity), par = new Int32Array(N).fill(-1);
-  const vz = new Uint8Array(N), vpad = new Uint8Array(N), closed = new Uint8Array(N);
+  const vz = new Int8Array(N), vpad = new Uint8Array(N), closed = new Uint8Array(N);
   // control range zones (planRoute): their own free cells, and no climb into or across one
   const FR = [];
   for (let l = 0; l < NL; l++) FR.push(ZONES ? zoneFree(l) : layerBox(l).free);
@@ -337,10 +358,11 @@ export function buildField(sx, sy, lo, hi, bound, sl = 0) {
     }
     if (k > S0) {                       // a portal endpoint: climb up (and over) to its mate, or drop
       const e = k - NC - 1, mate = NC + 1 + (e ^ 1), P = PORTALS[e >> 1], drop = P.lvl && (e & 1);
-      if (!closed[mate] && (!epOK || epOK[e >> 1]) && (drop || hi >= 0)) {
-        const base = drop ? g[k] : Math.max(g[k], lo);
-        const c = base + P.len + (!P.lvl ? climbCost(P.z) : drop ? climbDown(P.z) : climbUp(P.z));
-        if ((drop || c <= hi + 1e-9) && c < g[mate] - 1e-9) {
+      const door = P.z === Z_PUERTA;        // terreno accesible: en cualquier movimiento, sin esperar ni trepar
+      if (!closed[mate] && (!epOK || epOK[e >> 1]) && (door || drop || hi >= 0)) {
+        const base = door || drop ? g[k] : Math.max(g[k], lo);
+        const c = base + P.len + (door ? COSTE_ACCESIBLE : !P.lvl ? climbCost(P.z) : drop ? climbDown(P.z) : climbUp(P.z));
+        if ((door || drop || c <= hi + 1e-9) && c < g[mate] - 1e-9) {
           g[mate] = c; par[mate] = k; vz[mate] = P.z;
           vpad[mate] = Math.max(0, Math.ceil(base - g[k] - 1e-9));
           H.push(c, mate);
@@ -448,6 +470,14 @@ export function optimizeIncrements(p, tol, lo, hi) {
         pad = base - C[a];
         c = base + legCost(L) + (up ? climbUp(z) : climbDown(z));
         if (up && c > hi + 1e-9) continue;
+      } else if (p[firstOf[B.sec]][2] === Z_PUERTA) {
+        // por terreno accesible: un cruce recto que solo toque lo accesible, +COSTE_ACCESIBLE
+        const k = firstOf[B.sec], orig = dist(p[k - 1][0], p[k - 1][1], p[k][0], p[k][1]);
+        if (L > orig + 2.5) continue;
+        setLayer(0);
+        if (!crossingAcc(A.x, A.y, B.x, B.y) || !zoneSegFree(A.x, A.y, B.x, B.y)) continue;
+        z = Z_PUERTA;
+        c = C[a] + legCost(L) + COSTE_ACCESIBLE;
       } else {
         const k = firstOf[B.sec], orig = dist(p[k - 1][0], p[k - 1][1], p[k][0], p[k][1]);
         if (L > orig + 2.5) continue;
@@ -557,6 +587,10 @@ export function legCosts(path) {
     if (!second && run >= split - 1e-9) { free = free0; second = true; }
     const a = path[i - 1], b = path[i], z = b[2] || 0, pad = b[3] || 0, la = a[4] || 0, lb = b[4] || 0;
     const walk = legCost(dist(a[0], a[1], b[0], b[1]));
+    if (z === Z_PUERTA) {                 // terreno accesible: lo que cruza + COSTE_ACCESIBLE
+      const c = {walk, up: 0, down: 0, pad: 0, rise: 0, fall: 0, acc: COSTE_ACCESIBLE, cost: walk + COSTE_ACCESIBLE};
+      run += c.cost; out.push(c); continue;
+    }
     const rise = !z ? 0 : la === lb || layerZq(lb) > layerZq(la) ? z : 0;
     const fall = !z ? 0 : la === lb || layerZq(lb) < layerZq(la) ? z : 0;
     let down = 0;
@@ -638,6 +672,10 @@ export function chopIncrements(path) {
     const z1 = layerZ(l1), z2 = layerZ(l2);
     const L = dist(x1, y1, x2, y2);
     if (L < 1e-9 && !z) continue;
+    if (z === Z_PUERTA) {   // un tramo por terreno accesible (puerta): un paso indivisible, cruce + COSTE_ACCESIBLE
+      steps.push({x1, y1, x2, y2, z1, z2, climb: 0, door: true, kind: "door", up: 0, down: 0, extra: COSTE_ACCESIBLE, pad: 0, cost: lc[i].cost});
+      continue;
+    }
     if (z) { // a climb (up and over, or onto a floor) or a drop: one indivisible step costing across + up + down (+ any burned wait)
       const c = lc[i];
       const kind = l1 === l2 ? "over" : z2 > z1 ? "up" : "drop", level = l1 === l2 ? null : LEVELS[Math.max(l1, l2) - 1];
