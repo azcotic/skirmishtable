@@ -33,7 +33,7 @@ function lista(medir) {
   if (medir) {
     for (const s of NOMBRES) {
       const ini = Date.now();
-      const r = vitest(archivosDe(s), ['--reporter=json', '--outputFile=' + MEDIDA], true);
+      const r = vitest(archivosDe(s), ['--reporter=json', '--outputFile=.sector-medida.json'], true);
       const j = JSON.parse(readFileSync(MEDIDA, 'utf8'));
       t[s] = { tests: j.numTotalTests, ms: Date.now() - ini, ok: r.status === 0 };
       console.log(`${s.padEnd(9)} ${seg(t[s].ms)}  ${r.status === 0 ? 'ok' : 'FALLA'}`);

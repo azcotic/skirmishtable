@@ -1,0 +1,37 @@
+{
+  "motor": {
+    "tests": 179,
+    "ms": 15997,
+    "ok": true
+  },
+  "juego": {
+    "tests": 76,
+    "ms": 28441,
+    "ok": true
+  },
+  "comandos": {
+    "tests": 172,
+    "ms": 65690,
+    "ok": true
+  },
+  "red": {
+    "tests": 60,
+    "ms": 52519,
+    "ok": true
+  },
+  "ia": {
+    "tests": 11,
+    "ms": 42823,
+    "ok": true
+  },
+  "ui-i18n": {
+    "tests": 45,
+    "ms": 43133,
+    "ok": true
+  },
+  "meta": {
+    "tests": 2,
+    "ms": 6521,
+    "ok": true
+  }
+}
