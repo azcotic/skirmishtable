@@ -656,12 +656,14 @@ export const T = {
       seUsan: 'Se usan durante la partida, gastando PM.', sinArdides: 'Aún no tenemos estos ardides.', toca: 'Toca una regla para leerla.',
       sinDesc: 'Aún no tenemos la explicación de este ardid.', coste: n => `${n} PM`, sinFaccion: 'Este comando no tiene reglas de facción que elegir.' },
   },
-  // Reglas de facción de cada comando (pestaña Facción de Reglas del comando), con nuestras palabras: [nombre, explicación]
+  // Reglas de facción (pestaña Facción de Reglas del comando), con nuestras palabras: id -> [nombre, explicación].
+  // Cada comando dice cuáles tiene en src/data/teams/<comando>.js (reglasFaccion).
   reglasFaccion: {
-    "3466172522": [
-      ["Veneno", "Algunas armas de este comando tienen la regla Veneno. Si un ataque con ellas hace daño, el agente atacado (salvo un Marine de Plaga amigo) recibe una ficha de Veneno, si no tenía ya una. Cada vez que se activa un agente con una de tus fichas de Veneno, sufre 1 de daño."],
-      ["Asquerosamente resistentes", "Cuando un dado de ataque le haría 3 o más de daño a un Marine de Plaga amigo, tira 1D6: con 4 o más, ese daño baja en 1."],
-    ],
+    veneno: ["Veneno", "Algunas armas de este comando tienen la regla Veneno. Si un ataque con ellas hace daño, el agente atacado (salvo un Marine de Plaga amigo) recibe una ficha de Veneno, si no tenía ya una. Cada vez que se activa un agente con una de tus fichas de Veneno, sufre 1 de daño."],
+    asquerosamente: ["Asquerosamente resistentes", "Cuando un dado de ataque le haría 3 o más de daño a un Marine de Plaga amigo, tira 1D6: con 4 o más, ese daño baja en 1."],
+    degolladorez: ["Degolladorez", "Los Orkomandos (salvo el Garrapato Bomba) pueden hacer la acción Cargar aunque tengan orden de ocultarse, y conservan esa orden después."],
+    furiaAsesina: ["Furia asesina", "La primera vez que un daño incapacitaría a un Expoliagor, en su lugar queda con 1 herida y recibe una ficha de Furia asesina: los dados de ataque que quedaban se descartan y, si tenía orden de ocultarse, pasa a trabarse. Con la ficha está lesionado, no puede ocultarse, ni recoger marcadores, ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta como 1 para controlar marcadores. Queda incapacitado al terminar su activación o reacción, o si recibe un segundo golpe normal en combate."],
+    dones: ["Dones de Tzeentch", "Antes de la batalla, cada Hechicero recibe un Don de Tzeentch distinto, que le da una habilidad propia. Se elige en la formación: toca a un Hechicero y busca la sección Elecciones de su panel."],
   },
   // pantalla de carga al empezar la partida (si el mapa y las miniaturas aún se están bajando)
   carga: {

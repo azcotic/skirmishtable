@@ -34,6 +34,9 @@ export default {
   id: "2272196183",                 // modelos azules (Ultramarines) del catálogo de Steam
   nombre: "Ángeles de la Muerte",
   prefijo: "am",
+  // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
+  // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
+  reglasFaccion: [],
   armas: {
     // fichas del Capitán y del Sargento Intercesor de Asalto
     pistolaBolterPesada: R("Pistola bólter pesada", 4, 3, 3, 4, ['Range 8"', "Piercing Crits 1"]),

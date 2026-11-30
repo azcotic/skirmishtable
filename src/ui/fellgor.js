@@ -219,7 +219,7 @@ registrarDisparador({
 // Furia animal: al combatir o contraatacar y golpear con un éxito crítico, ese golpe hace 1 de daño más
 registrarDisparador({
   id: 'furiaAnimal', ardid: ARDID_F.furiaAnimal, momento: 'recibirDano', coste: costeBronce(ARDID_F.furiaAnimal),
-  quien: ctx => ctx.a.team,
+  quien: ctx => ctx.a ? ctx.a.team : null,   // sin atacante en el contexto (otro momento de daño): no se ofrece
   condicion: ctx => esFellgor(ctx.a) && ctx.w.type === 'M' && (ctx.criticos || 0) > 0 && ctx.b.alive,
   efecto: ctx => { gastarBronce(ctx.a.team, ARDID_F.furiaAnimal); ctx.r.dmg += 1; ctx.r.notes.push('furiaAnimal'); registro(T.fellgor.furiaAnimalLog(ctx.a.name)); },
 });

@@ -14,6 +14,9 @@ export default {
   id: "3466172522",                 // id del mod en el catálogo de Steam (src/data/tts-teams.js)
   nombre: "Marines de Plaga",
   prefijo: "mp",
+  // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
+  // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
+  reglasFaccion: ['veneno', 'asquerosamente'],
   armas: {
     // Campeón
     pistolaPlasmaN:   R("Pistola de plasma (normal)", 4, 3, 3, 5, ['Range 8"', "Piercing 1"]),

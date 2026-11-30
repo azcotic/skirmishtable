@@ -12,6 +12,9 @@ export default {
   id: "3352828814",                 // id del mod en el catálogo de Steam (src/data/tts-teams.js)
   nombre: "Garra Némesis",
   prefijo: "gn",
+  // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
+  // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
+  reglasFaccion: [],
   armas: {
     pistolaBolter:    R("Pistola bólter", 4, 3, 3, 4, ['Range 8"']),
     pistolaPlasmaN:   R("Pistola de plasma (normal)", 4, 3, 3, 5, ['Range 8"', "Piercing 1"]),

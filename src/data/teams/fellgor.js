@@ -17,6 +17,9 @@ export default {
   id: "3464059773",                 // id del mod en el catálogo de Steam (src/data/tts-teams.js)
   nombre: "Expoliagores Impíos",
   prefijo: "fg",
+  // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
+  // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
+  reglasFaccion: ['furiaAsesina'],
   armas: {
     // Cuernoférreo
     pistolaCorrompida: R("Pistola corrompida", 4, 4, 3, 5, ['Range 8"', "Rending"]),

@@ -262,7 +262,7 @@ function vistaReglas(b, ui, ctx) {
   const S = F.seccionesHabilidades(c);
   let lista = '', det = `<p class="fm2-nota">${R.toca}</p>`;
   if (ui.rgTab === 'faccion') {
-    const items = (T.reglasFaccion[c.id] || []).map(([nombre, desc], n) => ({ id: `rf${n}`, nombre, desc }));
+    const items = (c.reglasFaccion || []).filter(id => T.reglasFaccion[id]).map(id => ({ id: `rf-${id}`, nombre: T.reglasFaccion[id][0], desc: T.reglasFaccion[id][1] }));
     if (Object.values(c.agentes).some(a => a.astartes)) items.push({ id: 'astartes', nombre: T.fichaDatos.astartes, desc: c.astartesBolter ? T.fichaDatos.astartesBolterDesc : T.fichaDatos.astartesDesc });
     if (S.tacticas) items.push({ id: 'tacticas', nombre: T.formacion.habilidades.tacticas, elegir: true });
     if (S.plan) items.push({ id: 'plan', nombre: T.formacion.habilidades.plan, elegir: true });

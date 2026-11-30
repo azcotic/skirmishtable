@@ -15,6 +15,9 @@ export default {
   id: "3348911404",                 // id del mod en el catálogo de Steam (src/data/tts-teams.js)
   nombre: "Orkomandos",
   prefijo: "ok",
+  // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
+  // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
+  reglasFaccion: ['degolladorez'],
   armas: {
     // Noble
     piztola:          R("Piztola", 4, 4, 3, 4, ['Range 8"']),

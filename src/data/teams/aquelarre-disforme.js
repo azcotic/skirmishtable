@@ -11,6 +11,9 @@ export default {
   ids: ["3348897103", "3352921015"],   // también la versión con modelos de Space Marine 2
   nombre: "Aquelarre Disforme",
   prefijo: "ad",
+  // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
+  // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
+  reglasFaccion: ['dones'],
   armas: {
     proyectilCondenacion: R("Proyectil de condenación", 4, 3, 4, 2, ["PSYCHIC", "Devastating 2", "Lethal 5+"]),
     descargaFlujo:        R("Descarga de flujo", 4, 3, 3, 4, ["PSYCHIC", 'Blast 2"', "Rending"]),

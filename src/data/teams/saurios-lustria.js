@@ -13,6 +13,9 @@ export default {
   id: "3272457903",        // id en el catálogo (src/data/tts-teams.js): Malkavichs Model Updates (Age of Sigmar 4.0)
   nombre: "Saurios de Lustria",
   prefijo: "sl",
+  // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
+  // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
+  reglasFaccion: [],
   armas: {
     jabalinaEstelar:  R("Jabalina estelar", 4, 3, 3, 4, ['Range 6"', "Limited 1"]),
     espadaCelestita:  M("Espada de celestita", 5, 3, 4, 6, ["Brutal"]),
