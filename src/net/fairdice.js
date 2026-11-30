@@ -24,6 +24,7 @@
  * Plain JS, no DOM: the unit tests wire two of these together in Node.
  */
 import { fightRoll, shootRoll } from '../engine/dice.js';
+import { alActivarVeneno, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
 import { aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, terrotoxinas, veneno } from '../engine/efectos.js';
 import { cleanDiceTrays } from './protocol.js';
 
@@ -107,6 +108,7 @@ export function applyRoll(what, s, st, die, touched, sides) {
       touched.add(b.id);
       for (const o of danoDevastadoraArea(st.ops, b, r, die)) touched.add(o.id);   // Devastadora con distancia
       if (terrotoxinas(a, b, r.w.rules, r.critDano)) touched.add(b.id);        // Terrotoxinas
+      if (venenoDeArma(a, b, r.w.rules, r.dmg > 0)) touched.add(b.id);          // Veneno (Marines de Plaga)
       if (aturdir(b, r.w.rules, r.atkC)) touched.add(b.id);                     // Aturdidora
       if (quemarMente(st.ops, a, b, r.w.rules, r)) touched.add(b.id);          // Quemar mente
       if (r.selfDmg) {                   // Sobrecalentamiento: el tirador se daña
@@ -123,6 +125,8 @@ export function applyRoll(what, s, st, die, touched, sides) {
       aturdir(b, r.wa.rules, r.ra.crit); aturdir(a, r.wb.rules, r.rb.crit);   // Aturdidora
       terrotoxinas(a, b, r.wa.rules, critDanoCombate(r.pasos, 0));             // Terrotoxinas
       terrotoxinas(b, a, r.wb.rules, critDanoCombate(r.pasos, 1));
+      if (venenoDeArma(a, b, r.wa.rules, danoCombate(r.pasos, 0))) touched.add(b.id);   // Veneno
+      if (venenoDeArma(b, a, r.wb.rules, danoCombate(r.pasos, 1))) touched.add(a.id);
       touched.add(a.id); touched.add(b.id);
     }
     sides.add(0); sides.add(1);
@@ -133,6 +137,14 @@ export function applyRoll(what, s, st, die, touched, sides) {
     if (!op || op.team !== s || !op.alive || !op.terrotoxinas) return "poison for an operative that has none";
     veneno(op, die(), die);
     op.venenoTP = what.tp;
+    touched.add(op.id);
+    return null;
+  }
+  if (what.k === "venenoPlaga") {        // Veneno de los Marines de Plaga: 1 de daño al activarse
+    const op = st.ops.find(o => o.id === what.at);
+    if (!op || op.team !== s || !op.alive || !(tieneVeneno(op) || what.vent)) return "poison for an operative that has none";
+    alActivarVeneno(op, !!what.vent, what.de === 0 || what.de === 1 ? what.de : 1 - s, die);
+    op.venenoPlagaTP = what.tp;
     touched.add(op.id);
     return null;
   }

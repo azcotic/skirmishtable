@@ -9,6 +9,11 @@ import { aplicarCombate, bloquear, cerrarCombate, effSave, certera, clasificarAt
 import { elegirCombate, elegirDestino, elegirRepeticion, elegirSigilosos, ofrecerArdides, preguntarHabilidad } from './tirada.js';
 import { activar, candidatos, costeDe, silenciado, silenciar } from '../game/disparadores.js';
 import { conectarHumo } from './unicas.js';
+import './plaga.js';
+import { conectarPlaga, ventilacionDe } from './plaga.js';
+import { esPlaga } from '../game/plaga.js';
+import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
+import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
 import { alcanzaHumo, chequeoAturdimiento, humosTrasActivacion, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
@@ -108,7 +113,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]]};
-conectarArdides(tray); conectarRegistro(logLine); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -172,12 +177,28 @@ export function blancosSecundarios(a, b, w, shot) {
   }
   return [];
 }
+// Final ponzoñoso: un Marine de Plaga acaba de quedar incapacitado (solo fuera de línea)
+async function incapacitadosPlaga(lista) {
+  if (online()) return;
+  for (const op of lista) if (!op.alive && esPlaga(op) && op.finalTP !== tray.tp + "-" + op.id + "-" + (op.activaciones || 0)) {
+    op.finalTP = tray.tp + "-" + op.id + "-" + (op.activaciones || 0);
+    await ventanaArdides('incapacitado', { op });
+  }
+}
+// Marines de Plaga: Bendición del Abuelo (antes de la ficha nueva) y regla de arma Veneno. Texto para el registro.
+function efectosPlaga(a, b, rules, dmg) {
+  let extra = "";
+  if (!online()) for (const c of bendicion(OPS, b, dmg, tray.tp)) extra += T.plaga.bendicion(c.op.name, c.curadas);
+  if (venenoDeArma(a, b, rules, dmg > 0)) extra += T.plaga.ficha(b.name);
+  return extra;
+}
 // Lo que pasa después de una tirada de disparo además del daño al blanco: Devastadora con
 // distancia y Aturdidora. Devuelve el texto para el registro.
 function efectosDisparo(a, b, r, die = null) {
   let extra = "";
   if (quemarMente(OPS, a, b, r.w.rules, r)) extra += T.disparo.quemaMente(b.name);
   if (terrotoxinas(a, b, r.w.rules, r.critDano)) extra += T.disparo.terrotoxinas(b.name);
+  extra += efectosPlaga(a, b, r.w.rules, r.dmg);
   const area = danoDevastadoraArea(OPS, b, r, die);
   if (area.length) extra += T.disparo.devArea(r.devArea.dmg, r.devArea.dist,
     area.map(o => o.name + (o.alive ? "" : T.disparo.cae)));
@@ -358,6 +379,7 @@ export async function doShoot() {
     rolled(n, done);
     if (secundarios.length) await disparosSecundarios(a, what, secundarios);
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
+    await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     // Ardides al terminar el Disparo (Escurridizos): solo fuera de línea
     if (!online() && a.alive && b.alive) { await ventanaArdides('trasAtaque', { a, b, w: r.w, r, what }); renderAll(); }
     terminar();
@@ -445,7 +467,7 @@ export function doFight(opts = {}) {
         if (op.tipo === "golpe" && op.con === "norm" && !op.aura && dN > 0) {
           const c = { a: lado, b: riv, w: est.pools[est.turno].w, r: { dmg: dN, notes: [] }, normales: 1 };
           await ventanaArdides('recibirDano', c);
-          if (c.r.dmg < dN) op = { ...op, menos: dN - c.r.dmg };
+          if (c.r.dmg < dN) op = { ...op, menos: dN - c.r.dmg, ...(c.r.asqSiempre ? { asq: true } : {}) };
         }
         // Túnicas arcanas en combate (supuesto: igual que en disparos, un golpe crítico que va a herir a un
         // Hechicero amigo hace daño normal; una vez por PI y agente). Se ofrece con cada golpe crítico.
@@ -453,7 +475,7 @@ export function doFight(opts = {}) {
         if (op.tipo === "golpe" && op.con === "crit" && dC > 0) {
           const c = { a: lado, b: riv, w: est.pools[est.turno].w, r: { dmg: dC, notes: [] }, normales: 0, criticos: 1 };
           await ventanaArdides('recibirDano', c);
-          if (c.r.dmg < dC) op = { ...op, menos: dC - c.r.dmg };
+          if (c.r.dmg < dC) op = { ...op, menos: dC - c.r.dmg, ...(c.r.asqSiempre ? { asq: true } : {}) };
         }
         aplicarCombate(est, op);
       }
@@ -475,9 +497,14 @@ export function doFight(opts = {}) {
     if (!a.alive) line += T.combate.cae(a.name);
     for (const o of aturdidos) line += T.disparo.aturdido(o.name);
     for (const o of envenenados) line += T.disparo.terrotoxinas(o.name);
+    for (const [x, y, ws, q] of [[a, b, r.wa.rules, 0], [b, a, r.wb.rules, 1]]) {   // Marines de Plaga
+      const perdidas = (r.pasos || []).filter(p => p.quien === q && p.tipo === "golpe").reduce((m, p) => m + (p.dmg || 0), 0);
+      line += efectosPlaga(x, y, ws, danoCombate(r.pasos, q) ? Math.max(1, perdidas) : 0);
+    }
     line += textoPasos(r.pasos, a, b);   // Mordisco y Semilla de renacimiento
     logLine(line + fairNote(n), true, true);
     rolled(n, done);
+    await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     await trasLucha(a, b, { gratis });   // Barrido del martillo, Ejemplo depredador
     terminar();
   });
@@ -547,10 +574,32 @@ function comprobarVeneno() {
     if (why) tirandoVeneno = false;
   }, 0);
 }
+// Veneno de los Marines de Plaga: el agente con ficha que empieza su activación recibe 1 de daño.
+let tirandoVenenoPlaga = false;
+function comprobarVenenoPlaga() {
+  if (tirandoVenenoPlaga) return;
+  const op = OPS.find(o => o.alive && o.ready && (tieneVeneno(o) || ventilacionDe(o) !== null) && !o.reaccion && o.venenoPlagaTP !== tray.tp
+    && ((o.used && o.used.length) || o.ap < o.apl) && mayControl(o));
+  if (!op) return;
+  tirandoVenenoPlaga = true;
+  const vs = ventilacionDe(op), what = { k: "venenoPlaga", by: op.id, at: op.id, tp: tray.tp, vent: vs !== null, de: tieneVeneno(op) ? op.venenoPlaga : vs };
+  setTimeout(() => {
+    const why = rollFor(what, (die, done, n) => {
+      tirandoVenenoPlaga = false;
+      if (!op.alive || op.venenoPlagaTP === tray.tp) { done(); return; }
+      op.venenoPlagaTP = tray.tp;
+      const res = alActivarVeneno(op, what.vent, what.de, die);
+      if (res.tipo !== "nada") logLine((res.tipo === "dano" ? T.plaga.dano(op.name, res.valor) : T.plaga.ventilacionFicha(op.name)) + (op.alive ? "" : T.heridas.incapacitado) + fairNote(n), true, true);
+      rolled(n, done);
+    });
+    if (why) tirandoVenenoPlaga = false;
+  }, 0);
+}
 // El retrato del agente para su tarjeta (el mismo de su ficha 2D), o nada mientras no esté
 const retratoHtml = op => { const u = retrato(op); return u ? `<img class="opretrato" src="${u}" alt="" style="border-color:${TEAMCOL[op.team]}">` : ""; };
 export function renderCard() {
-  comprobarVeneno();                 // ¿alguien con terrotoxinas acaba de empezar su activación?
+  comprobarVeneno();
+  comprobarVenenoPlaga();                 // ¿alguien con terrotoxinas acaba de empezar su activación?
   comprobarInicio();                 // ¿ardides al empezar la activación?
   const c = document.getElementById("opcard");
   // todos los agentes usados: sugerir "Fin del PI" (en el marcador y en la barra de acciones)
@@ -564,7 +613,7 @@ export function renderCard() {
   c.innerHTML = `
     <div class="opcabeza">${retratoHtml(state.sel)}
     <div class="opname" style="color:${TEAMCOL_LT[state.sel.team]}">${state.sel.id} · ${state.sel.name} ${KINDS[state.sel.kind] && KINDS[state.sel.kind].comando ? (KINDS[state.sel.kind].lider ? `<span class="tag">${T.fichaDatos.lider}</span>` : "") : `<span class="tag">${T.tipos[state.sel.kind] || state.sel.kind}</span>`}
-      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
+      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
     <div class="stats">
       <div><div class="v">${state.sel.apl}</div><div class="k">${T.ficha.stat.lpa}</div></div>
       <div><div class="v">${pulg(RULES.moves.primary.allow(state.sel))}</div><div class="k">${T.ficha.stat.mov}</div></div>
@@ -798,6 +847,18 @@ async function usarUnica(op, id) {
     humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo);
     return;
   }
+  if (id === "mayalGiratorio") {     // Mayal giratorio: 1D3+2 a cada agente a 2″ o menos y visible; cuenta como Combatir
+    snapshot();
+    const what = { k: "mayal", by: op.id, tp: tray.tp, n: op.activaciones || 0 };
+    const why = rollFor(what, (die, done, n) => {
+      op.ap -= UNICAS[id].pa; op.used.push("fight");
+      const res = mayalGiratorio(op, OPS, ven, () => Math.ceil(die() / 2), die);
+      logLine(T.plaga.mayal(op.name) + " " + res.map(r => T.plaga.mayalUno(r.op.name, r.d3, r.dano, r.ficha) + (r.op.alive ? "" : T.heridas.incapacitado)).join(" ") + fairNote(n), true, true);
+      rolled(n, done);
+    });
+    if (why) hint(why);
+    return;
+  }
   if (UNICAS[id].sinObjetivo) {      // Cuerno de la manada: sin objetivo
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.cuernoTP = tray.tp;
@@ -832,6 +893,26 @@ async function usarUnica(op, id) {
       rolled(n, done);
     });
     if (why) hint(why);
+    return;
+  }
+  if (id === "vitalidadPutrida") {   // 2D6: con suma 7 recupera 7 heridas; si no, tantas como el dado más alto
+    const what = { k: "vitalidad", by: op.id, at: t.id, tp: tray.tp, n: op.activaciones || 0 };
+    const why = rollFor(what, (die, done, n) => {
+      const d1 = die(), d2 = die(), total = vitalidad(d1, d2), antes = t.wounds;
+      t.wounds = Math.min(t.maxW, t.wounds + total); gastar();
+      tray.vitalidad = tray.vitalidad || [null, null]; tray.vitalidad[op.team] = tray.tp;
+      logLine(T.plaga.logVitalidad(op.name, t.name, d1, d2, t.wounds - antes) + fairNote(n), true, true);
+      rolled(n, done);
+    });
+    if (why) hint(why);
+    return;
+  }
+  if (id === "miasmaVenenoso") {      // ficha de Veneno si no tiene; si ya tiene, 3 de daño
+    gastar();
+    const tenia = tieneVeneno(t);
+    if (tenia) { t.wounds = Math.max(0, t.wounds - 3); if (t.wounds === 0) t.alive = false; } else darVeneno(op, t);
+    logLine(T.plaga.logMiasma(op.name, t.name, tenia) + (t.alive ? "" : T.heridas.incapacitado), true, true);
+    renderAll();
     return;
   }
   if (id === "luzChotec") {     // 1D3 heridas recuperadas: dados repartidos como el Ritual

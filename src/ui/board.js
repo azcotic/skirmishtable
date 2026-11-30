@@ -249,6 +249,8 @@ function renderOps() {
   }
   // marcadores de humo (granadas): un círculo de 1″ de radio
   for (const h of tray.humos || []) el("circle", {cx:px(h.x), cy:px(h.y), r:px(RADIO_HUMO), fill:"#9aa3ab", opacity:.45, stroke:"#cfd6dc", "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
+  // Nube de moscas (Marines de Plaga): un círculo de 1″ de radio
+  for (const h of tray.nubes || []) el("circle", {cx:px(h.x), cy:px(h.y), r:px(1), fill:"#6b6b2a", opacity:.45, stroke:"#a8a85a", "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
   // engaged pairs: a red ring round both models and a line between them
   for (const [a, b] of engagements()) {
     el("line", {x1:px(a.x), y1:px(a.y), x2:px(b.x), y2:px(b.y), stroke:ENGAGE_COL, "stroke-width":2.5,

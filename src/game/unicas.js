@@ -35,6 +35,10 @@ export const UNICAS = {
   granadaHumo: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, granada: true },
   granadaAturdidora: { pa: 1, objetivo: 'enemigo', alcance: 6, granada: true },
   flujoTemporal: { pa: 1, objetivo: 'amigo', alcance: 6, pendiente: true },
+  // Marines de Plaga (src/game/plaga.js): Miasma venenoso y Vitalidad pútrida (psíquicas) y Mayal giratorio (cuenta como Combatir)
+  miasmaVenenoso: { pa: 1, objetivo: 'enemigo', alcance: 7, plaga: true },
+  vitalidadPutrida: { pa: 1, objetivo: 'amigo', alcance: 3, unaPorPI: true, plaga: true },
+  mayalGiratorio: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, plaga: true, combate: true },
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },
@@ -59,7 +63,7 @@ export function objetivosUnica(op, id, ops, ven) {
   return ops.filter(o => o.alive && o.deployed !== false && o.id !== op.id
     && (u.objetivo === 'amigo' ? o.team === op.team && (KINDS[o.kind] || {}).comando === (KINDS[op.kind] || {}).comando : o.team !== op.team)
     && (r == null || opGap(op, o) <= r + 1e-9)
-    && (id !== 'ritual' || o.wounds < o.maxW)
+    && (id !== 'ritual' && id !== 'vitalidadPutrida' || o.wounds < o.maxW)
     && (!u.herido || o.wounds < o.maxW)
     && (!u.solo || u.solo.some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p)))
     && ven(op, o));
@@ -72,11 +76,16 @@ export function puedeUnica(op, id, ops, tray) {
   if (u.pendiente) return no('pendiente');
   if (!op.alive || !op.ready) return no('usado');
   if ((op.ap ?? op.apl) < u.pa) return no('sinPA');
-  if (enZonaDeControl(op, ops).length) return no('enZonaDeControl');
+  if (u.combate) {   // Mayal giratorio: cuenta como Combatir (se puede en zona de control, no con orden de ocultarse; Astartes: hasta 2)
+    if (op.order === 'conceal') return no('ocultarse');
+    const n = (op.used || []).filter(x => x === 'fight').length;
+    if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
+  } else if (enZonaDeControl(op, ops).length) return no('enZonaDeControl');
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
   if (u.granada && quedan(ops, op.team, id) <= 0) return no('sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
+  if (id === 'vitalidadPutrida' && tray.vitalidad && tray.vitalidad[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'cuerno' && op.cuernoTP === tray.tp) return no('yaEsePI');
   return { ok: true };
 }

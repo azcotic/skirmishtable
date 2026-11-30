@@ -31,22 +31,27 @@ import { aturdir } from '../engine/efectos.js';
 import { KINDS } from '../engine/world.js';
 
 export const ARMAS = { frag: 'granada.frag', perf: 'granada.perf' };
+// Granada de plaga (equipo de facción de los Marines de Plaga): 2 usos para todo el comando; el Bombardero no los gasta
+export const ARMA_PLAGA = 'granada.plaga';
+export const USOS_PLAGA = 2;
 export const ARMAS_GRANADA = Object.values(ARMAS);
 export const ESPECIALES = ['granadaHumo', 'granadaAturdidora'];
 export const CANT = 2;                  // granadas de cada familia que trae la opción
 export const ALCANCE_HUMO = 6, RADIO_HUMO = 1, ALCANCE_ATURDIDORA = 6, RADIO_ATURDIDORA = 1;
 
 WPN[ARMAS.frag] = { name: 'Granada frag', granada: true, type: 'R', atk: 4, hit: 4, dmgN: 2, dmgC: 4, rules: ['Range 6"', 'Blast 2"', 'Saturate'] };
+WPN[ARMA_PLAGA] = { name: 'Granada de plaga', granada: true, type: 'R', atk: 4, hit: 4, dmgN: 2, dmgC: 4, rules: ['Range 6"', 'Blast 2"', 'Saturate', 'Severe', 'Poison'] };
 WPN[ARMAS.perf] = { name: 'Granada perforante', granada: true, type: 'R', atk: 4, hit: 4, dmgN: 4, dmgC: 5, rules: ['Range 6"', 'Piercing 1', 'Saturate'] };
 
 // usos que le quedan al comando de ese tipo (clave: 'granadaHumo', 'granadaAturdidora', 'granada.frag', 'granada.perf')
-export const esGranadero = op => !!op && (KINDS[op.kind] || {}).comando === '2272196183' && (KINDS[op.kind] || {}).clave === 'granaderoAsalto';
+export const esGranadero = op => !!op && (((KINDS[op.kind] || {}).comando === '2272196183' && (KINDS[op.kind] || {}).clave === 'granaderoAsalto')
+  || ((KINDS[op.kind] || {}).comando === '3466172522' && (KINDS[op.kind] || {}).clave === 'bombardero'));   // Granadero Intercesor de Asalto y Bombardero
 export function quedan(ops, team, clave) {
   const del = ops.filter(o => o.team === team && !esGranadero(o));   // el Granadero no gasta los usos del comando
   const max = del.reduce((m, o) => Math.max(m, (o.granadas || {})[clave] || 0), 0);
   return Math.max(0, max - del.reduce((s, o) => s + ((o.usos || {})[clave] || 0), 0));
 }
-export const esGranadaArma = k => ARMAS_GRANADA.includes(k);
+export const esGranadaArma = k => ARMAS_GRANADA.includes(k) || k === ARMA_PLAGA;
 
 // reparto = { esp: cuántas de las 2 especiales son de humo, exp: cuántas de las 2 explosivas son frag }
 export const REPARTO_INICIAL = { esp: 1, exp: 1 };
@@ -55,12 +60,19 @@ export const usosElegidos = (reparto = REPARTO_INICIAL) => ({
 });
 
 // Al empezar la partida: da las granadas a los agentes de cada bando según su equipo universal y su reparto
-export function repartirGranadas(ops, universalPorBando, repartoPorBando) {
+// faccionPorBando: el equipo de facción elegido (tray.equipoFaccion): 'granadasPlaga' da la granada de plaga a los Marines de Plaga
+export function repartirGranadas(ops, universalPorBando, repartoPorBando, faccionPorBando = []) {
   for (const o of ops) {
     const u = (universalPorBando || [])[o.team] || [], uso = usosElegidos(((repartoPorBando || [])[o.team]) || REPARTO_INICIAL);
     const g = {};
     o.weapons = o.weapons.filter(k => !esGranadaArma(k));
+    const plaga = (KINDS[o.kind] || {}).comando === '3466172522', conPlaga = plaga && ((faccionPorBando || [])[o.team] || []).includes('granadasPlaga');
+    if (plaga && esGranadero(o)) {    // Bombardero: la perforante siempre y la de plaga si el comando la tiene, sin límite
+      o.weapons.push(ARMAS.perf); if (conPlaga) o.weapons.push(ARMA_PLAGA);
+      continue;
+    }
     if (esGranadero(o)) { for (const k of ARMAS_GRANADA) o.weapons.push(k); continue; }   // sin límite y sin elegirlas
+    if (conPlaga) { o.weapons.push(ARMA_PLAGA); g[ARMA_PLAGA] = USOS_PLAGA; }
     if (u.includes('granadasEspeciales')) for (const k of ESPECIALES) g[k] = uso[k];
     if (u.includes('granadasExplosivas')) for (const k of ARMAS_GRANADA) {
       g[k] = uso[k];

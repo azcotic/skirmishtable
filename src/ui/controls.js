@@ -49,7 +49,7 @@ export function loadMap(keyOrMap) {
   undoStack.length = 0;
   restartRecording();             // a new table is a new game to record
   Object.assign(tray, {tp:1, cp:[PM_INICIALES, PM_INICIALES], vp:[0,0], ini:null, ardides:[[],[]]});
-  for (const k of ['humos', 'luz', 'tambores', 'tamboresUsado', 'estrellasUsado']) delete tray[k];   // Sacerdotes y Tambores de los Saurios
+  for (const k of ['humos', 'nubes', 'nurglete', 'luz', 'tambores', 'tamboresUsado', 'estrellasUsado']) delete tray[k];   // Sacerdotes y Tambores de los Saurios
   cancelMode();
   buildStatic();
   renderAll();
@@ -149,6 +149,7 @@ export function wireControls() {
     if (tray.tp >= 4) { logLine(T.partida.finBatalla); control.alFinBatalla("pi"); return; }
     tray.tp += 1; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
     OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
+    if (tray.nubes && tray.nubes.length) { tray.nubes = []; logLine(T.plaga.nubeSeVa); }   // Nube de moscas: se retira al empezar la siguiente fase de estrategia
     if (tray.humos && tray.humos.length) { tray.humos = humosAlNuevoPI(tray.humos, () => 1 + Math.floor(Math.random() * 3)); logLine(T.granadas.humoDura); }   // al empezar el PI: 1D3 de activaciones
     logLine(T.partida.nuevoPI(tray.tp));
     equipoNuevoPI();              // Plumas incandescentes (Saurios de Lustria)
