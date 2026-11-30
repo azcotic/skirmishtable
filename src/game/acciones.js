@@ -20,7 +20,7 @@ import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
 import { regla } from '../engine/dice.js';
 import { esArmaBolter } from '../data/teams/index.js';
 import { KINDS, OPS } from '../engine/world.js';
-import { esGranadaArma, quedan } from './granadas.js';
+import { esGranadaArma, esGranadero, quedan } from './granadas.js';
 
 // Reglas de arma que deciden si se puede disparar a un blanco:
 // Alcance x (como mucho x″ entre peanas) y Buscadora (un blanco con orden de ocultarse no
@@ -32,7 +32,7 @@ export const buscadoraAplica = (w, sh) => !!w && sh.kind === "concealed"
 export const blancoValidoCon = (w, sh) => (SHOT_KINDS[sh.kind].valid || buscadoraAplica(w, sh)) && sh.range <= alcanceArma(w) + 1e-9;
 // Limitada x: usos por batalla de cada arma (op.usos)
 export const agotada = (op, k) => {
-  if (esGranadaArma(k)) return quedan(OPS, op.team, k) <= 0;   // el límite de las granadas es del comando
+  if (esGranadaArma(k)) return !esGranadero(op) && quedan(OPS, op.team, k) <= 0;   // el límite de las granadas es del comando
   const v = regla(WPN[k] && WPN[k].rules, "Limited"); return typeof v === "number" && ((op.usos || {})[k] || 0) >= v; };
 
 export const COSTE = { reposition: 1, dash: 1, fallBack: 2, charge: 1, shoot: 1, fight: 1 };

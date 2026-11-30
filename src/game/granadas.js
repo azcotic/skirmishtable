@@ -17,6 +17,10 @@
  *    punto de inflexión se tira 1D3: el humo se retira al completarse esas activaciones o al acabar ese punto
  *    de inflexión; si no, al acabar el punto de inflexión en que se tiró.
  *
+ * Granadero Intercesor de Asalto (Ángeles de la Muerte, `esGranadero`): SUPUESTO a confirmar: tiene siempre
+ * disponibles la granada frag y la perforante, aunque el comando no haya elegido Granadas explosivas, sin
+ * límite de usos y sin gastar los usos del comando, y con +1 a Impactar con ellas (el arma lleva `granada: true`).
+ *
  * SIMPLIFICACIONES: el marcador solo se puede colocar donde el agente lo ve (no se admite todavía el terreno
  * aventajado ni el elemento de terreno visible); el humo no tapa por altura (no hay marcadores de mesa
  * generales: son los de `tray.humos`); el 1D3 usa Math.random también en línea.
@@ -24,6 +28,7 @@
 import { WPN } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { aturdir } from '../engine/efectos.js';
+import { KINDS } from '../engine/world.js';
 
 export const ARMAS = { frag: 'granada.frag', perf: 'granada.perf' };
 export const ARMAS_GRANADA = Object.values(ARMAS);
@@ -31,12 +36,13 @@ export const ESPECIALES = ['granadaHumo', 'granadaAturdidora'];
 export const CANT = 2;                  // granadas de cada familia que trae la opción
 export const ALCANCE_HUMO = 6, RADIO_HUMO = 1, ALCANCE_ATURDIDORA = 6, RADIO_ATURDIDORA = 1;
 
-WPN[ARMAS.frag] = { name: 'Granada frag', type: 'R', atk: 4, hit: 4, dmgN: 2, dmgC: 4, rules: ['Range 6"', 'Blast 2"', 'Saturate'] };
-WPN[ARMAS.perf] = { name: 'Granada perforante', type: 'R', atk: 4, hit: 4, dmgN: 4, dmgC: 5, rules: ['Range 6"', 'Piercing 1', 'Saturate'] };
+WPN[ARMAS.frag] = { name: 'Granada frag', granada: true, type: 'R', atk: 4, hit: 4, dmgN: 2, dmgC: 4, rules: ['Range 6"', 'Blast 2"', 'Saturate'] };
+WPN[ARMAS.perf] = { name: 'Granada perforante', granada: true, type: 'R', atk: 4, hit: 4, dmgN: 4, dmgC: 5, rules: ['Range 6"', 'Piercing 1', 'Saturate'] };
 
 // usos que le quedan al comando de ese tipo (clave: 'granadaHumo', 'granadaAturdidora', 'granada.frag', 'granada.perf')
+export const esGranadero = op => !!op && (KINDS[op.kind] || {}).comando === '2272196183' && (KINDS[op.kind] || {}).clave === 'granaderoAsalto';
 export function quedan(ops, team, clave) {
-  const del = ops.filter(o => o.team === team);
+  const del = ops.filter(o => o.team === team && !esGranadero(o));   // el Granadero no gasta los usos del comando
   const max = del.reduce((m, o) => Math.max(m, (o.granadas || {})[clave] || 0), 0);
   return Math.max(0, max - del.reduce((s, o) => s + ((o.usos || {})[clave] || 0), 0));
 }
@@ -54,6 +60,7 @@ export function repartirGranadas(ops, universalPorBando, repartoPorBando) {
     const u = (universalPorBando || [])[o.team] || [], uso = usosElegidos(((repartoPorBando || [])[o.team]) || REPARTO_INICIAL);
     const g = {};
     o.weapons = o.weapons.filter(k => !esGranadaArma(k));
+    if (esGranadero(o)) { for (const k of ARMAS_GRANADA) o.weapons.push(k); continue; }   // sin límite y sin elegirlas
     if (u.includes('granadasEspeciales')) for (const k of ESPECIALES) g[k] = uso[k];
     if (u.includes('granadasExplosivas')) for (const k of ARMAS_GRANADA) {
       g[k] = uso[k];

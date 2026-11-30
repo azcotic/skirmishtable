@@ -6,7 +6,7 @@ import { ajustesArma, repiteDefensa, repiteSeises } from '../engine/dice.js';
 import { OPS } from '../engine/world.js';
 import { efectoEn } from '../game/unicas.js';
 import { ofuscado } from '../engine/shots.js';
-import { dentroDeHumo, rebajarPenetracion } from '../game/granadas.js';
+import { dentroDeHumo, esGranadero, rebajarPenetracion } from '../game/granadas.js';
 
 repiteDefensa.push(b => !!efectoEn(b, 'proteccionDestino', OPS));   // Protección del destino
 repiteSeises.push(a => !!efectoEn(a, 'saboteaDestino', OPS));       // Sabotear destino
@@ -33,3 +33,6 @@ ajustesArma.push((w, a, b, modo) => {
   const rules = rebajarPenetracion(w.rules);
   return rules.some((r, i) => r !== w.rules[i]) ? { ...w, rules } : w;
 });
+
+// Granadero Intercesor de Asalto: +1 a Impactar con sus granadas (Impactar 3+ pasa a 2+; nunca mejor que 2+)
+ajustesArma.push((w, a) => w && w.granada && esGranadero(a) && w.hit > 2 ? { ...w, hit: w.hit - 1 } : w);

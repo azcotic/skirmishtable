@@ -126,3 +126,24 @@ describe('explosivas', () => {
     expect(r.notes).toContain('saturate');
   });
 });
+
+describe('Granadero Intercesor de Asalto', () => {
+  it('tiene las dos granadas sin límite, sin gastar los usos del comando y con +1 a Impactar', () => {
+    const g = mkOp('A9', 0, 'g', 'am.granaderoAsalto', 7, 5);
+    OPS.push(g);
+    reparto(0, 0);                                          // el comando no tiene frag ni más usos
+    expect(g.weapons).toEqual(expect.arrayContaining([ARMAS.frag, ARMAS.perf]));
+    g.usos = { [ARMAS.frag]: 5 };
+    expect(agotada(g, ARMAS.frag)).toBe(false);
+    expect(quedan(OPS, 0, ARMAS.frag)).toBe(0);             // los suyos no cuentan, y el comando no tiene
+    expect(agotada(b, ARMAS.frag)).toBe(true);
+    expect(armaPara(WPN[ARMAS.frag], g, e, 'disparo').hit).toBe(3);
+    expect(armaPara(WPN[ARMAS.frag], b, e, 'disparo').hit).toBe(4);
+  });
+  it('no usa los usos del comando aunque el comando los tenga', () => {
+    const g = mkOp('A9', 0, 'g', 'am.granaderoAsalto', 7, 5);
+    OPS.push(g); reparto(2, 2);
+    g.usos = { [ARMAS.frag]: 9 };
+    expect(quedan(OPS, 0, ARMAS.frag)).toBe(2);
+  });
+});

@@ -1297,7 +1297,7 @@ export const T = {
         ['Veterano del Capítulo', 'Al elegir agentes, elige una táctica de capítulo adicional solo para este agente.'],
       ],
       '2272196183:granaderoAsalto': [
-        ['Granadero', 'Puede usar granadas frag y perforantes del equipo universal sin gastar sus usos limitados, con +1 a Impactar.', 'pendiente'],
+        ['Granadero', 'Puede usar granadas frag y perforantes sin gastar los usos del comando, con +1 a Impactar.'],
       ],
       '2272196183:francotirador': [
         ['Capa de camuflaje', 'Al dispararle ignora Saturación; siempre tiene la táctica Sigilosos (si ya la tenías, usa sus dos opciones).'],

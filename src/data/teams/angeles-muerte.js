@@ -112,7 +112,7 @@ export default {
     tiradorPesado:         { nombre: "Tirador Intercesor Pesado", astartes: true, apl: 3, move: 5, save: 3, wounds: 18, armas: ["bolterPesadoC", "bolterPesadoB", "pistolaBolter", "punos"] },
     tiradorIntercesor:     { nombre: "Tirador Intercesor", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["lanzagranadasFrag", "lanzagranadasPerf", "rifleBolter", "punos"] },
     sargentoIntercesor:    { nombre: "Sargento Intercesor", lider: true, astartes: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["rifleBolter", "espadaSierra4"] },
-    // Granadero: también usa granadas frag y perforantes del equipo universal, con +1 a Impactar (pendiente)
+    // Granadero: usa granadas frag y perforantes sin gastar los usos del comando y con +1 a Impactar (src/game/granadas.js)
     granaderoAsalto:       { nombre: "Granadero Intercesor de Asalto", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolterPesada", "espadaSierra"] },
     combatienteAsalto:     { nombre: "Combatiente Intercesor de Asalto", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolterPesada", "espadaSierra"] },
     // Capa de camuflaje y la acción Óptica: pendientes (ver docs/PENDIENTE.md)
