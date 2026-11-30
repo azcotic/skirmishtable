@@ -6,6 +6,10 @@ import { WPN } from '../../src/config.js';
 import { armaPara, resolverDisparo, rollAttack } from '../../src/engine/dice.js';
 import { alcanceUnica, efectoEn, objetivosUnica, ponerEfecto, puedeUnica, unicasDe } from '../../src/game/unicas.js';
 import '../../src/ui/unicas.js';
+// importados arriba y no con await import dentro del test: cargar ui/ardides.js en frío con la máquina
+// cargada tarda más que el tiempo límite de un test
+import { automataSinHechicero } from '../../src/ui/ardides.js';
+import { bajaNormal } from '../../src/engine/dice.js';
 
 registrarComandos();
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
@@ -63,7 +67,9 @@ describe('acciones únicas psíquicas', () => {
     expect(armaPara(w, h2, e, 'disparo').rules).not.toContain('Ceaseless');
     ponerEfecto(h, 'prender', e, OPS);
     expect(armaPara(w, h2, e, 'disparo').rules).toContain('Ceaseless');
+    e.used = ['reposition'];                                  // e es Marine Rúbrica: sin esto Lento y decidido le da Incesante por su cuenta
     expect(armaPara(w, e, h2, 'disparo').rules).not.toContain('Ceaseless');
+    e.used = [];
     ponerEfecto(h2, 'prender', e, OPS);
     expect(e.fx).toHaveLength(1); expect(e.fx[0].de).toBe('A2');
   });
@@ -85,8 +91,7 @@ describe('acciones únicas psíquicas', () => {
 });
 
 describe('habilidades de ficha del Aquelarre', () => {
-  it('Autómata hechizado: solo sin Hechicero a 9″ o menos', async () => {
-    const { automataSinHechicero } = await import('../../src/ui/ardides.js');
+  it('Autómata hechizado: solo sin Hechicero a 9″ o menos', () => {
     const r = mkOp('A3', 0, 'r', 'ad.combatienteRubrica', 5, 15 - 5);
     r.x = 5; r.y = 5; h.x = 12; h.y = 5; OPS.push(r);
     expect(automataSinHechicero(r)).toBe(false);
@@ -103,8 +108,7 @@ describe('habilidades de ficha del Aquelarre', () => {
     const t = mkOp('A4', 0, 't', 'ad.tiradorRubrica', 5, 5);
     expect(armaPara(WPN['ad.bolterInfierno'], t, e, 'disparo').rules).not.toContain('Ceaseless');
   });
-  it('Estandarte del rebaño: -1 al daño normal de 3 o más a un Tzaangor cercano al Portaicono', async () => {
-    const { bajaNormal } = await import('../../src/engine/dice.js');
+  it('Estandarte del rebaño: -1 al daño normal de 3 o más a un Tzaangor cercano al Portaicono', () => {
     const p = mkOp('A3', 0, 'p', 'ad.portaiconoTzaangor', 5, 5), t = mkOp('A4', 0, 't', 'ad.combatienteTzaangor', 7, 5);
     OPS.push(p, t);
     expect(bajaNormal(t, 3)).toBe(1);
