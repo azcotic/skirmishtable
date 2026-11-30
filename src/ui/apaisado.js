@@ -10,6 +10,7 @@ import { T } from '../i18n/es.js';
 import { options, onOptionChange } from './options.js';
 import { aviso } from './dom.js';
 import { cerrarHoja } from './sidepanel.js';
+import { renderPendientes } from './pendientes.js';
 
 const ACOSTADO = typeof matchMedia === "function" ? matchMedia("(orientation: landscape) and (max-height: 500px)") : { matches: false, addEventListener() {} };
 const DE_PIE = typeof matchMedia === "function" ? matchMedia("(orientation: portrait) and (max-width: 699px)") : { matches: false, addEventListener() {} };
@@ -23,7 +24,7 @@ function ajustar() {
   if (options.orientacion === "horizontal" && DE_PIE.matches) {
     if (!avisado) { avisado = true; aviso(T.opciones.orientacion.avisoGirar, false, { siempre: true, ms: 6000, clave: "girar" }); }
   } else avisado = false;
-  if (antes !== document.body.classList.contains("apaisado")) window.dispatchEvent(new Event("resize"));   // el mapa y la mesa 3D se ajustan
+  if (antes !== document.body.classList.contains("apaisado")) { renderPendientes(); window.dispatchEvent(new Event("resize")); }   // la tira de pendientes, el mapa y la mesa 3D se ajustan
 }
 
 export function wireApaisado() {

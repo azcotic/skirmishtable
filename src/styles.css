@@ -967,3 +967,23 @@ body.apaisado .hojatabs { gap: 4px; bottom: calc(var(--seg-b) + 58px); }
 body.apaisado .hojatabs button { width: 50px; height: 50px; }
 body.apaisado .filapista { bottom: calc(var(--seg-b) + 114px); }
 body.apaisado .filapista .hint { -webkit-line-clamp: 2; }
+
+/* tira de agentes por activar (src/ui/pendientes.js): solo en el modo horizontal del teléfono */
+.pendientes { display: none; }
+body.apaisado .pendientes { display: block; position: absolute; z-index: 6; top: 4px; left: 6px; max-width: calc(50% - 40px); pointer-events: none; }
+body.apaisado .pendientes[hidden] { display: none; }
+.pe-lista { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; pointer-events: auto;
+  background: rgba(20, 17, 14, .6); border-radius: 26px; padding: 2px 4px; }
+.pe { flex: none; width: 46px; min-height: 48px; padding: 2px 0 1px; background: none; border: 0; border-radius: 22px; color: #e8e2d8;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.pe-cara { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--tc); background: #26301f; object-fit: cover; box-sizing: border-box; }
+.pe-letra { display: inline-flex; align-items: center; justify-content: center; background: var(--tc); color: #14110e; font: 800 12px "Big Shoulders", sans-serif; }
+.pe-barra { display: block; width: 28px; height: 4px; border-radius: 2px; background: #2a241d; overflow: hidden; }
+.pe-barra i { display: block; height: 100%; background: #6faf82; }
+.pe-barra i.herido { background: #d3a04a; }
+.pe small { font-size: 8px; line-height: 1; color: #f0a276; text-transform: uppercase; letter-spacing: .04em; }
+.pe.activo .pe-cara { box-shadow: 0 0 0 2px #fff; }
+.pe.activo { background: rgba(255, 255, 255, .1); }
+/* el marcador arriba a la derecha: la tira de pendientes ocupa el lado izquierdo */
+body.apaisado .hudbot { justify-content: flex-end; padding-right: 8px; }
+body.apaisado .pendientes { max-width: calc(100% - 250px); }

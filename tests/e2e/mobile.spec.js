@@ -133,36 +133,62 @@ test('por defecto el teléfono acostado no cambia de diseño', async ({ page }) 
   expect(tab.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
 });
 
-test('con Orientación = Horizontal el teléfono acostado usa el tablero casi entero y botones grandes', async ({ page }) => {
+test('con Orientación = Horizontal el tablero ocupa toda la pantalla y los botones flotan en las esquinas', async ({ page }) => {
   await conOrientacion(page, 844, 390, 'horizontal');
   expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(true);
   await page.locator('#view2d').tap();
   await seleccionaUno(page);
   await page.waitForTimeout(300);
   const stage = await page.locator('.stage').boundingBox();
-  expect(stage.width * stage.height / (844 * 390)).toBeGreaterThan(0.6);
+  expect(stage.width * stage.height / (844 * 390)).toBeGreaterThan(0.9);
   expect(await kz(page, () => document.getElementById('raiz').getAttribute('transform'))).toBeFalsy();   // el mapa 2D no gira
-  // las acciones y las pestañas: visibles, a la derecha del tablero, de al menos 44 px
-  const botones = page.locator('.acciones .accion, .hojatabs button');
-  expect(await botones.count()).toBeGreaterThan(4);
-  for (const b of await botones.all()) {
+  // acciones: círculos de al menos 44 px en la esquina inferior derecha, a la vista
+  const acciones = page.locator('.acciones .accion');
+  expect(await acciones.count()).toBeGreaterThan(4);
+  for (const b of await acciones.all()) {
     const box = await b.boundingBox();
-    expect(box.height).toBeGreaterThanOrEqual(43.5);
-    expect(box.x).toBeGreaterThanOrEqual(stage.x + stage.width - 1);
-    expect(box.x + box.width).toBeLessThanOrEqual(844);
+    expect(box.width).toBeGreaterThanOrEqual(43.5); expect(box.height).toBeGreaterThanOrEqual(43.5);
+    expect(box.x).toBeGreaterThan(844 / 2); expect(box.x + box.width).toBeLessThanOrEqual(844);
+    expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(390);
+    expect(await b.getAttribute('data-corto')).toBeTruthy();   // glifo y una palabra
   }
-  const tabs = await page.locator('.hojatabs button').all();
-  for (const t of tabs) {
-    const box = await t.boundingBox();
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThanOrEqual(390);
+  // pestañas, vista, deshacer y opciones: iconos a la izquierda, en la esquina inferior, de 44 px o más
+  for (const sel of ['.hojatabs button', '#view2d', '#undoflot', '#optionsbtn']) {
+    for (const b of await page.locator(sel).all()) {
+      const box = await b.boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(43.5); expect(box.height).toBeGreaterThanOrEqual(43.5);
+      expect(box.x + box.width).toBeLessThan(844 / 2 + 60); expect(box.y + box.height).toBeLessThanOrEqual(390);
+      expect(box.y).toBeGreaterThan(390 / 2);
+    }
   }
-  // la hoja abierta cabe en la pantalla
+  // la hoja abierta cabe en la pantalla y un toque fuera la cierra
   await page.locator('.hojatabs [data-tab=registro]').tap();
   const hoja = await page.locator('#sidepanel').boundingBox();
   expect(hoja.y).toBeGreaterThanOrEqual(0);
   expect(hoja.y + hoja.height).toBeLessThanOrEqual(390);
   expect(hoja.x + hoja.width).toBeLessThanOrEqual(844);
+  await page.touchscreen.tap(60, 120);
+  await expect(page.locator('.main.hoja-abierta')).toHaveCount(0);
+});
+
+test('la tira de pendientes muestra solo agentes sin activar y al tocar uno lo selecciona', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await page.locator('#view2d').tap();
+  const ids = await kz(page, () => {
+    const mios = skirmishtable.world.OPS.filter(o => o.team === 0 && o.alive);
+    skirmishtable.state.sel = mios[0];
+    mios[1].ready = false;   // ya activado: no debe salir
+    skirmishtable.renderAll();
+    return mios.map(o => o.id);
+  });
+  await page.waitForTimeout(300);
+  const visibles = await page.locator('#pendientes .pe').evaluateAll(bs => bs.map(b => b.dataset.oid));
+  expect(visibles).toEqual([ids[0], ...ids.slice(2)]);   // el activo primero; el usado no está
+  expect(visibles).not.toContain(ids[1]);
+  const box = await page.locator('#pendientes .pe').nth(1).boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(43.5);
+  await page.locator('#pendientes .pe').nth(1).tap();
+  expect(await kz(page, () => skirmishtable.state.sel.id)).toBe(ids[2]);
 });
 
 test('Horizontal con el teléfono de pie avisa y no cambia el diseño', async ({ page }) => {
