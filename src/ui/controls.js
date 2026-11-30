@@ -12,7 +12,7 @@ import { HINT0, hint, logEl, logLine, svg } from './dom.js';
 import { T } from '../i18n/es.js';
 import { reiniciarVista } from './vista2d.js';
 import { PM_INICIALES, pmDelPI } from '../game/fases.js';
-import { control } from './control.js';
+import { control, esDeLaIA } from './control.js';
 
 // Qué pasa al empezar un punto de inflexión. Por defecto, reparte los PM según las reglas sin
 // preguntar; inicio.js pone sus pantallas de fase de estrategia (iniciativa y ardides).
@@ -23,8 +23,11 @@ import { cancelMode, doUndo, reiniciarActivaciones, snapshot, tray, undoStack } 
 import { build3DScene, setView, three, view3D } from '../view3d/table3d.js';
 import { syncBases } from '../view3d/units.js';
 import { RULES, RULESETS, fmtIn, setRuleset } from '../rules/index.js';
-import { mayPlay, maySetUp, pump, requestUndo } from '../net/sync.js';
+import { mayControl, mayPlay, maySetUp, pump, requestUndo } from '../net/sync.js';
 import { restartRecording } from '../net/replayer.js';
+import { equipoNuevoPI } from './ardides.js';
+import { puntuarObjetivos } from './ops.js';
+import { inicioPuntoDeInflexion } from './saurios-plan.js';
 
 // online, only the host sets up the table and only the two players act
 const REPLAYING = T.partida.viendoGrabacion;
@@ -45,6 +48,7 @@ export function loadMap(keyOrMap) {
   undoStack.length = 0;
   restartRecording();             // a new table is a new game to record
   Object.assign(tray, {tp:1, cp:[PM_INICIALES, PM_INICIALES], vp:[0,0], ini:null, ardides:[[],[]]});
+  for (const k of ['luz', 'tambores', 'tamboresUsado', 'estrellasUsado']) delete tray[k];   // Sacerdotes y Tambores de los Saurios
   cancelMode();
   buildStatic();
   renderAll();
@@ -137,13 +141,16 @@ async function importTTSFile(file) {
 export function wireControls() {
 
   /* ---------- tray buttons ---------- */
-  document.getElementById("endtp").onclick = () => {
+  document.getElementById("endtp").onclick = async () => {
     if (playOnly()) return;
     snapshot();
+    puntuarObjetivos(tray.tp);    // 1 PV por objetivo controlado al terminar el PI
     if (tray.tp >= 4) { logLine(T.partida.finBatalla); control.alFinBatalla("pi"); return; }
     tray.tp += 1; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
     OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
     logLine(T.partida.nuevoPI(tray.tp));
+    equipoNuevoPI();              // Plumas incandescentes (Saurios de Lustria)
+    await inicioPuntoDeInflexion({ esIA: esDeLaIA, controla: team => mayControl({ team }) });   // Gran Plan: Asterismos y Lector de estrellas
     renderAll();
     alNuevoPI();                  // fase de estrategia: iniciativa, PM y ardides (inicio.js)
   };

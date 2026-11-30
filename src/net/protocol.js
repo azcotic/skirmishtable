@@ -101,11 +101,12 @@ export function cleanMission(m, catalog) {
   const pair = (p, n) => [0, 1].map(i => idx(Array.isArray(p) ? p[i] : null, n));
   const vp = v => Number.isInteger(v) && v >= 0 && v <= 9 ? v : 0;
   const score = [0, 1].map(i => [0, 1, 2, 3].map(tp => [0, 1, 2].map(c => vp(m && m.score && m.score[i] && m.score[i][tp] && m.score[i][tp][c]))));
+  const pvObj = [0, 1].map(i => [0, 1, 2, 3].map(tp => vp(m && m.pvObj && m.pvObj[i] && m.pvObj[i][tp])));
   const markers = Array.isArray(m && m.markers) ? m.markers.slice(0, 60).filter(k => k && idx(k.k, catalog.tokens.length) !== null
     && Number.isFinite(k.x) && Number.isFinite(k.y) && Number.isInteger(k.id))
     .map(k => ({ id: k.id, k: k.k, x: k.x, y: k.y })) : [];
   return { set, crit: idx(m && m.crit, s.crit.length), tac: pair(m && m.tac, s.tac.length),
-           primary: pair(m && m.primary, 3), score, markers,
+           primary: pair(m && m.primary, 3), score, pvObj, markers,
            notes: [0, 1].map(i => cleanNotes(m && m.notes && m.notes[i])), noteEdit: m && m.noteEdit === "any" ? "any" : "own" };
 }
 // A side's status cards: up to 12, each three short lines of the players' own text.
@@ -151,7 +152,7 @@ export function cleanOps(incoming, local) {
       ecosUsado: o.ecosUsado ? true : undefined, ecosActivo: o.ecosActivo ? true : undefined,
       volo: o.volo ? true : undefined, habUsadas: Array.isArray(o.habUsadas) ? o.habUsadas.filter(x => typeof x === "string" && /^[a-z]{1,16}$/.test(x)).slice(0, 6) : undefined,
       // Aturdidora: 1 LPA menos hasta el final de su siguiente activación
-      aturdido: o.aturdido ? true : undefined,
+      aturdido: o.aturdido ? true : undefined, semillaUsada: o.semillaUsada ? true : undefined,   // Semilla de renacimiento ya gastada
       terrotoxinas: o.terrotoxinas ? true : undefined, terroDe: o.terroDe === 0 || o.terroDe === 1 ? o.terroDe : undefined,
       venenoTP: Number.isInteger(o.venenoTP) ? o.venenoTP : undefined,
       quemarMente: o.quemarMente ? true : undefined, quemarDe: o.quemarDe === 0 || o.quemarDe === 1 ? o.quemarDe : undefined,
@@ -194,6 +195,14 @@ export function cleanTray(t, d) {
   if (Array.isArray(t.guerraPI)) out.guerraPI = [0, 1].map(i => typeof t.guerraPI[i] === "string" ? t.guerraPI[i].slice(0, 40) : null);
   // Doctrina de combate (Ángeles de la Muerte): la doctrina elegida por cada bando
   if (Array.isArray(t.doctrina)) out.doctrina = [0, 1].map(i => ["devastadora", "tactica", "asalto"].includes(t.doctrina[i]) ? t.doctrina[i] : null);
+  // Gran Plan de los Saurios de Lustria: Asterismo y Formación elegidos, Asterismos activos y PI de la Formación Eterna
+  if (t.saurios && typeof t.saurios === "object") {
+    const ast = x => ["itzl", "quetzl", "sotek", "tepok"].includes(x) ? x : null, form = x => ["eterna", "garra", "acechadora"].includes(x) ? x : null;
+    const par = (v, f) => [0, 1].map(i => Array.isArray(v) ? f(v[i]) : null);
+    out.saurios = { asterismo: par(t.saurios.asterismo, ast), formacion: par(t.saurios.formacion, form),
+      activos: [0, 1].map(i => Array.isArray(t.saurios.activos) && Array.isArray(t.saurios.activos[i]) ? [...new Set(t.saurios.activos[i].map(ast).filter(Boolean))] : []),
+      eternaTP: par(t.saurios.eternaTP, x => Number.isInteger(x) && x >= 0 && x < 100 ? x : null) };
+  }
   for (const clave of ["ardides", "ardidesT"])   // de estrategia y de tiroteo
     if (Array.isArray(t[clave]))
       out[clave] = [0, 1].map(i => Array.isArray(t[clave][i]) ? t[clave][i].filter(x => typeof x === "string").slice(0, 8).map(x => x.slice(0, 60)) : []);

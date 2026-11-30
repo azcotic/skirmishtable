@@ -308,6 +308,9 @@ export const T = {
       vueloNoPuede: `ahora no puede ${G.reposicionarse.es.toLowerCase()} ni ${G.cargar.es.toLowerCase()}`,
       vueloLejos: 'volando no llega tan lejos (como mucho su Movimiento)',
       vueloMuro: 'no puede volar a través de un muro',
+      libreEnZona: `no puede terminar en la ${G.zonaControl.es} de un enemigo`,
+      libreCerca: 'debe quedar a más de 3″ de los enemigos',
+      escaladaMax: 'este agente no puede escalar más de 2″ en una misma acción (Inmenso)',
       vueloEnZona: `volando sin ${G.cargar.es.toLowerCase()} no puede terminar en la ${G.zonaControl.es} de un enemigo`,
     },
     bloqueado: 'bloqueado',
@@ -572,7 +575,15 @@ export const T = {
     rivalTitulo: 'Elige el comando rival',
     rivalSub: 'También los mueves tú.',
     rivalSubLinea: 'Tu amigo podrá cambiarlo desde la pestaña Partida.',
-    comandoDesc: n => `${n} modelos · se descargan de Steam a este navegador`,
+    // la descripción de cada comando (por su id) y cuántos agentes lleva
+    comandoTexto: {
+      '3352828814': 'Asesinos sigilosos de los Night Lords: siembran el miedo y golpean desde las sombras.',
+      '3348897103': 'Hechiceros de Tzeentch con Marines de Rúbrica y Tzaangor: poder psíquico y mucho aguante.',
+      '2272196183': 'Marines Espaciales versátiles: disparan o combaten dos veces y adaptan su doctrina.',
+      '3272457903': 'Comando casero de los Seraphon: Saurios y Kroxigor al frente, con Eslizones de apoyo.',
+    },
+    comandoAgentes: n => `${n} ${n === 1 ? 'agente' : 'agentes'}`,
+    comandoDesc: (id, n) => `${T.inicio.comandoTexto[id] || ''} · ${T.inicio.comandoAgentes(n)}`,
     fichasSimples: 'Fichas simples',
     fichasSimplesDesc: 'Sin modelos 3D: fichas de colores. Carga más rápido.',
     configTitulo: 'Elige la configuración de tu comando',
@@ -588,8 +599,10 @@ export const T = {
     anadir: n => `Añadir ${n}`,
     quitar: n => `Quitar ${n}`,
     medioTitulo: 'Cuenta como media selección',
+    dobleTitulo: 'Cuenta como dos selecciones',
     soloUno: 'solo uno por comando',
     yaHayLider: 'ya elegiste el líder',
+    alMaximo: (plural, max) => `ya tienes el máximo (${max} ${plural.toLowerCase()})`,
     reglasTitulo: 'Reglas del comando',
     reglas: {
       selecciones: n => `${n} selecciones en total.`,
@@ -597,6 +610,8 @@ export const T = {
       unoSolo: nombre => `Exactamente un ${nombre.toLowerCase()} (elige uno de los marcados como ${nombre.toLowerCase()}).`,
       unicos: 'Cada agente solo una vez, salvo los combatientes.',
       medio: 'Los marcados con ½ cuentan como media selección: dos de ellos ocupan una.',
+      doble: 'Los marcados con ×2 cuentan como dos selecciones.',
+      maximoGrupo: (plural, max) => `Como máximo ${max} ${plural.toLowerCase()}.`,
     },
     error: {
       faltan: n => n === 0.5 ? 'Falta media selección.' : `${n === 1 ? 'Falta' : 'Faltan'} ${num(n)} ${n === 1 ? 'selección' : 'selecciones'}.`,
@@ -703,6 +718,12 @@ export const T = {
     'Rebaño mutante': 'Al activar un Tzaangor: elige a otro Tzaangor amigo apostado, a 2″ o menos y visible, para que se active a la vez. Sus acciones van una tras otra, en cualquier orden.',
     'Todo es polvo': 'Cuando un dado de ataque normal va a hacer daño a uno de tus Marines Rúbrica, ese dado hace 1 de daño menos.',
     'Indomitus': 'Si disparan a uno de tus agentes y sacas dos fallos o más en defensa, uno cuenta como éxito normal.',
+    'Emboscada en la jungla': 'Si disparan a uno de tus Eslizones que está en cobertura, puedes conservar un dado de defensa más como éxito normal sin tirarlo (nunca más de 2 dados conservados en un disparo).',
+    'Furia predadora': 'Las armas de combate de tus Saurios y Kroxigor que hayan Cargado en esa activación tienen Incesante.',
+    'Escurridizos': 'Cuando termina un Disparo enemigo contra un Eslizón tuyo que no queda incapacitado, ese Eslizón se mueve hasta 2″ sin terminar en la zona de control de un enemigo.',
+    'Formación Eterna': 'Una vez por punto de inflexión, un Eslizón tuyo a 6″ o menos de un Sacerdote tuyo puede recolocarse hasta 4″, a más de 3″ de los enemigos.',
+    'Colmillo en la brecha': 'Cuando disparan a un Saurio o Kroxigor tuyo, conservas un dado de defensa como éxito crítico sin tirarlo (nunca más de 2 dados conservados en un disparo).',
+    'Señor del Espacio y el Tiempo': 'Cuando un agente enemigo visible a 6″ o menos de un Sacerdote tuyo empieza su activación, su Movimiento baja 2″ hasta el final del punto de inflexión (nunca por debajo de 4″).',
   },
   // ventana de ardides de tiroteo (src/ui/tirada.js, ofrecerArdides; motor en src/game/disparadores.js)
   ventanaArdid: {
@@ -717,6 +738,100 @@ export const T = {
     log: (equipo, n, coste = 1) => `<b>${equipo}</b> usa el ardid <b>${n}</b> (−${coste} ${PM}).`,
     logEquipo: (equipo, n) => `<b>${equipo}</b> usa <b>${n}</b> (equipo de facción).`,
     todoPolvo: equipo => `${equipo}: Todo es polvo reduce en 1 el daño de ese dado.`,
+  },
+  // Reglas de facción de los Saurios de Lustria: Formación y Gran Plan (Asterismos); src/ui/saurios-plan.js
+  saurios: {
+    tituloAsterismo: 'Gran Plan: tu Asterismo',
+    subAsterismo: 'El que elijas está activo desde el primer punto de inflexión. Los demás se activan solos, desde el 2.º punto de inflexión, cuando se cumple su condición.',
+    tituloFormacion: 'Formación',
+    subFormacion: a => `Asterismo: ${a}. Elige una Formación; vale toda la batalla.`,
+    resumenPlan: s => `Gran Plan (${s === 0 ? 'tú' : 'rival'})`,
+    resumenFormacion: s => `Formación (${s === 0 ? 'tú' : 'rival'})`,
+    asterismo: {
+      itzl: { nombre: 'Itzl · Hambre',
+        desc: 'Las armas de combate de tus Saurios y Kroxigor tienen Desgarradora.',
+        cond: 'Se activa si tu comando incapacitó a algún enemigo.' },
+      quetzl: { nombre: 'Quetzl · Escudo',
+        desc: 'En cada punto de inflexión, el primer éxito normal que daña a cada Saurio y Kroxigor tuyo en una acción de Combatir inflige 1 de daño menos.',
+        cond: 'Se activa si no hay enemigos en tu zona de despliegue.' },
+      sotek: { nombre: 'Sotek · Velocidad',
+        desc: '+1″ al Movimiento de tus agentes.',
+        cond: 'Se activa si tu líder o algún agente enemigo fue incapacitado, o si tu líder está en la zona de control de un enemigo.' },
+      tepok: { nombre: 'Tepok · Sabiduría',
+        desc: 'Las acciones de 1 PA de tus Sacerdotes llegan 3″ más lejos.',
+        cond: 'Se activa si tienes un Sacerdote en juego y fuera de la zona de control enemiga.' },
+    },
+    formacion: {
+      eterna: { nombre: 'Formación Eterna',
+        desc: 'Una vez por punto de inflexión, un Eslizón tuyo a 6″ o menos de un Sacerdote tuyo puede recolocarse hasta 4″, y debe quedar a más de 3″ de los enemigos.' },
+      garra: { nombre: 'Formación Garra Solar',
+        desc: 'Cuando termina la activación de un Saurio o Kroxigor tuyo en la zona de control de un enemigo, tira 1D6: con 4+, inflige 1 de daño a un enemigo en su zona de control.' },
+      acechadora: { nombre: 'Formación Acechadora',
+        desc: 'Cuando un Eslizón tuyo termina una acción de Disparar y no está en la zona de control de un enemigo, puede Reposicionarse gratis hasta 2″.' },
+    },
+    activa: (equipo, nombre) => `Gran Plan: ${equipo} activa el Asterismo ${nombre}.`,
+    inicial: (equipo, nombre, formacion) => `${equipo}: Gran Plan con el Asterismo ${nombre} y ${formacion}.`,
+    quetzl: n => `Asterismo Quetzl: el primer éxito normal que daña a ${n} inflige 1 de daño menos.`,
+    garra: (n, d, blanco) => d >= 4
+      ? `Garra Solar: ${n} tira ${d} y le inflige 1 de daño a ${blanco}.`
+      : `Garra Solar: ${n} tira ${d}; no pasa nada.`,
+    lector: { titulo: 'Lector de estrellas', texto: n => `${n} puede activar un Asterismo sin cumplir su condición (una vez por batalla). Elige cuál.`,
+      no: 'No usarlo ahora', log: (n, a) => `${n} lee las estrellas: se activa el Asterismo ${a}.` },
+    eterna: { titulo: 'Formación Eterna', texto: 'Elige al Eslizón que se recoloca hasta 4″ (a más de 3″ de los enemigos).',
+      log: (n, m) => `Formación Eterna: ${n} puede recolocarse hasta ${m}″.` },
+    acechadora: { titulo: 'Formación Acechadora', texto: n => `${n} puede Reposicionarse gratis hasta 2″.`,
+      si: 'Reposicionarse', no: 'No' },
+    pista: (n, max, lejos) => `${n}: arrástralo hasta ${max}″${lejos ? `; debe quedar a más de ${lejos}″ de los enemigos` : ''}. Esc para omitirlo.`,
+    recoloca: (n, d) => `${n} se recoloca ${d.toFixed(1)}″ (Formación).`,
+    ficha: 'Gran Plan',
+    fichaFormacion: 'Formación',
+    fichaActivos: a => a.length ? `Asterismos activos: ${a.join(' · ')}` : 'Sin Asterismos activos',
+  },
+  // ardides y equipo de facción de los Saurios de Lustria (src/ui/ardides.js)
+  ardidesSL: {
+    puntas: n => `Puntas de obsidiana: el arma de ${n} tiene Letal 5+ en esta acción.`,
+    escudoSaurio: n => `Escudos de piel de estegadón: la Salvación de ${n} es 3+ en este disparo.`,
+    plumas: (n, c) => `Plumas incandescentes: ${n} recupera ${c} ${c === 1 ? 'herida' : 'heridas'}.`,
+    idolo: s => `Ídolo de los Ancestrales: ${s} gana 1 PM más.`,
+    espacio: n => `Señor del Espacio y el Tiempo: el Movimiento de ${n} baja 2″ hasta el final del punto de inflexión.`,
+    colmillo: n => `Colmillo en la brecha: ${n} conserva un dado de defensa como éxito crítico.`,
+  },
+  // habilidades de combate de los Saurios de Lustria (src/ui/saurios-combate.js y src/engine/dice.js)
+  combateSL: {
+    semilla: (n, dado, ok) => `Semilla de renacimiento: ${n} iba a quedar incapacitado y tira 1D6: ${dado}. ${ok ? 'Se queda con 1 herida.' : 'No lo logra.'}`,
+    semillaVeneno: (n, vivo) => `Semilla de renacimiento: ${n} ${vivo ? 'sobrevive con 1 herida.' : 'no se salva.'}`,
+    mordisco: (n, b, dado, dmg) => `Mordisco: ${n} tira 1D6 contra ${b}: ${dado}. ${dmg ? 'Le inflige 1 de daño.' : 'No le hace daño.'}`,
+    barrido: {
+      titulo: 'Barrido del martillo',
+      texto: n => `${n} incapacitó a un enemigo. Puede luchar de inmediato, sin gastar PA, contra otro enemigo en su zona de control (una vez por activación).`,
+      no: 'No luchar más',
+      log: (n, b) => `Barrido del martillo: ${n} lucha gratis contra ${b}.`,
+    },
+    ejemplo: {
+      titulo: 'Ejemplo depredador',
+      texto: (n, b) => `${n} acaba de luchar contra ${b}. Un Saurio amigo listo, a 3″ o menos y en la zona de control de ese enemigo, puede luchar ahora gratis (una vez por batalla). No cuenta como su activación y sigue listo.`,
+      no: 'No usarlo',
+      log: (n, s, b) => `Ejemplo depredador: ${s} lucha gratis contra ${b} (por ${n}).`,
+    },
+    guardian: {
+      titulo: 'Guardián inquebrantable',
+      texto: (g, e, amigo) => `${e} terminó una Carga en la zona de control de ${amigo}. ${g} puede Cargar gratis (hasta 3″) contra él, y debe terminar en su zona de control.`,
+      si: 'Cargar',
+      no: 'No reaccionar',
+      log: (g, e) => `Guardián inquebrantable: ${g} Carga gratis contra ${e}.`,
+      sinLugar: (g, e) => `Guardián inquebrantable: ${g} no encuentra dónde terminar a 3″ o menos en la zona de control de ${e}.`,
+    },
+    escurridizos: {
+      titulo: 'Escurridizos',
+      texto: n => `El Disparo terminó y ${n} sigue en pie. Puede moverse de inmediato hasta 2″, sin terminar en la zona de control de un enemigo.`,
+      alejarse: 'Alejarse del tirador',
+      alejarseDet: 'El punto más lejano del tirador a 2″ o menos.',
+      acercarse: 'Moverse hacia el tirador',
+      acercarseDet: 'El punto más cercano al tirador a 2″ o menos.',
+      no: 'Quedarse donde está',
+      log: (n, x, y) => `Escurridizos: ${n} se mueve hasta (${x.toFixed(1)}, ${y.toFixed(1)}).`,
+      sinLugar: n => `Escurridizos: ${n} no encuentra un punto libre a 2″ o menos fuera de la zona de control enemiga.`,
+    },
   },
   // ardides y equipo de facción de los Ángeles de la Muerte (src/ui/ardides.js)
   ardidesAM: {
@@ -760,6 +875,36 @@ export const T = {
       prender: (a, b) => `${a} prende a ${b}: las armas de su comando tienen Incesante contra él.`,
     },
     logRitual: (a, b, total, curadas) => `${a} hace el Ritual de reconstitución sobre ${b}: 2D3 = ${total}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
+  },
+  // acciones únicas y habilidades de los Sacerdotes de los Saurios de Lustria (src/ui/sacerdotes-sl.js, panels.js)
+  unicasSL: {
+    luzChotec: { nombre: 'Luz de Chotec',
+      desc: 'Elige un Saurio o Kroxigor amigo visible a 6″ o menos: recupera 1D3 heridas perdidas. Una vez por punto de inflexión para todo tu comando.' },
+    presagioCeleste: { nombre: 'Presagio celeste',
+      desc: 'Elige un Eslizón amigo visible a 6″ o menos: sus armas a distancia tienen Equilibrada hasta el final de su siguiente activación.' },
+    veloCeleste: { nombre: 'Velo celeste',
+      desc: 'Elige un agente amigo visible a 6″ o menos. Hasta el inicio de la siguiente activación de este Sacerdote, cada vez que un enemigo le dispare, conserva un dado de defensa como éxito normal sin tirarlo (nunca más de 2 dados conservados en un disparo).' },
+    log: {
+      presagioCeleste: (a, b) => `${a} lee un presagio para ${b}: sus armas a distancia tienen Equilibrada hasta el final de su siguiente activación.`,
+      veloCeleste: (a, b) => `${a} cubre a ${b} con un velo celeste: conservará un dado de defensa al recibir disparos.`,
+    },
+    logLuz: (a, b, total, curadas) => `${a} invoca la Luz de Chotec sobre ${b}: 1D3 = ${total}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
+    estrellas: {
+      titulo: 'Escudriñar las estrellas',
+      texto: n => `${n} puede escudriñar las estrellas (una vez por batalla). ¿Lo haces ahora, al empezar este punto de inflexión?`,
+      si: 'Sí, tirar los dados', no: 'No, esperar a otro punto de inflexión',
+      tirada: (n, dados, exitos) => `${n} escudriña las estrellas: ${[].concat(dados).join(', ')} (4+ son éxito). ${exitos} ${exitos === 1 ? 'dado de defensa conservado' : 'dados de defensa conservados'}.`,
+      quien: (k, n) => `Éxito ${k} de ${n}`,
+      elige: 'Elige al agente amigo visible que conservará un dado de defensa como éxito normal la primera vez que le disparen en este punto de inflexión.',
+      log: (n, b) => `${n} guarda un dado de defensa para ${b} (la primera vez que le disparen en este punto de inflexión).`,
+    },
+    tambores: {
+      titulo: 'Tambores de guerra',
+      texto: 'Tu comando puede tocar los Tambores de guerra (una vez por batalla): las acciones de Cargar de tus agentes llegan 1″ más lejos hasta el final de este punto de inflexión. ¿Los usas ahora?',
+      si: 'Sí, tocar los tambores', no: 'No, esperar a otro punto de inflexión',
+      log: n => `${n} toca los Tambores de guerra: +1″ a la distancia de Cargar hasta el final de este punto de inflexión.`,
+    },
+    emboscador: { lejos: `El Emboscador debe quedar a más de 6″ de la ${G.zonaDescenso.es} enemiga (o dentro de la tuya).`, log: (n, id) => `<b>${n}</b> (${id}) se despliega como Emboscador, con orden de ocultarse.` },
   },
   // ardides de tiroteo del Aquelarre Disforme (efectos en src/ui/ardides.js)
   ardidesAD: {
@@ -805,12 +950,16 @@ export const T = {
   // pantalla #/encuadres: elegir el encuadre del retrato 2D de cada miniatura (src/ui/encuadres.js)
   encuadres: {
     titulo: 'Encuadres de las fichas 2D',
+    botonTitulo: 'Encuadres de las fichas 2D (solo en desarrollo)',
     cerrar: 'Cerrar',
-    ayuda: 'Elige un agente de la lista. Arrastra para girar, usa la rueda (o pellizca) para acercar y arrastra con el botón derecho (o con dos dedos) para mover. Lo que quede dentro del círculo es lo que saldrá en la ficha. Se hace una sola vez por miniatura y se guarda en el archivo del proyecto, listo para commit.',
+    ayuda: 'Elige un agente de la lista. Arrastra para girar, usa la rueda (o pellizca) para acercar y arrastra con el botón derecho (o con dos dedos) para mover. Lo que quede dentro del círculo es lo que saldrá en la ficha. Se hace una sola vez por miniatura y se guarda en el archivo del proyecto, listo para commit. Si un agente puede repetirse en el comando (por ejemplo, dos Kroxigor), cada figura tiene su propio encuadre: aparecen como «Kroxigor · 1», «Kroxigor · 2»…',
     equipo: 'Comando',
     ejeTitulo: 'Subir o bajar el encuadre (el eje vertical), sin cambiar el zoom ni el giro',
     subir: 'Subir el encuadre',
     bajar: 'Bajar el encuadre',
+    ejeXTitulo: 'Mover el encuadre a la izquierda o a la derecha (el eje horizontal), sin cambiar el zoom ni el giro',
+    izquierda: 'Mover el encuadre a la izquierda',
+    derecha: 'Mover el encuadre a la derecha',
     vistaArriba: 'La miniatura vista desde arriba, con la flecha de su frente',
     frente: 'Frente de la miniatura',
     frenteMenos: 'Girar el frente 15° a la izquierda',
@@ -889,7 +1038,7 @@ export const T = {
     bajoNota: 'Suman menos de 9: al usar uno, el otro se descarta.',
     altoNota: 'Suman 9 o más: podrás usar los dos, uno por secuencia.',
     guarda: (equipo, x, y, bajo) => `<b>${equipo}</b> guarda ${x} y ${y} con El destino es mi arma${bajo ? ' (suman menos de 9: al usar uno se descarta el otro)' : ''}.`,
-    guardados: dados => dados.length ? `guardados: ${dados.join(' y ')}` : 'sin dados guardados',
+    guardados: dados => dados.length ? `guardados: ${[].concat(dados).join(' y ')}` : 'sin dados guardados',
     log: (equipo, antes, v, n) => `<b>${equipo}</b> usa El destino es mi arma: el ${antes} de ${n} pasa a ser un ${v}.`,
   },
 
@@ -904,6 +1053,7 @@ export const T = {
     nombre: {
       balas: 'Balas hechizadas', faucesdaemonicas: 'Armas faucesdaemónicas', tunicas: 'Túnicas arcanas', pergaminos: 'Pergaminos de hechicería',
       sellos: 'Sellos de pureza', relicarios: 'Relicarios del capítulo', escudos: 'Escudos decorativos', auspex: 'Auspex',
+      puntas: 'Puntas de obsidiana', escudosEstegadon: 'Escudos de piel de estegadón', plumas: 'Plumas incandescentes', idolo: 'Ídolo de los Ancestrales', tambores: 'Tambores de guerra',
       deposito: 'Depósito de munición', alambre: 'Alambre de púas', comunicaciones: 'Aparato de comunicaciones', minas: 'Minas',
       barricadasLigeras: '2 barricadas ligeras', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil', escaleras: '2 escaleras',
       granadasEspeciales: 'Granadas especiales', granadasExplosivas: 'Granadas explosivas', cargaDemolicion: 'Carga de demolición',
@@ -917,6 +1067,11 @@ export const T = {
       relicarios: 'Ira de venganza cuesta 0 PM si el agente tiene orden de trabarse.',
       escudos: 'Una vez por punto de inflexión, al combatir, los dados del rival menores que 6 no pueden guardarse como críticos.',
       auspex: 'Una vez por punto de inflexión, al disparar a un blanco ofuscado a 8″ o menos, deja de estarlo esa activación.',
+      puntas: 'Una vez por punto de inflexión, cuando un Eslizón dispara con Escupedardos o Jabalinas, esa arma tiene Letal 5+ en esa acción.',
+      escudosEstegadon: 'La primera vez en la batalla que disparan a cada Saurio (salvo la Guardia Saurio), su Salvación es 3+ en ese disparo.',
+      plumas: 'Al empezar cada punto de inflexión, tu líder recupera 1D3 heridas.',
+      idolo: 'Una vez por batalla, en la fase de estrategia, ganas 1 PM más (se aplica al empezar la batalla).',
+      tambores: 'Una vez por batalla, al inicio de un punto de inflexión, suma 1″ a la distancia de Cargar de tus agentes hasta el final de ese punto de inflexión.',
       deposito: 'Un marcador en tu territorio: un agente que lo controla puede, sin gastar PA, repetir un dado de ataque al disparar hasta el siguiente punto de inflexión.',
       alambre: 'Terreno expuesto y obstructor que se despliega en tu territorio y frena a quien lo cruce.',
       comunicaciones: 'Un marcador en tu territorio: quien lo controla suma 3″ al alcance de sus reglas de apoyo sobre agentes amigos.',
@@ -983,6 +1138,11 @@ export const T = {
     tuTurno: 'Te toca: elige uno de tus agentes y actívalo.',
     boton: '¿Qué haría la IA?',
     botonTitulo: 'La IA fácil propone una activación para el bando al que le toca (no la ejecuta)',
+    jugar: 'Jugar su turno',
+    jugarTitulo: 'Si la computadora se quedó parada, la obliga a jugar ahora la activación que le toca',
+    noLeToca: 'Ahora no le toca a la computadora.',
+    fallo: m => `La computadora tuvo un problema en su jugada (${m}).`,
+    falloPista: 'La computadora se detuvo por un error. Toca «Jugar su turno» para que lo intente de nuevo.',
     sinPlan: 'La IA no encuentra ningún agente apostado que activar.',
     log: (equipo, texto) => `<b>IA (${equipo}):</b> ${texto}`,
     pct: p => `${Math.round(p * 100)} %`,
@@ -996,6 +1156,21 @@ export const T = {
       esperar: op => `${op} no tiene nada útil que hacer: se queda oculto y termina su activación.`,
     },
     riesgo: (carga, expuesto) => carga || expuesto ? ` Allí ${carga} ${carga === 1 ? 'enemigo podría' : 'enemigos podrían'} cargarle y ${expuesto} dispararle sin cobertura.` : ' Allí no corre peligro inmediato.',
+  },
+
+  // PV por controlar objetivos al terminar cada PI (src/ui/ops.js) y su razón en la IA (src/ai/facil.js)
+  puntosObjetivos: {
+    log: (bando, pi, objetivos) => objetivos.length
+      ? `Fin del PI ${pi}: <b>${bando}</b> gana ${objetivos.length} ${G.pv.abrev} por controlar ${objetivos.length === 1 ? 'el objetivo' : 'los objetivos'} ${objetivos.join(', ')}.`
+      : `Fin del PI ${pi}: <b>${bando}</b> no controla ningún objetivo (no gana ${G.pv.abrev}).`,
+    resumen: (a, pa, b, pb) => `${G.pv.abrev} por controlar objetivos (ya incluidos en el total): ${a} ${pa} · ${b} ${pb}. Se apuntan solos al terminar cada PI; un objetivo disputado no puntúa.`,
+    ia: {
+      ganar: n => ` Pasaría a controlar ${n} ${n === 1 ? 'objetivo' : 'objetivos'} más.`,
+      perder: n => ` Dejaría de controlar ${n} ${n === 1 ? 'objetivo' : 'objetivos'}.`,
+      disputar: ' Disputa un objetivo que controla el enemigo.',
+      sostener: ' Se queda oculto sosteniendo el objetivo.',
+      romper: ' El blanco sostiene un objetivo: sacarlo de allí lo deja sin control.',
+    },
   },
 
   // por qué una acción no está permitida (src/game/acciones.js)
@@ -1049,6 +1224,50 @@ export const T = {
     noImplementada: '(aún sin efecto en la app)',
     // reglas propias de cada ficha, por "<id del comando>:<clave del agente>": [nombre, texto con nuestras palabras, ¿falta implementarla?]
     reglasAgente: {
+      '3272457903:saurioEscamadura': [
+        ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
+        ['Orden primordial', 'Las armas de combate de los Saurios y Kroxigor amigos a 3″ o menos de él tienen Equilibrada (6″ con el Estandarte de guerra).'],
+        ['Mordisco', 'Después de que luche, si el enemigo no quedó incapacitado, tira 1D6: con 5+, le inflige 1 de daño.'],
+        ['Ejemplo depredador', 'Con el Estandarte de guerra, una vez por batalla, tras luchar, un Saurio amigo listo a 3″ o menos y en la zona de control del mismo enemigo lucha gratis (0 PA).'],
+      ],
+      '3272457903:sacerdoteEstelar': [
+        ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
+        ['Lector de estrellas', 'Una vez por batalla, al inicio de un punto de inflexión, activa un Asterismo sin cumplir su condición.'],
+        ['Escudriñar las estrellas', 'Una vez por batalla, al inicio de un punto de inflexión, tira tantos D6 como su número (máx. 4); por cada 4+, un aliado visible conserva un dado de defensa como normal.'],
+        ['Luz de Chotec (1 PA)', 'Un Saurio o Kroxigor amigo visible a 6″ o menos recupera 1D3 heridas; una vez por punto de inflexión para el comando.'],
+        ['Presagio celeste (1 PA)', 'Un Eslizón amigo visible a 6″ o menos tiene Equilibrada en sus armas a distancia hasta el final de su siguiente activación.'],
+      ],
+      '3272457903:combatienteSaurio': [
+        ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
+        ['Escudo de escamas', 'Al combatir, sus éxitos normales pueden bloquear éxitos críticos.'],
+        ['Mordisco', 'Igual que el del Saurio Escamadura.'],
+        ['Cohortes ordenadas', 'Mientras controla un marcador de objetivo, su Salvación es 3+.'],
+        ['Semilla de renacimiento', 'Una vez por batalla, cuando iba a quedar incapacitado, tira 1D6: con 4+, se queda con 1 herida.'],
+      ],
+      '3272457903:guardiaSaurio': [
+        ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
+        ['Guardián inquebrantable', 'Cuando un enemigo termina una Carga en la zona de control de un amigo a 3″ o menos, carga gratis (hasta 3″) contra él.'],
+        ['Protectores abnegados', 'A 3″ o menos de tu líder, ambos suman 1 a su Salvación contra disparos de enemigos a 6″ o menos (nunca por encima de 2+).'],
+        ['Semilla de renacimiento', 'Una vez por batalla, cuando iba a quedar incapacitado, tira 1D6: con 4+, se queda con 1 herida.'],
+      ],
+      '3272457903:kroxigor': [
+        ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
+        ['Barrido del martillo', 'Una vez por activación, al incapacitar a un enemigo luchando, lucha gratis contra otro enemigo en su zona de control.'],
+        ['Inmenso', 'No obtiene cobertura de terreno ligero y no puede escalar más de 2″ en una acción.'],
+      ],
+      '3272457903:combatienteEslizon': [
+        ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
+        ['Ágil', 'Retroceder le cuesta 1 PA menos.'],
+      ],
+      '3272457903:camaleon': [
+        ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
+        ['Emboscador', 'En el despliegue, puede ir a cualquier punto de la zona de aniquilación a más de 6″ de la zona de despliegue enemiga, con orden de ocultarse.'],
+        ['Camuflaje cromático', 'Con orden de ocultarse cuenta como en cobertura frente a enemigos a más de 6″, aunque no haya terreno.'],
+      ],
+      '3272457903:sacerdoteEslizon': [
+        ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
+        ['Velo celeste (1 PA)', 'Un amigo visible a 6″ o menos conserva un dado de defensa como normal al recibir disparos, hasta su siguiente activación (nunca más de 2 conservados).'],
+      ],
       '2272196183:capitan': [
         ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga.`, 'pendiente'],
         ['Aura de hierro', 'Una vez por batalla, cuando un dado de ataque le inflige daño normal, puede ignorarlo: la app te pregunta en ese momento (en línea o contra la computadora se aplica sola con el primero).'],

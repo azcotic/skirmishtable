@@ -38,6 +38,15 @@ export function explicar(plan) {
     default: t = P.esperar(op);
   }
   if (r.riesgo) t += T.ia.riesgo(r.riesgo.carga, r.riesgo.expuesto);
+  const O = T.puntosObjetivos.ia, v = r.obj;
+  if (v) {
+    if (v.ganan) t += O.ganar(v.ganan);
+    if (v.pierden) t += O.perder(v.pierden);
+    if (v.disputa) t += O.disputar;
+  }
+  if (r.romper) t += O.romper;
+  if (plan.tipo === "esperar" && r.sostiene) t += O.sostener;
+  else if (plan.tipo === "objetivo" && v && v.sostiene) t += O.sostener;
   return t;
 }
 
@@ -126,6 +135,11 @@ export async function jugarTurnoIA() {
       }
     }
     if (op.alive && op.ready) endActivation(op);
+  } catch (e) {                // un error en su jugada: se avisa y se detiene (el botón "Jugar su turno" lo reintenta)
+    console.error("IA:", e);
+    logLine(T.ia.fallo(String((e && e.message) || e)));
+    hint(T.ia.falloPista);
+    return;
   } finally {
     control.jugando = false;
     enCurso = false;
@@ -138,9 +152,20 @@ export async function jugarTurnoIA() {
   }, 150);
 }
 
+// Destraba a la computadora si se quedó esperando (una ventana que no llegó, una recarga a mitad de su turno…):
+// suelta los seguros de su turno y la hace jugar su activación ahora.
+export function forzarTurnoIA() {
+  const bando = bandoEnTurno();
+  if (bando === null || !esDeLaIA(bando)) { hint(T.ia.noLeToca); return; }
+  enCurso = false; control.jugando = false;
+  jugarTurnoIA();
+}
+
 export function wireIA() {
   const b = document.getElementById("iasugerir");
   if (b) b.onclick = () => sugerir();
+  const j = document.getElementById("iajugar");
+  if (j) j.onclick = () => forzarTurnoIA();
   const siLeToca = () => setTimeout(() => { if (esDeLaIA(bandoEnTurno())) jugarTurnoIA(); }, 300);
   control.alTerminarActivacion = siLeToca;
   control.alEmpezarTiroteo = siLeToca;
