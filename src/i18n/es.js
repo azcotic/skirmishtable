@@ -1190,6 +1190,9 @@ export const T = {
   editorPuertas: {
     titulo: 'Editor de puertas',
     ayuda: 'Toca «Dibujar puerta» y arrastra un rectángulo sobre cada puerta de las Fortalezas y las Ruinas grandes: cubre el grosor del muro y un poco de ancho a cada lado. La puerta se ve en ámbar al instante. Lo que marques vale para todas las piezas iguales de cualquier mapa y se guarda en este navegador.',
+    ayudaTitulo: 'Cómo se usa',
+    plegar: 'Plegar el editor',
+    desplegar: 'Desplegar el editor de puertas',
     dibujar: 'Dibujar puerta',
     dibujando: 'Arrastra sobre la puerta… (toca de nuevo para dejar de dibujar)',
     deshacer: 'Deshacer',
