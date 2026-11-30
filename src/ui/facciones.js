@@ -8,6 +8,7 @@
 import { T } from '../i18n/es.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { comandoPorId, seleccionesMax } from '../data/teams/index.js';
+import { logoDe, retratoCirculoDe } from '../data/battlekit.js';
 import { conexionLenta, modeloInsignia, retratoDeFaccion, retratoDeFaccionEnCache } from '../view3d/retratos.js';
 
 // Los comandos que se ofrecen (ids del catálogo de Steam), en este orden
@@ -65,24 +66,26 @@ export function precargarVecinas(lista, idx) {
 // Emblema de cada equipo: pixel art propio (src/assets/ui/emb-*.png, scripts/ui-pixelart.mjs), inspirado en su temática
 const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg' };
 export const emblemaDe = id => EMBLEMA[id] || null;
+// Emblema de un equipo: su logo de battlekit (src/data/battlekit.js) si carga; si no, el de pixel art propio que hay debajo
+const emblema = (id, clase) => { const e = emblemaDe(id), logo = logoDe(id);
+  return `<span class="${clase}${e ? ` emb-${e}` : ''}" aria-hidden="true">${logo ? `<img class="fc-logo" alt="" src="${logo}" onload="this.parentNode.classList.add('con-logo')" onerror="this.remove()">` : ''}</span>`; };
 
 // Una tarjeta del carrusel: la central (completa) o una vecina (miniatura, emblema y nombre; tocarla la trae al centro)
 function tarjeta(id, papel, estado) {
   const F = T.facciones, c = comandoPorId(id), d = F.datos[id] || {}, nombre = c ? c.nombre : id;
   const url = retratoConocido(id), conImg = typeof url === 'string' && url !== 'cargando';
-  const emb = emblemaDe(id);
   const figura = `<div class="fc-escena"><div class="fc-fig fac-retrato${conImg ? ' con-imagen' : ''}${url === 'cargando' ? ' cargando' : ''}" data-retrato="${id}" style="--fac:${COLOR[id] || '#555'}">
       <img alt=""${conImg ? ` src="${url}"` : ''}><span class="fac-iniciales" aria-hidden="true">${esc(iniciales(nombre))}</span><span class="fac-cargando">${F.cargando}</span></div>
       <span class="fc-ped" aria-hidden="true"></span></div>`;
   if (papel !== 'centro') {
     return `<button class="fc-tarjeta fac-tarjeta ${papel} marco" data-a="${papel === 'izq' ? 'fac-ant' : 'fac-sig'}" aria-label="${esc(nombre)}">
-      ${emb ? `<i class="fc-emb emb-${emb}"></i>` : ''}${figura}<span class="fc-nom">${esc(nombre)}</span></button>`;
+      ${emblema(id, 'fc-emb')}${figura}<span class="fc-nom">${esc(nombre)}</span></button>`;
   }
   const lenta = conexionLenta(), mb = Math.round(pesoRetratoMB(id) * 10) / 10;
   return `<article class="fc-tarjeta fac-tarjeta centro marco" data-id="${id}">
     ${figura}
     <div class="fc-info">
-      <header class="fc-cab">${emb ? `<i class="fc-emb emb-${emb}"></i>` : ''}<h3 class="fc-nombre">${esc(nombre)}</h3></header>
+      <header class="fc-cab">${emblema(id, 'fc-emb')}<h3 class="fc-nombre">${esc(nombre)}</h3></header>
       <p class="fc-desc">${esc(d.desc || '')}</p>
       <div class="fc-datos">
         <div class="fc-dato dif-${d.dificultad || 'media'}"><span>${F.dificultadEt}</span><b>${F.dificultad[d.dificultad || 'media']}</b></div>
@@ -100,9 +103,11 @@ function tarjeta(id, papel, estado) {
 export function pantallaFaccion(estado) {
   const lista = facciones(), n = lista.length, id = lista[estado.idx];
   const ant = lista[(estado.idx - 1 + n) % n], sig = lista[(estado.idx + 1) % n];
-  const puntos = lista.map((x, k) => `<button class="fac-punto${k === estado.idx ? ' ahora' : ''}" data-a="faccion:${k}" aria-label="${esc((comandoPorId(x) || {}).nombre || x)}"></button>`).join('');
+  // selector rápido: el retrato redondo de cada equipo (battlekit) o, si no hay, su emblema
+  const puntos = lista.map((x, k) => { const r = retratoCirculoDe(x);
+    return `<button class="fc-mini${k === estado.idx ? ' ahora' : ''}" data-a="faccion:${k}" aria-label="${esc((comandoPorId(x) || {}).nombre || x)}">${emblema(x, 'fc-emb')}${r ? `<img class="fc-mini-img" alt="" src="${r}" onerror="this.remove()">` : ''}</button>`; }).join('');
   const cuerpo = `<div class="fc eq${estado.lado}">
     <div class="fc-pista">${tarjeta(ant, 'izq', estado)}${tarjeta(id, 'centro', estado)}${tarjeta(sig, 'der', estado)}</div>
-    <div class="fac-puntos" role="tablist">${puntos}</div></div>`;
+    <div class="fc-minis" role="tablist">${puntos}</div></div>`;
   return { cuerpo, pie: '' };
 }

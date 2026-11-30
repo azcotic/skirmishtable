@@ -39,7 +39,9 @@ PDFs, **texto de reglas**, partidas guardadas de TTS, capturas que los muestren,
 licencia que exija aviso.
 
 - Los recursos de terceros llegan al jugador de una sola forma: su navegador los descarga del origen
-  (CDN de Steam, imgur) a partir de los catálogos de enlaces en `src/data/tts-*.js`.
+  (CDN de Steam, imgur) a partir de los catálogos de enlaces en `src/data/tts-*.js`. Desde el 30-nov-2026 el usuario
+  autorizó también battlekit.killteam.ru (logos y retratos de equipo), con el mismo método: solo enlaces en
+  `src/data/battlekit.js` y respaldo propio (emblemas de pixel art) si no cargan.
 - Las fichas 2D generadas desde los modelos se guardan **solo en la caché del navegador**.
 - Las reglas y perfiles de agentes se escriben como números y explicaciones con nuestras palabras.
 - Copias locales solo en carpetas ignoradas por git (`cache/`, `public/models/`,
