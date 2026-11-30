@@ -43,6 +43,7 @@ import { fairNote, rollFor } from '../net/roll.js';
 import { renderMinis } from './minis.js';
 import { G, T, pulg } from '../i18n/es.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
+import { peleaEnPuerta } from '../game/puertas.js';
 import { accionesLegales, agotada, alcanceArma, blancoValidoCon, buscadoraAplica, costeAccion, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
 import { alternasObligatorias, conectarTurno, pistaDeTurno, porQueNoActua, puedeActuar, todosUsados } from './turno.js';
 import { control, esDeLaIA } from './control.js';
@@ -280,11 +281,13 @@ function razonNoDisparar() {
   if (!pr.ok) return T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pr.motivo] || pr.motivo);
   return null;
 }
+// ¿Llega `a` a combatir a `b`? Dentro de su zona de control, o por una puerta (Pelea en la puerta, src/game/puertas.js)
+const alcanzaCombate = (a, b) => opGap(a, b) <= CTRL || peleaEnPuerta(a, OPS).objetivos.includes(b);
 function razonNoCombatir() {
   const a = state.sel;
   if (!a) return null;
   if (!state.target) return T.combate.eligeBlanco;
-  if (opGap(a, state.target) > CTRL) return T.combate.fueraDeZona(CTRL);
+  if (!alcanzaCombate(a, state.target)) return T.combate.fueraDeZona(CTRL);
   const pr = puede(a, "fight", OPS);
   if (!pr.ok) return T.reglas.noPuede(T.reglas.accion.fight, T.reglas.motivo[pr.motivo] || pr.motivo);
   return null;
@@ -430,7 +433,7 @@ export function doFight(opts = {}) {
   const gratis = !!opts.gratis;
   if (!A || !B) return;
   const gap = opGap(A, B);
-  if (gap > CTRL) { explicar(T.combate.fueraDeZona(CTRL)); return; }
+  if (gap > CTRL && !alcanzaCombate(A, B)) { explicar(T.combate.fueraDeZona(CTRL)); return; }
   // ya combatió todas las veces que puede (dos, si es Astartes) o no le quedan PA
   const pr = gratis ? { ok: true } : puede(A, "fight", OPS);
   if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra"].includes(pr.motivo)) {
@@ -442,7 +445,7 @@ export function doFight(opts = {}) {
   const hecho = new Promise(r => { terminar = r; });
   const why = rollFor(what, async (die, done, n, cancel) => {
     const a = OPS.find(o => o.id === what.by), b = OPS.find(o => o.id === what.at);
-    if (!a || !b || !a.alive || !b.alive || (!gratis && a.ap < 1) || opGap(a, b) > CTRL) {
+    if (!a || !b || !a.alive || !b.alive || (!gratis && a.ap < 1) || !alcanzaCombate(a, b)) {
       cancel();
       logLine(T.combate.yaNo(a ? a.name : what.by));
       renderAll(); terminar(); return;
@@ -659,7 +662,8 @@ export function renderCard() {
   if (finPI) finPI.classList.toggle("sugerido", todosUsados());
   if (!state.sel || !state.sel.alive) { c.innerHTML = `<span class="hint">${T.ficha.vacia}</span>`; renderAcciones(); return; }
   const inj = isInjured(state.sel);
-  const meleeFoes = OPS.filter(o => o.alive && o.team !== state.sel.team && opGap(state.sel, o) <= CTRL);
+  const meleeFoes = OPS.filter(o => o.alive && o.team !== state.sel.team && opGap(state.sel, o) <= CTRL)
+    .concat(peleaEnPuerta(state.sel, OPS).objetivos);   // y los de al otro lado de una puerta
   const repoUsed = state.sel.used.includes("reposition"), dashUsed = state.sel.used.includes("dash"), chargeUsed = state.sel.used.includes("charge");
   const slot1Used = repoUsed || chargeUsed;
   c.innerHTML = `
@@ -750,7 +754,7 @@ export function renderCard() {
     if (avisadoSinPA !== state.sel.id) { avisadoSinPA = state.sel.id; hint(T.turno.sinPA(state.sel.name)); }
   } else if (avisadoSinPA === state.sel.id) avisadoSinPA = null;
   c.querySelector("#fightbtn").onclick = () => {
-    if (!state.target || opGap(state.sel, state.target) > CTRL) {
+    if (!state.target || !alcanzaCombate(state.sel, state.target)) {
       state.target = meleeFoes[0]; refreshSight();
     }
     doFight();

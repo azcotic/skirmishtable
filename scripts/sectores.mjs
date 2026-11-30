@@ -6,7 +6,7 @@
 export const SECTORES = {
   motor: {
     desc: 'Motor: dados, tiros, vista, movimiento, trabarse, reglas, objetivos, bases, mapas, niveles, amenaza, despliegue',
-    archivos: ['dice', 'shots', 'sight', 'movement', 'engage', 'rules', 'objetivos', 'bases', 'maps', 'levels', 'threat', 'deploy', 'puertas'],
+    archivos: ['dice', 'shots', 'sight', 'movement', 'engage', 'rules', 'objetivos', 'bases', 'maps', 'levels', 'threat', 'deploy', 'puertas', 'puertas-editor'],
   },
   juego: {
     desc: 'Juego: acciones, fases, disparadores, únicas, equipo, granadas, marcadores, probabilidades, killop',

@@ -108,6 +108,8 @@ world.initMaps();
 useRuleset("killteam", false);
 loadMap("v1");
 for (const l of T.partida.bienvenida) logLine(l);
+// Editor de puertas de Volkus (?editor=puertas): marcar a mano las puertas de las Fortalezas y las Ruinas grandes
+if (/[?&]editor=puertas/.test(location.search)) import('./ui/editorpuertas.js').then(m => m.abrirEditorPuertas());
 renderAll();
 renderMinis();
 wireDice(side => mayPlay() && (!online() || net.seat === side));   // a dice box per side: online, roll in your own

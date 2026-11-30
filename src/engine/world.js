@@ -8,7 +8,7 @@ import { VOLKUS_LAYOUTS } from '../data/volkus-layouts.js';
 import { GALLOWDARK_LAYOUTS } from '../data/gallowdark-layouts.js';
 import { VOLKUS_TERRAIN } from '../data/volkus-ruins.js';
 import { dist, opR } from './geometry.js';
-import { buildClearance, buildLevels, clearAt, composeFine, deriveFineLists, marcarAccesible, newGrid, rasterizeRects } from './grid.js';
+import { buildClearance, buildLevels, clearAt, composeFine, deriveFineLists, marcarAccesible, marcarPuertasPiezas, newGrid, rasterizeRects } from './grid.js';
 import { buildNav } from './movement.js';
 import { convertVolkusBag, gallowdarkModels3d } from '../import/tts.js';
 
@@ -215,6 +215,15 @@ export function buildWorld(map, roster = DEFAULT_ROSTER) {
   rosterInit(roster);
 }
 // Register the built-in Volkus layouts (Approved Ops 2024 and 2025) as fine maps.
+// Vuelve a marcar las puertas (tras cambiarlas en el editor) sin rehacer la mesa ni los agentes: las del
+// repositorio y las del usuario por pieza, y las de MAP.puertas; rehace las listas de dibujo y las rutas.
+export function refrescarPuertas() {
+  if (!MAP || !MAP.fine) return;
+  marcarPuertasPiezas(MAP.place);
+  for (const r of MAP.puertas || []) marcarAccesible(...r);
+  ({terrain: TERRAIN, decor: DECOR, overhead: OVERHEAD} = deriveFineLists());
+  buildNav();
+}
 export function initMaps() {
   for (const [key, L] of Object.entries(VOLKUS_LAYOUTS))
     MAPS[key] = Object.assign(convertVolkusBag({Nickname: L.nick, items: L.items}, L.name, "Steam Workshop 3573927734 (KT24 Killzone Mod)"),
