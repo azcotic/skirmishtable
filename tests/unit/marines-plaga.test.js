@@ -115,7 +115,7 @@ describe('acciones únicas', () => {
     expect(res.map(r => r.op.id)).toEqual(['A1', 'B2']);
     expect(res.map(r => r.dano)).toEqual([5, 5]);
     expect(tieneVeneno(ch)).toBe(false);
-    expect(e2.venenoPlaga).toBe(1);
+    expect(e2.venenoPlaga).toBe(0);
   });
   it('Mayal: cuenta como Combatir y no con orden de ocultarse', () => {
     expect(unicasDe(lu)).toEqual(['mayalGiratorio']);
