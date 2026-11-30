@@ -82,7 +82,9 @@ que asigna cada archivo de `src/` a los sectores que afecta. **Regla:** durante 
 corre todos. Usa `--base <rama>` para cambiar la base (por defecto `origin/main`) y `--dry` para solo ver la
 elección. La suite completa (`npm test`) solo antes del PR o de subir a `main`. Si añades un archivo en
 `tests/unit/`, ponlo en un sector (`tests/unit/sectores.test.js` falla si falta). Vitest usa pocos workers a
-propósito (ver `vite.config.js`; `VITEST_MAX_WORKERS` lo cambia).
+propósito (ver `vite.config.js`; `VITEST_MAX_WORKERS` lo cambia). Las pruebas corren con `isolate: false`
+(los módulos se reutilizan entre archivos: la suite pasó de ~53 s a ~11-15 s, 61 archivos / 688 tests). Por eso un
+archivo de test **no debe depender de estado global ajeno** ni dejar estado global sucio (restablécelo en `beforeEach`).
 
 Los tests e2e son lentos en este equipo (disco duro, WebGL por software): corre solo el grupo
 que toca tu cambio y deja la suite completa para antes del PR.
@@ -99,7 +101,7 @@ que toca tu cambio y deja la suite completa para antes del PR.
 ### Política de pruebas: lecciones aprendidas (obligatoria)
 
 Llegamos a más de 600 pruebas unitarias en 60 archivos y la suite se volvió el cuello de botella: tardaba
-~45 s en el mejor caso y más de 5 min cuando varios agentes compartían CPU, lo que daba timeouts y horas
+~45-53 s en el mejor caso (con `isolate: false` ahora ~11-15 s; no lo quites) y más de 5 min cuando varios agentes compartían CPU, lo que daba timeouts y horas
 perdidas. El usuario lo pidió varias veces. Conclusiones:
 
 - **No se añaden pruebas nuevas por defecto.** Cada tarea que "agrega sus tests" empuja la suite hacia
