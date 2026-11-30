@@ -16,6 +16,7 @@ function midGame(key = "v1") {
     o.x += Math.sin(i) * 3.123456789; o.y += Math.cos(i) * 2.987654321;   // dragged: long decimals
     o.used = i % 3 ? ["reposition", "shoot"] : ["dash"]; o.ready = i % 2 === 0;
     o.order = i % 2 ? "engage" : "conceal"; o.ap = i % 3;
+    o.disparadas = [];   // the cleaners always write this list (empty by default), so the fixture has it too
   });
   ops[2].wounds = 3; ops[7].wounds = 0; ops[7].alive = false; ops[4].weapon = ops[4].weapons[1] || ops[4].weapon;
   return { rules: "killteam", map: key, mapName: world.MAP.name, ops,
