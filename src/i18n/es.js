@@ -175,6 +175,7 @@ export const T = {
   apaisadoHud: {
     plegarInf: 'Plegar o desplegar los controles de abajo',
     plegarPend: 'Plegar o desplegar los agentes por activar',
+    plegarDesp: 'Plegar o desplegar la lista de agentes por colocar',
   },
 
   // panel de habilidades del modo horizontal del teléfono (src/ui/habilidades.js)

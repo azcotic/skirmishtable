@@ -325,3 +325,21 @@ for (const [nombre, w, h, orient] of [['horizontal', 844, 390, 'horizontal'], ['
     await expect.poll(() => kz(page, () => skirmishtable.world.OPS.filter(o => o.team === 0 && o.deployed === false).length)).toBe(antes - 1);
   });
 }
+
+test('la lista de despliegue en horizontal es compacta y se pliega con su asa', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await kz(page, () => {
+    for (const o of skirmishtable.world.OPS) { o.alive = false; o.deployed = false; }
+    skirmishtable.renderAll();
+  });
+  const lista = page.locator('.acciones.especial');
+  await expect(lista).toBeVisible();
+  const box = await lista.boundingBox();
+  expect(box.width).toBeLessThanOrEqual(150);
+  expect(box.x + box.width).toBeLessThanOrEqual(844);
+  expect(await page.locator('.acciones.especial .acc-txt small').first().isVisible()).toBe(false);
+  await page.locator('#plegardesp').tap();
+  await expect(lista).toBeHidden();
+  await page.locator('#plegardesp').tap();
+  await expect(lista).toBeVisible();
+});

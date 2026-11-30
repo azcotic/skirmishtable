@@ -28,12 +28,15 @@ function ajustar() {
   if (antes !== document.body.classList.contains("apaisado")) { renderPendientes(); renderAcciones(); window.dispatchEvent(new Event("resize")); }   // la tira de pendientes, el mapa y la mesa 3D se ajustan
 }
 
-const KEY = "skirmishtable.hudplegado";   // {pend, inf}: qué asas están plegadas
-let plegado = { pend: false, inf: false };
+const KEY = "skirmishtable.hudplegado";   // {pend, inf, desp}: qué asas están plegadas
+let plegado = { pend: false, inf: false, desp: false };
 try { plegado = { ...plegado, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { /* sin almacenamiento: empieza desplegado */ }
 function aplicarPlegado() {
   document.body.classList.toggle("pend-plegada", !!plegado.pend);
   document.body.classList.toggle("inf-plegada", !!plegado.inf);
+  document.body.classList.toggle("desp-plegada", !!plegado.desp);
+  const pd = document.getElementById("plegardesp");
+  if (pd) pd.setAttribute("aria-expanded", String(!plegado.desp));
   const b = document.getElementById("plegarinf");
   if (b) b.setAttribute("aria-expanded", String(!plegado.inf));
   try { localStorage.setItem(KEY, JSON.stringify(plegado)); } catch (e) { /* ventana privada: no se recuerda */ }
@@ -43,6 +46,8 @@ function aplicarPlegado() {
 export function wireApaisado() {
   aplicarPlegado();
   alPlegarPendientes(() => { plegado.pend = !plegado.pend; aplicarPlegado(); });
+  const pdb = document.getElementById("plegardesp");
+  if (pdb) pdb.onclick = () => { plegado.desp = !plegado.desp; aplicarPlegado(); };
   const pi = document.getElementById("plegarinf");
   if (pi) pi.onclick = () => { plegado.inf = !plegado.inf; aplicarPlegado(); };
   // al arrastrar o hacer zoom en el mapa, el HUD se desvanece (y deja pasar los toques) hasta soltar
