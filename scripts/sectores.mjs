@@ -28,7 +28,7 @@ export const SECTORES = {
   },
   'ui-i18n': {
     desc: 'Interfaz e i18n: textos, nombres, caja de dados, Gallowdark 3D, importadores Unity/OBJ, reposo 3D',
-    archivos: ['i18n', 'nombres', 'dicebox', 'gallowdark3d', 'unity', 'obj', 'idle'],
+    archivos: ['faccion-insignia', 'i18n', 'nombres', 'dicebox', 'gallowdark3d', 'unity', 'obj', 'idle'],
   },
   meta: {
     desc: 'Comprobación de que los sectores cubren todas las pruebas',
