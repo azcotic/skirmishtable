@@ -23,6 +23,7 @@ import { cleanDiceTrays, cleanMinis, cleanMission, cleanOps, cleanStrings, clean
 import { exportDice, onDiceChange, renderDice, setDiceTray } from '../ui/dicetray.js';
 import { onOpsChange, opsState, renderOps, setOpsState } from '../ui/ops.js';
 import { TTS_OPS } from '../data/tts-ops.js';
+import { migrar, serializar } from '../game/marcadores.js';
 import { closeRoom, openRoom, selfId, send } from './session.js';
 import { noteChange } from './replayer.js';
 import { createFair } from './fairdice.js';
@@ -90,7 +91,7 @@ const mapKey = () => Object.keys(MAPS).find(k => MAPS[k] === MAP) || null;
 const imported = k => /^imp/.test(k || "");
 export function exportGame() {
   return { rules: RULES.id, map: mapKey(), mapName: MAP && MAP.name, ops: OPS,
-           tray: { tp: tray.tp, cp: [...tray.cp], vp: [...tray.vp], ...(tray.saurios ? { saurios: JSON.parse(JSON.stringify(tray.saurios)) } : {}) }, minis: minis.sides,
+           tray: { tp: tray.tp, cp: [...tray.cp], vp: [...tray.vp], marcadores: serializar(tray.marcadores), ...(tray.saurios ? { saurios: JSON.parse(JSON.stringify(tray.saurios)) } : {}) }, minis: minis.sides,
            dice: exportDice(),
            mission: JSON.parse(JSON.stringify(opsState)) };
 }
@@ -112,6 +113,9 @@ export function applyGame(g) {
     const ops = cleanOps(g.ops, OPS);
     if (ops) OPS.splice(0, OPS.length, ...ops);
     Object.assign(tray, cleanTray(g.tray, tray));
+    if (!g.tray || !Array.isArray(g.tray.marcadores)) tray.marcadores = tray.marcadores || [];
+    // partida de una versión anterior: las fichas viajaban en mission.markers
+    if (g.mission && Array.isArray(g.mission.markers)) migrar(tray, cleanMission(g.mission, TTS_OPS).markers);
     // point the local selection, target and drag at the new operative objects
     const same = o => o && OPS.find(x => x.id === o.id) || null;
     state.sel = same(state.sel); state.target = same(state.target);

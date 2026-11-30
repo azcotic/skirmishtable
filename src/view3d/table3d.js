@@ -14,7 +14,7 @@ import { alReiniciarGestos } from '../ui/gestos.js';
 import { RULES, fmtIn } from '../rules/index.js';
 import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, rangeRings, shotEye, shotHit } from '../ui/board.js';
 import { engagements } from '../engine/engage.js';
-import { opsState, placeMarkerAt } from '../ui/ops.js';
+import { placeMarkerAt } from '../ui/ops.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { hint } from '../ui/dom.js';
 import { T } from '../i18n/es.js';
@@ -479,7 +479,7 @@ export function sync3DOverlay() {
   pathAnims = [];
   // marcadores de la mesa (tray.marcadores): se rehacen con el overlay en cada dibujo, así aparecen al colocarlos
   // y desaparecen al retirarse. Los objetivos del mapa se dibujan aparte.
-  for (const m of tray.marcadores || []) if (m.tipo !== "objetivo") dibujarMarcador3D(g, m);
+  for (const m of tray.marcadores || []) if (m.tipo !== "objetivo" && !(m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k))) dibujarMarcador3D(g, m);
   const d = state.drag, eye = shotEye();
   if (eye) sightShade(g, eye);
   const threat = dragThreat();
@@ -831,8 +831,8 @@ export function sync3DOps() {
   if (!three) return;
   const g = three.opsGroup;
   clearGroup(g);
-  for (const m of opsState.markers) {     // markers from the Ops panel: flat tokens on the table
-    const t = TTS_OPS.tokens[m.k];
+  for (const m of tray.marcadores || []) {     // fichas del panel de operaciones: discos planos sobre la mesa
+    const t = m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k) ? TTS_OPS.tokens[m.datos.k] : null;
     if (!t) continue;
     const disc = new THREE.Mesh(geo("marker", () => new THREE.CylinderGeometry(MARKER_R, MARKER_R, 0.06, 32)), markerMat(t.img));
     disc.position.set(m.x, 0.04, m.y);

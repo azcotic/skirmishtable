@@ -10,7 +10,7 @@ const KEY = "skirmishtable.options";
 // edges, as "chips" (a tab per card) or a "drawer" (one tab per side); idle: the miniatures
 // breathe and shift their weight on the 3D table (off by default if the system asks for less motion)
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const options = {panSpeed: 1, cardLayout: "chips", idle: calm ? "off" : "on", despliegue: "turnos", activaciones: "alternas", orientacion: "auto"};
+export const options = {panSpeed: 1, cardLayout: "chips", idle: calm ? "off" : "on", despliegue: "turnos", activaciones: "alternas", orientacion: "auto", objetivosColocables: "no"};
 // only what the player set is stored, so a default (idle under reduced motion) stays a default
 let stored = {};
 try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; Object.assign(options, stored); } catch (e) {}
@@ -21,6 +21,7 @@ if (!["on", "off"].includes(options.idle)) options.idle = calm ? "off" : "on";
 if (!["turnos", "azar"].includes(options.despliegue)) options.despliegue = "turnos";
 if (!["alternas", "libres"].includes(options.activaciones)) options.activaciones = "alternas";
 if (!["auto", "vertical", "horizontal"].includes(options.orientacion)) options.orientacion = "auto";
+if (!["no", "si"].includes(options.objetivosColocables)) options.objetivosColocables = "no";
 const hooks = [];
 export const onOptionChange = fn => hooks.push(fn);
 export function setOption(k, v) {
@@ -30,6 +31,8 @@ export function setOption(k, v) {
 }
 
 const OPTION_ROWS = [
+  {key: "objetivosColocables", label: T.opciones.objetivosColocables.label, help: T.opciones.objetivosColocables.help,
+   choices: [["no", T.opciones.objetivosColocables.no], ["si", T.opciones.objetivosColocables.si]]},
   {key: "orientacion", label: T.opciones.orientacion.label, help: T.opciones.orientacion.help,
    choices: [["auto", T.opciones.orientacion.auto], ["vertical", T.opciones.orientacion.vertical], ["horizontal", T.opciones.orientacion.horizontal]]},
   {key: "activaciones", label: T.opciones.activaciones.label, help: T.opciones.activaciones.help,
