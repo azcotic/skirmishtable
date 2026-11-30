@@ -26,6 +26,7 @@ const FACCION = {
   '3348897103': [{ id: 'balas' }, { id: 'faucesdaemonicas' }, { id: 'tunicas' }, { id: 'pergaminos' }],   // Aquelarre Disforme
   '3272457903': [{ id: 'puntas' }, { id: 'escudosEstegadon' }, { id: 'plumas' }, { id: 'idolo' }, { id: 'tambores' }],   // Saurios de Lustria
   '3466172522': [{ id: 'campanas' }, { id: 'granadasPlaga' }, { id: 'municionPlaga' }, { id: 'ventilacion' }],   // Marines de Plaga
+  '3348911404': [{ id: 'rebanadoraz' }, { id: 'dinamita' }, { id: 'arpon' }, { id: 'culata' }],   // Orkomandos
   '2272196183': [{ id: 'sellos' }, { id: 'relicarios' }, { id: 'escudos' }, { id: 'auspex' }],                              // Ángeles de la Muerte
 };
 

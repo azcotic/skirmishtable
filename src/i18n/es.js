@@ -111,6 +111,7 @@ export const REGLAS_ARMA = {
   'Saturate': 'Saturación', 'Seek': 'Buscadora', 'Severe': 'Severa', 'Shock': 'Choque',
   'Silent': 'Silenciosa', 'Stun': 'Aturdidora', 'Torrent': 'Ráfaga',
   // palabras clave y reglas propias de un comando (el * remite a su ficha)
+  'Explosive*': 'Explosiva*', 'Hidden*': 'Posición oculta*',
   'Toxic': 'Tóxica', 'Poison': 'Veneno', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*',
 };
 // Una regla de arma en español, con su parámetro: 'Range 8"' -> 'Alcance 8″',
@@ -381,6 +382,7 @@ export const T = {
       cover: (id, rango, certera) => `${id} a ${pulg(rango)} o menos de él${certera ? `; Certera ${certera} desde terreno aventajado` : ''}`,
       obscured: (id, cubre) => `terreno pesado ${id} en medio${cubre ? `; además a cubierto (${cubre})` : ''}`,
       concealed: id => `tiene orden de ocultarse 🕵️ y está a cubierto (${id})`,
+      escurridizo: id => `Ezkurridizo: tras cobertura (${id}) no es blanco válido a más de 2″`,
       engaged: n => `en combate con ${n}`,
       hidden: 'todas las líneas están bloqueadas por muros o terreno pesado',
     },
@@ -733,6 +735,14 @@ export const T = {
     'Final ponzoñoso': 'Cuando un Marine de Plaga amigo queda incapacitado, antes de retirarlo: cada enemigo a 3″ o menos y visible recibe una ficha de Veneno; si ya tenía (también si la acaba de recibir), sufre 1 de daño en su lugar. (Costo en PM por confirmar.)',
     'Robustez enfermiza': 'Cuando un dado de ataque hace daño a un Marine de Plaga amigo: hasta el final de esa activación o reacción, Asquerosamente resistentes resta siempre 1 (sin tirar, hasta un mínimo de 2). (Costo en PM por confirmar.)',
     'Maldición de la podredumbre': 'Al disparar un Marine de Plaga amigo a un enemigo a 3″ o menos (7″ si tiene ficha de Veneno tuya), tras la defensa: por cada 3 que saque el rival, sufre 1 de daño y ese dado no cuenta como éxito. (Solo disparos por ahora; costo en PM por confirmar.)',
+    '¡Dakka! ¡Dakka! ¡Dakka!': 'Las armas a distancia de tus agentes Orkomando tienen Castigadora. (Costo en PM por confirmar.)',
+    '¡Waaagh!': 'Las armas de combate de tus agentes Orkomando tienen Equilibrada. (Costo en PM por confirmar.)',
+    'Ezkondidoz': 'Cuando un enemigo dispara a un Orkomando tuyo con orden de ocultarse, guardas uno de tus dados de defensa como éxito normal sin tirarlo (además de la salvación por cobertura). En la app se quita el dado más bajo de los tirados. (Costo en PM por confirmar.)',
+    '¡Sssshhhh!': 'Cada Orkomando tuyo que no sea blanco válido para el enemigo, o que tenga orden de ocultarse a más de 6″ de todo enemigo, puede hacer de inmediato un Correr libre. No se puede en el primer punto de inflexión. (Aún sin efecto en la app.)',
+    '¡Machakazloz!': 'Al final de la fase de tiroteo, elige un Orkomando tuyo: hace de inmediato una acción libre de Combatir. (Aún sin efecto en la app.)',
+    'Zolo ez un razguño': 'Cuando un dado de ataque inflige daño normal a un Orkomando tuyo (no un Garrapato Bomba ni un Grot), ignora ese daño.',
+    'Aztutoz pero brutoz': 'Cuando un Orkomando tuyo con orden de ocultarse combate en una activación en la que Cargó, al resolver el primer dado de ataque, si golpea con un éxito normal, cuenta como crítico.',
+    'No te parez': 'Cuando un Orkomando tuyo se activa (o cambia su LPA), hasta el inicio del siguiente punto de inflexión ignora cualquier cambio a su LPA. En la app se ofrece solo al activarse.',
     'Señor del Espacio y el Tiempo': 'Cuando un agente enemigo visible a 6″ o menos de un Sacerdote tuyo empieza su activación, su Movimiento baja 2″ hasta el final del punto de inflexión (nunca por debajo de 4″).',
   },
   // ventana de ardides de tiroteo (src/ui/tirada.js, ofrecerArdides; motor en src/game/disparadores.js)
@@ -877,6 +887,7 @@ export const T = {
       ocultarse: 'No puede hacerla con orden de ocultarse.',
       yaCombatio: 'Ya combatió todas las veces que puede en esta activación.',
       sinGranadas: 'Tu comando ya usó todas sus granadas especiales.',
+      reaccion: 'No puede hacerla como reacción.',
     },
     granadaHumo: { nombre: 'Granada de humo',
       desc: 'Granada. Gasta uno de los usos de granadas especiales de tu comando. Coloca un marcador de humo a 6″ o menos, visible para este agente. Quien esté entero dentro de su área de 1″ cuenta como ofuscado frente a agentes a más de 2″, y al revés; al disparar a un enemigo entero dentro, Penetración 2 baja a 1 y Críticos de penetración 2 baja a 1. Dura 1D3 activaciones desde el siguiente punto de inflexión, o hasta el final de ese punto de inflexión.' },
@@ -896,9 +907,22 @@ export const T = {
       desc: 'Psíquica. Elige un agente amigo visible a 3″ o menos y tira 2D6: si la suma es 7, recupera 7 heridas; si no, tantas como el dado más alto. Una vez por punto de inflexión para todo tu comando.' },
     mayalGiratorio: { nombre: 'Mayal giratorio',
       desc: 'Cuenta como una acción de Combatir. Cada otro agente visible a 2″ o menos recibe 1D3+2 de daño (tirada por separado). Un enemigo que reciba un 3 en el D3 obtiene además una ficha de Veneno. No se puede con orden de ocultarse.' },
+    manozALaObra: { nombre: '¡Manoz a la obra!',
+      desc: 'Apoyo. Elige un Orkomando amigo distinto (no un Garrapato Bomba) a 6″ o menos y visible: suma 1 a su LPA hasta el final de su siguiente activación. No se puede en la zona de control de un enemigo ni como reacción.' },
+    ezkuchadme: { nombre: 'Ezkuchadme',
+      desc: 'Apoyo. Elige un Orkomando amigo distinto (no un Garrapato Bomba) a 6″ o menos y visible: suma 1 a su LPA hasta el final de su siguiente activación. No se puede en la zona de control de un enemigo.' },
+    dakkaATodaMecha: { nombre: '¡Dakka a toda mecha!',
+      desc: 'Haz una acción libre de Correr y una acción libre de Disparar, en cualquier orden, con una sola dakkatralladora. No se puede en la zona de control de un enemigo ni con orden de ocultarse. Tras usarla, haz el Correr y el Disparar con sus botones de siempre: no gastan PA.' },
+    abrirBrecha: { nombre: 'Abrir brecha',
+      desc: 'Coloca un marcador de Brecha en tu zona de control, lo más cerca posible de un elemento de terreno: sus partes de 1″ de grosor o menos pasan a ser terreno accesible para quien esté a 1″ o menos. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos. (Pendiente: faltan los marcadores en la mesa.)' },
+    ganchoPaTrepar: { nombre: "Gancho pa' trepar",
+      desc: 'Cuenta como Reposicionarse. Elige un punto visible de un elemento de terreno: el agente se retira y se despliega de nuevo a 1″ o menos en horizontal de ese punto, fuera de las zonas de control enemigas. (Pendiente: falta el despliegue sobre el terreno.)' },
     flujoTemporal: { nombre: 'Flujo temporal',
       desc: 'Psíquica. Coloca un marcador junto a un agente amigo a 6″ o menos; al final de su siguiente activación vuelve a aparecer junto al marcador. (Pendiente: faltan los marcadores en la mesa.)' },
     log: {
+      manozALaObra: (a, b) => `${a} anima a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
+      ezkuchadme: (a, b) => `${a} da órdenes a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
+      dakkaATodaMecha: a => `${a} se lanza a toda mecha: tiene un Correr y un Disparar libres.`,
       proteccionDestino: (a, b) => `${a} protege a ${b}: repetirá sus dados de defensa fallados.`,
       saboteaDestino: (a, b) => `${a} sabotea a ${b}: repetirá sus dados de ataque que saquen 6.`,
       prender: (a, b) => `${a} prende a ${b}: las armas de su comando tienen Incesante contra él.`,
@@ -906,6 +930,15 @@ export const T = {
       granadaAturdidora: (a, b) => `${a} lanza una granada aturdidora a ${b}:`,
     },
     logRitual: (a, b, total, curadas) => `${a} hace el Ritual de reconstitución sobre ${b}: 2D3 = ${total}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
+  },
+  // Orkomandos (src/game/kommandos.js, src/ui/kommandos.js)
+  kommandos: {
+    rajador: (a, b, dado, dmg) => `Ez lo mejor ke zabez hazer?: ${a} remata a ${b} (D3 = ${Math.ceil(dado / 2)}, ${dmg} de daño).`,
+    logRazguno: n => `Zolo ez un razguño: ${n} ignora el daño de ese dado de ataque normal.`,
+    logAztutoz: n => `Aztutoz pero brutoz: el primer éxito normal de ${n} cuenta como crítico.`,
+    logNoParez: n => `No te parez: ${n} ignora los cambios a su LPA hasta el siguiente punto de inflexión.`,
+    ordenVetada: (n, orden) => orden === 'conceal' ? `${n} no puede tener orden de ocultarse (Eztúpido).` : `${n} no puede tener orden de trabarse (Ezkurridizo).`,
+    apoyoNada: ' No surte efecto (ya tiene Apoyo o ignora cambios a su LPA).',
   },
   // Marines de Plaga (src/game/plaga.js)
   plaga: {
@@ -1109,6 +1142,7 @@ export const T = {
     continuar: 'Continuar', sinEquipo: 'Seguir sin equipo',
     nombre: {
       balas: 'Balas hechizadas', faucesdaemonicas: 'Armas faucesdaemónicas', tunicas: 'Túnicas arcanas', pergaminos: 'Pergaminos de hechicería',
+      rebanadoraz: 'Rebanadoraz', dinamita: 'Dinamita', arpon: 'Arpón', culata: 'Culata plegable',
       campanas: 'Campanas de la plaga', granadasPlaga: 'Granadas de plaga', municionPlaga: 'Munición de plaga', ventilacion: 'Ventilación de veneno',
       sellos: 'Sellos de pureza', relicarios: 'Relicarios del capítulo', escudos: 'Escudos decorativos', auspex: 'Auspex',
       puntas: 'Puntas de obsidiana', escudosEstegadon: 'Escudos de piel de estegadón', plumas: 'Plumas incandescentes', idolo: 'Ídolo de los Ancestrales', tambores: 'Tambores de guerra',
@@ -1121,6 +1155,10 @@ export const T = {
       faucesdaemonicas: 'Las armas de combate de los Marines Rúbrica tienen +1 Ataque; al contraatacar, Certera 1.',
       tunicas: 'Una vez por punto de inflexión y agente, un dado que iba a hacer daño crítico a un Hechicero hace daño normal.',
       pergaminos: 'Mejoras para los Hechiceros.',
+      rebanadoraz: 'Tus Orkomandos (no Garrapato Bomba ni Grot) tienen la Rebanadora: arma de combate de 3 ataques, 3+, 4/5. Si ya tienen una mejor, usan esa.',
+      dinamita: 'Una vez por batalla, un Orkomando tuyo (no Garrapato Bomba ni Grot) puede usar la Dinamita: arma a distancia de 5 ataques, 4+, 4/5, Alcance 4″, Área 1″, Pesada (solo Reposicionarse) y Saturación. La app la ofrece como arma de esos agentes y la bloquea cuando tu comando ya la usó.',
+      arpon: 'Una vez por punto de inflexión, un Orkomando tuyo (no Garrapato Bomba ni Grot) puede usar el Arpón: arma a distancia de 4 ataques, 4+, 4/5, Alcance 8″, Aturdidora y Letal 5+.',
+      culata: 'La Piztola kalambrazo y la Piztola de tus Orkomandos pierden la regla de arma Alcance.',
       campanas: 'Tus Marines de Plaga ignoran los cambios a sus atributos y a los de sus armas por estar lesionados.',
       granadasPlaga: 'Tus Marines de Plaga tienen la granada de plaga (arma a distancia: 4 ataques, 4+, 2/4, Alcance 6″, Área 2″, Saturación, Severa, Veneno). El comando solo puede usarla 2 veces en la batalla; el Bombardero no gasta esos usos, impacta con +1 y la tiene Tóxica.',
       municionPlaga: 'Los bólteres y pistolas bólter de tus Marines de Plaga tienen Severa y Veneno.',
@@ -1251,6 +1289,7 @@ export const T = {
       yaCargoORetrocedio: `ya usó ${G.cargar.es} o ${G.retroceder.es} en esta activación`,
       yaCargo: `ya usó ${G.cargar.es} en esta activación`,
       armaPesada: 'su arma Pesada no se lo permite',
+      vetada: 'su ficha no le permite esa acción (Eztúpido)',
       sinEnemigoEnZona: `no hay ningún enemigo en su ${G.zonaControl.es}`,
       yaSeMovio: 'ya se movió en esta activación',
       ocultarse: 'tu agente tiene orden de ocultarse 🕵️ (con esa orden no puede disparar ni cargar; la orden se elige al empezar su activación: si ya actuó, deshaz su última acción para volver a elegirla)',
@@ -1352,6 +1391,46 @@ export const T = {
       '3466172522:combatiente': [
         ['Fortaleza repugnante', 'Cuando le disparan, los 5+ de sus dados de defensa son éxitos críticos.'],
         ['Tóxica (regla de arma)', 'Si el enemigo tenía una ficha de Veneno tuya al empezar la acción, el arma suma 1 a ambos Daños.'],
+      ],
+      '3348911404:noble': [
+        ['Degolladorez (regla de facción)', 'Tus Orkomandos (salvo el Garrapato Bomba) pueden Cargar aunque tengan orden de ocultarse, y la conservan.'],
+        ['La hora de laz tortaz', 'Puede hacer 2 acciones de Combatir en su activación.'],
+        ['¡Manoz a la obra! (1 PA)', 'Apoyo: un Orkomando amigo distinto (no Garrapato Bomba) a 6″ o menos y visible suma 1 a su LPA hasta el final de su siguiente activación.'],
+      ],
+      '3348911404:garrapatoBomba': [
+        ['Explozivoz: Explosiva*', 'Puede Disparar con esta arma en la zona de control de un enemigo; él mismo es siempre el blanco principal.', 'pendiente'],
+        ['¡Bum!', 'Si queda incapacitado sin haber usado sus explozivoz, tira 1D6 (o 2D6 si quieres): con algún 4+, hace un Disparar libre con ellos antes de retirarlo.', 'pendiente'],
+        ['Eztúpido', 'En la fase de tiroteo no puede tener orden de ocultarse y solo puede Cargar, Combatir, Correr, Disparar y Reposicionarse.'],
+        ['Prescindible', 'No cuenta para la operación de bajas (al quedar incapacitado ni al contar los agentes iniciales). Sus otros efectos en misiones: pendiente.'],
+      ],
+      '3348911404:orkorraso': [
+        ['Kachivachez táktikoz', 'Una vez por punto de inflexión cada una, un Orkorraso puede hacer la acción Granada de humo y otro la Granada aturdidora sin contar para los límites del equipo.', 'pendiente'],
+      ],
+      '3348911404:orkoriete': [
+        ['Abrir brecha (1 PA)', 'Marcador de Brecha: las partes de terreno de 1″ de grosor o menos pasan a ser accesibles. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos.', 'pendiente'],
+      ],
+      '3348911404:achicharrador': [
+        ['Achicharrador (tromba)', 'Ráfaga 0″: no tiene blancos secundarios, pero cuenta como arma con Ráfaga para las demás reglas (por ejemplo, Fortaleza condensada).'],
+      ],
+      '3348911404:teleko': [
+        ['Tengo un plan, chavalez', 'Una vez por activación, hacer Colocar marcador, Recoger marcador o una acción de misión cuesta 1 PA menos.', 'pendiente'],
+        ['Ezkuchadme (1 PA)', 'Apoyo: un Orkomando amigo distinto (no Garrapato Bomba) a 6″ o menos y visible suma 1 a su LPA hasta el final de su siguiente activación.'],
+      ],
+      '3348911404:zueltadakka': [
+        ['¡Dakka a toda mecha! (1 PA)', 'Hace un Correr libre y un Disparar libre, en cualquier orden, con una sola dakkatralladora. No en zona de control ni con orden de ocultarse.'],
+      ],
+      '3348911404:kanijo': [
+        ['Ezkurridizo', 'No puede tener orden de trabarse. Tras cobertura no es blanco válido (con prioridad sobre Buscadora y terreno aventajado), salvo a 2″ o menos.'],
+        ["Gancho pa' trepar (1 PA)", 'Cuenta como Reposicionarse: se redespliega a 1″ en horizontal de un punto visible de un elemento de terreno.', 'pendiente'],
+      ],
+      '3348911404:chikoKobete': [
+        ['Lanzakobetez', 'Apuntado: Incesante y Pesada (solo Correr). Móvil: sin esas reglas.'],
+      ],
+      '3348911404:rajador': [
+        ['¿Ez lo mejor ke zabez hazer?', 'Después de combatir o contraatacar, si no queda incapacitado, inflige 1D3 de daño al enemigo de esa secuencia.'],
+      ],
+      '3348911404:francotiradork': [
+        ['Posición oculta*', 'Solo puede usar el arma (oculto) la primera vez que realiza la acción de Disparar durante la batalla.'],
       ],
       '2272196183:capitan': [
         ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga.`, 'pendiente'],

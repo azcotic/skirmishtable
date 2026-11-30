@@ -1,0 +1,109 @@
+/**
+ * Orkomandos (Ork Kommandos): perfiles de sus agentes y armas, como números.
+ * Fuente: reglas de equipo de GW en español (junio de 2026). Solo datos; nunca texto de reglas. Las reglas de arma
+ * van con su nombre canónico en inglés (ver garra-nemesis.js); "Explosive*" (Explosiva*) y "Hidden*" (Posición oculta*)
+ * son propias de este comando (el * remite a la ficha).
+ *
+ * Reglas de la ficha y del comando: src/game/kommandos.js y src/ui/kommandos.js.
+ * Pendiente (ver docs/PENDIENTE.md): marcadores (Abrir brecha, Tengo un plan, fichas de Explosivos/Dinamita/Arpón),
+ * Gancho pa' trepar, ¡Bum! y Explosiva (Garrapato Bomba), Prescindible, ardides ¡Ssshhhh! y ¡Machakazloz!.
+ */
+const R = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "R", atk, hit, dmgN, dmgC, rules });
+const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, hit, dmgN, dmgC, rules });
+
+export default {
+  id: "3348911404",                 // id del mod en el catálogo de Steam (src/data/tts-teams.js)
+  nombre: "Orkomandos",
+  prefijo: "ok",
+  armas: {
+    // Noble
+    piztola:          R("Piztola", 4, 4, 3, 4, ['Range 8"']),
+    piztolaCulata:    R("Piztola", 4, 4, 3, 4),                       // con Culata plegable: sin Alcance
+    granRebanadora:   M("Gran rebanadora", 5, 3, 5, 6),
+    garraEnergia:     M("Garra d'energía", 4, 3, 5, 7, ["Brutal", "Shock"]),
+    // Garrapato Bomba
+    explozivoz:       R("Explozivoz", 6, 4, 4, 5, ['Blast 1"', "Limited 1", "Explosive*"]),
+    mordizquitoz:     M("Mordizquitoz", 3, 4, 4, 5),
+    // Orkorraso
+    rebanadora:       M("Rebanadora", 4, 3, 4, 5),
+    // Orkoriete
+    arieteAzedio:     M("Ariete de azedio", 4, 4, 5, 5, ["Brutal", "Shock", "Severe"]),
+    // Achicharrador
+    achicharradorTromba:    R("Achicharrador (tromba)", 4, 2, 3, 3, ['Range 4"', "Seek", "Saturate", 'Torrent 0"']),
+    achicharradorEstandar:  R("Achicharrador (estándar)", 4, 2, 3, 3, ['Range 8"', 'Torrent 2"', "Saturate"]),
+    // Teleko
+    piztolaKalambrazo:       R("Piztola kalambrazo", 6, 4, 1, 0, ['Range 8"', "Stun", "Devastating 2", "Severe"]),
+    piztolaKalambrazoCulata: R("Piztola kalambrazo", 6, 4, 1, 0, ["Stun", "Devastating 2", "Severe"]),
+    // Zueltadakka
+    dakkaLargo:       R("Dakkatralladora (largo alcance)", 5, 4, 3, 4),
+    dakkaCorto:       R("Dakkatralladora (corto alcance)", 5, 4, 3, 4, ['Range 9"', "Ceaseless"]),
+    // Kanijo
+    rebanadoraGrot:   M("Rebanadora de Grot", 3, 5, 1, 4),
+    // Chiko Kobete
+    lanzakobetezApuntado: R("Lanzakobetez (apuntado)", 6, 4, 4, 5, ['Blast 1"', "Ceaseless", "Heavy (Dash only)"]),
+    lanzakobetezMovil:    R("Lanzakobetez (móvil)", 6, 4, 4, 5, ['Blast 1"']),
+    // Rajador
+    kuchillozArrojadizoz: R("Kuchilloz arrojadizoz", 4, 3, 2, 5, ['Range 6"', "Silent"]),
+    rebanadorazGemelaz:   M("Rebanadoraz gemelaz", 4, 3, 4, 5, ["Ceaseless", "Lethal 5+"]),
+    // Francotiradork (SUPUESTO: el orden de las tres filas sigue el del texto de la tarjeta)
+    akribilladorOculto:  R("Akribillador pezado kon mirilla (oculto)", 5, 3, 3, 3, ["Devastating 2", "Heavy", "Silent", "Hidden*"]),
+    akribilladorInmovil: R("Akribillador pezado kon mirilla (inmóvil)", 5, 3, 3, 3, ["Devastating 2", "Heavy"]),
+    akribilladorBarrido: R("Akribillador pezado kon mirilla (barrido)", 5, 3, 3, 4, ['Heavy (Dash only)', 'Torrent 1"']),
+    // comunes
+    punos:            M("Puños", 3, 3, 3, 4),
+    // equipo de facción (se reparten al armar el comando: src/game/kommandos.js)
+    rebanadoraEquipo: M("Rebanadora", 3, 3, 4, 5),
+    dinamita:         R("Dinamita", 5, 4, 4, 5, ['Range 4"', 'Blast 1"', "Heavy (Reposition only)", "Saturate"]),
+    arpon:            R("Arpón", 4, 4, 4, 5, ['Range 8"', "Stun", "Lethal 5+"]),
+  },
+  // apl, move (″), save (+), wounds; armas: claves de arriba (la primera es la que lleva en mano)
+  // palabras: ORKOMANDO / ORKO en todos; GROT, GARRAPATO BOMBA, NOBLE... por tipo
+  agentes: {
+    noble:         { nombre: "Noble Orkomando", lider: true, apl: 3, move: 6, save: 5, wounds: 14, armas: ["piztola", "granRebanadora"],
+      unicas: ["manozALaObra"], palabras: ["orkomando", "orko", "lider", "noble"] },
+    garrapatoBomba: { nombre: "Garrapato Bomba", apl: 2, move: 6, save: 5, wounds: 5, armas: ["explozivoz", "mordizquitoz"],
+      palabras: ["orkomando", "orko", "garrapatoBomba"] },
+    orkorraso:     { nombre: "Orkorraso", apl: 2, move: 6, save: 5, wounds: 10, armas: ["piztola", "rebanadora"],
+      palabras: ["orkomando", "orko", "orkorraso"] },
+    orkoriete:     { nombre: "Orkoriete", apl: 2, move: 6, save: 5, wounds: 10, armas: ["piztola", "arieteAzedio"],
+      unicas: ["abrirBrecha"], palabras: ["orkomando", "orko", "orkoriete"] },
+    achicharrador: { nombre: "Achicharrador", apl: 2, move: 6, save: 5, wounds: 10, armas: ["achicharradorTromba", "achicharradorEstandar", "punos"],
+      palabras: ["orkomando", "orko", "achicharrador"] },
+    teleko:        { nombre: "Teleko", apl: 2, move: 6, save: 5, wounds: 10, armas: ["piztolaKalambrazo", "punos"],
+      unicas: ["ezkuchadme"], palabras: ["orkomando", "orko", "teleko"] },
+    zueltadakka:   { nombre: "Zueltadakka", apl: 2, move: 6, save: 5, wounds: 10, armas: ["dakkaLargo", "dakkaCorto", "punos"],
+      unicas: ["dakkaATodaMecha"], palabras: ["orkomando", "orko", "zueltadakka"] },
+    kanijo:        { nombre: "Kanijo Komando", apl: 2, move: 6, save: 5, wounds: 5, armas: ["rebanadoraGrot"],
+      unicas: ["ganchoPaTrepar"], palabras: ["orkomando", "orko", "grot", "kanijo"] },
+    chikoKobete:   { nombre: "Chiko Kobete", apl: 2, move: 6, save: 5, wounds: 10, armas: ["lanzakobetezApuntado", "lanzakobetezMovil", "punos"],
+      palabras: ["orkomando", "orko", "chikoKobete"] },
+    rajador:       { nombre: "Rajador", apl: 2, move: 6, save: 5, wounds: 10, armas: ["kuchillozArrojadizoz", "rebanadorazGemelaz"],
+      palabras: ["orkomando", "orko", "rajador"] },
+    francotiradork: { nombre: "Francotiradork", apl: 2, move: 6, save: 5, wounds: 10, armas: ["akribilladorOculto", "akribilladorInmovil", "akribilladorBarrido", "punos"],
+      palabras: ["orkomando", "orko", "francotiradork"] },
+  },
+  // Opciones de arma del Noble (equipo: las armas que lleva en lugar de las de su ficha)
+  elecciones: [{
+    id: "armasNoble", agentes: ["noble"],
+    opciones: [
+      { id: "granRebanadora", nombre: "Piztola y gran rebanadora", equipo: ["piztola", "granRebanadora"] },
+      { id: "garraEnergia",   nombre: "Piztola y garra d'energía", equipo: ["piztola", "garraEnergia"] },
+    ],
+  }],
+  // composición: 1 Noble + 9 selecciones. El Garrapato Bomba y el Kanijo cuentan como media selección (SUPUESTO: la
+  // nota de la tarjeta no dice cuáles; son los dos agentes pequeños). Solo el Orkorraso se repite.
+  composicion: {
+    selecciones: 10,
+    medio: ["garrapatoBomba", "kanijo"],
+    requiere: [{ claves: ["noble"], min: 1, max: 1, nombre: "Noble Orkomando" }],
+    repetibles: ["orkorraso"],
+  },
+  arquetipos: ["Infiltración", "Buscar y destruir"],
+  plantilla: ["noble", "orkorraso", "orkorraso", "orkoriete", "achicharrador", "teleko", "zueltadakka", "chikoKobete", "rajador", "francotiradork"],
+  ejemplos: [
+    { nombre: "Equilibrada", desc: "Fuego de apoyo, un ariete y muchos Orkorrasos.",
+      agentes: ["noble", "orkorraso", "orkorraso", "orkoriete", "achicharrador", "teleko", "zueltadakka", "chikoKobete", "rajador", "francotiradork"] },
+    { nombre: "Cuchillos en la sombra", desc: "Avanzar oculto y caer sobre el enemigo con la regla Degolladorez.",
+      agentes: ["noble", "orkorraso", "orkorraso", "orkorraso", "orkoriete", "rajador", "teleko", "zueltadakka", "achicharrador", "kanijo", "garrapatoBomba"] },
+  ],
+};

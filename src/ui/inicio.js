@@ -11,6 +11,7 @@
  */
 import { T } from '../i18n/es.js';
 import { REPARTO_INICIAL, repartirGranadas } from '../game/granadas.js';
+import { repartirEquipo as repartirEquipoOrkos } from '../game/kommandos.js';
 import { MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { loadMap } from './controls.js';
@@ -49,7 +50,7 @@ import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } fr
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522"];   // Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404"];   // Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "resumen"];
 
@@ -565,6 +566,7 @@ function empezar() {
   rosterInit([0, 1].flatMap(s => plantillaDefs(s, eleccion.comando[s], eleccion.plantilla[s])
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   loadMap(eleccion.mapa);
+  repartirEquipoOrkos(OPS, tray.equipoFaccion);   // Orkomandos: Rebanadoraz, Dinamita, Arpón y Culata plegable
   repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
   reiniciarPuntos();                 // hoja de PV en blanco (grado de bajas incluido)
   // cada agente con el modelo 3D que le corresponde

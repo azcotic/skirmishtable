@@ -1,0 +1,102 @@
+/**
+ * Efectos de los Orkomandos sobre las tiradas, las acciones y los ardides (reglas de ficha en src/game/kommandos.js;
+ * perfiles en src/data/teams/kommandos.js). Se conecta a los mismos ganchos que src/ui/plaga.js y src/ui/ardides.js.
+ * Textos en src/i18n/es.js (T.kommandos, T.ardidDesc, T.equipo).
+ *
+ * Reglas de facción y de ficha: Degolladorez (Cargar con orden de ocultarse, que se conserva), La hora de laz tortaz,
+ * Ezkurridizo, Eztúpido, Ez lo mejor ke zabez hazer? y Posición oculta (ver src/game/kommandos.js).
+ *
+ * Ardides de estrategia (tray.ardides[bando], valen todo el punto de inflexión), todos para agentes ORKOMANDO amigos:
+ * - ¡Dakka! ¡Dakka! ¡Dakka!: sus armas a distancia tienen Castigadora.
+ * - ¡Waaagh!: sus armas de combate tienen Equilibrada.
+ * - Ezkondidoz: al dispararles con orden de ocultarse, se guarda un dado de defensa como éxito normal sin tirarlo (se
+ *   quita el dado más bajo; además de la cobertura).
+ * - ¡Ssshhhh! (PENDIENTE: Correr libre fuera de una activación) y ¡Machakazloz! (PENDIENTE: Combatir libre al final de la fase).
+ * Ardides de tiroteo (src/game/disparadores.js):
+ * - Zolo ez un razguño (recibirDano): ignora el daño de un dado de ataque normal contra un Orkomando (no Garrapato Bomba ni Grot).
+ * - Aztutoz pero brutoz (combatir): con orden de ocultarse y tras Cargar, el primer éxito normal pasa a crítico.
+ * - No te parez (inicioActivacion): hasta el siguiente punto de inflexión ignora cambios a su LPA. SUPUESTO: solo se ofrece
+ *   al activarse; no se ofrece al cambiar el LPA a mitad de la activación de otro agente.
+ */
+import { ajustesArma, ajustesDefensa, effSave, trasCombate } from '../engine/dice.js';
+import { ignoraAturdir } from '../engine/efectos.js';
+import { sinBlancoEnCobertura } from '../engine/shots.js';
+import { OPS } from '../engine/world.js';
+import { accionesVetadas, agotadaExtra, cargarOculto, combatirDoble, ordenesVetadas } from '../game/acciones.js';
+import { registrarDisparador } from '../game/disparadores.js';
+import { agotadaKommandos, claveDe, esGarrapato, esGrot, esOrko, orkoGrande, orkoNoGarrapato, rajadorTrasCombate } from '../game/kommandos.js';
+import { T } from '../i18n/es.js';
+
+export const COSTE_ARDID_KOMMANDOS = 1;   // confirmar costo: las cartas no lo muestran
+export const ARDID_K = {
+  dakka: '¡Dakka! ¡Dakka! ¡Dakka!', waaagh: '¡Waaagh!', ezkondidoz: 'Ezkondidoz', ssshhhh: '¡Sssshhhh!',
+  machakazloz: '¡Machakazloz!', razguno: 'Zolo ez un razguño', aztutoz: 'Aztutoz pero brutoz', noParez: 'No te parez',
+};
+export const PENDIENTES_K = [ARDID_K.ssshhhh, ARDID_K.machakazloz];
+
+let tray = null, registro = () => {};
+export const conectarKommandos = (t, log) => { tray = t; if (log) registro = log; };
+const activo = (s, n) => !!(tray && tray.ardides && (tray.ardides[s] || []).includes(n));
+const equipo = (s, id) => !!(tray && tray.equipoFaccion && (tray.equipoFaccion[s] || []).includes(id));
+export const equipoKommandos = equipo;
+const tiene = (w, r) => w.rules.some(x => x === r || x.startsWith(r + ' '));
+
+/* ---------- reglas de facción y de ficha ---------- */
+cargarOculto.push(orkoNoGarrapato);                                                    // Degolladorez
+combatirDoble.push(op => esOrko(op) && claveDe(op) === 'noble');                       // La hora de laz tortaz
+accionesVetadas.push((op, accion) => esGarrapato(op) && accion === 'fallBack');        // Eztúpido: solo Cargar, Combatir, Correr, Disparar y Reposicionarse
+ordenesVetadas.push((op, orden) => (esGarrapato(op) && orden === 'conceal') || (esGrot(op) && orden === 'engage'));
+sinBlancoEnCobertura.push((blanco, gap) => esGrot(blanco) && gap > 2 + 1e-9);          // Ezkurridizo
+agotadaExtra.push((op, k) => agotadaKommandos(OPS)(op, k));                                              // Dinamita, Arpón, Posición oculta
+trasCombate.push((est, die) => { for (const p of rajadorTrasCombate(est, die)) est.pasos.push(p); });   // Ez lo mejor ke zabez hazer?
+
+export const textoPasosK = (pasos, a, b) => (pasos || []).filter(p => p.tipo === 'rajador')
+  .map(p => ' ' + T.kommandos.rajador((p.quien === 0 ? a : b).name, (p.quien === 0 ? b : a).name, p.dado, p.dmg)).join('');
+
+/* ---------- ardides de estrategia ---------- */
+ajustesArma.push((w, a) => {
+  if (!w || !a || !esOrko(a)) return w;
+  if (w.type === 'R' && activo(a.team, ARDID_K.dakka) && !tiene(w, 'Punishing')) return { ...w, rules: [...w.rules, 'Punishing'] };
+  if (w.type === 'M' && activo(a.team, ARDID_K.waaagh) && !tiene(w, 'Balanced')) return { ...w, rules: [...w.rules, 'Balanced'] };
+  return w;
+});
+// Ezkondidoz: un dado de defensa se guarda como éxito normal sin tirarlo (el más bajo de los tirados)
+ajustesDefensa.push((dfn, b, w) => {
+  if (!b || !esOrko(b) || b.order !== 'conceal' || !activo(b.team, ARDID_K.ezkondidoz) || !w || w.type !== 'R') return null;
+  const dados = [...(dfn.dice || [])];
+  if (!dados.length) return null;
+  dados.sort((x, y) => x - y); dados.shift();
+  const save = effSave(b);
+  const crit = dados.filter(v => v === 6).length;
+  const norm = dados.filter(v => v !== 6 && v !== 1 && v >= save).length + (dfn.cover ? 1 : 0) + 1;
+  return { crit, norm, nota: 'ezkondidoz' };
+});
+
+/* ---------- ardides de tiroteo ---------- */
+registrarDisparador({
+  id: 'razguno', ardid: ARDID_K.razguno, momento: 'recibirDano', coste: () => COSTE_ARDID_KOMMANDOS,
+  quien: ctx => ctx.b.team,
+  condicion: ctx => orkoGrande(ctx.b) && (ctx.normales || 0) > 0 && ctx.w.dmgN > 0 && ctx.r.dmg > 0,
+  efecto: ctx => {
+    ctx.r.dmg = Math.max(0, ctx.r.dmg - ctx.w.dmgN); ctx.r.notes.push('razguno');
+    registro(T.kommandos.logRazguno(ctx.b.name));
+  },
+});
+registrarDisparador({
+  id: 'aztutoz', ardid: ARDID_K.aztutoz, momento: 'combatir', coste: () => COSTE_ARDID_KOMMANDOS,
+  quien: ctx => ctx.a.team,
+  condicion: ctx => esOrko(ctx.a) && ctx.a.order === 'conceal' && (ctx.a.used || []).includes('charge') && !ctx.a.reaccion && ctx.est.pools[0].norm > 0,
+  efecto: ctx => {
+    const p = ctx.est.pools[0];
+    p.norm -= 1; p.crit += 1;
+    registro(T.kommandos.logAztutoz(ctx.a.name));
+  },
+});
+export const noParezActivo = op => !!op && !!tray && op.noParezTP === tray.tp;
+ignoraAturdir.push(noParezActivo);
+registrarDisparador({
+  id: 'noParez', ardid: ARDID_K.noParez, momento: 'inicioActivacion', coste: () => COSTE_ARDID_KOMMANDOS,
+  quien: ctx => ctx.op.team,
+  condicion: ctx => esOrko(ctx.op) && ctx.op.alive && !noParezActivo(ctx.op),
+  efecto: ctx => { ctx.op.noParezTP = tray.tp; registro(T.kommandos.logNoParez(ctx.op.name)); },
+});

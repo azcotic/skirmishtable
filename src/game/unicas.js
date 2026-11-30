@@ -39,6 +39,13 @@ export const UNICAS = {
   miasmaVenenoso: { pa: 1, objetivo: 'enemigo', alcance: 7, plaga: true },
   vitalidadPutrida: { pa: 1, objetivo: 'amigo', alcance: 3, unaPorPI: true, plaga: true },
   mayalGiratorio: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, plaga: true, combate: true },
+  // Orkomandos (src/game/kommandos.js): Apoyo (+1 LPA a un Orkomando amigo; no como reacción), ¡Dakka a toda mecha! (Correr y
+  // Disparar libres; no en zona de control ni con orden de ocultarse) y las que aún necesitan marcadores o despliegue (pendiente)
+  manozALaObra: { pa: 1, objetivo: 'amigo', alcance: 6, kommandos: true, apoyo: true, noReaccion: true, excluir: ['garrapatoBomba'] },
+  ezkuchadme: { pa: 1, objetivo: 'amigo', alcance: 6, kommandos: true, apoyo: true, noReaccion: true, excluir: ['garrapatoBomba'] },
+  dakkaATodaMecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, noOculto: true },
+  abrirBrecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, pendiente: true },
+  ganchoPaTrepar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, pendiente: true },
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },
@@ -65,6 +72,7 @@ export function objetivosUnica(op, id, ops, ven) {
     && (r == null || opGap(op, o) <= r + 1e-9)
     && (id !== 'ritual' && id !== 'vitalidadPutrida' || o.wounds < o.maxW)
     && (!u.herido || o.wounds < o.maxW)
+    && !(u.excluir || []).some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p))
     && (!u.solo || u.solo.some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p)))
     && ven(op, o));
 }
@@ -74,6 +82,8 @@ export function puedeUnica(op, id, ops, tray) {
   const u = UNICAS[id], no = motivo => ({ ok: false, motivo });
   if (!u) return no('desconocida');
   if (u.pendiente) return no('pendiente');
+  if (u.noReaccion && op.reaccion) return no('reaccion');
+  if (u.noOculto && op.order === 'conceal') return no('ocultarse');
   if (!op.alive || !op.ready) return no('usado');
   if ((op.ap ?? op.apl) < u.pa) return no('sinPA');
   if (u.combate) {   // Mayal giratorio: cuenta como Combatir (se puede en zona de control, no con orden de ocultarse; Astartes: hasta 2)
