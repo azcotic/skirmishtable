@@ -212,3 +212,29 @@ test('con el mapa 2D girado, los iconos de las fichas se ven derechos', async ({
   expect(m.a).toBeGreaterThan(0.1);
   expect(Math.abs(m.b)).toBeLessThan(0.01);
 });
+
+test('el panel de habilidades se abre, cabe y cambia de arma con un toque', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await page.locator('#view2d').tap();
+  await seleccionaUno(page);
+  const abrir = page.locator('.acciones [data-habilidades]');
+  await expect(abrir).toBeVisible();
+  await abrir.tap();
+  const panel = page.locator('#habpanel');
+  await expect(panel).toBeVisible();
+  const box = await panel.boundingBox();
+  expect(box.x).toBeGreaterThan(844 / 3);
+  expect(box.x + box.width).toBeLessThan(844 - 100);   // deja a la vista los botones redondos
+  expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(390);
+  const cards = page.locator('#habpanel .hb-card');
+  expect(await cards.count()).toBeGreaterThan(0);
+  for (const c of await cards.all()) expect((await c.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+  // cambiar de arma: si el agente tiene más de una, el toque la elige
+  const armas = await kz(page, () => skirmishtable.state.sel.weapons.slice());
+  if (armas.length > 1) {
+    await page.locator(`#habpanel .hb-card[data-k="w:${armas[1]}"]`).tap();
+    expect(await kz(page, () => skirmishtable.state.sel.weapon)).toBe(armas[1]);
+  }
+  await page.touchscreen.tap(60, 200);   // un toque fuera lo cierra
+  await expect(panel).toBeHidden();
+});

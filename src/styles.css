@@ -987,3 +987,24 @@ body.apaisado .pendientes[hidden] { display: none; }
 /* el marcador arriba a la derecha: la tira de pendientes ocupa el lado izquierdo */
 body.apaisado .hudbot { justify-content: flex-end; padding-right: 8px; }
 body.apaisado .pendientes { max-width: calc(100% - 250px); }
+
+/* panel de habilidades (src/ui/habilidades.js): superpuesto a la derecha del mapa, a la izquierda de los botones redondos */
+.habpanel { display: none; }
+body.apaisado .habpanel:not([hidden]) { display: flex; flex-direction: column; position: absolute; z-index: 9; top: 8px; bottom: 8px; right: 136px;
+  width: min(40%, 360px); background: rgba(20, 17, 14, .9); border: 1px solid #3a332a; border-radius: 12px; overflow: hidden; }
+.hb-cab { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 2px 12px; font-family: "Big Shoulders", sans-serif;
+  font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: #c9bfae; flex: none; }
+.hb-cab .mini { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+.hb-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 6px; display: flex; flex-direction: column; gap: 5px; }
+.hb-cuerpo h3 { margin: 6px 2px 0; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #9a9184; font-weight: 600; }
+.hb-card { position: relative; display: block; text-align: left; width: 100%; min-height: 44px; padding: 5px 40px 5px 9px; border-radius: 8px;
+  background: #1d1914; border: 1px solid #3a332a; color: #e8e2d8; cursor: pointer; }
+.hb-card b { display: block; font-size: 13px; font-weight: 700; }
+.hb-card small { display: block; font-size: 10.5px; line-height: 1.3; color: #b8ad9e; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.hb-card em { display: block; font-style: normal; font-size: 10px; color: #d3a04a; margin-top: 2px; }
+.hb-card .hb-pa { position: absolute; top: 6px; right: 8px; min-width: 24px; height: 24px; border-radius: 50%; border: 2px solid #e8722e; color: #f5e9d8;
+  display: inline-flex; align-items: center; justify-content: center; font: 700 12px "JetBrains Mono", monospace; }
+.hb-card.sel { border-color: #e0672f; background: #2a1d14; }
+.hb-card.no { opacity: .55; }
+.hb-pie { flex: none; padding: 4px 8px 8px; }
+.hb-pie .mini { width: 100%; min-height: 44px; }

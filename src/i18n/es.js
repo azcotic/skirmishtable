@@ -171,6 +171,30 @@ export const T = {
     paTitulo: (libres, lpa) => `Puntos de acción libres en esta activación: ${libres} de ${lpa}. Cada acción gasta 1 (algunas, más).`,
   },
 
+  // panel de habilidades del modo horizontal del teléfono (src/ui/habilidades.js)
+  habilidadesHud: {
+    titulo: 'Habilidades', corto: 'Habil.', cerrar: 'Cerrar',
+    unicas: 'Acciones únicas', armas: 'Armas', habilidades: 'Habilidades', ardides: 'Ardides',
+    coste: n => `Cuesta ${n} ${G.pa.abrev}`,
+    noDisponible: motivo => motivo ? `No disponible: ${motivo}` : 'No disponible',
+    unaPorPI: 'Una vez por punto de inflexión', unaPorBatalla: 'Una vez por batalla', usada: 'Usada', enMano: 'En mano',
+    ardidesTiroteo: 'Ardides de tiroteo',
+    usar: nombre => `Usar ${nombre}`, eligeUna: 'Elige una acción',
+    vacio: 'Este agente no tiene acciones especiales.',
+  },
+
+  // vista previa del duelo al elegir blanco (modo horizontal; src/ui/duelo.js)
+  duelo: {
+    atacante: 'Atacante', defensor: 'Defensor', cancelar: 'Cancelar',
+    impactar: (n, ataques) => `Impactar ${n}+ · ${ataques} ataques`,
+    esperado: d => `Daño esperado ${d}`,
+    incapacitar: p => `Incapacitar ${p} %`,
+    recibe: d => `Recibe ${d}`,
+    tipoDisparo: 'Disparo', tipoCombate: 'Combate',
+    sinArma: 'Sin arma para esto',
+    ordenOculto: 'Orden: ocultarse', ordenTrabado: 'Orden: trabarse',
+  },
+
   // tira de agentes por activar (modo horizontal del teléfono; src/ui/pendientes.js)
   pendientes: {
     titulo: bando => `Agentes de ${bando} por activar`,
