@@ -153,6 +153,8 @@ export function cleanOps(incoming, local) {
       volo: o.volo ? true : undefined, habUsadas: Array.isArray(o.habUsadas) ? o.habUsadas.filter(x => typeof x === "string" && /^[a-z]{1,16}$/.test(x)).slice(0, 6) : undefined,
       // Aturdidora: 1 LPA menos hasta el final de su siguiente activación
       aturdido: o.aturdido ? true : undefined, semillaUsada: o.semillaUsada ? true : undefined,   // Semilla de renacimiento ya gastada
+      furia: o.furia ? true : undefined, furiaGolpes: Number.isInteger(o.furiaGolpes) ? Math.max(0, Math.min(2, o.furiaGolpes)) : undefined,   // Furia asesina
+      cazaBonus: Number.isInteger(o.cazaBonus) ? Math.max(0, Math.min(8, o.cazaBonus)) : undefined, mataCombate: o.mataCombate ? true : undefined,
       terrotoxinas: o.terrotoxinas ? true : undefined, terroDe: o.terroDe === 0 || o.terroDe === 1 ? o.terroDe : undefined,
       venenoPlaga: o.venenoPlaga === 0 || o.venenoPlaga === 1 ? o.venenoPlaga : undefined, venenoPlagaTP: Number.isInteger(o.venenoPlagaTP) ? o.venenoPlagaTP : undefined,
       abueloTP: Number.isInteger(o.abueloTP) ? o.abueloTP : undefined, abueloN: Number.isInteger(o.abueloN) ? o.abueloN : undefined,

@@ -54,6 +54,8 @@ const sinDon = k => (k || "").split("~")[0];
 // Lo que cuesta la acción ahora (con el arma en mano, o `wk`)
 // Reglas que cambian lo que cuesta una acción (p. ej. Móviles): (op, accion, coste) => coste nuevo | undefined
 export const ajustesCoste = [];
+// Reglas que impiden una acción por completo (p. ej. Berserker): (op, accion) => código de motivo | null
+export const vetoAccion = [];
 // Reglas que dejan Cargar estando en la zona de control de un enemigo: (op) => true
 export const cargarTrabado = [];
 export function costeAccion(op, accion, wk = op && op.weapon) {
@@ -67,6 +69,8 @@ export function costeAccion(op, accion, wk = op && op.weapon) {
 function yaHecha(op, accion) {
   const n = veces(op, accion);
   if (!n) return false;
+  // Campeón (Cuernoentrañas): puede combatir dos veces en su activación
+  if (accion === "fight" && !op.reaccion && !esAstartes(op) && KINDS[op.kind] && KINDS[op.kind].dobleCombate) return n >= 2;
   if (op.reaccion || !esAstartes(op) || (accion !== "shoot" && accion !== "fight")) return true;
   const otra = accion === "shoot" ? "fight" : "shoot";
   return n >= 2 || veces(op, otra) >= 2;
@@ -86,6 +90,7 @@ export function puede(op, accion, ops) {
   if (!op || !op.alive) return no("fuera");
   if (!op.ready) return no("usado");
   if (!(accion in COSTE)) return no("desconocida");
+  for (const f of vetoAccion) { const m = f(op, accion); if (m) return no(m); }
   // Plan caprichoso: una acción libre de Correr, aunque otra acción lo impidiera (no en zona de control)
   if (accion === "dash" && op.gratisCorrer && enZonaDeControl(op, ops).length === 0) return { ok: true };
   if (yaHecha(op, accion)) return no("yaHecha");

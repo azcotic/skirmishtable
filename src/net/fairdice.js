@@ -24,6 +24,7 @@
  * Plain JS, no DOM: the unit tests wire two of these together in Node.
  */
 import { fightRoll, shootRoll } from '../engine/dice.js';
+import { ganarFuria, sincronizarFuria } from '../game/fellgor.js';
 import { alActivarVeneno, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
 import { aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, terrotoxinas, veneno } from '../engine/efectos.js';
 import { cleanDiceTrays } from './protocol.js';
@@ -105,6 +106,7 @@ export function applyRoll(what, s, st, die, touched, sides) {
       b.wounds = Math.max(0, b.wounds - r.dmg);
       if (b.wounds === 0) b.alive = false;
       if (r.semilla) b.semillaUsada = true;     // Semilla de renacimiento: ya tiró (r.dmg ya la cuenta)
+      if (r.furia === "gana") ganarFuria(b);    // Furia asesina (Expoliagores Impíos): gana la ficha en lugar de caer
       touched.add(b.id);
       for (const o of danoDevastadoraArea(st.ops, b, r, die)) touched.add(o.id);   // Devastadora con distancia
       if (terrotoxinas(a, b, r.w.rules, r.critDano)) touched.add(b.id);        // Terrotoxinas
@@ -122,6 +124,7 @@ export function applyRoll(what, s, st, die, touched, sides) {
       st.trays[a.team] = { ...st.trays[a.team], dice: r.ra.dice, hit: r.hitA, rerolled: [] };
       st.trays[b.team] = { ...st.trays[b.team], dice: r.rb.dice, hit: r.hitB, rerolled: [] };
       Object.assign(a, r.a); Object.assign(b, r.b);
+      sincronizarFuria(a); sincronizarFuria(b);     // Furia asesina: sin orden de ocultarse
       aturdir(b, r.wa.rules, r.ra.crit); aturdir(a, r.wb.rules, r.rb.crit);   // Aturdidora
       terrotoxinas(a, b, r.wa.rules, critDanoCombate(r.pasos, 0));             // Terrotoxinas
       terrotoxinas(b, a, r.wb.rules, critDanoCombate(r.pasos, 1));

@@ -75,3 +75,22 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 - [ ] Portador del icono: necesita marcadores en la mesa.
 - [ ] Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_PLAGA`, "confirmar costo").
 - Supuestos: la ficha de Veneno no se retira hasta que el agente queda incapacitado; el territorio rival (Icono del contagio) es la mitad de la mesa más cercana a la zona de descenso enemiga; Lentos y mortíferos cuenta "no se movió" como no haber hecho ninguna acción de movimiento; Bendición del Abuelo no se aplica en línea; Maldición de la podredumbre solo al disparar; Final ponzoñoso solo tras disparos y combates; Nube de moscas y Nurgletes no viajan en partidas en línea.
+
+## Expoliagores Impíos / Fellgor Ravagers (`src/data/teams/fellgor.js`, `src/game/fellgor.js`, `src/ui/fellgor.js`)
+
+- [x] Fichas de los 11 tipos de agente (Cuernoférreo y 10 más; Combatiente repetible), opciones de arma del Cuernoférreo y del Combatiente, composición de 10 selecciones, los 8 ardides, el equipo de facción y las reglas de arma Cazacabezas*, Cazador sensorial* y Golpes demoledores*.
+- [x] Furia asesina en el motor (`resolverDisparo`, `danarVida`, `danarAgente`): ganar la ficha en lugar de caer, lesionado, sin ocultarse, sin acciones únicas (salvo Golpe circular), incapacitación por golpe crítico, segundo golpe normal, daño crítico al disparar, daño normal de 2 dados y al terminar su activación o reacción.
+- [x] Reglas de ficha: Furia del guerrero, Dones tóxicos, A latigazos, Golpes demoledores, Cazador sensorial, Cazacabezas, Berserker (no dispara), Campeón (dos Combatir), Salvaje, Filos giratorios, Gong de guerra, Astuto, Tañido de gong, Golpe circular, Incitar furia, Rejuvenecimiento apoplético.
+- [x] Ardides: Temperamento violento, Emboscada, Disparos desgarradores, Determinación temeraria, Rabia salvaje, Furia animal; equipo: Adornos de bronce, Marcas sangrantes, Sello del Caos, Pintura de guerra.
+- [ ] ¡Al ataque! (gambito del Cuernoférreo): la app aún no tiene gambitos.
+- [ ] Torbellino de cuchillas (Flujogrey): necesita mover atravesando zonas de control enemigas y dañar a quien se cruza.
+- [ ] Ataque contundente (Portalacras): Combatir y Disparar gratis encadenados, con disparo en zona de control.
+- [ ] Capa de oscuridad (Chamán): hay que poder cambiar quién es un blanco válido (`shots.js`).
+- [ ] Bomba de viruelas (Putrecuerno): granadas aturdidoras sin gastar los usos del comando y daño extra con el chequeo de aturdimiento.
+- [ ] Portaicono (Pena de Muerte), LPA 1 de la Furia asesina para controlar marcadores y el sobrecosto de PA del Berserker al recoger marcador o en acciones de misión: necesitan marcadores en la mesa.
+- [ ] Asalto despiadado (Carga libre de hasta 3″) e Impulso sangriento (activar otro agente a continuación): aparecen en la lista de ardides pero sin efecto automático.
+- [ ] Para el rival, el Expoliagor que gana una ficha cuenta como incapacitado (puntos de la operación de bajas): hoy la operación solo cuenta los que caen de verdad. Tampoco se incapacita a los que tengan ficha al terminar la batalla.
+- [ ] Todas las ventanas nuevas (Temperamento violento, Emboscada, Marcas sangrantes, Sello del Caos, Filos giratorios, Salvaje, Gong de guerra y las tiradas de Golpe circular, Rejuvenecimiento y Cazacabezas fuera de la tirada) son solo fuera de línea; en línea la Furia asesina sí viaja con el disparo y el combate.
+- [ ] Modelo 3D del Combatiente: el mod de Steam (`3464059773`) no trae un modelo para él.
+- Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_FELLGOR`, "confirmar costo").
+- Supuestos a confirmar: con la ficha ganada, el agente queda con 1 herida (el texto no dice cuántas); Emboscada y Determinación temeraria siguen la fe de erratas (la carta impresa es la versión anterior); en Disparos desgarradores, "ese primer agente amigo" es el que dispara ahora; en Gong de guerra no cuenta el propio Pena de Muerte; en la regla de facción la acción del Vándalo se llama "Golpe de barrido" y en su hoja "Golpe circular" (se usa el de la hoja); un golpe cuenta para el "segundo golpe normal" solo si hace daño; Cazador sensorial usa un crítico si te queda alguno; Filos giratorios se ofrece siempre antes del primer dado y con la computadora se usa solo; Incitar furia no afecta a Putrecuerno (ignora cambios de LPA).
