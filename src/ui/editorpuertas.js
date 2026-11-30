@@ -21,7 +21,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const copia = o => JSON.parse(JSON.stringify(o));
 const PASO = 0.05, MIN = 0.15;      // pulgadas: lo que mueve cada flecha, y el lado mínimo de una puerta
 
-let panel = null, capa = null, dibujando = false, sel = null, historia = [], abierto = false;   // sel: { k, i }
+let panel = null, capa = null, plegado = false, dibujando = false, sel = null, historia = [], abierto = false;   // sel: { k, i }
 
 // la pieza colocada de esta clave que se ve en el mapa (la primera): el marco para las flechas
 const colocada = k => (MAP.place || []).find(p => p.k === k);
@@ -131,18 +131,34 @@ function borrar(k, i) {
 
 /* ---------- el panel (hoja inferior) ---------- */
 const ESTILOS = `
-#epanel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000; max-height: 46dvh; overflow: auto; box-sizing: border-box;
-  padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #1b1712; color: #f5e9d8; border-top: 2px solid #e0a43a; font-size: 14px; }
-#epanel h2 { margin: 0 0 4px; font-size: 16px; }
-#epanel p { margin: 4px 0 8px; opacity: .85; max-width: 70ch; }
-#epanel .epfila { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
-#epanel button { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #5b4f3d; background: #2b251c; color: inherit; font: inherit; }
+#epanel { position: fixed; left: 8px; bottom: 8px; z-index: 9000; width: 260px; max-width: calc(100vw - 16px); box-sizing: border-box; display: flex; flex-direction: column;
+  max-height: min(62dvh, 460px); background: #1b1712; color: #f5e9d8; border: 2px solid #e0a43a; border-radius: 10px; font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.5); padding: 6px 8px; padding-left: max(8px, env(safe-area-inset-left)); }
+#epanel.plegado { width: auto; padding: 0; border-radius: 22px; }
+#epanel .ephead { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+#epanel .ephead b { font-size: 14px; }
+#epanel .epfila { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; align-items: center; }
+#epanel .epcuerpo { overflow: auto; min-height: 0; flex: 0 1 auto; max-height: 24dvh; overscroll-behavior: contain; }
+#epanel summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+#epanel p { margin: 3px 0 6px; opacity: .85; font-size: 12px; }
+#epanel button { min-height: 44px; min-width: 44px; padding: 0 9px; border-radius: 8px; border: 1px solid #5b4f3d; background: #2b251c; color: inherit; font: inherit; }
 #epanel button.activo { background: #e0a43a; color: #1b1712; border-color: #e0a43a; }
-#epanel .eppuerta { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 4px 0; border-bottom: 1px solid #3a3226; }
+#epanel.plegado button { border-radius: 22px; border-color: #e0a43a; }
+#epanel .eppuerta { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; padding: 2px 0; border-bottom: 1px solid #3a3226; }
 #epanel .eppuerta.ahora { background: #2d2417; }
-#epanel .eppuerta .eptit { flex: 1 1 140px; text-align: left; }
-#epanel textarea { width: 100%; box-sizing: border-box; min-height: 90px; background: #14110e; color: #f5e9d8; border: 1px solid #5b4f3d; border-radius: 6px; font: 12px monospace; }
-#epestado { min-height: 1.3em; color: #e0a43a; }`;
+#epanel .eppuerta .eptit { flex: 1 1 100px; text-align: left; }
+#epanel textarea { width: 100%; box-sizing: border-box; min-height: 64px; background: #14110e; color: #f5e9d8; border: 1px solid #5b4f3d; border-radius: 6px; font: 11px monospace; }
+#epestado { min-height: 1.2em; margin: 2px 0 0; color: #e0a43a; font-size: 12px; }
+@media (max-width: 600px) and (orientation: portrait) {
+  #epanel { left: 0; right: 0; bottom: 0; width: auto; max-width: none; border-radius: 10px 10px 0 0; border-width: 2px 0 0; max-height: 25dvh; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+  #epanel.plegado { left: auto; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); border-width: 2px; border-radius: 22px; }
+  #epanel .epcuerpo { max-height: 12dvh; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #epanel { top: 0; bottom: 0; left: 0; width: 230px; max-height: none; border-radius: 0 10px 10px 0; border-width: 0 2px 0 0; }
+  #epanel.plegado { top: auto; bottom: 8px; left: 8px; border-width: 2px; border-radius: 22px; }
+  #epanel .epcuerpo { max-height: none; flex: 1 1 auto; }
+}`;
 
 function pintarPanel() {
   if (!panel) return;
@@ -150,30 +166,38 @@ function pintarPanel() {
   for (const k of Object.keys(u)) u[k].forEach((r, i) => filas.push({ k, i }));
   const guardaTexto = (panel.querySelector('#eptexto') || {}).value || '';
   const mov = (id, txt, glifo) => `<button data-m="${id}" title="${esc(txt)}" aria-label="${esc(txt)}">${glifo}</button>`;
+  panel.classList.toggle('plegado', plegado);
+  if (plegado) {
+    panel.innerHTML = `<button id="epplegar" aria-expanded="false" title="${esc(X.desplegar)}">✎ ${X.titulo}</button>`;
+    panel.querySelector('#epplegar').onclick = () => { plegado = false; pintarPanel(); };
+    return;
+  }
   panel.innerHTML = `
-    <h2>${X.titulo}</h2>
-    <p>${X.ayuda}</p>
+    <div class="ephead"><b>${X.titulo}</b><button id="epplegar" aria-expanded="true" title="${esc(X.plegar)}" aria-label="${esc(X.plegar)}">▾</button></div>
     <div class="epfila">
       <button id="epdibujar" class="${dibujando ? 'activo' : ''}">${X.dibujar}</button>
       <button id="epdeshacer"${historia.length ? '' : ' disabled'}>${X.deshacer}</button>
-      <button id="epborrartodas"${filas.length ? '' : ' disabled'}>${X.borrarTodas}</button>
-      <button id="epcerrar">${X.cerrar}</button>
+      <button id="epcodigo">${X.exportarCodigo}</button>
     </div>
     <p id="epestado" aria-live="polite">${dibujando ? X.dibujando : ''}</p>
-    <b>${X.lista}</b>
-    ${filas.length ? filas.map(({ k, i }) => {
-      const n = u[k].slice(0, i + 1).length, ahora = sel && sel.k === k && sel.i === i;
-      return `<div class="eppuerta${ahora ? ' ahora' : ''}" data-k="${k}" data-i="${i}">
-        <button class="eptit" data-sel="1">${esc(X.puerta(nombrePieza(k), n))}</button>
-        ${ahora ? mov('izq', X.mover.izq, '◀') + mov('arriba', X.mover.arriba, '▲') + mov('abajo', X.mover.abajo, '▼') + mov('der', X.mover.der, '▶') + mov('mas', X.mover.mas, '＋') + mov('menos', X.mover.menos, '－') : ''}
-        <button data-del="1" title="${esc(X.borrar)}" aria-label="${esc(X.borrar)}">🗑</button></div>`;
-    }).join('') : `<p>${X.sinPuertas}</p>`}
-    <div class="epfila">
-      <button id="epcodigo">${X.exportarCodigo}</button><button id="epjson">${X.exportarJson}</button>
-      <button id="epcopiar">${X.copiar}</button><button id="epimportar">${X.importar}</button>
-      ${three ? `<button id="ep3d">${X.actualizar3d}</button>` : ''}
-    </div>
-    <textarea id="eptexto" aria-label="${esc(X.textoTitulo)}" placeholder="${esc(X.textoPista)}" spellcheck="false">${esc(guardaTexto)}</textarea>`;
+    <div class="epcuerpo">
+      <details><summary>${X.ayudaTitulo}</summary><p>${X.ayuda}</p></details>
+      <b>${X.lista}</b>
+      ${filas.length ? filas.map(({ k, i }) => {
+        const ahora = sel && sel.k === k && sel.i === i;
+        return `<div class="eppuerta${ahora ? ' ahora' : ''}" data-k="${k}" data-i="${i}">
+          <button class="eptit" data-sel="1">${esc(X.puerta(nombrePieza(k), i + 1))}</button>
+          ${ahora ? mov('izq', X.mover.izq, '◀') + mov('arriba', X.mover.arriba, '▲') + mov('abajo', X.mover.abajo, '▼') + mov('der', X.mover.der, '▶') + mov('mas', X.mover.mas, '＋') + mov('menos', X.mover.menos, '－') : ''}
+          <button data-del="1" title="${esc(X.borrar)}" aria-label="${esc(X.borrar)}">🗑</button></div>`;
+      }).join('') : `<p>${X.sinPuertas}</p>`}
+      <div class="epfila">
+        <button id="epjson">${X.exportarJson}</button><button id="epcopiar">${X.copiar}</button><button id="epimportar">${X.importar}</button>
+        <button id="epborrartodas"${filas.length ? '' : ' disabled'}>${X.borrarTodas}</button>
+        ${three ? `<button id="ep3d">${X.actualizar3d}</button>` : ''}<button id="epcerrar">${X.cerrar}</button>
+      </div>
+      <textarea id="eptexto" aria-label="${esc(X.textoTitulo)}" placeholder="${esc(X.textoPista)}" spellcheck="false">${esc(guardaTexto)}</textarea>
+    </div>`;
+  panel.querySelector('#epplegar').onclick = () => { plegado = true; pintarPanel(); };
   const $ = id => panel.querySelector('#' + id);
   $('epdibujar').onclick = () => { dibujando = !dibujando; montarCapa(); pintarPanel(); };
   $('epdeshacer').onclick = () => {
@@ -216,7 +240,7 @@ export function abrirEditorPuertas() {
   const est = document.createElement('style'); est.id = 'epestilos'; est.textContent = ESTILOS; document.head.appendChild(est);
   panel = document.createElement('div'); panel.id = 'epanel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', E().titulo);
   document.body.appendChild(panel);
-  historia = []; sel = null; dibujando = false;
+  historia = []; sel = null; dibujando = false; plegado = false;
   montarCapa(); pintarPanel();
 }
 export function cerrarEditorPuertas() {
