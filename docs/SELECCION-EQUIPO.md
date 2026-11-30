@@ -53,16 +53,14 @@ Alta para los tamaños en red (se leyó el tamaño real de cada archivo único, 
 
 ## 2. Flujo nuevo del menú de inicio
 
-Hoy el inicio es largo (modo, mapa, comando, plantilla, elecciones de facción, tácticas, equipo, granadas, despliegue, resumen). Se agrupa en seis pantallas visibles para el jugador; las elecciones finas pasan a la formación.
+Hoy el inicio es largo (modo, mapa, comando, plantilla, elecciones de facción, tácticas, equipo, granadas, despliegue, resumen). Decisión final del usuario: **4 pantallas**, y todo lo del equipo se hace en la formación.
 
-1. **Tipo de juego**: solitario, con un amigo, aprender (deshabilitado, "Pronto").
-2. **Mapa** (pantalla propia, justo después del modo y antes de la facción): ya viene uno escogido por defecto (el último usado; la primera vez, Volkus 1) y se puede cambiar. Cada tarjeta muestra el peso aproximado de descarga (≈59 MB Volkus, ≈17 MB Gallowdark; ver §1) y la barra avisa si ya está en la caché. Es una sola pantalla de un toque ("Continuar" acepta el mapa por defecto).
+1. **Inicio**: la pantalla de bienvenida de la app (título, "Jugar", continuar partida guardada si la hay, opciones).
+2. **Modo de juego + mapa, en la misma pantalla**: a la izquierda (horizontal) o arriba (vertical) el modo (solitario, con un amigo, aprender con la etiqueta "Pronto"); a la derecha o abajo el mapa, que ya viene escogido (el último usado; la primera vez, Volkus 1) y se cambia tocando otra tarjeta. Cada tarjeta muestra una vista cenital esquemática y el peso de descarga (≈59 MB Volkus, ≈17 MB Gallowdark; ver §1). "Continuar" acepta lo que esté marcado, así que quien no quiera decidir pasa con un toque.
 3. **Facción**: carrusel con retrato, descripción y datos (ver §3).
-4. **Formación de equipo** (ver §4): agentes sobre la plataforma, menú a la derecha con los 3 equipos recomendados, "Mis equipos guardados" y "Armar uno propio"; el cambio puntual de arma y de opciones de facción se hace tocando un agente.
-5. **Aviso de entrada**: "Vas a entrar a la zona de aniquilación" con la pregunta "¿Quieres guardar este equipo?" y campo de nombre.
-6. **Juego principal** (despliegue, iniciativa... se mantienen como hoy).
+4. **Formación de equipo** (ver §4): aquí se hace **todo** lo del equipo, con cuatro pestañas: *Equipos* (los 3 recomendados, los guardados, "Armar uno propio"), *Agentes* (quién va y con qué arma), *Habilidades* (las elecciones propias de la facción) y *Equipo* (universal y de facción). Al terminar con "Listo" viene el **aviso de entrada** ("Vas a entrar a la zona de aniquilación") con la pregunta "¿Quieres guardar este equipo?" y el nombre; después, el juego principal (despliegue, iniciativa... como hoy).
 
-En línea y contra la computadora: el rival se elige igual (facción y formación), con la computadora usando un equipo recomendado al azar. Las pantallas actuales de `inicio.js` (`faccion0`, `tacticas0`, `saurios0`, `equipo0`, `granadas0`, `elegir0`) no se eliminan: se reutilizan como "pasos finos" dentro del botón "Armar uno propio".
+En línea y contra la computadora: el rival se elige igual (facción y formación), con la computadora usando un equipo recomendado al azar. Las pantallas actuales de `inicio.js` (`faccion0`, `tacticas0`, `saurios0`, `equipo0`, `granadas0`, `elegir0`) dejan de ser pasos del flujo: su lógica y sus textos pasan a las pestañas de la formación (§4), y el código viejo queda detrás del interruptor temporal hasta cerrar las tandas.
 
 ## 3. Retratos antes de elegir
 
@@ -87,8 +85,17 @@ Inspiración de mecánica (no de arte): los agentes del comando se ven de pie so
 
 - **Escena**: plataforma circular/isométrica con los agentes en formación. Primera versión: **fichas 2D circulares con retrato** (las ya existentes) sobre una plataforma dibujada con CSS/canvas; versión posterior: mini mesa 3D con los modelos reales ya cargados. Esto evita sostener 6 modelos en 3D en el teléfono durante la selección.
 - **Menú de equipos** (a la derecha en horizontal, tira horizontal bajo la escena en vertical): 3 tarjetas "Recomendado 1/2/3" con nombre y una línea, "Mis equipos guardados (n)" y "Armar uno propio". Tocar una tarjeta aplica el equipo completo (agentes, armas, elecciones de facción, equipo y tácticas ya escogidos) y la escena se actualiza.
-- **Cambio puntual**: tocar un agente abre una mini ficha con "Cambiar arma" y, si el comando tiene elecciones de facción, sus opciones; el equipo pasa a "Personalizado" (la tarjeta activa se desmarca y aparece "Guardar cambios como equipo nuevo" en el aviso final).
-- **Armar uno propio**: lleva a las pantallas actuales de `elegir0`, `faccion0`, `tacticas0`, `equipo0` reutilizadas (con las reglas de `validarComando`).
+- **Cambio puntual**: tocar un agente en la escena abre su mini ficha con "Cambiar arma" (si tiene más de una opción); el equipo pasa a "Personalizado" (la tarjeta activa se desmarca y el aviso final ofrece guardarlo).
+- **Pestañas de la formación** (en horizontal, a la derecha; en vertical, bajo la escena):
+  1. **Equipos**: las 3 tarjetas recomendadas, "Mis equipos guardados (n)" y "Armar uno propio" (que vacía la selección para escoger agente por agente).
+  2. **Agentes**: lista con el contador "Selecciones n/máx" y los botones ＋ y ✕ de hoy (`elegir0`), con las reglas de `validarComando`; los agentes elegidos aparecen al instante en la plataforma. El arma de cada uno se cambia desde su mini ficha.
+  3. **Habilidades**: **genérica para cualquier facción**; se pinta a partir de los datos del comando, no de código por facción:
+     - `eleccionesDe(comando)` (`c.elecciones`): una tarjeta por agente y elección que le toca (veterano de los sargentos de Ángeles de la Muerte, dones de los hechiceros del Aquelarre, armas de campeón...), con sus opciones; si la elección es "única" (dones) las ya tomadas por otro agente salen deshabilitadas; los agentes del mismo tipo eligen juntos, como hoy en `porElegir`/`mismos`.
+     - `c.tacticas`, si el comando las tiene (Ángeles de la Muerte): primaria y secundaria, distintas.
+     - El plan de los Saurios (Asterismo y Formación) hoy es un caso especial (`saurios-plan.js`): se muestra como una sección más solo si el comando es ese. Para otra facción con un mecanismo propio se añade una sección con la misma forma (título, opciones, valor elegido).
+     - Si el comando no tiene ninguna (Garra Némesis, Marines de Plaga), la pestaña no aparece.
+     - Las opciones "pendientes" (sin efecto implementado) se pueden elegir y se marcan "aún no hace nada", igual que hoy.
+  4. **Equipo**: dos secciones, "De facción" y "Universal", con tope de **4 opciones en total** (`MAX_EQUIPO`), sin repetir, y contador "n/4". Se apoya en `src/game/equipo.js`: `equipoDeFaccion(comando)` y `UNIVERSAL` (depósito, alambre, comunicaciones, minas, barricadas ligeras, barricada pesada, barricada portátil, escaleras, granadas especiales, granadas explosivas, carga de demolición), con `alternarEquipo`/`puedeElegir`. Las granadas especiales y explosivas abren un pequeño selector del reparto (la pantalla `granadas0` de hoy, `repartirGranadas`). Sin puntos ni costes: el equipo es solo elegir hasta 4.
 - **Contador** "Selecciones 6/6" con marca; "Listo" se desactiva si el equipo no cumple las reglas de composición.
 - **Equipos recomendados**: 3 por comando, fijos en código, en `src/data/teams/<comando>.js` bajo la clave `recomendados`, con exactamente la misma forma que un equipo guardado (§5). Hoy ya existen `ejemplos` (nombre, descripción, agentes) en cada comando; se amplían con las elecciones de facción, el equipo y las tácticas para que cada recomendado venga completo.
 
@@ -164,13 +171,19 @@ Proyecto `12376261920113563893` (sistema "HUD Táctico Móvil - Estilo The Alche
 
 | Pantalla | Horizontal 844×390 | Vertical 390×844 |
 |---|---|---|
-| (a) Elegir tipo de juego | `9db0b7cd53ff4fc0a4f3117bcbcd3120` | `d3a437a8757a4fe48e754302159e8b94` |
+| (a) Elegir tipo de juego (ya reemplazada por (e)) | `9db0b7cd53ff4fc0a4f3117bcbcd3120` | `d3a437a8757a4fe48e754302159e8b94` |
 | (b) Carrusel de facciones | `3b2a21aa89684c358b52650b10d62b23` | `37ac8a858112445a9c881c1b06b0ea7c` |
-| (c) Formación de equipo | `4234589db47b42bd8ed8f6f68f1d1224` | `36759c86263141e6a77d3f0d8cfad1ed` |
-| (d) Aviso de entrada y guardar equipo | PENDIENTE (Stitch da timeout) | PENDIENTE (Stitch da timeout) |
-| (e) Elegir mapa (nueva) | PENDIENTE (Stitch da timeout) | PENDIENTE (Stitch da timeout) |
+| (c) Formación de equipo (versión 1, con menú de equipos) | `4234589db47b42bd8ed8f6f68f1d1224` | `36759c86263141e6a77d3f0d8cfad1ed` |
+| (c2) Formación con pestañas (activa "Equipo universal") | `e9ea0b33e18a46699eadf51fb7a21e3d` | `769b21c19e6a4e63871e0238b0558d0e` |
+| (d) Aviso de entrada y guardar equipo | `1732b5c46c40406e9bb5af2bebc5314a` | `520c85d2ef284f62ab9166e16843e74c` |
+| (e) Modo de juego + mapa (misma pantalla) | `549bc3cde9984f4c87cf0eba2f0ca2d1` | `ee071e76f8b64f3db3d46c35bae674b6` (v2, con los pesos correctos) |
 
-Notas: `list_screens` y `get_project` no muestran las pantallas nuevas; los IDs salen de la respuesta de cada generación. Pantallas (d) y (e): tras el pedido de ampliar, se hicieron 8 intentos más (completos, acortados y de una sola línea, en paralelo y de uno en uno) y todos dieron timeout, así que el servicio de Stitch parecía caído en ese momento. Textos para reintentarlas: (d) título "VAS A ENTRAR A LA ZONA DE ANIQUILACIÓN", texto "Tu equipo está listo", interruptor "¿Quieres guardar este equipo para usarlo después?", campo "Nombre del equipo", botones "Entrar a la zona" y "Volver a la formación"; (e) título "ELIGE EL MAPA", 5 tarjetas con vista cenital esquemática (Volkus 1 activa, Volkus 2, Volkus 3, Gallowdark 1, Gallowdark 2) con el peso de descarga aproximado, botón "Continuar". Observaciones de la salida: en (c) Stitch inventó armas y estadísticas ("Bólter Psiónico, RNG 24"), que son relleno de diseño: la pantalla real usará los datos de `src/data/teams/`.
+Notas:
+- `list_screens` y `get_project` no muestran las pantallas nuevas; los IDs salen de la respuesta de cada generación. El modelo por defecto de Stitch dio timeout muchas veces; se logró con `GEMINI_3_5_FLASH_LITE`.
+- Pantalla de inicio (1): no se ha diseñado en Stitch; puede partir del propio diseño existente.
+- Hay una primera versión vertical de modo y mapa (`c24cca037340498abf7c177ff6b7c763`) con pesos inventados ("1.4 GB"); no usar, vale la v2.
+- Lo que Stitch inventó y no hay que copiar: armas y estadísticas ("Bólter Psiónico, RNG 24"), nombres de mapa ("Sector Industrial Alfa"), "puntos" de carga (12/20 pts) y "1.4 GB" de descarga. La pantalla real usa los datos de `src/data/teams/`, los pesos de §1 y no tiene puntos.
+- En (c2) las pestañas salen como "Equipos / Habilidades / Equipo universal / Equipo de facción" (horizontal) y "Equipos / Habilidades / Equipo universal / Facción" (vertical); en la versión real serán "Equipos / Agentes / Habilidades / Equipo" con la distinción universal/facción como dos secciones dentro de "Equipo". Stitch tampoco dibujó las pestañas "Agentes" ni el selector de granadas.
 
 ## 7. Plan de tandas
 
@@ -185,24 +198,27 @@ Cada tanda: rama propia, `npm run test:cambios`, y `npm run test:e2e:mobile` si 
    - `src/view3d/retratos.js`: encuadre de cuerpo entero y función `retratoDeFaccion()` que carga un solo modelo, renderiza, libera texturas y cachea; respeto de `saveData`/conexión lenta.
    - `src/view3d/units.js`: exponer una carga de un solo modelo sin mesa (si no existe ya).
 2b. **Tanda 2b (puede ir primero): descartar Space Marine 2.** `src/data/teams/aquelarre-disforme.js` (quitar `3352921015` de `ids`), `src/i18n/nombres.js`, `scripts/tts-teams.mjs` (quitar el id de la lista) y regenerar `src/data/tts-teams.js` con `npm run tts:teams`; revisar tests que lo mencionen.
-3. **Tanda 3: pantallas de tipo de juego, mapa y carrusel de facciones.** (el paso `mapa` pasa a ir justo tras `modo`, con valor por defecto recordado en localStorage; `opcionesMapa()` se reutiliza con tarjetas más grandes y el peso de descarga)
-   - `src/ui/inicio.js` (nuevos pasos `modo` simplificado y `faccion-carrusel`), nuevo `src/ui/facciones.js` (carrusel), `src/i18n/es.js` (textos y descripciones), `styles.css`/CSS del inicio (apaisado en `src/ui/apaisado.js` si aplica).
-   - Descripciones y datos de cada facción con nuestras palabras.
-4. **Tanda 4: formación de equipo.**
-   - Nuevo `src/ui/formacion.js` (escena con fichas 2D, menú de equipos, mini ficha, cambio de arma); reutiliza `src/ui/minis.js`, `src/ui/ficha.js`, `src/data/teams/index.js`.
-   - `inicio.js`: sustituir `plantilla0`/`comando1` por la formación; los pasos finos quedan bajo "Armar uno propio".
+3. **Tanda 3: modo + mapa y carrusel de facciones.**
+   - `src/ui/inicio.js`: los pasos `modo` y `mapa` se fusionan en uno (`modo`) con dos zonas; `opcionesMapa()` se reutiliza con tarjetas de vista cenital y el peso de descarga; el mapa por defecto se recuerda en localStorage (`skirmishtable.mapa`, con try/catch). Nuevo paso `faccion` (carrusel) en lugar de `comando0`.
+   - Nuevo `src/ui/facciones.js` (carrusel), `src/i18n/es.js` (textos y descripciones con nuestras palabras), CSS del inicio y su variante apaisada en `src/ui/apaisado.js`.
+4. **Tanda 4: formación de equipo (agentes y equipos).**
+   - Nuevo `src/ui/formacion.js`: escena con fichas 2D, pestañas *Equipos* y *Agentes*, mini ficha y cambio de arma; reutiliza `src/ui/minis.js`, `src/ui/ficha.js` y `src/data/teams/index.js`.
+   - `inicio.js`: la formación sustituye a `plantilla0`/`elegir0`/`comando1` (el rival sigue con la lógica de hoy hasta la tanda 6).
+4b. **Tanda 4b: habilidades y equipo dentro de la formación.**
+   - Pestaña *Habilidades* genérica (a partir de `eleccionesDe(comando)`, `c.tacticas` y la sección especial de los Saurios) y pestaña *Equipo* (de facción y universal, tope de 4, selector de granadas). Lógica reutilizada de `faccion0`, `tacticas0`, `saurios0`, `equipo0`, `granadas0` de `inicio.js`; textos de `T.faccion`, `T.tacticas`, `T.equipo` en `es.js`.
+   - `src/ui/ardides.js`, `src/ui/plaga.js`, `src/ui/saurios-plan.js` y `src/game/equipo.js` no cambian: siguen siendo la fuente de datos. Estos pasos viejos se eliminan de `inicio.js` al cerrar la tanda.
 5. **Tanda 5: aviso de entrada y guardar equipo.**
-   - Pantalla nueva en `inicio.js` (paso `aviso`): aviso, interruptor "guardar", nombre; guarda con `equiposGuardados.js`; "Mis equipos guardados" aparece en la formación junto a los recomendados; borrar y renombrar.
+   - Paso `aviso` en `inicio.js` justo tras la formación: aviso, interruptor "guardar", nombre; guarda con `equiposGuardados.js`; "Mis equipos guardados" aparece en la pestaña *Equipos* junto a los recomendados; borrar y renombrar.
 6. **Tanda 6: rival, en línea y pruebas.**
    - Rival: la computadora usa un recomendado al azar; en línea, el equipo viaja como hoy (`eleccion` serializado).
    - `tests/e2e/mobile.spec.js`: flujo completo en vertical y horizontal; `PASOS_GUARDABLES`/guardado de partida revisado para los pasos nuevos.
 
-Riesgos: `inicio.js` es el archivo más grande del flujo (727 líneas) y los tests e2e actuales recorren los pasos antiguos; conviene dejar un interruptor temporal (`?inicio=antiguo`) hasta cerrar la tanda 6.
+Riesgos: `inicio.js` es el archivo más grande del flujo (727 líneas; los pasos de facción, tácticas, equipo y granadas que migran a la formación son buena parte) y los tests e2e actuales recorren los pasos antiguos; conviene dejar un interruptor temporal (`?inicio=antiguo`) hasta cerrar la tanda 6.
 
 ## 8. Dudas abiertas
 
-Decididas por el usuario (30/11/2026): el mapa tiene valor por defecto y una pantalla propia tras el modo de juego (§2); Aquelarre Disforme usa solo la versión clásica (la de Space Marine 2 se descarta del todo); los 3 recomendados salen de los `ejemplos` actuales (§4b).
+Decididas por el usuario (30/11/2026): el flujo queda en 4 pantallas, con modo y mapa en la misma pantalla y el mapa con valor por defecto (§2); en la formación se hace todo lo del equipo (§4); Aquelarre Disforme usa solo la versión clásica (la de Space Marine 2 se descarta del todo); los 3 recomendados salen de los `ejemplos` actuales (§4b).
 
 Abiertas:
-- Stitch: faltan las pantallas (d) y (e); reintentar cuando el servicio responda.
+- Pantalla de inicio (1): sin diseño en Stitch.
 - Saurios: la textura de 67,8 MB (PNG) conviene evitarla en el retrato; elegir un agente cuyo modelo no la use (el Skink pesa 2,1 MB).
