@@ -21,6 +21,7 @@ import { regla } from '../engine/dice.js';
 import { esArmaBolter } from '../data/teams/index.js';
 import { KINDS, OPS } from '../engine/world.js';
 import { esGranadaArma, esGranadero, quedan } from './granadas.js';
+import { peleaEnPuerta } from './puertas.js';
 
 // Reglas de arma que deciden si se puede disparar a un blanco:
 // Alcance x (como mucho x″ entre peanas) y Buscadora (un blanco con orden de ocultarse no
@@ -159,7 +160,8 @@ export function puede(op, accion, ops) {
       return { ok: true };
     }
     case "fight":
-      if (!trabado) return no("sinEnemigoEnZona");
+      // sin enemigo en zona de control, vale la Pelea en la puerta (mapa de Volkus; src/game/puertas.js)
+      if (!trabado && !peleaEnPuerta(op, ops).ok) return no("sinEnemigoEnZona");
       if (!armas(op).some(w => w.type === "M")) return no("sinArmaCombate");
       return { ok: true };
   }

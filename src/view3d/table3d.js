@@ -492,7 +492,7 @@ export function sync3DOverlay() {
       // increment, as on the 2D map
       const steps = chopIncrements(d.path), R = BR;
       for (const st of steps) {
-        if (!st.climb) {
+        if (!st.climb && !st.door) {
           const L = Math.hypot(st.x2 - st.x1, st.y2 - st.y1);
           if (L > 1e-6) {
             const band = new THREE.Mesh(geo("trailbox", () => new THREE.PlaneGeometry(1, 1)), rangeMat(TRAIL_HEX, 0.16));
@@ -511,7 +511,13 @@ export function sync3DOverlay() {
         inch += st.cost;
         const hex = inch <= d.primAllow + 1e-9 || !d.p2 ? colorOf(d.p1.type) : colorOf(d.p2.type);
         if (st.gap) ribbon(g, st.gap[0], st.gap[1], st.z1 + lift, st.x1, st.y1, st.z1 + lift, 0.12, hex);
-        if (st.climb) {   // a climb or a drop: walk to the face, a vertical line up (or down) it, walk on
+        if (st.door) {    // terreno accesible: cruza la puerta de frente, con 1″ extra
+          ribbon(g, st.x1, st.y1, st.z1 + lift, st.x2, st.y2, st.z2 + lift, 0.1, 0xd19a2e);
+          dot(g, st.x2, st.y2, st.z2 + lift, 0.12, 0xd19a2e);
+          const lab = cachedText(T.mover.tramoPuerta(st.cost - st.extra, st.cost), "#7a4a08", "#fbf6ea", 0.75);
+          lab.position.set((st.x1 + st.x2) / 2, st.z1 + 2.2, (st.y1 + st.y2) / 2);
+          g.add(lab);
+        } else if (st.climb) {   // a climb or a drop: walk to the face, a vertical line up (or down) it, walk on
           const col = st.kind === "drop" ? 0x3f7bb5 : 0xb5731f, at = t => [st.x1 + (st.x2 - st.x1) * t, st.y1 + (st.y2 - st.y1) * t];
           const P = st.profile.map(([t, h]) => [...at(t), h + lift]);
           for (let i = 1; i < P.length; i++) {
@@ -780,6 +786,14 @@ export function build3DScene() {
   }
   const KC = {wall: 0x3a3833, heavy: 0x41584a, light: 0x7d9c81};
   for (const t of TERRAIN) {
+    if (t.acc) {   // puerta (terreno accesible): una marca ámbar sobre el modelo, o la caja si no hay modelo
+      const dz = Math.max(0.5, t.z || 1), conMalla = meshMode && t.m, e = conMalla ? 0.03 : 0;
+      const marca = new THREE.Mesh(new THREE.BoxGeometry(t.w + e, dz + e, t.h + e),
+        mat3d(conMalla ? "kpuertaM" : "kpuerta", {color: 0xe0a43a, roughness: 1, transparent: conMalla, opacity: conMalla ? 0.5 : 1}));
+      marca.position.set(t.x + t.w/2, dz/2, t.y + t.h/2);
+      g.add(marca);
+      continue;
+    }
     if (meshMode && t.m) continue; // the scanned mesh already shows this
     const zH = Math.max(0.5, t.z || 1);
     const box = new THREE.Mesh(new THREE.BoxGeometry(t.w, zH, t.h),
