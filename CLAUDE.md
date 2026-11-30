@@ -96,6 +96,27 @@ que toca tu cambio y deja la suite completa para antes del PR.
 - Unitarios: Vitest guarda las transformaciones entre ejecuciones (`fsModuleCache`), así que
   la segunda vez es bastante más rápida. Para un archivo: `npx vitest run tests/unit/shots.test.js`.
 
+### Política de pruebas: lecciones aprendidas (obligatoria)
+
+Llegamos a más de 600 pruebas unitarias en 60 archivos y la suite se volvió el cuello de botella: tardaba
+~45 s en el mejor caso y más de 5 min cuando varios agentes compartían CPU, lo que daba timeouts y horas
+perdidas. El usuario lo pidió varias veces. Conclusiones:
+
+- **No se añaden pruebas nuevas por defecto.** Cada tarea que "agrega sus tests" empuja la suite hacia
+  arriba y nadie la poda. Solo se agrega una prueba si el usuario lo pide o si es la única forma de proteger
+  una regla del juego recién corregida; en ese caso va **como un caso más en una tabla `test.each`** del
+  archivo temático que ya existe. **Nunca crear archivos de test nuevos por tarea.**
+- **Verificar la interfaz con capturas** (Playwright, leídas por quien las toma), no con tests e2e nuevos.
+- **Durante el trabajo: solo `npm run test:cambios`.** La suite completa corre **una sola vez**, justo antes
+  de subir a `main`. Nunca para "comprobar una fusión" que no se va a subir.
+- **Un solo proceso pesado a la vez.** Varios agentes corriendo suites, e2e y servidores vite a la vez se
+  ahogan entre sí y fallan por timeout sin culpa del código. Al delegar en paralelo, solo un agente corre
+  pruebas pesadas.
+- **Consolidar, no acumular:** menos archivos grandes y temáticos arrancan más rápido que muchos pequeños;
+  los casos repetitivos van en tablas. Al tocar un archivo de test, aprovecha para podarlo si hay duplicados.
+- **Al delegar a agentes**, indicarlo siempre: «NO añadas pruebas nuevas; solo `test:cambios` al final;
+  verifica con capturas».
+
 ## Notas del repo
 
 - `README.md` y `docs/ARCHITECTURE.md` explican el motor en detalle.
