@@ -19,7 +19,7 @@ import { CTRL } from '../config.js';
 export const TIPOS = {
   objetivo:          { forma: 'circulo',  r: 0.787, temporal: false, max: null, color: '#e0b030', i18n: 'marcadores.objetivo' },
   humo:              { forma: 'circulo',  r: 1,     temporal: true,  max: null, color: '#9aa0a6', i18n: 'marcadores.humo' },
-  nube:              { forma: 'circulo',  r: 1,     temporal: true,  max: null, color: '#7fb069', i18n: 'marcadores.nube' },          // confirmar con el libro
+  nube:              { forma: 'circulo',  r: 1,     temporal: false, hastaPI: true, max: null, color: '#7fb069', i18n: 'marcadores.nube' },          // confirmar con el libro
   deposito:          { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#c98a3c', i18n: 'marcadores.deposito' },      // confirmar con el libro
   comunicaciones:    { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#4aa3d8', i18n: 'marcadores.comunicaciones' }, // confirmar con el libro
   mina:              { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#d8504a', i18n: 'marcadores.mina' },          // confirmar con el libro
@@ -66,8 +66,9 @@ export const marcadoresDe = (tipo, lista) => (lista || []).filter(m => m.tipo ==
 
 // Nuevo punto de inflexión: los temporales que ya tenían duración se retiran (acabó su punto); a los que no,
 // se les asigna `d3()` (1D3 inyectado) y empiezan a contar desde cero. Los no temporales no cambian.
+// Los de `hastaPI` (Nube de moscas) no usan el 1D3: se retiran siempre al empezar el siguiente punto de inflexión.
 export function alNuevoPI(lista, d3) {
-  return (lista || []).filter(m => !esTemporal(m) || m.dur == null).map(m => esTemporal(m) ? { ...m, dur: d3(), hechas: 0 } : m);
+  return (lista || []).filter(m => !(TIPOS[m.tipo] && TIPOS[m.tipo].hastaPI)).filter(m => !esTemporal(m) || m.dur == null).map(m => esTemporal(m) ? { ...m, dur: d3(), hechas: 0 } : m);
 }
 // Se completó una activación: los temporales con duración cuentan una más y se retiran al llegar a ella.
 export function trasActivacion(lista) {
@@ -103,8 +104,9 @@ export function controlMarcador(m, ops, rango = CTRL, bonoLPA = null) {
   return { apl, controla: apl[0] > apl[1] ? 0 : apl[1] > apl[0] ? 1 : null };
 }
 
-// Partidas antiguas: tray.humos [{id,x,y,dur,hechas}] -> marcadores tipo 'humo' en tray.marcadores. Idempotente
-// (no repite humos ya migrados), no borra tray.humos. Devuelve el mismo tray (mutado).
+// Partidas antiguas: tray.humos [{id,x,y,team,tp,dur,hechas}] y tray.nubes [{id,x,y,team}] -> marcadores tipo 'humo'
+// y 'nube' en tray.marcadores (el `tp` va en datos.tp). Idempotente (no repite lo ya migrado), no borra tray.humos
+// ni tray.nubes (quien guarda debe borrarlos tras migrar). Devuelve el mismo tray (mutado).
 export function migrar(tray) {
   if (!tray) return tray;
   if (!Array.isArray(tray.marcadores)) tray.marcadores = [];
@@ -113,8 +115,15 @@ export function migrar(tray) {
     if (!h || !num(h.x) || !num(h.y)) continue;
     if (tray.marcadores.some(m => m.tipo === 'humo' && m.datos && m.datos.humoId === h.id)) continue;
     const id = siguienteId(tray.marcadores);
-    const m = nuevoMarcador('humo', h.x, h.y, { id, equipo: eq(h.team ?? null), dur: num(h.dur) ? h.dur : null, datos: { humoId: h.id } }, tray.marcadores);
+    const datos = { humoId: h.id }; if (num(h.tp)) datos.tp = h.tp;
+    const m = nuevoMarcador('humo', h.x, h.y, { id, equipo: eq(h.team ?? null), dur: num(h.dur) ? h.dur : null, datos }, tray.marcadores);
     if (m) { m.hechas = num(h.hechas) ? h.hechas : 0; tray.marcadores.push(m); }
+  }
+  for (const n of Array.isArray(tray.nubes) ? tray.nubes : []) {
+    if (!n || !num(n.x) || !num(n.y)) continue;
+    if (tray.marcadores.some(m => m.tipo === 'nube' && m.datos && m.datos.nubeId === n.id)) continue;
+    const m = nuevoMarcador('nube', n.x, n.y, { id: siguienteId(tray.marcadores), equipo: eq(n.team ?? null), datos: { nubeId: n.id } }, tray.marcadores);
+    if (m) tray.marcadores.push(m);
   }
   return tray;
 }

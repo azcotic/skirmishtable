@@ -94,14 +94,16 @@ describe('temporales', () => {
     const sin = [nuevoMarcador('humo', 1, 1)];          // sin dur: no cuenta
     expect(trasActivacion(sin)).toEqual(sin);
   });
-  it('equivale a humosAlNuevoPI / humosTrasActivacion', () => {
+  it('los alias humosAlNuevoPI / humosTrasActivacion delegan en él', () => {
     const hv = [{ id: 1, x: 1, y: 1, dur: null, hechas: 0 }, { id: 2, x: 2, y: 2, dur: 2, hechas: 1 }];
     const ml = hv.map(h => nuevoMarcador('humo', h.x, h.y, { id: h.id, dur: h.dur }, [])).map((m, i) => ({ ...m, hechas: hv[i].hechas }));
     const f = (l) => l.map(m => [m.id, m.dur, m.hechas]);
-    expect(f(alNuevoPI(ml, () => 3))).toEqual(humosAlNuevoPI(hv, () => 3).map(h => [h.id, h.dur, h.hechas]));
+    expect(f(alNuevoPI(ml, () => 3))).toEqual([[1, 3, 0]]);   // el que ya tenía duración se retira (resultado histórico de humosAlNuevoPI)
+    expect(f(humosAlNuevoPI(ml, () => 3))).toEqual(f(alNuevoPI(ml, () => 3)));
     const hv2 = [{ id: 1, x: 0, y: 0, dur: 2, hechas: 1 }, { id: 2, x: 0, y: 0, dur: 1, hechas: 0 }, { id: 3, x: 0, y: 0, dur: null, hechas: 0 }];
     const ml2 = hv2.map(h => ({ ...nuevoMarcador('humo', 0, 0, { id: h.id, dur: h.dur }, []), hechas: h.hechas }));
-    expect(f(trasActivacion(ml2))).toEqual(humosTrasActivacion(hv2).map(h => [h.id, h.dur, h.hechas]));
+    expect(f(trasActivacion(ml2))).toEqual([[3, null, 0]]);
+    expect(f(humosTrasActivacion(ml2))).toEqual(f(trasActivacion(ml2)));
   });
 });
 
@@ -124,6 +126,19 @@ describe('enZona', () => {
   });
 });
 
+describe('nube de moscas', () => {
+  it('no usa el 1D3: no es temporal y se retira al empezar el siguiente punto de inflexión', () => {
+    const n = nuevoMarcador('nube', 1, 1, { equipo: 0, dur: 2 });
+    expect(n.dur).toBeUndefined();
+    const h = nuevoMarcador('humo', 5, 5, { id: 2 });
+    expect(trasActivacion([n, h])).toHaveLength(2);
+    expect(trasActivacion(trasActivacion([n, h]))).toHaveLength(2);   // las activaciones no la tocan
+    const l = alNuevoPI([n, h], () => 2);
+    expect(l.map(m => m.tipo)).toEqual(['humo']);                        // la nube se va, el humo recibe su 1D3
+    expect(l[0].dur).toBe(2);
+  });
+});
+
 describe('migrar', () => {
   it('convierte tray.humos viejos, es idempotente y conserva tray.humos', () => {
     const tray = { humos: [{ id: 7, x: 3, y: 4, dur: 2, hechas: 1 }, { id: 8, x: 5, y: 6, dur: null, hechas: 0 }] };
@@ -131,9 +146,16 @@ describe('migrar', () => {
     expect(tray.marcadores).toHaveLength(2);
     expect(tray.marcadores[0]).toMatchObject({ tipo: 'humo', x: 3, y: 4, r: 1, dur: 2, hechas: 1 });
     expect(tray.humos).toHaveLength(2);
+    expect(migrar({ humos: [{ id: 1, x: 1, y: 1, tp: 3, dur: null, hechas: 0 }] }).marcadores[0].datos.tp).toBe(3);
     migrar(tray); migrar(tray);
     expect(tray.marcadores).toHaveLength(2);
     expect(new Set(tray.marcadores.map(m => m.id)).size).toBe(2);
+  });
+  it('convierte tray.nubes viejas a marcadores nube, sin repetir', () => {
+    const tray = { nubes: [{ id: 1, x: 3, y: 4, team: 1 }] };
+    migrar(tray); migrar(tray);
+    expect(tray.marcadores).toHaveLength(1);
+    expect(tray.marcadores[0]).toMatchObject({ tipo: 'nube', x: 3, y: 4, r: 1, equipo: 1 });
   });
   it('tray sin humos ni marcadores no revienta', () => {
     expect(migrar({}).marcadores).toEqual([]);

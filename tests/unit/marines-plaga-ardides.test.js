@@ -14,6 +14,7 @@ import { alActivarVeneno, tieneVeneno } from '../../src/game/plaga.js';
 import { ARDIDES } from '../../src/i18n/nombres.js';
 import { T } from '../../src/i18n/es.js';
 import '../../src/ui/unicas.js';
+import { nuevoMarcador } from '../../src/game/marcadores.js';
 import { conectarArdides, conectarRegistro } from '../../src/ui/ardides.js';
 import { ARDID_P, COSTE_ARDID_PLAGA, conectarPlaga, contagiado, costeEstrategia, objetivosNurgletes, ventilacionDe } from '../../src/ui/plaga.js';
 
@@ -136,11 +137,11 @@ describe('ardides de estrategia', () => {
   it('Nube de moscas: ofusca a un Marine de Plaga entero dentro frente a tiradores a más de 3″', () => {
     const ver = (tirador, blanco, gap) => ofuscado.some(f => f(tirador, blanco, gap));
     expect(ver(e2, co, 12)).toBe(false);
-    tray.nubes = [{ id: 1, x: 8.2, y: 5, team: 0 }];
+    tray.marcadores = [nuevoMarcador('nube', 8.2, 5, { id: 1, equipo: 0 })];
     expect(ver(e2, co, 12)).toBe(true);
     expect(ver(e2, co, 2)).toBe(false);           // tirador a 3″ o menos
     expect(ver(e2, e, 12)).toBe(false);           // no es Marine de Plaga
-    tray.nubes = [{ id: 1, x: 10, y: 5, team: 0 }];
+    tray.marcadores = [nuevoMarcador('nube', 10, 5, { id: 1, equipo: 0 })];
     expect(ver(e2, co, 12)).toBe(false);          // no está entero dentro
   });
   it('Nurgletes: enemigos a 3″ (7″ con ficha) de un Marine de Plaga; resta 1 LPA hasta el final de su siguiente activación', () => {

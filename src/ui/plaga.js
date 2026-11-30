@@ -11,7 +11,7 @@
  *   de descenso enemiga.
  * - Lentos y mortíferos: armas con Incesante al disparar o combatir si no se movió (SUPUESTO: no hizo ninguna acción de
  *   movimiento en la activación; aún no medimos si se movió 3″ o menos) y siempre al contraatacar.
- * - Nube de moscas: marcador (tray.nubes, 1″ de radio) que ofusca a los Marines de Plaga amigos enteros dentro frente a
+ * - Nube de moscas: marcador (tipo 'nube' de tray.marcadores, 1″ de radio) que ofusca a los Marines de Plaga amigos enteros dentro frente a
  *   tiradores a más de 3″; se retira al empezar el siguiente punto de inflexión.
  * - Nurgletes: un enemigo a 3″ o menos de un Marine de Plaga amigo (7″ si tiene ficha) resta 1 de LPA hasta el final de su
  *   siguiente activación (la misma mecánica de Aturdidora, que no se acumula).
@@ -31,6 +31,7 @@ import { registrarDisparador } from '../game/disparadores.js';
 import { esArmaBolter } from '../data/teams/index.js';
 import { aplicarToxica, claveDe, darVeneno, esPlaga, tieneVeneno, venenoDe } from '../game/plaga.js';
 import { dentroDeHumo, esGranadero } from '../game/granadas.js';
+import { marcadoresDe, nuevoMarcador } from '../game/marcadores.js';
 import { efectoEn } from '../game/unicas.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
@@ -125,7 +126,7 @@ export function costeEstrategia(lado, nombre, porDefecto = 1) {
 
 /* ---------- Nube de moscas ---------- */
 // ofusca a un Marine de Plaga amigo entero dentro de una nube frente a un tirador a más de 3″
-ofuscado.push((ojo, blanco, gap) => gap > 3 && esPlaga(blanco) && dentroDeHumo(blanco, ((tray && tray.nubes) || []).filter(n => n.team === blanco.team)));
+ofuscado.push((ojo, blanco, gap) => gap > 3 && esPlaga(blanco) && dentroDeHumo(blanco, marcadoresDe('nube', tray && tray.marcadores).filter(n => n.equipo === blanco.team)));
 let nubePend = null, alColocar = () => {};
 export const nubeEnCurso = () => nubePend;
 export function pedirNube(lado, alTerminar) {
@@ -134,13 +135,16 @@ export function pedirNube(lado, alTerminar) {
 }
 export function colocarNube(x, y) {
   if (nubePend == null) return false;
-  tray.nubes = [...(tray.nubes || []).filter(n => n.team !== nubePend), { id: 1 + (tray.nubes || []).length, x: +x.toFixed(2), y: +y.toFixed(2), team: nubePend }];
+  const resto = (tray.marcadores || []).filter(m => !(m.tipo === 'nube' && m.equipo === nubePend));
+  const nube = nuevoMarcador('nube', x, y, { equipo: nubePend }, resto);
+  if (!nube) return true;
+  tray.marcadores = [...resto, nube];
   const lado = nubePend; nubePend = null; state.mode = null;
   registro(T.plaga.logNube(lado)); redibujar(); alColocar();
   return true;
 }
 export function quitarNube(lado) {
-  if (tray && tray.nubes) tray.nubes = tray.nubes.filter(n => n.team !== lado);
+  if (tray && tray.marcadores) tray.marcadores = tray.marcadores.filter(m => !(m.tipo === 'nube' && m.equipo === lado));
   if (nubePend === lado) { nubePend = null; state.mode = null; }
 }
 
