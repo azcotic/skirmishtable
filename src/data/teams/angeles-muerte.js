@@ -110,22 +110,23 @@ export default {
     ],
   }],
   // apl, move (″), save (+), wounds; armas: claves de arriba (la primera es la que lleva en mano)
+  // imagen: retrato del agente en battlekit.killteam.ru (solo el enlace; el navegador la baja de allí; ver src/data/battlekit.js)
   agentes: {
     // habilidades: reglas que preguntan al jugador en una ventana (ver src/ui/ardides.js, habilidadesDe).
     //   id: clave del texto en T.habilidades · cuando: momento en que se ofrece (danoNormal: un dado de
     //   ataque normal va a hacerle daño) · ventana: tipo de pregunta (siNo) · usos: "batalla" = una vez
-    capitan:               { nombre: "Capitán Marine Espacial", lider: true, astartes: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["pistolaPlasmaN", "pistolaPlasmaS", "punoEnergiaCapitan"],
+    capitan:               { nombre: "Capitán Marine Espacial", imagen: "https://battlekit.killteam.ru/img/rosters/306.png", lider: true, astartes: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["pistolaPlasmaN", "pistolaPlasmaS", "punoEnergiaCapitan"],
       habilidades: [{ id: "aura", cuando: "danoNormal", ventana: "siNo", usos: "batalla" }] },
-    sargentoAsalto:        { nombre: "Sargento Intercesor de Asalto", lider: true, astartes: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["pistolaBolterPesada", "espadaSierra"] },
-    tiradorPesado:         { nombre: "Tirador Intercesor Pesado", astartes: true, apl: 3, move: 5, save: 3, wounds: 18, armas: ["bolterPesadoC", "bolterPesadoB", "pistolaBolter", "punos"] },
-    tiradorIntercesor:     { nombre: "Tirador Intercesor", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["lanzagranadasFrag", "lanzagranadasPerf", "rifleBolter", "punos"] },
-    sargentoIntercesor:    { nombre: "Sargento Intercesor", lider: true, astartes: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["rifleBolter", "espadaSierra4"] },
+    sargentoAsalto:        { nombre: "Sargento Intercesor de Asalto", imagen: "https://battlekit.killteam.ru/img/rosters/54.png", lider: true, astartes: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["pistolaBolterPesada", "espadaSierra"] },
+    tiradorPesado:         { nombre: "Tirador Intercesor Pesado", imagen: "https://battlekit.killteam.ru/img/rosters/309.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 18, armas: ["bolterPesadoC", "bolterPesadoB", "pistolaBolter", "punos"] },
+    tiradorIntercesor:     { nombre: "Tirador Intercesor", imagen: "https://battlekit.killteam.ru/img/rosters/59.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["lanzagranadasFrag", "lanzagranadasPerf", "rifleBolter", "punos"] },
+    sargentoIntercesor:    { nombre: "Sargento Intercesor", imagen: "https://battlekit.killteam.ru/img/rosters/55.png", lider: true, astartes: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["rifleBolter", "espadaSierra4"] },
     // Granadero: usa granadas frag y perforantes sin gastar los usos del comando y con +1 a Impactar (src/game/granadas.js)
-    granaderoAsalto:       { nombre: "Granadero Intercesor de Asalto", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolterPesada", "espadaSierra"] },
-    combatienteAsalto:     { nombre: "Combatiente Intercesor de Asalto", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolterPesada", "espadaSierra"] },
+    granaderoAsalto:       { nombre: "Granadero Intercesor de Asalto", imagen: "https://battlekit.killteam.ru/img/rosters/57.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolterPesada", "espadaSierra"] },
+    combatienteAsalto:     { nombre: "Combatiente Intercesor de Asalto", imagen: "https://battlekit.killteam.ru/img/rosters/56.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolterPesada", "espadaSierra"] },
     // Capa de camuflaje y la acción Óptica: pendientes (ver docs/PENDIENTE.md)
-    francotirador:         { nombre: "Francotirador Eliminador", astartes: true, apl: 3, move: 7, save: 3, wounds: 12, armas: ["francoEjecutor", "francoHiperfrag", "francoMortis", "pistolaBolter", "punos"] },
-    combatienteIntercesor: { nombre: "Combatiente Intercesor", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["rifleBolter", "punos"] },
+    francotirador:         { nombre: "Francotirador Eliminador", imagen: "https://battlekit.killteam.ru/img/rosters/308.png", astartes: true, apl: 3, move: 7, save: 3, wounds: 12, armas: ["francoEjecutor", "francoHiperfrag", "francoMortis", "pistolaBolter", "punos"] },
+    combatienteIntercesor: { nombre: "Combatiente Intercesor", imagen: "https://battlekit.killteam.ru/img/rosters/58.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["rifleBolter", "punos"] },
   },
   // composición (hoja del comando): 1 líder y 5 agentes de la lista; cada uno una sola vez salvo
   // los combatientes

@@ -205,6 +205,9 @@ export function soltarModeloSolo(model) {
 export function pausarRetratos2D(si) { retratos2DPausados = !!si; if (!si) notify(); }
 export const descargasEnPausa = () => retratos2DPausados;
 export function retrato(op) {
+  // si el agente tiene imagen propia (battlekit, src/data/teams), esa: ni modelo que bajar ni encuadre que ajustar
+  const perfil = KINDS[op.kind];
+  if (perfil && perfil.imagen) return perfil.imagen;
   const model = modelOf(op);
   if (!model) return null;
   const key = keyOf(model);

@@ -30,7 +30,7 @@ export function registrarComandos() {
     for (const [k, a] of Object.entries(c.agentes))
       KINDS[`${c.prefijo}.${k}`] = { apl: a.apl, move: a.move, save: a.save, wounds: a.wounds,
         weapons: a.armas.map(w => `${c.prefijo}.${w}`), nombre: a.nombre, lider: !!a.lider, comando: c.id,
-        habilidades: a.habilidades || [], astartes: !!a.astartes, astartesBolter: !!(a.astartes && c.astartesBolter), dobleCombate: !!a.dobleCombate, clave: k, palabras: a.palabras || [], unicas: a.unicas || [], peana: a.peana };   // palabras: HECHICERO, TZAANGOR…
+        habilidades: a.habilidades || [], astartes: !!a.astartes, astartesBolter: !!(a.astartes && c.astartesBolter), dobleCombate: !!a.dobleCombate, clave: k, palabras: a.palabras || [], unicas: a.unicas || [], peana: a.peana, imagen: a.imagen || null };   // palabras: HECHICERO, TZAANGOR…
   }
   ajustesAgente.push(aplicarOpciones);
 }

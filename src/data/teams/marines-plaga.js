@@ -47,17 +47,18 @@ export default {
   // Astartes (regla de facción): como los Ángeles de la Muerte, con pistola bólter, bólter o arma psíquica
   astartesBolter: true,
   // apl, move (″), save (+), wounds; armas: claves de arriba (la primera es la que lleva en mano)
+  // imagen: retrato del agente en battlekit.killteam.ru (solo el enlace; el navegador la baja de allí; ver src/data/battlekit.js)
   agentes: {
-    campeon:     { nombre: "Campeón Marine de Plaga", lider: true, astartes: true, apl: 3, move: 5, save: 3, wounds: 15, armas: ["pistolaPlasmaN", "pistolaPlasmaS", "espadaPlaga"],
+    campeon:     { nombre: "Campeón Marine de Plaga", imagen: "https://battlekit.killteam.ru/img/rosters/385.png", lider: true, astartes: true, apl: 3, move: 5, save: 3, wounds: 15, armas: ["pistolaPlasmaN", "pistolaPlasmaS", "espadaPlaga"],
       palabras: ["campeon"] },
     // Granadero: granada de plaga pendiente; granada perforante sin gastar usos del comando y con +1 a Impactar (src/game/granadas.js)
-    bombardero:  { nombre: "Bombardero", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["bolter", "punos"], palabras: ["bombardero"] },
-    luchador:    { nombre: "Luchador", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["pistolaBolter", "mayalCorrupcion"], unicas: ["mayalGiratorio"], palabras: ["luchador"] },
-    tiradorPesado: { nombre: "Tirador pesado", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["pistolaBolter", "regurgitador", "punos"], palabras: ["tiradorPesado"] },
-    portaicono:  { nombre: "Portaicono", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["pistolaBolter", "cuchilloPlaga"], palabras: ["portaicono"] },
-    conjuraplagas: { nombre: "Conjuraplagas maligno", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["entropia", "vientoPlaga", "baculoCorrompido"],
+    bombardero:  { nombre: "Bombardero", imagen: "https://battlekit.killteam.ru/img/rosters/387.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["bolter", "punos"], palabras: ["bombardero"] },
+    luchador:    { nombre: "Luchador", imagen: "https://battlekit.killteam.ru/img/rosters/388.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["pistolaBolter", "mayalCorrupcion"], unicas: ["mayalGiratorio"], palabras: ["luchador"] },
+    tiradorPesado: { nombre: "Tirador pesado", imagen: "https://battlekit.killteam.ru/img/rosters/389.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["pistolaBolter", "regurgitador", "punos"], palabras: ["tiradorPesado"] },
+    portaicono:  { nombre: "Portaicono", imagen: "https://battlekit.killteam.ru/img/rosters/390.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["pistolaBolter", "cuchilloPlaga"], palabras: ["portaicono"] },
+    conjuraplagas: { nombre: "Conjuraplagas maligno", imagen: "https://battlekit.killteam.ru/img/rosters/386.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["entropia", "vientoPlaga", "baculoCorrompido"],
       unicas: ["miasmaVenenoso", "vitalidadPutrida"], palabras: ["conjuraplagas"] },
-    combatiente: { nombre: "Combatiente", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["bolterToxico", "cuchilloPlaga4"], palabras: ["combatiente"] },
+    combatiente: { nombre: "Combatiente", imagen: "https://battlekit.killteam.ru/img/rosters/391.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["bolterToxico", "cuchilloPlaga4"], palabras: ["combatiente"] },
   },
   // composición: 1 Campeón y 5 agentes distintos de la lista (máximo uno de cada tipo)
   composicion: {

@@ -65,20 +65,21 @@ export default {
     ],
   }],
   // apl, move (″), save (+), wounds; armas: claves de arriba (la primera es la que lleva en mano)
+  // imagen: retrato del agente en battlekit.killteam.ru (solo el enlace; el navegador la baja de allí; ver src/data/battlekit.js)
   agentes: {
-    cuernoferreo:  { nombre: "Cuernoférreo", lider: true, apl: 2, move: 6, save: 5, wounds: 11, armas: ["pistolaCorrompida", "espadaSierra"], palabras: ["cuernoferreo"] },
-    penaDeMuerte:  { nombre: "Pena de Muerte", apl: 2, move: 6, save: 4, wounds: 10, armas: ["pistolaAutomatica", "mazaBestial"],
+    cuernoferreo:  { nombre: "Cuernoférreo", imagen: "https://battlekit.killteam.ru/img/rosters/36.png", lider: true, apl: 2, move: 6, save: 5, wounds: 11, armas: ["pistolaCorrompida", "espadaSierra"], palabras: ["cuernoferreo"] },
+    penaDeMuerte:  { nombre: "Pena de Muerte", imagen: "https://battlekit.killteam.ru/img/rosters/37.png", apl: 2, move: 6, save: 4, wounds: 10, armas: ["pistolaAutomatica", "mazaBestial"],
       unicas: ["tanidoGong"], palabras: ["penaDeMuerte"] },
-    flujogrey:     { nombre: "Flujogrey", apl: 2, move: 6, save: 5, wounds: 10, armas: ["cuchillasTriples"], unicas: ["torbellinoCuchillas"], palabras: ["flujogrey"] },
-    portalacras:   { nombre: "Portalacras", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "punoBionico"], unicas: ["ataqueContundente"], palabras: ["portalacras"] },
-    cuernoentranas: { nombre: "Cuernoentrañas", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "cortacraneos"], dobleCombate: true, palabras: ["cuernoentranas"] },
-    domador:       { nombre: "Domador", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "latigoDisparo", "latigoCombate"], unicas: ["incitarFuria"], palabras: ["domador"] },
-    triturador:    { nombre: "Triturador", apl: 2, move: 6, save: 5, wounds: 10, armas: ["garrasLetales"], palabras: ["triturador"] },
-    chaman:        { nombre: "Chamán", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "maldicionTecnologica", "baculoGrey"],
+    flujogrey:     { nombre: "Flujogrey", imagen: "https://battlekit.killteam.ru/img/rosters/38.png", apl: 2, move: 6, save: 5, wounds: 10, armas: ["cuchillasTriples"], unicas: ["torbellinoCuchillas"], palabras: ["flujogrey"] },
+    portalacras:   { nombre: "Portalacras", imagen: "https://battlekit.killteam.ru/img/rosters/39.png", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "punoBionico"], unicas: ["ataqueContundente"], palabras: ["portalacras"] },
+    cuernoentranas: { nombre: "Cuernoentrañas", imagen: "https://battlekit.killteam.ru/img/rosters/40.png", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "cortacraneos"], dobleCombate: true, palabras: ["cuernoentranas"] },
+    domador:       { nombre: "Domador", imagen: "https://battlekit.killteam.ru/img/rosters/41.png", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "latigoDisparo", "latigoCombate"], unicas: ["incitarFuria"], palabras: ["domador"] },
+    triturador:    { nombre: "Triturador", imagen: "https://battlekit.killteam.ru/img/rosters/42.png", apl: 2, move: 6, save: 5, wounds: 10, armas: ["garrasLetales"], palabras: ["triturador"] },
+    chaman:        { nombre: "Chamán", imagen: "https://battlekit.killteam.ru/img/rosters/43.png", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "maldicionTecnologica", "baculoGrey"],
       unicas: ["rejuvenecimiento", "capaOscuridad"], palabras: ["chaman", "psiquico"] },
-    putrecuerno:   { nombre: "Putrecuerno", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "cuchilla"], palabras: ["putrecuerno"] },
-    vandalo:       { nombre: "Vándalo", apl: 2, move: 6, save: 5, wounds: 10, armas: ["aplastacuerpos"], unicas: ["golpeCircular"], palabras: ["vandalo"] },
-    combatiente:   { nombre: "Combatiente", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "mazaBestial"], palabras: ["combatiente"] },
+    putrecuerno:   { nombre: "Putrecuerno", imagen: "https://battlekit.killteam.ru/img/rosters/44.png", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "cuchilla"], palabras: ["putrecuerno"] },
+    vandalo:       { nombre: "Vándalo", imagen: "https://battlekit.killteam.ru/img/rosters/45.png", apl: 2, move: 6, save: 5, wounds: 10, armas: ["aplastacuerpos"], unicas: ["golpeCircular"], palabras: ["vandalo"] },
+    combatiente:   { nombre: "Combatiente", imagen: "https://battlekit.killteam.ru/img/rosters/46.png", apl: 2, move: 6, save: 5, wounds: 10, armas: ["pistolaAutomatica", "mazaBestial"], palabras: ["combatiente"] },
   },
   // composición: 1 Cuernoférreo y 9 agentes de la lista; cada uno una sola vez salvo los Combatientes
   composicion: {

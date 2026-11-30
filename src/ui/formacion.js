@@ -172,7 +172,7 @@ function panelAgente(b, ui) {
       <div class="fm2-ops">${g.e.opciones.map(o => `<button class="fm2-op${elegido === o.id ? ' activa' : ''}" data-a="op:${gi}:${o.id}"${ya.includes(o.id) ? ' disabled' : ''} aria-pressed="${elegido === o.id}" title="${esc(FA.desc[o.id] || '')}">${esc(o.nombre)}${o.pendiente ? ' *' : ''}</button>`).join('')}</div></div>`;
   }).join('');
   return `<section class="fm2-panel marco">
-    <header class="fm2-cab"><span class="fm2-busto${url ? ' con-imagen' : ''}" data-cuerpo="${clave}"${url ? ` style="background-image:url('${url}')"` : ''}></span>
+    <header class="fm2-cab"><span class="fm2-busto${url ? ' con-imagen' : ''}" data-cuerpo="${clave}"${url ? ` style="background-image:url('${url}')"` : ''}>${a.imagen ? `<img class="fm2-busto-img" alt="" src="${esc(a.imagen)}" onerror="this.remove()">` : ''}</span>
       <div class="fm2-cab-t"><h3>${esc(a.nombre)}</h3><p>${a.lider ? `<i class="fm2-lider">${M.lider}</i> ` : ''}${esc(c.nombre)}${pesoAgente(c, k) !== 1 ? ` · ${pesoAgente(c, k) < 1 ? '½' : '×2'}` : ''}</p></div></header>
     <div class="fm2-stats">${perfil}</div>
     <div class="fm2-panel-cont">

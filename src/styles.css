@@ -1743,3 +1743,8 @@ body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events:
 .fc-mini:hover { filter: brightness(.85); }
 @media (orientation: landscape) and (max-height: 500px) { .fc-mini { width: 34px; height: 34px; } .fc-cab .fc-emb { width: 40px; height: 40px; } }
 @media (min-width: 900px) and (min-height: 600px) { .fc-mini { width: 52px; height: 52px; } .fc-cab .fc-emb { width: 64px; height: 64px; } }
+/* busto del agente: su retrato de battlekit (si carga) tapa el recorte del modelo 3D */
+.fm2-busto { position: relative; overflow: hidden; }
+.fm2-busto-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; background: #13262b; }
+/* retratos de battlekit en listas, fichas y paneles: encuadrados por arriba (la cabeza), no por el centro */
+img[src^="https://battlekit.killteam.ru/img/rosters/"] { object-position: 50% 8%; }

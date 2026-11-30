@@ -47,15 +47,16 @@ export default {
     punos:            M("Puños", 4, 3, 3, 4),
   },
   // apl, move (″), save (+), wounds; armas: claves de arriba (la primera es la que lleva en mano)
+  // imagen: retrato del agente en battlekit.killteam.ru (solo el enlace; el navegador la baja de allí; ver src/data/battlekit.js)
   agentes: {
-    visionario:    { nombre: "Visionario", lider: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["pistolaBolter", "armaEnergia"] },
-    siembramiedos: { nombre: "Siembramiedos", apl: 3, move: 6, save: 3, wounds: 14, armas: ["mirillaCorto", "mirillaLargo", "vialTerrotoxinas", "filoContaminado"] },
-    tirador:       { nombre: "Tirador", apl: 3, move: 6, save: 3, wounds: 14, armas: ["riflePlasmaN", "riflePlasmaS", "pistolaBolter", "punos"] },
-    tiradorPesado: { nombre: "Tirador pesado", apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterPesadoC", "bolterPesadoB", "pistolaBolter", "punos"] },
-    aullador:      { nombre: "Aullador", apl: 3, move: 6, save: 3, wounds: 14, armas: ["garrasRelampago"] },
-    robapieles:    { nombre: "Robapieles", apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "archaSierra"] },
-    ventrilokar:   { nombre: "Ventrilokar", apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "espadaSierra"] },
-    combatiente:   { nombre: "Combatiente", apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "espadaSierra"] },
+    visionario:    { nombre: "Visionario", imagen: "https://battlekit.killteam.ru/img/rosters/319.png", lider: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["pistolaBolter", "armaEnergia"] },
+    siembramiedos: { nombre: "Siembramiedos", imagen: "https://battlekit.killteam.ru/img/rosters/320.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["mirillaCorto", "mirillaLargo", "vialTerrotoxinas", "filoContaminado"] },
+    tirador:       { nombre: "Tirador", imagen: "https://battlekit.killteam.ru/img/rosters/325.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["riflePlasmaN", "riflePlasmaS", "pistolaBolter", "punos"] },
+    tiradorPesado: { nombre: "Tirador pesado", imagen: "https://battlekit.killteam.ru/img/rosters/324.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterPesadoC", "bolterPesadoB", "pistolaBolter", "punos"] },
+    aullador:      { nombre: "Aullador", imagen: "https://battlekit.killteam.ru/img/rosters/321.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["garrasRelampago"] },
+    robapieles:    { nombre: "Robapieles", imagen: "https://battlekit.killteam.ru/img/rosters/322.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "archaSierra"] },
+    ventrilokar:   { nombre: "Ventrilokar", imagen: "https://battlekit.killteam.ru/img/rosters/323.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "espadaSierra"] },
+    combatiente:   { nombre: "Combatiente", imagen: "https://battlekit.killteam.ru/img/rosters/326.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "espadaSierra"] },
   },
   // composición: 6 agentes, el Visionario y 5 más; cada uno una sola vez salvo el Combatiente
   composicion: {

@@ -82,17 +82,18 @@ export default {
       { id: "pistolaEspada", nombre: "Pistola automática y espada sierra", equipo: ["pistolaAutomatica", "espadaSierra"] },
     ],
   }],
+  // imagen: retrato del agente en battlekit.killteam.ru (solo el enlace; el navegador la baja de allí; ver src/data/battlekit.js)
   agentes: {
-    hechiceroDestino:   { nombre: "Hechicero del Destino", lider: true, astartes: true, palabras: ["hechicero"], unicas: ["proteccionDestino", "saboteaDestino"], apl: 3, move: 6, save: 3, wounds: 15, armas: ["proyectilCondenacion", "pistolaBolterInfierno", "bastonPsicofuerza"] },
-    hechiceroTempireo:  { nombre: "Hechicero Tempíreo", lider: true, astartes: true, palabras: ["hechicero"], unicas: ["ritual", "flujoTemporal"], apl: 3, move: 6, save: 3, wounds: 15, armas: ["descargaFlujo", "pistolaBolterInfierno", "bastonPsicofuerza"] },
-    hechiceroFuego:     { nombre: "Hechicero del Fuego Disforme", lider: true, astartes: true, palabras: ["hechicero"], unicas: ["prender"], apl: 3, move: 6, save: 3, wounds: 15, armas: ["tormentaFuego", "quemarMente", "pistolaBolterInfierno", "bastonPsicofuerza"] },
-    tiradorRubrica:     { nombre: "Tirador Marine Rúbrica", palabras: ["rubrica"], astartes: true, apl: 3, move: 5, save: 2, wounds: 14, armas: ["canonConcentrado", "canonBarrido", "punos"] },
-    portaiconoRubrica:  { nombre: "Portaicono Marine Rúbrica", palabras: ["rubrica"], astartes: true, apl: 3, move: 5, save: 2, wounds: 14, armas: ["bolterInfierno", "punos"] },
-    combatienteRubrica: { nombre: "Combatiente Marine Rúbrica", palabras: ["rubrica"], astartes: true, apl: 3, move: 5, save: 2, wounds: 14, armas: ["bolterInfierno", "punos"] },
-    campeonTzaangor:    { nombre: "Campeón Tzaangor", palabras: ["tzaangor"], apl: 2, move: 6, save: 5, wounds: 10, armas: ["granHacha"] },
-    portacuernoTzaangor: { nombre: "Portacuerno Tzaangor", palabras: ["tzaangor"], unicas: ["cuerno"], apl: 2, move: 6, save: 5, wounds: 9, armas: ["daga"] },
-    portaiconoTzaangor: { nombre: "Portaicono Tzaangor", palabras: ["tzaangor"], apl: 2, move: 6, save: 5, wounds: 9, armas: ["daga"] },
-    combatienteTzaangor: { nombre: "Combatiente Tzaangor", palabras: ["tzaangor"], apl: 2, move: 6, save: 5, wounds: 9, armas: ["armasTzaangor"] },
+    hechiceroDestino:   { nombre: "Hechicero del Destino", imagen: "https://battlekit.killteam.ru/img/rosters/249.png", lider: true, astartes: true, palabras: ["hechicero"], unicas: ["proteccionDestino", "saboteaDestino"], apl: 3, move: 6, save: 3, wounds: 15, armas: ["proyectilCondenacion", "pistolaBolterInfierno", "bastonPsicofuerza"] },
+    hechiceroTempireo:  { nombre: "Hechicero Tempíreo", imagen: "https://battlekit.killteam.ru/img/rosters/377.png", lider: true, astartes: true, palabras: ["hechicero"], unicas: ["ritual", "flujoTemporal"], apl: 3, move: 6, save: 3, wounds: 15, armas: ["descargaFlujo", "pistolaBolterInfierno", "bastonPsicofuerza"] },
+    hechiceroFuego:     { nombre: "Hechicero del Fuego Disforme", imagen: "https://battlekit.killteam.ru/img/rosters/378.png", lider: true, astartes: true, palabras: ["hechicero"], unicas: ["prender"], apl: 3, move: 6, save: 3, wounds: 15, armas: ["tormentaFuego", "quemarMente", "pistolaBolterInfierno", "bastonPsicofuerza"] },
+    tiradorRubrica:     { nombre: "Tirador Marine Rúbrica", imagen: "https://battlekit.killteam.ru/img/rosters/250.png", palabras: ["rubrica"], astartes: true, apl: 3, move: 5, save: 2, wounds: 14, armas: ["canonConcentrado", "canonBarrido", "punos"] },
+    portaiconoRubrica:  { nombre: "Portaicono Marine Rúbrica", imagen: "https://battlekit.killteam.ru/img/rosters/251.png", palabras: ["rubrica"], astartes: true, apl: 3, move: 5, save: 2, wounds: 14, armas: ["bolterInfierno", "punos"] },
+    combatienteRubrica: { nombre: "Combatiente Marine Rúbrica", imagen: "https://battlekit.killteam.ru/img/rosters/252.png", palabras: ["rubrica"], astartes: true, apl: 3, move: 5, save: 2, wounds: 14, armas: ["bolterInfierno", "punos"] },
+    campeonTzaangor:    { nombre: "Campeón Tzaangor", imagen: "https://battlekit.killteam.ru/img/rosters/253.png", palabras: ["tzaangor"], apl: 2, move: 6, save: 5, wounds: 10, armas: ["granHacha"] },
+    portacuernoTzaangor: { nombre: "Portacuerno Tzaangor", imagen: "https://battlekit.killteam.ru/img/rosters/255.png", palabras: ["tzaangor"], unicas: ["cuerno"], apl: 2, move: 6, save: 5, wounds: 9, armas: ["daga"] },
+    portaiconoTzaangor: { nombre: "Portaicono Tzaangor", imagen: "https://battlekit.killteam.ru/img/rosters/256.png", palabras: ["tzaangor"], apl: 2, move: 6, save: 5, wounds: 9, armas: ["daga"] },
+    combatienteTzaangor: { nombre: "Combatiente Tzaangor", imagen: "https://battlekit.killteam.ru/img/rosters/254.png", palabras: ["tzaangor"], apl: 2, move: 6, save: 5, wounds: 9, armas: ["armasTzaangor"] },
   },
   // composición (hoja de equipo, revisión más reciente): 5 selecciones; cada Tzaangor cuenta como
   // media selección; al menos un hechicero; cada agente una sola vez salvo los combatientes

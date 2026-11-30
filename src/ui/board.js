@@ -321,7 +321,7 @@ function renderOps() {
       const cp = el("clipPath", {id: cid}, g);
       el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)}, cp);
       const im = el("image", {x:px(op.x-R), y:px(op.y-R), width:px(2*R), height:px(2*R), "clip-path":`url(#${cid})`,
-        "pointer-events":"none", opacity: op.ready ? 1 : 0.55, preserveAspectRatio:"xMidYMid slice"}, g);
+        "pointer-events":"none", opacity: op.ready ? 1 : 0.55, preserveAspectRatio: /^https?:/.test(img) ? "xMidYMin slice" : "xMidYMid slice"}, g);
       im.setAttribute("href", img);
       derecho(im, px(op.x), px(op.y));   // la miniatura se ve derecha aunque el mapa esté girado
       el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)-1.5, fill:"none", stroke:fill, "stroke-width":3,
