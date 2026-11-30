@@ -23,7 +23,7 @@ Estado al 2026-11-30. Todo lo hecho hasta aquí está en `main`. Lee también `d
 
 Texto de las 11 opciones en `src/i18n/es.js` (`T.equipo`), catálogo en `src/game/equipo.js` (todas con `pendiente: true`).
 
-- [ ] **Granadas** (siguiente paso, ya tienen reglas completas):
+- [x] **Granadas** (hechas en `src/game/granadas.js`; perfiles y efectos de humo/aturdidora marcados como supuestos en ese archivo, confirmar con el libro):
   - Granadas especiales (2 a elegir entre humo y aturdidoras): acciones únicas de 1 PA; el comando solo las usa tantas veces como las elegidas.
   - Granadas explosivas (2 a elegir entre frag y perforantes): armas a distancia, con el mismo límite de usos.
   - Granadero (regla de ficha de los Ángeles): depende de estas granadas.

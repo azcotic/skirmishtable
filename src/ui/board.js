@@ -22,6 +22,7 @@ import { T, pulg } from '../i18n/es.js';
 import { zonaActiva } from './despliegue.js';
 import { refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { opsState } from './ops.js';
+import { RADIO_HUMO } from '../game/granadas.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { THREAT_COL, dragThreat, threatImageURL, threatLabel, threatLevel } from './threat.js';
 export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across)
@@ -246,6 +247,8 @@ function renderOps() {
       "clip-path":"circle(50%)", "pointer-events":"none"}, gOps).appendChild(
       document.createElementNS(NS, "title")).textContent = t.name;
   }
+  // marcadores de humo (granadas): un círculo de 1″ de radio
+  for (const h of tray.humos || []) el("circle", {cx:px(h.x), cy:px(h.y), r:px(RADIO_HUMO), fill:"#9aa3ab", opacity:.45, stroke:"#cfd6dc", "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
   // engaged pairs: a red ring round both models and a line between them
   for (const [a, b] of engagements()) {
     el("line", {x1:px(a.x), y1:px(a.y), x2:px(b.x), y2:px(b.y), stroke:ENGAGE_COL, "stroke-width":2.5,

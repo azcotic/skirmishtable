@@ -8,7 +8,8 @@ import { aplicarCombate, bloquear, cerrarCombate, effSave, certera, clasificarAt
   armaPara, distanciaRegla, isInjured, meleeKey, opcionesCombate, resolverDisparo, rollAttack, shootRoll } from '../engine/dice.js';
 import { elegirCombate, elegirDestino, elegirRepeticion, elegirSigilosos, ofrecerArdides, preguntarHabilidad } from './tirada.js';
 import { activar, candidatos, costeDe, silenciado, silenciar } from '../game/disparadores.js';
-import './unicas.js';
+import { conectarHumo } from './unicas.js';
+import { alcanzaHumo, chequeoAturdimiento, humosTrasActivacion, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
 import { UNICAS, objetivosUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
@@ -756,6 +757,7 @@ export let ultimoBando = null;
 export const reiniciarActivaciones = () => { ultimoBando = null; };
 // Pasar (ventana de reacción): cuenta como si ese bando hubiera activado, le toca al rival
 export const pasarTurno = team => { ultimoBando = team; };
+conectarHumo(() => tray.humos || []);
 conectarTurno({ tray, ultimo: () => ultimoBando });   // turno.js consulta el marcador sin importar este módulo
 // Mark an operative expended: its activation is over for this turning point.
 // Acciones únicas psíquicas (src/game/unicas.js): una fila de botones en la ficha
@@ -769,11 +771,33 @@ function filaUnicas(op) {
   }).join("");
   return `<div class="btnrow unicas">${botones}</div>`;
 }
+let humoPend = null;      // agente que está colocando una granada de humo
+// Toque en el mapa con el modo "humo": coloca el marcador si está a 6″ o menos y el agente lo ve
+export function colocarHumo(x, y) {
+  const op = humoPend && OPS.find(o => o.id === humoPend);
+  if (!op) { humoPend = null; return false; }
+  const p = puedeUnica(op, "granadaHumo", OPS, tray);
+  if (!p.ok) { cancelMode(); hint(T.unicas.motivo[p.motivo] || ""); return true; }
+  if (!alcanzaHumo(op, x, y)) { hint(T.granadas.humoLejos); return true; }
+  if (!ven(op, { x, y, z: 0, base: 25, team: -1, id: "humo" })) { hint(T.granadas.humoNoVisible); return true; }
+  snapshot();
+  op.ap -= UNICAS.granadaHumo.pa; op.used.push("unica:granadaHumo"); op.usos = { ...(op.usos || {}), granadaHumo: ((op.usos || {}).granadaHumo || 0) + 1 };
+  const id = ((tray.humos || []).reduce((m, h) => Math.max(m, h.id), 0)) + 1;
+  tray.humos = [...(tray.humos || []), nuevoHumo(op, x, y, tray.tp, id)];
+  humoPend = null; state.mode = null; hint(HINT0);
+  logLine(T.unicas.log.granadaHumo(op.name));
+  renderAll();
+  return true;
+}
 let usandoUnica = false;
 async function usarUnica(op, id) {
   if (!op || usandoUnica || !mayControl(op)) return;
   const p = puedeUnica(op, id, OPS, tray);
   if (!p.ok) { hint(T.unicas.motivo[p.motivo] || ""); return; }
+  if (id === "granadaHumo") {        // Granada de humo: se elige dónde con un toque en el mapa (colocarHumo)
+    humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo);
+    return;
+  }
   if (UNICAS[id].sinObjetivo) {      // Cuerno de la manada: sin objetivo
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.cuernoTP = tray.tp;
@@ -793,7 +817,10 @@ async function usarUnica(op, id) {
   } finally { usandoUnica = false; }
   const t = objetivos.find(o => o.id === elegido);
   if (!t) return;
-  const gastar = () => { op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id]; };
+  const gastar = () => {
+    op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id];
+    if (UNICAS[id].granada) op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
+  };
   snapshot();
   if (id === "ritual") {        // 2D3 heridas recuperadas: dados repartidos como los demás
     const what = { k: "ritual", by: op.id, at: t.id, tp: tray.tp, n: op.activaciones || 0 };
@@ -814,6 +841,17 @@ async function usarUnica(op, id) {
       t.wounds = Math.min(t.maxW, t.wounds + total); gastar();
       tray.luz = tray.luz || [null, null]; tray.luz[op.team] = tray.tp;
       logLine(T.unicasSL.logLuz(op.name, t.name, total, t.wounds - antes) + fairNote(n), true, true);
+      rolled(n, done);
+    });
+    if (why) hint(why);
+    return;
+  }
+  if (id === "granadaAturdidora") {   // chequeo de aturdimiento del blanco y de los que están a 1″ o menos: D6, 3+ aturde
+    const what = { k: "granadaAturdidora", by: op.id, at: t.id, tp: tray.tp, n: op.activaciones || 0 };
+    const why = rollFor(what, (die, done, n) => {
+      gastar();
+      const res = chequeoAturdimiento(t, OPS, die);
+      logLine(T.unicas.log[id](op.name, t.name) + " " + res.map(r => T.granadas.chequeo(r.op.name, r.dado, r.aturdido)).join(" ") + fairNote(n), true, true);
       rolled(n, done);
     });
     if (why) hint(why);
@@ -870,6 +908,7 @@ function terminarActivacion(op) {
   if (!op || !op.alive || !op.ready) return;
   ultimoBando = op.team;
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
+  if (!op.reaccion && tray.humos && tray.humos.length) tray.humos = humosTrasActivacion(tray.humos);   // el humo dura unas activaciones
   quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer;
   if (op.aplBase) { op.apl = op.aplBase; delete op.aplBase; }   // Autómata hechizado
   snapshot();
@@ -926,7 +965,7 @@ export function setIncapacitated(op, down) {
   }
   cancelMode(); refreshSight(); renderAll();
 }
-export function cancelMode() { state.mode = null; state.drag = null; state.rulerPts = []; hint(HINT0); }
+export function cancelMode() { humoPend = null; state.mode = null; state.drag = null; state.rulerPts = []; hint(HINT0); }
 // Judge the shot at the chosen target from where the selected operative stands.
 export function refreshSight() {
   state.lastShot = state.sel && state.target && state.target.alive

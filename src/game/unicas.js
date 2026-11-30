@@ -23,6 +23,7 @@ import { opcionesDe } from '../data/teams/index.js';
 import { KINDS } from '../engine/world.js';
 import { enZonaDeControl } from './acciones.js';
 import { asterismoActivo } from '../ui/saurios-plan.js';
+import { ESPECIALES, quedan } from './granadas.js';
 
 export const UNICAS = {
   proteccionDestino: { pa: 1, objetivo: 'amigo', alcance: null, duradera: true },
@@ -30,6 +31,9 @@ export const UNICAS = {
   ritual: { pa: 1, objetivo: 'amigo', alcance: 6, unaPorPI: true },
   prender: { pa: 1, objetivo: 'enemigo', alcance: null, duradera: true },
   cuerno: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, unaPorPI: true },
+  // Granadas especiales del equipo universal (src/game/granadas.js): las puede usar cualquier agente del comando
+  granadaHumo: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, granada: true },
+  granadaAturdidora: { pa: 1, objetivo: 'enemigo', alcance: 6, granada: true },
   flujoTemporal: { pa: 1, objetivo: 'amigo', alcance: 6, pendiente: true },
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
@@ -39,7 +43,7 @@ export const UNICAS = {
 };
 
 // Las acciones únicas de un agente: las de su ficha y las prestadas por Cábala psíquica
-export const unicasDe = op => [...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || [])];
+export const unicasDe = op => [...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0)];
 // el alcance de la acción: Maestro del Immaterium suma 3″ a los requisitos de distancia psíquicos
 export function alcanceUnica(op, id) {
   const base = UNICAS[id].alcance;
@@ -70,6 +74,7 @@ export function puedeUnica(op, id, ops, tray) {
   if ((op.ap ?? op.apl) < u.pa) return no('sinPA');
   if (enZonaDeControl(op, ops).length) return no('enZonaDeControl');
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
+  if (u.granada && quedan(ops, op.team, id) <= 0) return no('sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'cuerno' && op.cuernoTP === tray.tp) return no('yaEsePI');

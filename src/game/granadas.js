@@ -1,0 +1,99 @@
+/**
+ * Granadas del equipo universal (sin DOM). Textos en src/i18n/es.js (T.equipo, T.unicas, T.granadas).
+ *
+ * Al armar el comando se reparten dos granadas especiales (humo / aturdidora) y dos explosivas (frag /
+ * perforante), en cualquier combinación. Cada tipo se puede usar tantas veces como se eligió:
+ *  - Especiales: acciones únicas de 1 PA (UNICAS en unicas.js): 'granadaHumo' y 'granadaAturdidora'.
+ *  - Explosivas: armas a distancia 'granada.frag' y 'granada.perf', añadidas a los agentes del comando.
+ * El límite es del comando: se cuenta sumando `op.usos` de sus agentes (el deshacer guarda los agentes, así
+ * también devuelve los usos). Lo elegido se guarda en `op.granadas` ({ clave: usos permitidos }).
+ *
+ * Reglas (con nuestras palabras):
+ *  - Aturdidora: enemigo visible a 6″ o menos; ese agente y los que estén a 1″ o menos de él tiran un D6 y
+ *    con 3 o más pierden 1 de LPA hasta el final de su siguiente activación (misma mecánica que Aturdidora).
+ *  - Humo: un marcador a 6″ o menos del agente, visible para él, con un área de 1″ de radio. Quien esté
+ *    entero dentro cuenta como ofuscado para los agentes a más de 2″ (y al revés); al disparar a un enemigo
+ *    entero dentro, Penetración 2 baja a 1 y Críticos de penetración 2 baja a 1. Al empezar el siguiente
+ *    punto de inflexión se tira 1D3: el humo se retira al completarse esas activaciones o al acabar ese punto
+ *    de inflexión; si no, al acabar el punto de inflexión en que se tiró.
+ *
+ * Granadero Intercesor de Asalto (Ángeles de la Muerte, `esGranadero`): SUPUESTO a confirmar: tiene siempre
+ * disponibles la granada frag y la perforante, aunque el comando no haya elegido Granadas explosivas, sin
+ * límite de usos y sin gastar los usos del comando, y con +1 a Impactar con ellas (el arma lleva `granada: true`).
+ *
+ * SIMPLIFICACIONES: el marcador solo se puede colocar donde el agente lo ve (no se admite todavía el terreno
+ * aventajado ni el elemento de terreno visible); el humo no tapa por altura (no hay marcadores de mesa
+ * generales: son los de `tray.humos`); el 1D3 usa Math.random también en línea.
+ */
+import { WPN } from '../config.js';
+import { dist, opGap, opR } from '../engine/geometry.js';
+import { aturdir } from '../engine/efectos.js';
+import { KINDS } from '../engine/world.js';
+
+export const ARMAS = { frag: 'granada.frag', perf: 'granada.perf' };
+export const ARMAS_GRANADA = Object.values(ARMAS);
+export const ESPECIALES = ['granadaHumo', 'granadaAturdidora'];
+export const CANT = 2;                  // granadas de cada familia que trae la opción
+export const ALCANCE_HUMO = 6, RADIO_HUMO = 1, ALCANCE_ATURDIDORA = 6, RADIO_ATURDIDORA = 1;
+
+WPN[ARMAS.frag] = { name: 'Granada frag', granada: true, type: 'R', atk: 4, hit: 4, dmgN: 2, dmgC: 4, rules: ['Range 6"', 'Blast 2"', 'Saturate'] };
+WPN[ARMAS.perf] = { name: 'Granada perforante', granada: true, type: 'R', atk: 4, hit: 4, dmgN: 4, dmgC: 5, rules: ['Range 6"', 'Piercing 1', 'Saturate'] };
+
+// usos que le quedan al comando de ese tipo (clave: 'granadaHumo', 'granadaAturdidora', 'granada.frag', 'granada.perf')
+export const esGranadero = op => !!op && (KINDS[op.kind] || {}).comando === '2272196183' && (KINDS[op.kind] || {}).clave === 'granaderoAsalto';
+export function quedan(ops, team, clave) {
+  const del = ops.filter(o => o.team === team && !esGranadero(o));   // el Granadero no gasta los usos del comando
+  const max = del.reduce((m, o) => Math.max(m, (o.granadas || {})[clave] || 0), 0);
+  return Math.max(0, max - del.reduce((s, o) => s + ((o.usos || {})[clave] || 0), 0));
+}
+export const esGranadaArma = k => ARMAS_GRANADA.includes(k);
+
+// reparto = { esp: cuántas de las 2 especiales son de humo, exp: cuántas de las 2 explosivas son frag }
+export const REPARTO_INICIAL = { esp: 1, exp: 1 };
+export const usosElegidos = (reparto = REPARTO_INICIAL) => ({
+  granadaHumo: reparto.esp, granadaAturdidora: CANT - reparto.esp, [ARMAS.frag]: reparto.exp, [ARMAS.perf]: CANT - reparto.exp,
+});
+
+// Al empezar la partida: da las granadas a los agentes de cada bando según su equipo universal y su reparto
+export function repartirGranadas(ops, universalPorBando, repartoPorBando) {
+  for (const o of ops) {
+    const u = (universalPorBando || [])[o.team] || [], uso = usosElegidos(((repartoPorBando || [])[o.team]) || REPARTO_INICIAL);
+    const g = {};
+    o.weapons = o.weapons.filter(k => !esGranadaArma(k));
+    if (esGranadero(o)) { for (const k of ARMAS_GRANADA) o.weapons.push(k); continue; }   // sin límite y sin elegirlas
+    if (u.includes('granadasEspeciales')) for (const k of ESPECIALES) g[k] = uso[k];
+    if (u.includes('granadasExplosivas')) for (const k of ARMAS_GRANADA) {
+      g[k] = uso[k];
+      if (uso[k] > 0 && !o.weapons.includes(k)) o.weapons.push(k);
+    }
+    if (Object.keys(g).length) o.granadas = g;
+  }
+}
+
+// Aturdidora: el blanco y los agentes a 1″ o menos de él tiran un D6; con 3 o más quedan aturdidos.
+// Devuelve [{ op, dado, aturdido }]
+export function chequeoAturdimiento(blanco, ops, die) {
+  const cerca = ops.filter(o => o.alive && o.deployed !== false && o.id !== blanco.id && opGap(o, blanco) <= RADIO_ATURDIDORA + 1e-9);
+  return [blanco, ...cerca].map(o => {
+    const dado = die();
+    return { op: o, dado, aturdido: dado >= 3 && aturdir(o, ['Stun'], 1) };
+  });
+}
+
+/* ---------- humo ---------- */
+// ¿Está el agente entero dentro de alguno de los humos?
+export const dentroDeHumo = (op, humos) => (humos || []).some(h => dist(op.x, op.y, h.x, h.y) + opR(op) <= RADIO_HUMO + 1e-9);
+// ¿Se puede colocar un marcador en (x, y)? Solo a 6″ o menos (desde la peana) del agente
+export const alcanzaHumo = (op, x, y) => dist(op.x, op.y, x, y) - opR(op) <= ALCANCE_HUMO + 1e-9;
+export const nuevoHumo = (op, x, y, tp, id) => ({ id, x: +x.toFixed(2), y: +y.toFixed(2), team: op.team, tp, dur: null, hechas: 0 });
+// Al empezar un nuevo punto de inflexión: los humos que ya tenían duración se retiran (acabó su punto de
+// inflexión) y a los nuevos se les tira 1D3. `d3` da 1, 2 o 3.
+export function humosAlNuevoPI(humos, d3) {
+  return (humos || []).filter(h => h.dur == null).map(h => ({ ...h, dur: d3(), hechas: 0 }));
+}
+// Se completó una activación: los humos con duración cuentan una más y se retiran al llegar a ella
+export function humosTrasActivacion(humos) {
+  return (humos || []).map(h => h.dur == null ? h : { ...h, hechas: h.hechas + 1 }).filter(h => h.dur == null || h.hechas < h.dur);
+}
+// Penetración 2 -> 1 y Críticos de penetración 2 -> 1 contra quien está dentro del humo
+export const rebajarPenetracion = rules => rules.map(r => r === 'Piercing 2' ? 'Piercing 1' : r === 'Piercing Crits 2' ? 'Piercing Crits 1' : r);

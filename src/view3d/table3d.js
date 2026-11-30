@@ -22,6 +22,8 @@ import { closeOpMenu } from '../ui/opmenu.js';
 import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
 import { coneShadows, sightCone, visibilityPolygon } from '../engine/sight.js';
 import { opR } from '../engine/geometry.js';
+import { tray } from '../ui/panels.js';
+import { RADIO_HUMO } from '../game/granadas.js';
 import { addModels, ensureManifest, faltaDelMapa, hasModels, progress, retryFailed, setRedraw, steamRemembered, useSteamSource } from './models.js';
 import { onMinisChange, unitObject } from './units.js';
 import { onOptionChange, options } from '../ui/options.js';
@@ -454,6 +456,14 @@ export function sync3DOverlay() {
   const g = three.overlayGroup;
   clearGroup(g);
   pathAnims = [];
+  // humo de las granadas (tray.humos): una cúpula gris translúcida de 1″ de radio, con la base en el suelo.
+  // Se rehace con el overlay en cada dibujo, así aparece al colocarlo y desaparece al retirarse; la
+  // geometría y el material son compartidos (clearGroup no los libera) y no hay nada más que soltar.
+  for (const h of tray.humos || []) {
+    const cupula = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(0x9aa3ab, 0.5));
+    cupula.scale.setScalar(RADIO_HUMO); cupula.position.set(h.x, 0.01, h.y);
+    g.add(cupula);
+  }
   const d = state.drag, eye = shotEye();
   if (eye) sightShade(g, eye);
   const threat = dragThreat();
