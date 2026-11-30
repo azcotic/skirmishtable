@@ -743,7 +743,7 @@ export function renderCard() {
   // oculto al empezar su activación: avisar que se elige la orden antes de actuar (una vez por agente)
   if (RULES.orders && state.sel.order === "conceal" && state.sel.ready && puedeCambiarOrden(state.sel).ok
       && mayControl(state.sel) && !noActua) {
-    if (avisadoOrden !== state.sel.id) { avisadoOrden = state.sel.id; hint(T.orden.eligeAntes(state.sel.name)); }
+    if (avisadoOrden !== state.sel.id) { avisadoOrden = state.sel.id; hint(T.orden.eligeAntes(state.sel.name), T.orden.eligeAntesCorto); }
   } else if (avisadoOrden === state.sel.id && !puedeCambiarOrden(state.sel).ok) avisadoOrden = null;
   // sin PA: sugerir "Terminar activación" (una vez por agente)
   if (state.sel.ready && state.sel.ap <= 0 && mayControl(state.sel)) {
@@ -1178,6 +1178,6 @@ export function toggleOrder(oid) {
   recordarOrden(o, antesOrden);          // Emboscada (Expoliagores Impíos)
   refreshSight();
   logLine(T.orden.log(o.name, o.order));
-  hint(T.orden.ayuda(o.name, o.order));
+  hint(T.orden.ayuda(o.name, o.order), T.orden.ayudaCorta(o.order));
   renderAll();
 }

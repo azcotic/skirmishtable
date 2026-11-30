@@ -7,6 +7,7 @@
  *   pliega y lo despliega, y se recuerda en este navegador.
  */
 import { T } from '../i18n/es.js';
+import { alReiniciarGestos, alPerderCaptura } from './gestos.js';
 
 const KEY = "skirmishtable.sidebar";        // escritorio: "open" = panel lateral visible
 const KEY_AV = "skirmishtable.avanzado";    // la sección Avanzado, abierta o cerrada
@@ -50,6 +51,8 @@ function wireAsa() {
   const asa = document.querySelector(".hojaasa"), aside = document.getElementById("sidepanel");
   if (!asa) return;
   let y0 = null, h0 = 0;
+  alReiniciarGestos(() => { if (y0 !== null) { y0 = null; aside.style.maxHeight = aside.style.height = ""; } });
+  alPerderCaptura(() => { if (y0 !== null) { y0 = null; aside.style.maxHeight = aside.style.height = ""; } });
   asa.addEventListener("pointerdown", ev => {
     if (ANCHO.matches || ev.target.closest("button")) return;
     y0 = ev.clientY; h0 = aside.getBoundingClientRect().height;

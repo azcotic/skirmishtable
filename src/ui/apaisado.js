@@ -14,10 +14,11 @@ import { cerrarHoja } from './sidepanel.js';
 import { renderAcciones } from './acciones.js';
 import { cerrarMenu } from './menuunico.js';
 import { renderAll } from './board.js';
+import { alReiniciarGestos } from './gestos.js';
 
 const ACOSTADO = typeof matchMedia === "function" ? matchMedia("(orientation: landscape) and (max-height: 500px)") : { matches: false, addEventListener() {} };
 const DE_PIE = typeof matchMedia === "function" ? matchMedia("(orientation: portrait) and (max-width: 699px)") : { matches: false, addEventListener() {} };
-let avisado = false;
+let avisado = false, listo = false;   // listo: tras el primer ajuste (aún no hay mapa dibujado)
 
 export const esApaisado = () => options.orientacion === "horizontal" && ACOSTADO.matches;
 
@@ -27,7 +28,7 @@ function ajustar() {
   if (options.orientacion === "horizontal" && DE_PIE.matches) {
     if (!avisado) { avisado = true; aviso(T.opciones.orientacion.avisoGirar, false, { siempre: true, ms: 6000, clave: "girar" }); }
   } else avisado = false;
-  if (antes !== document.body.classList.contains("apaisado")) { cerrarMenu(); renderAll(); renderAcciones(); window.dispatchEvent(new Event("resize")); }   // renderAll: los colores de bando y de orden cambian con el modo   // el mapa y la mesa 3D se ajustan
+  if (antes !== document.body.classList.contains("apaisado")) { cerrarMenu(); if (listo) renderAll(); renderAcciones(); window.dispatchEvent(new Event("resize")); }   // renderAll: los colores de bando y de orden cambian con el modo   // el mapa y la mesa 3D se ajustan
 }
 
 export function wireApaisado() {
@@ -35,8 +36,15 @@ export function wireApaisado() {
   const stage = document.querySelector(".stage");
   if (stage) {
     let t = null;
-    const quieto = on => { clearTimeout(t); if (on) document.body.classList.add("hud-quieto"); else t = setTimeout(() => document.body.classList.remove("hud-quieto"), 150); };
+    let seguro = null;   // temporizador de seguridad: si se pierde el pointerup, el HUD vuelve solo a los ~3 s
+    const quieto = on => {
+      clearTimeout(t); clearTimeout(seguro);
+      if (on) { document.body.classList.add("hud-quieto"); seguro = setTimeout(() => document.body.classList.remove("hud-quieto"), 3000); }
+      else t = setTimeout(() => document.body.classList.remove("hud-quieto"), 150);
+    };
+    alReiniciarGestos(() => { clearTimeout(t); clearTimeout(seguro); document.body.classList.remove("hud-quieto"); });
     stage.addEventListener("pointerdown", ev => { if (!ev.target.closest(".duelo button, .du-etq, .habpanel, .hud, .scards, .dicedock")) quieto(true); });   // los botones del HUD no lo apagan
+    window.addEventListener("pointermove", () => { if (seguro && document.body.classList.contains("hud-quieto")) { clearTimeout(seguro); seguro = setTimeout(() => document.body.classList.remove("hud-quieto"), 3000); } }, { passive: true });
     window.addEventListener("pointerup", () => quieto(false));
     window.addEventListener("pointercancel", () => quieto(false));
     stage.addEventListener("wheel", () => { quieto(true); quieto(false); t = setTimeout(() => document.body.classList.remove("hud-quieto"), 600); }, { passive: true });
@@ -51,4 +59,5 @@ export function wireApaisado() {
   DE_PIE.addEventListener("change", ajustar);
   onOptionChange(k => { if (k !== "orientacion") return; ajustar(); window.dispatchEvent(new Event("resize")); });   // también cambia el giro del mapa (Vertical)
   ajustar();
+  listo = true;
 }

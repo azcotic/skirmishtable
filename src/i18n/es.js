@@ -345,6 +345,9 @@ export const T = {
       ? `${n} tiene ahora orden de ocultarse 🕵️: a salvo a cubierto, pero no puede ${G.disparar.es} ni ${G.cargar.es}.`
       : `${n} tiene ahora orden de trabarse 💀: puede ${G.disparar.es}, ${G.cargar.es} y combatir.`) +
       ' Puedes volver a cambiarla mientras no haga ninguna acción.',
+    // versiones de una línea para el teléfono horizontal (el detalle está en la ficha y en el título de la pista)
+    eligeAntesCorto: 'Ocultarse: no puede disparar ni cargar. Cámbialo antes de mover.',
+    ayudaCorta: orden => orden === 'conceal' ? 'Orden de ocultarse: no puede disparar ni cargar.' : 'Orden de trabarse: puede disparar, cargar y combatir.',
     pasaATrabarse: n => `<b>${n}</b> pasa a orden de trabarse 💀 para cargar.`,
   },
 

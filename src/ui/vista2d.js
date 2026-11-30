@@ -15,6 +15,7 @@ import { px } from '../engine/geometry.js';
 import { state } from '../state.js';
 import { buildStatic, renderAll } from './board.js';
 import { options } from './options.js';
+import { alReiniciarGestos, alPerderCaptura } from './gestos.js';
 
 const ZOOM_MAX = 5;
 export const vista = { vertical: false, s: 1, cx: null, cy: null };
@@ -94,6 +95,8 @@ export function wireVista2D() {
   const caja = svg.parentElement && svg.parentElement.getBoundingClientRect();
   if (caja && caja.width && caja.height) vista.vertical = lienzo.girarTextos = deseaVertical(caja);
   svg.style.touchAction = "none";   // el pellizco es del mapa, no de la página
+  alReiniciarGestos(() => { punteros.clear(); pellizco = null; arrastre = null; });
+  alPerderCaptura(id => { if (punteros.delete(id) && punteros.size < 2) pellizco = null; if (!punteros.size) arrastre = null; });
   svg.addEventListener("wheel", ev => {
     ev.preventDefault();
     zoomEn(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * 0.0015));

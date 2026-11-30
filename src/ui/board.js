@@ -407,7 +407,7 @@ function renderShadows(eye) {
       "stroke-width": k.valid ? 2.5 : 1.5, "stroke-dasharray": k.valid ? "none" : "4 3", opacity: k.valid ? 1 : 0.8}, gOverlay);
     el("text", {x:px(o.x), y:px(o.y + oR)+16, "text-anchor":"middle", fill:col, stroke:"#f5efe2", "stroke-width":3,
       "paint-order":"stroke", "font-family":"'JetBrains Mono',monospace", "font-size":9.5, "font-weight":600,
-      "data-shot": sh.kind}, gTags).textContent = k.tag;
+      "data-shot": sh.kind}, gTags).textContent = T.disparo.etiqueta[sh.kind] || k.tag;
   }
 }
 // The move label: "Reposition 5" / 6"", or both actions when the move chains into the second.

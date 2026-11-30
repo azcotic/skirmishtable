@@ -364,3 +364,21 @@ test('al elegir blanco sale la vista previa del duelo y se puede cancelar', asyn
   await expect(duelo).toBeHidden();
 });
 
+
+test('al perder el foco se sueltan los gestos, el mapa no queda bajo el HUD y las etiquetas de tiro van en español', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await vista2d(page);
+  await seleccionaUno(page);
+  // el mapa 2D cabe en el área libre: no pasa por debajo de la barra de comandos
+  const mapa = await page.locator('#board').boundingBox(), barra = await page.locator('.acciones').boundingBox();
+  expect(mapa.y + mapa.height).toBeLessThanOrEqual(barra.y + 1);
+  // perder el foco con el HUD desvanecido: vuelve solo
+  await kz(page, () => document.querySelector('.stage').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  expect(await kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(true);
+  await kz(page, () => window.dispatchEvent(new Event('blur')));
+  expect(await kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(false);
+  // etiquetas de tiro en español sobre el mapa
+  await kz(page, () => skirmishtable.renderAll());
+  const etiquetas = await kz(page, () => [...document.querySelectorAll('#board text[data-shot]')].map(t => t.textContent));
+  for (const e of etiquetas) expect(e).not.toMatch(/CLEAR|COVER|OBSCURED|CONCEALED|ENGAGED|NO LOS/);
+});

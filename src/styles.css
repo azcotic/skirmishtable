@@ -946,7 +946,7 @@ body.apaisado .acciones.especial { left: auto; transform: none; right: calc(var(
   max-height: calc(100dvh - 60px); background: rgba(20, 17, 14, .8); border-radius: 12px; padding: 4px; justify-content: flex-start; max-width: none; }
 body.apaisado .acciones.especial .accion { flex: none; min-height: 48px; }
 /* pista: PA libres, ficha, quitar y la ayuda, en una tira sobre la barra de comandos */
-body.apaisado .filapista { left: 50%; transform: translateX(-50%); bottom: calc(var(--seg-b) + 66px); width: auto; max-width: min(520px, calc(100% - 120px)); display: flex; flex-wrap: nowrap; align-items: center; gap: 4px;
+body.apaisado .filapista { left: 50%; transform: translateX(-50%); bottom: calc(var(--seg-b) + 64px); width: auto; max-width: min(520px, calc(100% - 120px)); display: flex; flex-wrap: nowrap; align-items: center; gap: 4px;
   min-height: 0; overflow: hidden; background: rgba(20, 17, 14, .6); border-radius: 22px; padding: 2px 4px; }
 body.apaisado .filapista .minicard { display: none; }
 body.apaisado .filapista .pasel { flex: none; min-height: 40px; }
@@ -1027,8 +1027,9 @@ body.apaisado .abajo > *, body.apaisado .filapista { pointer-events: none; }
 body.apaisado .abajo button { pointer-events: auto; }
 body.apaisado .abajo > * { transition: opacity .15s; }
 /* mientras arrastras o haces zoom en el mapa, el HUD se desvanece y no recibe toques */
-body.apaisado.hud-quieto .abajo > *, body.apaisado.hud-quieto .du-etq, body.apaisado.hud-quieto .menubtn { opacity: .1; }
-body.apaisado.hud-quieto .abajo button, body.apaisado.hud-quieto .du-etq button, body.apaisado.hud-quieto .menubtn { pointer-events: none !important; }
+/* (la confirmación del duelo .du-etq no se apaga nunca: es una decisión pendiente) */
+body.apaisado.hud-quieto .abajo > *, body.apaisado.hud-quieto .menubtn { opacity: .4; }
+body.apaisado.hud-quieto .abajo button, body.apaisado.hud-quieto .menubtn { pointer-events: none !important; }
 /* duelo: botones en fila (menos alto) y sin chips de tarjetas de estado debajo */
 body.duelo-activo .scards { display: none; }
 body.apaisado .du-botones { flex-direction: row; align-items: center; }
@@ -1063,3 +1064,25 @@ body.apaisado .acciones.especial { background: var(--hud-panel-fuerte); }
 .hb-card em { color: var(--hud-oro); }
 .mu-cab, .hb-cab { color: var(--hud-oro); text-shadow: var(--hud-texto-sombra); }
 body.apaisado .menubtn { color: var(--hud-oro); }
+
+/* ---------- ajustes de la auditoría de UI (solo teléfono; ver docs/DISENO-UI.md) ---------- */
+/* el tablero 2D/3D se encuadra en el área libre: sin las tiras de arriba (marcador) ni la barra de comandos de abajo */
+body.apaisado { --hud-t: 44px; --hud-b: 110px; }   /* 66 de la barra de comandos + 44 de la pista: el mapa no queda debajo */
+body.apaisado .stage svg#board, body.apaisado .stage #board3d { position: absolute; left: 0; right: 0; top: var(--hud-t); width: 100%; height: calc(100% - var(--hud-t) - var(--hud-b)); }
+body.apaisado .viewbar { top: calc(var(--seg-t) + 48px); }
+body.apaisado .viewbar .hint { -webkit-line-clamp: 1; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* la pista: una línea (el motivo corto; el texto completo está en su título y en la ficha) */
+body.apaisado .filapista .hint { -webkit-line-clamp: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+body.apaisado .hudbot button.hbug, body.apaisado .scadd { min-height: 44px; }
+/* diálogos con muesca (cámaras, esquinas redondeadas) */
+dialog.tirada, dialog.ficha { max-width: calc(100vw - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right) + 16px)); max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px)); }
+/* teléfono (de pie o acostado): zonas de toque de 44 px aunque el dibujo sea más chico, y palabras enteras */
+@media (max-width: 719px), (max-height: 500px) and (orientation: landscape) {
+  button.hsq::after, .scadd::after { content: ""; position: absolute; inset: -14px; }
+  .scadd { position: relative; }
+  .hojatabs button, #fichasel, #quitarsel, #volarsel { min-height: 44px; }
+  #fichasel, #quitarsel, #volarsel { min-width: 44px; }
+  .diceicon { width: 44px; height: 44px; }
+  .acciones .accion { overflow-wrap: normal; word-break: normal; hyphens: manual; font-size: 11px; -webkit-line-clamp: 2; }
+}
+@media (prefers-reduced-motion: reduce) { body.apaisado * { transition: none !important; animation: none !important; } }

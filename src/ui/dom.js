@@ -37,7 +37,12 @@ export function logRemote(html, hit) {
   if (/atq \[| vs /.test(p.textContent)) aviso(p.innerHTML, hit);   // dados del otro jugador
   if (logHooks.rec) logHooks.rec(p.textContent);
 }
-export function hint(t) { document.getElementById("hint").textContent = t; }
+// `corto`: versión de una línea para el teléfono horizontal (la pista no se recorta); el texto completo queda en el título
+export function hint(t, corto) {
+  const h = document.getElementById("hint");
+  h.textContent = corto && document.body.classList.contains("apaisado") ? corto : t;
+  if (corto) h.title = t; else h.removeAttribute("title");
+}
 
 // Un aviso en el centro de la pantalla que se queda hasta que lo cierras (tocándolo o con ✕):
 // el resultado de los dados, que en el teléfono no se ve porque el registro está en su pestaña.

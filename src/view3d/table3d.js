@@ -10,6 +10,7 @@ import { CTRL, ENGAGE_COL, OBJ_R, ORDEN_COL, TEAMCOL, esquemaTelefono, TEAMCOL_L
 import { BH, BW, DECOR, DROPZONES, MAP, OBJECTIVES, OPS, TERRAIN } from '../engine/world.js';
 import { chopIncrements, frontSteps } from '../engine/movement.js';
 import { LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
+import { alReiniciarGestos } from '../ui/gestos.js';
 import { RULES, fmtIn } from '../rules/index.js';
 import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, rangeRings, shotEye, shotHit } from '../ui/board.js';
 import { engagements } from '../engine/engage.js';
@@ -648,6 +649,7 @@ function init3D() {
   });
   window.addEventListener("pointerup", () => { controls.enabled = true; });
   window.addEventListener("pointercancel", () => { controls.enabled = true; });
+  alReiniciarGestos(() => { controls.enabled = true; });   // la página perdió el foco con un dedo apoyado
   box.addEventListener("pointermove", ev => {
     if (!state.drag) renderer.domElement.style.cursor = tokenAt(ev) ? "grab" : "";
   });

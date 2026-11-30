@@ -51,8 +51,10 @@ import { onRetrato } from './view3d/retratos.js';
 import { TTS_TEAMS } from './data/tts-teams.js';
 import { aplicarTextos } from './i18n/aplicar.js';
 import { T } from './i18n/es.js';
-import { traducirCatalogo } from './i18n/nombres.js';
+import { traducirCatalogo, traducirArmasDemo } from './i18n/nombres.js';
+import { WPN } from './config.js';
 
+traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
