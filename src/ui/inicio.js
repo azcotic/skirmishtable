@@ -48,7 +48,7 @@ import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } fr
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903"];   // Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522"];   // Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "resumen"];
 

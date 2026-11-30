@@ -14,6 +14,7 @@ export const COMANDOS = {
   'Angels of Death': 'Ángeles de la Muerte',
   'Warpcoven': 'Aquelarre Disforme',
   'Nemesis Claw': 'Garra Némesis',
+  'Plague Marines': 'Marines de Plaga',
   'Seraphon': 'Saurios de Lustria',
 };
 
@@ -48,6 +49,14 @@ export const AGENTES = {
   'Skink': 'Combatiente Eslizón',
   'Chameleon Skink': 'Eslizón Camaleón',
   'Skink Starpriest': 'Sacerdote Eslizón',
+  // Marines de Plaga
+  'Plague Marine Champion': 'Campeón Marine de Plaga',
+  'Plague Marine Bombadier': 'Bombardero',
+  'Plague Marine Fighter': 'Luchador',
+  'Plague Marine Heavy Gunner': 'Tirador pesado',
+  'Plague Marine Icon Bearer': 'Portaicono',
+  'Malignant Plaguecaster': 'Conjuraplagas maligno',
+  'Plague Marine Warrior': 'Combatiente',
   // Garra Némesis
   'Visionary': 'Visionario',
   'Fearmonger': 'Siembramiedos',
@@ -117,6 +126,14 @@ export const ARMAS = {
   'Tzaangor blades': 'Armas de Tzaangor',
   'Tzaangor blade & shield': 'Arma y escudo de Tzaangor',
   'Autopistol': 'Pistola automática',
+  // Marines de Plaga
+  'Plague sword': 'Espada de plaga',
+  'Plague knife': 'Cuchillo de plaga',
+  'Plague spewer': 'Regurgitador de plaga',
+  'Flail of corruption': 'Mayal de corrupción',
+  'Entropy': 'Entropía',
+  'Plague wind': 'Viento de plaga',
+  'Corrupted staff': 'Báculo corrompido',
   // Garra Némesis
   'Bolt pistol': 'Pistola bólter',
   'Boltgun': 'Bólter',

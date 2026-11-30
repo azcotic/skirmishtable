@@ -111,7 +111,7 @@ export const REGLAS_ARMA = {
   'Saturate': 'Saturación', 'Seek': 'Buscadora', 'Severe': 'Severa', 'Shock': 'Choque',
   'Silent': 'Silenciosa', 'Stun': 'Aturdidora', 'Torrent': 'Ráfaga',
   // palabras clave y reglas propias de un comando (el * remite a su ficha)
-  'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*',
+  'Toxic': 'Tóxica', 'Poison': 'Veneno', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*',
 };
 // Una regla de arma en español, con su parámetro: 'Range 8"' -> 'Alcance 8″',
 // 'Heavy (Reposition only)' -> 'Pesada (solo Reposicionarse)', 'Seek Light' -> 'Buscadora (Ligero)'.
@@ -255,6 +255,7 @@ export const T = {
     aturdido: 'aturdido',
     quemarMente: 'quemar mente',
     terrotoxinas: 'terrotoxinas',
+    venenoPlaga: 'veneno',
     stat: { lpa: G.lpa.abrev, mov: 'Mov.', salv: 'Salv.', heridas: G.heridas.es, pa: `${G.pa.abrev} libres`, movs: 'Movs.' },
     dosMovimientos: (prim, carga, sec) => `Dos movimientos por activación: ① ${prim}${carga ? ` (o ${carga})` : ''} y ② ${sec}`,
     menosHerida: '−1 H',
@@ -580,6 +581,7 @@ export const T = {
       '3352828814': 'Asesinos sigilosos de los Night Lords: siembran el miedo y golpean desde las sombras.',
       '3348897103': 'Hechiceros de Tzeentch con Marines de Rúbrica y Tzaangor: poder psíquico y mucho aguante.',
       '2272196183': 'Marines Espaciales versátiles: disparan o combaten dos veces y adaptan su doctrina.',
+      '3466172522': 'Marines de la Guardia de la Muerte: lentos, resistentes y envenenan todo lo que tocan.',
       '3272457903': 'Comando casero de los Seraphon: Saurios y Kroxigor al frente, con Eslizones de apoyo.',
     },
     comandoAgentes: n => `${n} ${n === 1 ? 'agente' : 'agentes'}`,
@@ -864,6 +866,8 @@ export const T = {
       enZonaDeControl: 'No puede hacerla en la zona de control de un enemigo.',
       vetada: 'Otro agente la tiene prestada por Cábala psíquica en este punto de inflexión.',
       yaEsePI: 'Tu comando ya la hizo en este punto de inflexión.',
+      ocultarse: 'No puede hacerla con orden de ocultarse.',
+      yaCombatio: 'Ya combatió todas las veces que puede en esta activación.',
       sinGranadas: 'Tu comando ya usó todas sus granadas especiales.',
     },
     granadaHumo: { nombre: 'Granada de humo',
@@ -878,6 +882,12 @@ export const T = {
       desc: 'Psíquica. Elige un agente amigo a 6″ o menos y visible: recupera hasta 2D3 heridas perdidas. Una vez por punto de inflexión para todo tu comando.' },
     prender: { nombre: 'Prender',
       desc: 'Psíquica. Elige un enemigo visible. Hasta el inicio de la siguiente activación de este agente, las armas de tus agentes tienen Incesante al disparar, combatir o contraatacar contra él.' },
+    miasmaVenenoso: { nombre: 'Miasma venenoso',
+      desc: 'Psíquica. Elige un enemigo visible a 7″ o menos: recibe una ficha de Veneno (si no tiene). Si ya tenía una, sufre 3 de daño en su lugar.' },
+    vitalidadPutrida: { nombre: 'Vitalidad pútrida',
+      desc: 'Psíquica. Elige un agente amigo visible a 3″ o menos y tira 2D6: si la suma es 7, recupera 7 heridas; si no, tantas como el dado más alto. Una vez por punto de inflexión para todo tu comando.' },
+    mayalGiratorio: { nombre: 'Mayal giratorio',
+      desc: 'Cuenta como una acción de Combatir. Cada otro agente visible a 2″ o menos recibe 1D3+2 de daño (tirada por separado). Un enemigo que reciba un 3 en el D3 obtiene además una ficha de Veneno. No se puede con orden de ocultarse.' },
     flujoTemporal: { nombre: 'Flujo temporal',
       desc: 'Psíquica. Coloca un marcador junto a un agente amigo a 6″ o menos; al final de su siguiente activación vuelve a aparecer junto al marcador. (Pendiente: faltan los marcadores en la mesa.)' },
     log: {
@@ -888,6 +898,16 @@ export const T = {
       granadaAturdidora: (a, b) => `${a} lanza una granada aturdidora a ${b}:`,
     },
     logRitual: (a, b, total, curadas) => `${a} hace el Ritual de reconstitución sobre ${b}: 2D3 = ${total}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
+  },
+  // Marines de Plaga (src/game/plaga.js)
+  plaga: {
+    ficha: n => ` — <b>${n}</b> recibe una ficha de Veneno`,
+    bendicion: (n, c) => ` — Bendición del Abuelo: <b>${n}</b> recupera ${c} ${c === 1 ? 'herida' : 'heridas'}`,
+    dano: n => `☠ Veneno: <b>${n}</b> se activa y recibe 1 de daño.`,
+    mayal: n => `${n} hace girar su mayal:`,
+    mayalUno: (n, d3, dano, ficha) => `${n}: D3 = ${d3}, ${dano} de daño${ficha ? ' y ficha de Veneno' : ''}.`,
+    logVitalidad: (a, b, d1, d2, c) => `${a} invoca la Vitalidad pútrida sobre ${b}: ${d1} y ${d2}; recupera ${c} ${c === 1 ? 'herida' : 'heridas'}.`,
+    logMiasma: (a, b, tenia) => tenia ? `${a} envuelve a ${b} en un miasma venenoso: ya tenía ficha de Veneno y sufre 3 de daño.` : `${a} envuelve a ${b} en un miasma venenoso: recibe una ficha de Veneno.`,
   },
   // acciones únicas y habilidades de los Sacerdotes de los Saurios de Lustria (src/ui/sacerdotes-sl.js, panels.js)
   unicasSL: {
@@ -1283,6 +1303,29 @@ export const T = {
       '3272457903:sacerdoteEslizon': [
         ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
         ['Velo celeste (1 PA)', 'Un amigo visible a 6″ o menos conserva un dado de defensa como normal al recibir disparos, hasta su siguiente activación (nunca más de 2 conservados).'],
+      ],
+      '3466172522:campeon': [
+        ['Bendición del Abuelo', 'Cuando un enemigo con ficha de Veneno tuya pierde heridas a 7″ o menos del Campeón, este recupera esas heridas (máximo 3 por punto de inflexión; no si está incapacitado). En partidas en línea aún no se aplica.'],
+        ['Veneno (regla de arma)', 'Si el arma inflige algún daño al resolver los dados, el agente contra el que se usó (salvo Marines de Plaga amigos) recibe una ficha de Veneno tuya, si no tiene ya. Siempre que un agente con ficha de Veneno se activa, sufre 1 de daño. La ficha no se retira: se queda hasta que el agente queda incapacitado (supuesto, el texto no dice cómo quitarla).'],
+        ['Tóxica (regla de arma)', 'Si el enemigo tenía una ficha de Veneno tuya al empezar la acción, el arma suma 1 a ambos Daños.'],
+      ],
+      '3466172522:bombardero': [
+        ['Granadero', 'Usa las granadas de plaga y las perforantes sin gastar los usos del comando, con +1 a Impactar. La granada de plaga además tiene Tóxica.', 'pendiente'],
+      ],
+      '3466172522:luchador': [
+        ['Mayal giratorio (1 PA)', 'Cuenta como Combatir. Inflige 1D3+2 de daño a cada otro agente visible a 2″ o menos; un enemigo que reciba un 3 en el D3 obtiene además una ficha de Veneno. No se puede con orden de ocultarse.'],
+      ],
+      '3466172522:portaicono': [
+        ['Portador del icono', 'Para controlar marcadores, su LPA cuenta 1 más.', 'pendiente'],
+        ['Icono del contagio', 'Si está en el territorio rival, el ardid Contagio te cuesta 0 PM.', 'pendiente'],
+      ],
+      '3466172522:conjuraplagas': [
+        ['Miasma venenoso (1 PA)', 'Psíquica. Un enemigo visible a 7″ o menos recibe una ficha de Veneno; si ya tenía, sufre 3 de daño.'],
+        ['Vitalidad pútrida (1 PA)', 'Psíquica. Un amigo visible a 3″ o menos tira 2D6: con suma 7 recupera 7 heridas, si no, tantas como el dado más alto. Una vez por punto de inflexión.'],
+      ],
+      '3466172522:combatiente': [
+        ['Fortaleza repugnante', 'Cuando le disparan, los 5+ de sus dados de defensa son éxitos críticos.'],
+        ['Tóxica (regla de arma)', 'Si el enemigo tenía una ficha de Veneno tuya al empezar la acción, el arma suma 1 a ambos Daños.'],
       ],
       '2272196183:capitan': [
         ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga.`, 'pendiente'],

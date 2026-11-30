@@ -234,6 +234,20 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   if (dfn.cover) notes.push("cover save banked");
   for (const f of ajustesDefensa) { const d = f(dfn, b, w, { aN: aNorm, aC: aCrit, what }); if (d) { Object.assign(dfn, d); if (d.nota) notes.push(d.nota); } }
   const rest = bloquear(aNorm, aCrit, dfn.norm, dfn.crit, w.dmgN, w.dmgC);
+  // Asquerosamente resistentes (Marines de Plaga): cada dado de ataque que inflige 3 o más tira 1D6 y con 4+ baja 1
+  // (rasgos(b).asqueroso === "siempre": Robustez enfermiza, baja 1 sin tirar, sin dejarlo por debajo de 2)
+  const asq = rasgos(b).asqueroso;
+  if (asq && rest.dmg > 0) {
+    const dados = (w.dmgN >= 3 ? rest.n : 0) + (w.dmgC >= 3 ? rest.c : 0);
+    let k = 0;
+    if (asq === "siempre") k = (w.dmgN >= 3 ? rest.n : 0) + (w.dmgC >= 3 ? rest.c : 0);
+    else {
+      what.asqDados = what.asqDados || [];
+      while (what.asqDados.length < dados) what.asqDados.push(die());
+      k = what.asqDados.slice(0, dados).filter(v => v >= 4).length;
+    }
+    if (k) { rest.dmg -= k; notes.push("asqueroso:" + k); }
+  }
   const baja = bajaNormal(b, w.dmgN);     // Estandarte del rebaño
   if (baja && rest.n > 0) { rest.dmg -= Math.min(baja, w.dmgN) * rest.n; notes.push("estandarte"); }
   // Aura de hierro (una vez por batalla): ignora el daño de un dado de ataque normal
@@ -317,6 +331,8 @@ export function aplicarCombate(est, op) {
     if (rr.aura && op.aura !== false && op.con === "norm" && dmg > 0 && !u["aura" + (1 - i)]) { u["aura" + (1 - i)] = true; dmg = 0; aura = true; }
     // Asterismo Quetzl: el primer éxito normal que daña a un Saurio o Kroxigor (por PI) inflige 1 menos
     if (rr.quetzl && op.con === "norm" && dmg > 0 && !u["quetzl" + (1 - i)]) { u["quetzl" + (1 - i)] = true; dmg -= 1; if (rr.gastarQuetzl && est.ops) rr.gastarQuetzl(est.ops[1 - i]); }
+    // Asquerosamente resistentes: un dado que inflige 3 o más contra un Marine de Plaga baja 1 con 4+ en 1D6 (Robustez enfermiza: siempre)
+    if (rr.asqueroso && dmg >= 3 && (rr.asqueroso === "siempre" || (est.die && est.die() >= 4))) dmg -= 1;
     if (op.menos) dmg = Math.max(0, dmg - op.menos);   // un ardid baja el daño de este dado (Todo es polvo: normal; Túnicas arcanas: crítico)
     const semilla = danarVida(est, 1 - i, dmg);
     let choque = false;

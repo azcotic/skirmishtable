@@ -53,6 +53,9 @@ const ARGS = {
   'ia.plan.cargar': ['A5 Aullador', 'B6 Campeón', 9.1, 0.4, 3.2],
   'ia.plan.combatir': ['A5 Aullador', 'B6 Campeón', 9.1, 0.4, 3.2],
   'terreno.trepar': [2, 0, ['Reposicionarse', 'Cargar']],
+  'plaga.logVitalidad': ['A1', 'B2', 3, 1, 3],
+  'plaga.mayalUno': ['A1', 3, 5, true],
+  'plaga.bendicion': ['A1', 2],
   'partida.notaFina': ['Volkus AO 1', 30, 22, 'despliegue', 40, ''],
   'partida.notaMuros': ['Gallowdark', 30, 22, 'despliegue', 12, 2, 'fuente'],
 };
