@@ -24,7 +24,7 @@ import { cancelMarker, placeMarkerAt } from './ops.js';
 import { openOpMenu } from './opmenu.js';
 import { effMove } from '../engine/dice.js';
 import { tieneEfecto } from '../data/teams/index.js';
-import { puede } from '../game/acciones.js';
+import { cargarOculto, puede } from '../game/acciones.js';
 import { accionesHooks } from './acciones.js';
 import { ganchos } from './saurios-plan.js';
 import { guardianTrasCarga } from './saurios-combate.js';
@@ -290,7 +290,7 @@ function landDrag(d) {
   registrarMovimiento(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type]);
   d.op.x = d.goal[0]; d.op.y = d.goal[1]; d.op.z = d.goalZ || 0;
   const charged = d.p1.type === "charge";
-  if (charged && RULES.orders && d.op.order === "conceal") {   // only an operative on Engage may charge
+  if (charged && RULES.orders && d.op.order === "conceal" && !cargarOculto.some(f => f(d.op))) {   // only an operative on Engage may charge
     d.op.order = "engage";
     logLine(T.orden.pasaATrabarse(d.op.name));
   }
