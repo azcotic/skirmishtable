@@ -18,7 +18,8 @@ import { mayControl, mayPlay, maySetUp, net, online, setAlCambiar, wireNet } fro
 import { diceTrays, wireDice } from './ui/dicetray.js';
 import { wireDiceBox } from './ui/dicebox.js';
 import { wireOps } from './ui/ops.js';
-import { wireHud, elegirPendiente } from './ui/hud.js';
+import { wireHud, elegirPendiente, cancelarDuelo } from './ui/hud.js';
+import { wireDuelo } from './ui/duelo.js';
 import { wirePendientes } from './ui/pendientes.js';
 import { wireHabilidades } from './ui/habilidades.js';
 import { wireStatusCards } from './ui/statuscards.js';
@@ -59,6 +60,7 @@ wireOpMenu();
 wireHud();
 wirePendientes(elegirPendiente);
 wireHabilidades();
+wireDuelo(cancelarDuelo);
 wireControls();
 table3d.wireViewToggle();
 wireThreatPicker(() => renderAll());

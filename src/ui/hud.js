@@ -27,6 +27,7 @@ import { mayScore, opsState, scoreTotal, setScore } from './ops.js';
 import { renderStatusCards } from './statuscards.js';
 import { openOpMenu } from './opmenu.js';
 import { renderPendientes } from './pendientes.js';
+import { renderDuelo } from './duelo.js';
 import { centrarEn } from './vista2d.js';
 
 const COLS = T.operaciones.cols;
@@ -132,6 +133,7 @@ export function renderHud() {
   if (sheetOpen && !sh.contains(document.activeElement)) sh.innerHTML = sheet();
   renderStatusCards();
   renderPendientes();
+  renderDuelo();
 }
 // pick an operative from the ribbon, as clicking it on the table does, and show where it is
 function pick(oid) {
@@ -145,6 +147,8 @@ function pick(oid) {
 }
 // elegir desde la tira de pendientes (modo horizontal): selecciona, centra el mapa y marca dónde está
 export function elegirPendiente(oid) { pick(oid); const op = OPS.find(o => o.id === oid); if (op) centrarEn(op); }
+// cancelar la elección del blanco (vista previa del duelo)
+export function cancelarDuelo() { state.target = null; state.lastShot = null; renderAll(); }
 export function flashOp(op) { flashOp2D(op); flashOp3D(op); }
 
 export function wireHud() {

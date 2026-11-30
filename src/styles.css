@@ -1008,3 +1008,30 @@ body.apaisado .habpanel:not([hidden]) { display: flex; flex-direction: column; p
 .hb-card.no { opacity: .55; }
 .hb-pie { flex: none; padding: 4px 8px 8px; }
 .hb-pie .mini { width: 100%; min-height: 44px; }
+
+/* vista previa del duelo (src/ui/duelo.js): atacante arriba a la izquierda, defensor arriba a la derecha, resumen a la izquierda */
+.duelo { display: none; }
+body.apaisado .duelo:not([hidden]) { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+body.duelo-activo .pendientes, body.duelo-activo .hudbot { display: none !important; }
+.du-card { position: absolute; top: 6px; display: flex; align-items: center; gap: 6px; max-width: 42%; padding: 4px 8px 4px 4px; border-radius: 28px;
+  background: rgba(20, 17, 14, .78); border: 1px solid #3a332a; color: #e8e2d8; }
+.du-card.atq { left: 6px; } .du-card.def { right: 6px; flex-direction: row-reverse; padding: 4px 4px 4px 8px; }
+.du-card.def .du-txt { text-align: right; }
+.du-cara { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #e8722e; background: #26301f; object-fit: cover; box-sizing: border-box; }
+.du-letra { display: inline-flex; align-items: center; justify-content: center; color: #14110e; font: 800 13px "Big Shoulders", sans-serif; }
+.du-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.du-txt b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.du-txt small { font-size: 10px; color: #b8ad9e; }
+.du-barra { display: block; height: 5px; border-radius: 3px; background: #2a241d; overflow: hidden; min-width: 70px; }
+.du-barra i { display: block; height: 100%; background: #6faf82; } .du-barra i.herido { background: #d3a04a; }
+.du-ico { font-size: 11px; margin-left: 2px; }
+.du-etq { position: absolute; left: 6px; top: 64px; display: flex; align-items: center; gap: 6px; max-width: 46%; padding: 5px 6px 5px 10px; border-radius: 12px;
+  background: rgba(20, 17, 14, .82); border: 1px solid #e0672f; color: #f3ece2; pointer-events: auto; }
+.du-lineas { display: flex; flex-direction: column; gap: 1px; font-size: 11px; line-height: 1.25; }
+.du-lineas .du-l0 { color: #f0a276; font-weight: 600; }
+.du-botones { display: flex; flex-direction: column; gap: 4px; }
+.du-ok { min-width: 70px; min-height: 44px; padding: 0 10px; border-radius: 22px; background: #e0672f; border: 0; color: #14110e; font: 800 13px "Big Shoulders", sans-serif; text-transform: uppercase; }
+.du-ok:disabled { opacity: .45; }
+.du-x { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: rgba(29, 25, 20, .9); border: 1px solid #4a4238; color: #e8e2d8; align-self: center; }
+.duelo .du-card { pointer-events: none; }
+.du-botones button { pointer-events: auto; }

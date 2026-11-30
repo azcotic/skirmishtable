@@ -238,3 +238,29 @@ test('el panel de habilidades se abre, cabe y cambia de arma con un toque', asyn
   await page.touchscreen.tap(60, 200);   // un toque fuera lo cierra
   await expect(panel).toBeHidden();
 });
+
+test('al elegir blanco sale la vista previa del duelo y se puede cancelar', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await page.locator('#view2d').tap();
+  await kz(page, () => {
+    const O = skirmishtable.world.OPS;
+    const a = O.find(o => o.team === 0 && o.alive), b = O.find(o => o.team === 1 && o.alive);
+    b.x = a.x + 6; b.y = a.y;   // a la vista y a tiro
+    skirmishtable.state.sel = a; skirmishtable.state.target = b;
+    skirmishtable.renderAll();
+  });
+  const duelo = page.locator('#duelo');
+  await expect(duelo).toBeVisible();
+  const atq = await page.locator('#duelo .du-card.atq').boundingBox(), def = await page.locator('#duelo .du-card.def').boundingBox();
+  expect(atq.x).toBeLessThan(844 / 3); expect(def.x + def.width).toBeGreaterThan(844 * 2 / 3);
+  expect(atq.y).toBeLessThan(60); expect(def.y).toBeLessThan(60);
+  const etq = await page.locator('#duelo .du-etq').innerText();
+  expect(etq).toMatch(/Impactar|Sin|visible|válido/i);
+  for (const sel of ['#dux', '#duok']) {
+    const b = page.locator(sel);
+    if (await b.count()) { const box = await b.boundingBox(); expect(box.height).toBeGreaterThanOrEqual(43.5); }
+  }
+  await page.locator('#dux').tap();
+  expect(await kz(page, () => skirmishtable.state.target)).toBeNull();
+  await expect(duelo).toBeHidden();
+});
