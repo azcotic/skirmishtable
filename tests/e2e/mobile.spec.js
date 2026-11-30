@@ -298,3 +298,30 @@ test('el HUD horizontal se pliega con su asa, se recuerda y no estorba a los toq
   await page.locator('#plegarpend').tap();
   await expect(page.locator('#pendientes .pe').first()).toBeVisible();
 });
+
+/* ---------- despliegue en la mesa 3D con el dedo ---------- */
+for (const [nombre, w, h, orient] of [['horizontal', 844, 390, 'horizontal'], ['vertical', 390, 844, '']]) {
+  test(`el despliegue se hace tocando la mesa 3D (teléfono ${nombre})`, async ({ page }) => {
+    await conOrientacion(page, w, h, orient);
+    // como al empezar por turnos: todos los agentes fuera de la mesa
+    await kz(page, () => {
+      for (const o of skirmishtable.world.OPS) { o.alive = false; o.deployed = false; }
+      skirmishtable.table3d.setView(true);
+      skirmishtable.renderAll();
+    });
+    await page.waitForTimeout(400);
+    const antes = await kz(page, () => skirmishtable.world.OPS.filter(o => o.team === 0 && o.deployed === false).length);
+    expect(antes).toBeGreaterThan(0);
+    // un punto de la zona de descenso del primer bando que se vea en pantalla (en vertical la cámara recorta los lados)
+    const p = await kz(page, () => {
+      const dz = skirmishtable.world.DROPZONES.find(d => d.team === 0), vw = innerWidth, vh = innerHeight;
+      for (let f = 0.5; f <= 1; f += 0.05) for (const g of [0.5, 0.3, 0.7]) {
+        const q = skirmishtable.table3d.boardToScreen(dz.x + dz.w * (f > 0.5 ? f : 0.5), dz.y + dz.h * g, 0);
+        if (q.x > 30 && q.x < vw - 30 && q.y > 100 && q.y < vh * 0.55) return q;
+      }
+      return skirmishtable.table3d.boardToScreen(dz.x + dz.w / 2, dz.y + dz.h / 2, 0);
+    });
+    await page.touchscreen.tap(p.x, p.y);
+    await expect.poll(() => kz(page, () => skirmishtable.world.OPS.filter(o => o.team === 0 && o.deployed === false).length)).toBe(antes - 1);
+  });
+}
