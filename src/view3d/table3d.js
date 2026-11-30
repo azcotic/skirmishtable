@@ -6,10 +6,11 @@
  * rules); dragging empty table orbits the camera.
  */
 import { state } from '../state.js';
-import { CTRL, ENGAGE_COL, OBJ_R, TEAMCOL, TEAMCOL_LT, TEAMGREY } from '../config.js';
+import { CTRL, ENGAGE_COL, OBJ_R, ORDEN_COL, TEAMCOL, esquemaTelefono, TEAMCOL_LT, TEAMGREY, esAliado } from '../config.js';
 import { BH, BW, DECOR, DROPZONES, MAP, OBJECTIVES, OPS, TERRAIN } from '../engine/world.js';
 import { chopIncrements, frontSteps } from '../engine/movement.js';
 import { LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
+import { alReiniciarGestos } from '../ui/gestos.js';
 import { RULES, fmtIn } from '../rules/index.js';
 import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, rangeRings, shotEye, shotHit } from '../ui/board.js';
 import { engagements } from '../engine/engage.js';
@@ -652,6 +653,7 @@ function init3D() {
   });
   window.addEventListener("pointerup", () => { controls.enabled = true; });
   window.addEventListener("pointercancel", () => { controls.enabled = true; });
+  alReiniciarGestos(() => { controls.enabled = true; });   // la página perdió el foco con un dedo apoyado
   box.addEventListener("pointermove", ev => {
     if (!state.drag) renderer.domElement.style.cursor = tokenAt(ev) ? "grab" : "";
   });
@@ -873,10 +875,21 @@ export function sync3DOps() {
       band.rotation.x = Math.PI / 2; band.position.set(op.x, 0.04, op.y);
       og.add(band);
     }
-    if (RULES.orders && op.order === "engage") {
+    if (RULES.orders && !esquemaTelefono() && op.order === "engage") {
       const ring = new THREE.Mesh(torus(BR + 0.18, 0.07, 28), flatMat(0xff8c2e));
       ring.rotation.x = Math.PI / 2; ring.position.set(op.x, 0.08, op.y);
       og.add(ring);
+    }
+    if (RULES.orders && esquemaTelefono()) {               // teléfono: la orden, en su propio color: naranja = trabarse, azul = ocultarse (aparte del bando)
+      const oc = ORDEN_COL[op.order === "engage" ? "engage" : "conceal"];
+      const ring = new THREE.Mesh(torus(BR + 0.18, 0.07, 28), flatMat(oc.hex));
+      ring.rotation.x = Math.PI / 2; ring.position.set(op.x, 0.08, op.y);
+      ring.userData.orden = op.order === "engage" ? "engage" : "conceal";
+      og.add(ring);
+      const chapa = cachedText(op.order === "engage" ? "✸" : "◒", "#ffffff", oc.c, 0.62);
+      chapa.position.set(op.x + BR * 0.9, 1.95, op.y - BR * 0.5);
+      chapa.userData.orden = ring.userData.orden;
+      og.add(chapa);
     }
     if (state.sel && state.sel.id === op.id) {
       // range rings, measured from the base edge as the rules do (as on the 2D map):
@@ -897,7 +910,7 @@ export function sync3DOps() {
         og.add(tag);
       }
     }
-    const label = opLabelSprite(op.id);
+    const label = opLabelSprite((!esquemaTelefono() || esAliado(op.team) ? "" : "◆ ") + op.id);   // enemigo: rombo delante (no depende del color)
     label.position.set(op.x, 2.1, op.y);
     og.add(label);
     const wl = woundSprite(op);       // "12/15" over every model, as TTS wound counters show

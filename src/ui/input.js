@@ -28,6 +28,7 @@ import { cargarOculto, puede } from '../game/acciones.js';
 import { accionesHooks } from './acciones.js';
 import { ganchos } from './saurios-plan.js';
 import { guardianTrasCarga } from './saurios-combate.js';
+import { alReiniciarGestos } from './gestos.js';
 
 /* ---------- Recolocación libre (Formaciones Eterna y Acechadora de los Saurios de Lustria) ----------
  * state.recolocar = { id, max, lejos }: el agente se arrastra hasta max pulgadas, sin gastar PA ni contar como
@@ -415,6 +416,8 @@ export function wireInput() {
     state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 0);
     landDrag(d);
   });
+  // la página pierde el foco o se oculta: se abandona el arrastre armado (gestos.js)
+  alReiniciarGestos(() => { if (!state.drag) return; const activo = state.drag.active; state.drag = null; if (activo) { hint(T.mover.cancelado); renderAll(); } });
   // a cancelled touch (system gesture, notification shade) abandons the move cleanly
   window.addEventListener("pointercancel", ev => {
     if (!state.drag || ev.pointerId !== state.drag.pid) return;

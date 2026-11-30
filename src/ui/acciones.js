@@ -50,8 +50,10 @@ export function renderAcciones() {
     const src = document.getElementById(id);
     if (!src) return "";
     const cls = ["accion", extra, ...[...src.classList].filter(c => c !== "mini")].filter(Boolean).join(" ");
-    const [ico, corto] = T.acciones.corto[id] || ["", ""];   // el modo horizontal los muestra como círculos con glifo
-    return `<button class="${cls}" data-press="${id}" data-ico="${ico}" data-corto="${corto}"${src.title ? ` title="${src.title.replace(/"/g, "&quot;")}"` : ""}` +
+    let [ico, corto] = T.acciones.corto[id] || ["", ""];   // el modo horizontal los muestra como círculos con glifo
+    // el botón de Orden es propio y dice la orden vigente, con su color (naranja = trabarse, azul = ocultarse)
+    if (id === "ordbtn" && document.body.classList.contains("apaisado")) { const o = src.classList.contains("engage") ? "engage" : "conceal"; ico = T.orden.icono[o]; corto = T.ordenColor[o + "Corto"]; }
+    return `<button class="${cls}" data-press="${id}" data-ico="${ico}" data-corto="${corto}"${src.title ? ` title="${src.title.replace(/"/g, "&quot;")}"` : ""}${id === "ordbtn" && document.body.classList.contains("apaisado") ? ` aria-label="${(T.ordenColor[(src.classList.contains("engage") ? "engage" : "conceal")] || "").replace(/"/g, "&quot;")}"` : ""}` +
       `${src.disabled ? ' aria-disabled="true"' : ""}>${src.innerHTML}</button>`;
   });
   // ✕ quitar la selección y 📋 ver su ficha, en la línea de la pista (la barra no cambia de alto)

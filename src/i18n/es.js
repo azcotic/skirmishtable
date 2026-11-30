@@ -171,17 +171,36 @@ export const T = {
     paTitulo: (libres, lpa) => `Puntos de acción libres en esta activación: ${libres} de ${lpa}. Cada acción gasta 1 (algunas, más).`,
   },
 
-  // asas del HUD del modo horizontal del teléfono (src/ui/apaisado.js)
+  // menú único ☰ del modo horizontal del teléfono (src/ui/menuunico.js)
+  menuUnico: {
+    abrir: 'Menú', cerrar: 'Cerrar el menú',
+    secciones: 'Secciones', vista: 'Vista', zoom: 'Zoom', partida: 'Partida', dados: 'Dados',
+    acercar: 'Acercar', alejar: 'Alejar', encuadrar: 'Encuadrar',
+    deshacer: 'Deshacer', descargar: 'Descargar de Steam', opciones: 'Opciones',
+    dadosDe: equipo => `Dados de ${equipo}`,
+  },
+
+  // colores de los bandos (src/ui/bandos.js): verde = aliado, rojo = enemigo; el símbolo ayuda a quien no distingue colores
+  bandos: {
+    aliado: 'Aliado', enemigo: 'Enemigo', simboloAliado: '●', simboloEnemigo: '◆',
+    aria: (rol, nombre) => `${nombre}, ${rol}`,
+  },
+
+  // órdenes de los agentes: color propio (naranja = trabarse, azul = ocultarse), separado del color del bando
+  ordenColor: {
+    engage: 'Orden de trabarse (naranja)', conceal: 'Orden de ocultarse (azul)',
+    engageCorto: 'Trabarse', concealCorto: 'Ocultarse',
+  },
+
+  // asa de la lista de despliegue del modo horizontal del teléfono (src/ui/apaisado.js)
   apaisadoHud: {
-    plegarInf: 'Plegar o desplegar los controles de abajo',
-    plegarPend: 'Plegar o desplegar los agentes por activar',
     plegarDesp: 'Plegar o desplegar la lista de agentes por colocar',
   },
 
   // panel de habilidades del modo horizontal del teléfono (src/ui/habilidades.js)
   habilidadesHud: {
     titulo: 'Habilidades', corto: 'Habil.', cerrar: 'Cerrar',
-    unicas: 'Acciones únicas', armas: 'Armas', habilidades: 'Habilidades', ardides: 'Ardides',
+    unicas: 'Acciones', armas: 'Armas', habilidades: 'Habilidades', ardides: 'Ardides',
     coste: n => `Cuesta ${n} ${G.pa.abrev}`,
     noDisponible: motivo => motivo ? `No disponible: ${motivo}` : 'No disponible',
     unaPorPI: 'Una vez por punto de inflexión', unaPorBatalla: 'Una vez por batalla', usada: 'Usada', enMano: 'En mano',
@@ -200,12 +219,6 @@ export const T = {
     tipoDisparo: 'Disparo', tipoCombate: 'Combate',
     sinArma: 'Sin arma para esto',
     ordenOculto: 'Orden: ocultarse', ordenTrabado: 'Orden: trabarse',
-  },
-
-  // tira de agentes por activar (modo horizontal del teléfono; src/ui/pendientes.js)
-  pendientes: {
-    titulo: bando => `Agentes de ${bando} por activar`,
-    activo: 'Activo',
   },
 
   ayuda: {
@@ -337,6 +350,9 @@ export const T = {
       ? `${n} tiene ahora orden de ocultarse 🕵️: a salvo a cubierto, pero no puede ${G.disparar.es} ni ${G.cargar.es}.`
       : `${n} tiene ahora orden de trabarse 💀: puede ${G.disparar.es}, ${G.cargar.es} y combatir.`) +
       ' Puedes volver a cambiarla mientras no haga ninguna acción.',
+    // versiones de una línea para el teléfono horizontal (el detalle está en la ficha y en el título de la pista)
+    eligeAntesCorto: 'Ocultarse: no puede disparar ni cargar. Cámbialo antes de mover.',
+    ayudaCorta: orden => orden === 'conceal' ? 'Orden de ocultarse: no puede disparar ni cargar.' : 'Orden de trabarse: puede disparar, cargar y combatir.',
     pasaATrabarse: n => `<b>${n}</b> pasa a orden de trabarse 💀 para cargar.`,
   },
 

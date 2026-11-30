@@ -223,3 +223,10 @@ export function traducirCatalogo(equipos) {
   }
   return equipos;
 }
+
+// Armas de la partida de prueba (src/config.js, equipos de reserva Ash y Slate): nombres genéricos en español.
+export const ARMAS_DEMO = { srgFire: 'Arma de fuego maestra', srgBlade: 'Espada de energía', firearm: 'Arma de fuego', knife: 'Cuchillo', blades: 'Espadas pesadas' };
+export function traducirArmasDemo(wpn) {
+  for (const [k, n] of Object.entries(ARMAS_DEMO)) if (wpn[k]) wpn[k].name = n;
+  return wpn;
+}

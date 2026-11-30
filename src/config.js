@@ -25,7 +25,30 @@ export const WPN = {
   blades:   {name:"Heavy blades",   type:"M", atk:4, hit:4, dmgN:4, dmgC:5, rules:["Ceaseless"]},
 };
 export const TEAMNAME = ["Ash", "Slate"];
-export const TEAMCOL  = ["#e0672f", "#5b93a6"];
-export const TEAMCOL_LT = ["#f08a4b", "#7fb6c9"];
+// Colores de los bandos: VERDE = aliado, ROJO = enemigo, relativo a quien mira (src/ui/bandos.js decide cuál
+// bando es el aliado y llama a asignarBandos). Los arreglos se cambian en sitio: todos los módulos los leen al dibujar.
+// El verde es claro y el rojo oscuro (distinta luminosidad) y además cada bando lleva su símbolo, para el daltonismo.
+export const COLOR_ALIADO = { c: "#4fd46f", lt: "#8ceca4", gris: "#8fa896", txt: "#1f7a38" };
+export const COLOR_ENEMIGO = { c: "#cf3a33", lt: "#f0746c", gris: "#a08887", txt: "#a02720" };
+// Esquema clásico (escritorio y tablet): Ash naranja y Slate azul, como siempre. Solo el teléfono horizontal usa verde/rojo.
+const CLASICO = { col: ["#e0672f", "#5b93a6"], lt: ["#f08a4b", "#7fb6c9"], gris: ["#a08a7a", "#83909a"] };
+export const TEAMCOL = [...CLASICO.col];
+export const TEAMCOL_LT = [...CLASICO.lt];
 export const ENGAGE_COL = "#e0302a"; // engagement range: the rings round two models about to fight
-export const TEAMGREY = ["#a08a7a", "#83909a"]; // spent: colour drains once an operative has moved
+export const TEAMGREY = [...CLASICO.gris]; // spent: colour drains once an operative has moved
+// Colores de las órdenes, aparte del bando: naranja = trabarse (orden de trabarse), azul = ocultarse (orden de ocultarse)
+export const ORDEN_COL = { engage: { c: "#f5922a", hex: 0xf5922a }, conceal: { c: "#2f7fe0", hex: 0x2f7fe0 } };
+export const bando = { aliado: 0, telefono: false };   // qué bando (0 o 1) se ve como aliado, y si rige el esquema del teléfono
+export function asignarBandos(aliado, telefono = false) {
+  const [a, e] = aliado === 1 ? [1, 0] : [0, 1];
+  bando.aliado = a; bando.telefono = !!telefono;
+  if (!telefono) {
+    for (const i of [0, 1]) { TEAMCOL[i] = CLASICO.col[i]; TEAMCOL_LT[i] = CLASICO.lt[i]; TEAMGREY[i] = CLASICO.gris[i]; }
+    return;
+  }
+  TEAMCOL[a] = COLOR_ALIADO.c; TEAMCOL[e] = COLOR_ENEMIGO.c;
+  TEAMCOL_LT[a] = COLOR_ALIADO.lt; TEAMCOL_LT[e] = COLOR_ENEMIGO.lt;
+  TEAMGREY[a] = COLOR_ALIADO.gris; TEAMGREY[e] = COLOR_ENEMIGO.gris;
+}
+export const esAliado = team => team === bando.aliado;
+export const esquemaTelefono = () => bando.telefono;   // verde/rojo, formas y colores de orden: solo con body.apaisado

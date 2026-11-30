@@ -30,7 +30,6 @@
 <div class="app">
 <header class="topbar">
   <h1>Skirmish<span>Table</span></h1>
-  <button id="plegarinf" class="mini icono" aria-expanded="true" data-t-title="apaisadoHud.plegarInf" data-t-aria="apaisadoHud.plegarInf"></button>
   <div class="vistas">
     <button id="view3d" class="mini active" data-t="vista.mesa3d" data-t-title="vista.mesa3dTitulo"></button>
     <button id="view2d" class="mini" data-t="vista.mapa2d" data-t-title="vista.mapa2dTitulo"></button>
@@ -42,6 +41,12 @@
   <button id="optionsbtn" class="mini icono" data-t-title="app.opcionesTitulo" data-t-aria="app.opciones">⚙</button>
   <button id="panelbtn" class="mini" aria-controls="sidepanel" aria-expanded="false" data-t="app.mostrarPanel" data-t-title="app.panelTitulo"></button>
 </header>
+
+<!-- menú único ☰ del modo horizontal (src/ui/menuunico.js): arriba a la derecha; solo se ve con body.apaisado -->
+<div class="menuhud" id="menuhud">
+  <button id="menubtn" class="menubtn" aria-expanded="false" aria-controls="menupanel" data-t-title="menuUnico.abrir" data-t-aria="menuUnico.abrir">☰</button>
+  <div class="menupanel" id="menupanel" hidden role="dialog" data-t-aria="menuUnico.abrir"></div>
+</div>
 
 <!-- decisiones en mitad de una tirada: Repetición de mando, golpear o bloquear (src/ui/tirada.js) -->
 <dialog id="tirada" class="tirada" aria-live="polite"></dialog>
@@ -74,8 +79,6 @@
       <div id="board3d"></div>
       <div class="hud hudtop" id="hudtop" data-t-aria="mesa.agentes"></div>
       <div class="hud hudbot" id="hudbot"></div>
-      <!-- agentes del bando activo que aún no se han activado (modo horizontal; src/ui/pendientes.js) -->
-      <div class="pendientes" id="pendientes" hidden></div>
       <!-- panel de habilidades (modo horizontal; src/ui/habilidades.js) y vista previa del duelo (src/ui/duelo.js) -->
       <aside class="habpanel" id="habpanel" hidden data-t-aria="habilidadesHud.titulo"></aside>
       <div class="duelo" id="duelo" hidden></div>

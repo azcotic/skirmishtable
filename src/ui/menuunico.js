@@ -1,0 +1,88 @@
+/**
+ * Menú único ☰ del modo horizontal del teléfono (body.apaisado): arriba a la derecha, un solo botón que abre un
+ * panel con TODO lo que antes estaba suelto abajo a la izquierda: pestañas (Agente, Registro, Misión, Más), vista
+ * (3D, 2D, cenital), zoom, deshacer, descarga de Steam, dados y opciones.
+ *
+ * Sin lógica propia, igual que acciones.js: cada botón del menú pulsa el original de index.html (que en este
+ * modo está oculto), así que las reglas de qué se puede hacer siguen en un solo lugar. El menú se cierra al
+ * tocar fuera o al elegir una acción de un solo uso, y recuerda su última sección abierta.
+ */
+import { T } from '../i18n/es.js';
+import { teamOf } from '../view3d/units.js';
+import { TEAMNAME } from '../config.js';
+import { view3D } from '../view3d/table3d.js';
+import { zoomPaso } from './vista2d.js';
+
+const M = T.menuUnico;
+const KEY = "skirmishtable.menuseccion";
+let abierto = false;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const orig = id => document.getElementById(id);
+const visible = el => !!el && !el.hidden && el.style.display !== "none";
+const nombreEquipo = s => (teamOf(s) && teamOf(s).name) || TEAMNAME[s];
+
+export const menuAbierto = () => abierto;
+
+// [id del botón original, texto, ¿cierra el menú al pulsarlo?]
+function boton(id, texto, cierra, extra = "") {
+  const src = orig(id);
+  if (!src) return "";
+  return `<button class="mu-btn${src.classList.contains("active") ? " activo" : ""}" data-orig="${id}" data-cierra="${cierra ? 1 : 0}"${extra}` +
+    ` aria-pressed="${src.classList.contains("active")}"${src.title ? ` title="${esc(src.title)}"` : ""}>${texto}</button>`;
+}
+
+function html() {
+  const tabs = [...document.querySelectorAll(".hojatabs [data-tab]")].map(b =>
+    `<button class="mu-btn mu-tab" data-tab="${b.dataset.tab}" data-cierra="1" aria-selected="${b.getAttribute("aria-selected") === "true"}">${esc(b.textContent)}</button>`).join("");
+  const vistas = [boton("view3d", "3D", false), boton("view2d", "2D", false), visible(orig("view3dtop")) ? boton("view3dtop", esc(T.vista.cenital), false) : ""].join("");
+  const zoom = `<button class="mu-btn" data-zoom="1" aria-label="${M.acercar}" title="${M.acercar}">＋</button>` +
+    `<button class="mu-btn" data-zoom="-1" aria-label="${M.alejar}" title="${M.alejar}">－</button>` +
+    (view3D ? "" : boton("vistareset", M.encuadrar, false, orig("vistareset") && orig("vistareset").hidden ? " disabled" : "").replace(/ title="[^"]*"/, ""));
+  const steam = visible(orig("loadtts")) && orig("loadtts").textContent.trim() ? boton("loadtts", esc(orig("loadtts").textContent.trim()), true) : "";
+  const partida = boton("undo", "↶ " + M.deshacer, true) + steam + boton("optionsbtn", "⚙ " + M.opciones, true);
+  const dados = [0, 1].map(s => orig("dicedock" + s) ? `<button class="mu-btn mu-dado" data-dado="${s}" data-cierra="1">🎲 ${esc(M.dadosDe(nombreEquipo(s)))}</button>` : "").join("");
+  const sec = (t, c) => `<section><h3>${t}</h3><div class="mu-fila">${c}</div></section>`;
+  return `<div class="mu-cab"><b>${M.abrir}</b><button class="mu-x" id="menucerrar" aria-label="${M.cerrar}" title="${M.cerrar}">✕</button></div>` +
+    `<div class="mu-cuerpo">${sec(M.secciones, tabs)}${sec(M.vista, vistas)}${sec(M.zoom, zoom)}${sec(M.partida, partida)}${sec(M.dados, dados)}</div>`;
+}
+
+export function renderMenu() {
+  const p = orig("menupanel"), b = orig("menubtn");
+  if (!p || !b) return;
+  p.hidden = !abierto;
+  b.setAttribute("aria-expanded", String(abierto));
+  if (abierto) {
+    const y = p.querySelector(".mu-cuerpo") ? p.querySelector(".mu-cuerpo").scrollTop : 0;
+    p.innerHTML = html();
+    p.querySelector(".mu-cuerpo").scrollTop = y;
+  }
+}
+export function abrirMenu() { abierto = true; renderMenu(); }
+export function cerrarMenu() { if (!abierto) return; abierto = false; renderMenu(); }
+
+export function wireMenuUnico() {
+  const b = orig("menubtn"), p = orig("menupanel");
+  if (!b || !p) return;
+  b.onclick = () => { abierto ? cerrarMenu() : abrirMenu(); };
+  p.addEventListener("click", ev => {
+    if (ev.target.closest("#menucerrar")) { cerrarMenu(); return; }
+    const z = ev.target.closest("[data-zoom]");
+    if (z) {
+      const f = +z.dataset.zoom;
+      if (view3D) { const c = orig("board3d").querySelector("canvas"); if (c) c.dispatchEvent(new WheelEvent("wheel", { deltaY: f > 0 ? -120 : 120, bubbles: true, cancelable: true })); }
+      else zoomPaso(f > 0 ? 1.4 : 1 / 1.4);
+      setTimeout(renderMenu, 0);
+      return;
+    }
+    const t = ev.target.closest("[data-tab]"), d = ev.target.closest("[data-dado]"), o = ev.target.closest("[data-orig]");
+    const btn = t || d || o;
+    if (!btn || btn.disabled) return;
+    if (t) document.querySelector(`.hojatabs [data-tab="${t.dataset.tab}"]`).click();
+    else if (d) { const ic = document.querySelector(`#dicedock${d.dataset.dado} .diceicon`); if (ic) ic.click(); }
+    else orig(o.dataset.orig).click();
+    if (btn.dataset.cierra === "1") cerrarMenu(); else setTimeout(renderMenu, 50);
+  });
+  // un toque fuera del menú lo cierra
+  document.addEventListener("pointerdown", ev => { if (abierto && !ev.target.closest("#menuhud")) cerrarMenu(); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && abierto) cerrarMenu(); });
+}

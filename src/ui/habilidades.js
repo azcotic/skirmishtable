@@ -12,7 +12,8 @@ import { habilidadesDe } from './ardides.js';
 
 const H = T.habilidadesHud;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let abierto = false, elegida = null, ultimo = "";
+let abierto = false, elegida = null, ultimo = "", seccion = null;
+const ICONO = { unicas: "⚡", armas: "⌖", habilidades: "✦", ardides: "♟" };
 
 const panel = () => document.getElementById("habpanel");
 export const habilidadesAbiertas = () => abierto;
@@ -54,19 +55,21 @@ export function renderHabilidades() {
   box.hidden = !vis;
   if (!vis) { ultimo = ""; return; }
   const lista = tarjetas();
-  const orden = ["unicas", "armas", "habilidades", "ardides"];
-  const cuerpo = orden.map(sec => {
+  const orden = ["unicas", "armas", "habilidades", "ardides"].filter(sec => lista.some(c => c.sec === sec));
+  if (!orden.includes(seccion)) seccion = orden.includes("unicas") && lista.some(c => c.sec === "unicas" && !c.no) ? "unicas" : orden[0] || null;
+  const tabs = orden.length > 1 ? `<div class="hb-tabs" role="tablist">${orden.map(sec => `<button class="hb-tab" role="tab" data-sec="${sec}" aria-selected="${sec === seccion}">${H[sec]}</button>`).join("")}</div>` : "";
+  const cuerpo = [seccion].filter(Boolean).map(sec => {
     const cs = lista.filter(c => c.sec === sec);
-    if (!cs.length) return "";
-    return `<h3>${H[sec]}</h3>` + cs.map(c => {
+    return cs.map(c => {
       const pa = c.pa !== undefined ? `<span class="hb-pa" title="${esc(H.coste(c.pa))}" aria-label="${esc(H.coste(c.pa))}">${c.pa}</span>` : "";
-      return `<button class="hb-card${c.sel || elegida === c.k ? " sel" : ""}${c.no ? " no" : ""}" data-k="${esc(c.k)}"${c.info ? " tabindex=-1" : ""}${c.no && !c.info ? ' aria-disabled="true"' : ""}>` +
-        `<b>${esc(c.nombre)}</b>${pa}${c.desc ? `<small>${esc(c.desc)}</small>` : ""}${c.estado ? `<em>${esc(c.estado)}</em>` : ""}</button>`;
+      const ico = c.arma ? "" : ICONO[sec];
+      return `<button class="hb-card${ico ? " con-ico" : ""}${c.sel || elegida === c.k ? " sel" : ""}${c.no ? " no" : ""}" data-k="${esc(c.k)}"${c.info ? " tabindex=-1" : ""}${c.no && !c.info ? ' aria-disabled="true"' : ""}>` +
+        `${ico ? `<i class="hb-ico" aria-hidden="true">${ico}</i>` : ""}<b>${esc(c.nombre)}</b>${pa}${c.desc ? `<small>${esc(c.desc)}</small>` : ""}${c.estado ? `<em>${esc(c.estado)}</em>` : ""}</button>`;
     }).join("");
   }).join("");
   const c = lista.find(x => x.k === elegida), puede = c && !c.no && c.accion && !c.arma;
   const html = `<div class="hb-cab"><b>${H.titulo}</b><button class="mini icono" id="hbcerrar" aria-label="${H.cerrar}" title="${H.cerrar}">✕</button></div>` +
-    `<div class="hb-cuerpo">${cuerpo || `<p class="hint">${H.vacio}</p>`}</div>` +
+    tabs + `<div class="hb-cuerpo">${cuerpo || `<p class="hint">${H.vacio}</p>`}</div>` +
     `<div class="hb-pie"><button class="mini fuerte" id="hbusar"${puede ? "" : " disabled"}>${puede ? esc(H.usar(c.nombre)) : H.eligeUna}</button></div>`;
   if (html !== ultimo) { box.innerHTML = html; ultimo = html; }
 }
@@ -82,6 +85,8 @@ export function wireHabilidades() {
       if (c && !c.no && c.accion) { cerrarHabilidades(); c.accion(); }
       return;
     }
+    const tb = ev.target.closest(".hb-tab");
+    if (tb) { seccion = tb.dataset.sec; elegida = null; renderHabilidades(); return; }
     const b = ev.target.closest(".hb-card");
     if (!b) return;
     const c = lista.find(x => x.k === b.dataset.k);
