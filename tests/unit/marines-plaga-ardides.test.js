@@ -1,5 +1,6 @@
 // Ardides y equipo de facción de los Marines de Plaga (src/ui/plaga.js, src/game/granadas.js, src/game/equipo.js)
 import { beforeEach, describe, expect, it } from 'vitest';
+import { clasificarAtaque, iniciarCombate } from '../../src/engine/dice.js';
 import { comandoPorId, registrarComandos } from '../../src/data/teams/index.js';
 import { DROPZONES, OPS, buildWorld, mkOp } from '../../src/engine/world.js';
 import { WPN } from '../../src/config.js';
@@ -196,5 +197,22 @@ describe('ardides de tiroteo', () => {
     expect(mom('trasDefensa', { a: co, b: e2, w, r: { dfn: { dice: [3] }, notes: [] } })).not.toContain(ARDID_P.maldicion);
     e2.venenoPlaga = 0;                          // con ficha: hasta 7″
     expect(mom('trasDefensa', { a: co, b: e2, w, r: { dfn: { dice: [3] }, notes: [] } })).toContain(ARDID_P.maldicion);
+  });
+  it('Maldición de la podredumbre al combatir: los 3 del rival le hacen 1 de daño, no son éxito y no se repiten', () => {
+    const est = iniciarCombate({ wa: 'mp.cuchilloPlaga4', wb: 'ad.punos' }, co, e, seq(3, 3, 5, 2, 3));
+    const lados = [[0, co, est.ra, est.hitA, est.wa], [1, e, est.rb, est.hitB, est.wb]];
+    const fijos = [new Set(), new Set()];
+    const reclasificar = (k, roll, hit, w) => { Object.assign(roll, clasificarAtaque(roll.dice, hit, w.rules)); est.pools[k].crit = roll.crit; est.pools[k].norm = roll.norm + (est.acc[k] || 0); };
+    est.rb.dice.splice(0, est.rb.dice.length, 3, 6, 3, 4, 2);   // los dados del rival
+    reclasificar(1, est.rb, est.hitB, est.wb);
+    const antes = est.vida[1].wounds, normAntes = est.pools[1].norm + est.pools[1].crit;
+    const ctx = { angel: co, k: 0, a: co, b: e, est, lados, fijos, reclasificar };
+    expect(mom('trasAtaqueCombate', ctx)).toContain(ARDID_P.maldicion);
+    DISPARADORES.find(x => x.id === 'maldicion-combate').efecto(ctx);
+    expect(est.vida[1].wounds).toBe(antes - 2);
+    expect(est.rb.dice).toEqual([1, 6, 1, 4, 2]);
+    expect([...fijos[1]]).toEqual([0, 2]);
+    expect(est.pools[1].norm + est.pools[1].crit).toBeLessThan(normAntes);
+    expect(mom('trasAtaqueCombate', { ...ctx, angel: e, k: 1 })).not.toContain(ARDID_P.maldicion);   // el rival no es Marine de Plaga
   });
 });

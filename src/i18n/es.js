@@ -732,7 +732,7 @@ export const T = {
     'Veneno virulento': 'Durante la activación o reacción de un Marine de Plaga amigo, antes o después de una acción: un enemigo a 3″ o menos de él, o a 7″ o menos y visible para él, recibe una ficha de Veneno (si no tiene). (Costo en PM por confirmar.)',
     'Final ponzoñoso': 'Cuando un Marine de Plaga amigo queda incapacitado, antes de retirarlo: cada enemigo a 3″ o menos y visible recibe una ficha de Veneno; si ya tenía (también si la acaba de recibir), sufre 1 de daño en su lugar. (Costo en PM por confirmar.)',
     'Robustez enfermiza': 'Cuando un dado de ataque hace daño a un Marine de Plaga amigo: hasta el final de esa activación o reacción, Asquerosamente resistentes resta siempre 1 (sin tirar, hasta un mínimo de 2). (Costo en PM por confirmar.)',
-    'Maldición de la podredumbre': 'Al disparar un Marine de Plaga amigo a un enemigo a 3″ o menos (7″ si tiene ficha de Veneno tuya), tras la defensa: por cada 3 que saque el rival, sufre 1 de daño y ese dado no cuenta como éxito. (Solo disparos por ahora; costo en PM por confirmar.)',
+    'Maldición de la podredumbre': 'Cuando un Marine de Plaga amigo combate o dispara contra un enemigo a 3″ o menos (7″ si tiene ficha de Veneno tuya), después de que el rival tire sus dados de ataque o de defensa: por cada 3 que saque, sufre 1 de daño y ese dado no cuenta como éxito ni se puede repetir. (Costo en PM por confirmar.)',
     'Señor del Espacio y el Tiempo': 'Cuando un agente enemigo visible a 6″ o menos de un Sacerdote tuyo empieza su activación, su Movimiento baja 2″ hasta el final del punto de inflexión (nunca por debajo de 4″).',
   },
   // ventana de ardides de tiroteo (src/ui/tirada.js, ofrecerArdides; motor en src/game/disparadores.js)
@@ -893,7 +893,7 @@ export const T = {
     miasmaVenenoso: { nombre: 'Miasma venenoso',
       desc: 'Psíquica. Elige un enemigo visible a 7″ o menos: recibe una ficha de Veneno (si no tiene). Si ya tenía una, sufre 3 de daño en su lugar.' },
     vitalidadPutrida: { nombre: 'Vitalidad pútrida',
-      desc: 'Psíquica. Elige un agente amigo visible a 3″ o menos y tira 2D6: si la suma es 7, recupera 7 heridas; si no, tantas como el dado más alto. Una vez por punto de inflexión para todo tu comando.' },
+      desc: 'Psíquica. Elige un agente amigo visible a 3″ o menos y tira 2D6: si la suma es 7, recupera 7 heridas; si no, tantas como el dado más alto. Una vez por punto de inflexión y por agente.' },
     mayalGiratorio: { nombre: 'Mayal giratorio',
       desc: 'Cuenta como una acción de Combatir. Cada otro agente visible a 2″ o menos recibe 1D3+2 de daño (tirada por separado). Un enemigo que reciba un 3 en el D3 obtiene además una ficha de Veneno. No se puede con orden de ocultarse.' },
     flujoTemporal: { nombre: 'Flujo temporal',
@@ -1347,7 +1347,7 @@ export const T = {
       ],
       '3466172522:conjuraplagas': [
         ['Miasma venenoso (1 PA)', 'Psíquica. Un enemigo visible a 7″ o menos recibe una ficha de Veneno; si ya tenía, sufre 3 de daño.'],
-        ['Vitalidad pútrida (1 PA)', 'Psíquica. Un amigo visible a 3″ o menos tira 2D6: con suma 7 recupera 7 heridas, si no, tantas como el dado más alto. Una vez por punto de inflexión.'],
+        ['Vitalidad pútrida (1 PA)', 'Psíquica. Un amigo visible a 3″ o menos tira 2D6: con suma 7 recupera 7 heridas, si no, tantas como el dado más alto. Una vez por punto de inflexión y por agente.'],
       ],
       '3466172522:combatiente': [
         ['Fortaleza repugnante', 'Cuando le disparan, los 5+ de sus dados de defensa son éxitos críticos.'],
