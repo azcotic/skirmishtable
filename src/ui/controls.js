@@ -5,6 +5,7 @@ import { limpiarSilencio } from '../game/disparadores.js';
 import { alNuevoPI as marcadoresAlNuevoPI } from '../game/marcadores.js';
 import { reiniciarArpon } from '../game/kommandos.js';
 import { state } from '../state.js';
+import { mapaVisible } from '../config.js';
 import { px } from '../engine/geometry.js';
 import { FEATS } from '../engine/grid.js';
 import { BH, BW, MAP, MAPS, OPS, TERRAIN, buildWorld, rosterDefs, scatterRoster } from '../engine/world.js';
@@ -97,7 +98,7 @@ function renderMapButtons() {
   box.innerHTML = "";
   const rows = new Map();
   for (const [key, m] of Object.entries(MAPS)) {
-    if (!m) continue;
+    if (!m || !mapaVisible(key, m)) continue;
     const group = m.group || T.partida.importados;
     if (!rows.has(group)) {
       const row = document.createElement("div"); row.className = "maprow";

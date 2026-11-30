@@ -23,7 +23,7 @@ export default defineConfig({
     baseURL: URL_BASE,
     viewport: { width: 1440, height: 1000 },
     // the side panel starts folded; the tests drive its buttons, so open it (src/ui/sidepanel.js)
-    storageState: { cookies: [], origins: [{ origin: URL_BASE, localStorage: [{ name: 'skirmishtable.sidebar', value: 'open' }, { name: 'skirmishtable.avanzado', value: 'open' }, { name: 'skirmishtable.options', value: '{"despliegue":"azar","activaciones":"libres"}' }, { name: 'skirmishtable.inicio', value: 'omitir' }] }] },
+    storageState: { cookies: [], origins: [{ origin: URL_BASE, localStorage: [{ name: 'skirmishtable.sidebar', value: 'open' }, { name: 'skirmishtable.avanzado', value: 'open' }, { name: 'skirmishtable.options', value: '{"despliegue":"azar","activaciones":"libres"}' }, { name: 'skirmishtable.inicio', value: 'omitir' }, { name: 'skirmishtable.mapas', value: 'todos' }] }] },
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
   // Grupos que se pueden correr por separado: npm run test:e2e:<grupo>

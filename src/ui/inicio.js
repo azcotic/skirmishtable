@@ -26,7 +26,7 @@ import { doUndo, snapshot, tray } from './panels.js';
 import { hint, logLine } from './dom.js';
 import { renderAll } from './board.js';
 import { setAlNuevoPI } from './controls.js';
-import { TEAMNAME } from '../config.js';
+import { TEAMNAME, mapaVisible } from '../config.js';
 import { G } from '../i18n/es.js';
 import { teamOf } from '../view3d/units.js';
 import { ARDIDES } from '../i18n/nombres.js';
@@ -149,7 +149,7 @@ function opcionesComando(lado) {
 function opcionesMapa() {
   const grupos = new Map();
   for (const [k, m] of Object.entries(MAPS)) {
-    if (!m || /^imp/.test(k)) continue;
+    if (!m || /^imp/.test(k) || !mapaVisible(k, m)) continue;
     const g = m.group || "";
     if (!grupos.has(g)) grupos.set(g, []);
     grupos.get(g).push(`<button class="pant-mapa${eleccion.mapa === k ? " activa" : ""}" data-v="${esc(k)}" title="${esc(m.name)}">${esc(m.short || m.name)}</button>`);

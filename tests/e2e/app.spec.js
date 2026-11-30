@@ -63,6 +63,14 @@ test('loads Volkus AO 1 on the 3D table, with the grouped map and rules pickers'
   await expect(page.locator('#mapbtns button')).toHaveCount(15);
 });
 
+test('sin la bandera de todos los mapas, solo se ofrece Volkus 1', async ({ page }) => {
+  await page.evaluate(() => localStorage.removeItem('skirmishtable.mapas'));
+  await page.reload();
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);
+  await expect(page.locator('#mapbtns button')).toHaveCount(1);
+  await expect(page.locator('#mapbtns button[title="Volkus AO 1"]')).toHaveCount(1);
+});
+
 test('drags an operative into the stronghold corner nook on the 3D table', async ({ page }) => {
   await place(page, 'A2', 10.71, 7.48);
   const during = await drag(page, [10.71, 7.48], [12.05, 4.25], true);
