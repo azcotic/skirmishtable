@@ -50,7 +50,7 @@ import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, pla
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
 import { mapaRecordado, pantallaModoMapa, recordarMapa } from './modomapa.js';
 import { cargarRetrato, facciones, pantallaFaccion, precargarVecinas } from './facciones.js';
-import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pantallaFormacion } from './formacion.js';
+import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
 import * as FM from '../game/formacion.js';
 import { guardarEquipo } from '../game/equiposGuardados.js';
 
@@ -141,6 +141,8 @@ function contenidoNuevo() {
       return { titulo: T.modoMapa.titulo, cuerpo: r.cuerpo, pie: herr + r.pie };
     }
     case "tfaccion0": case "tfaccion1": {
+      const rg = tfac[s].reglas;   // Reglas del comando abiertas desde la tarjeta (solo consulta)
+      if (rg) return pantallaReglas(rg.b, rg.ui, ctxPlan);
       const r = pantallaFaccion(tfac[s]);
       return { titulo: s === 0 ? T.facciones.titulo : T.facciones.tituloRival, cuerpo: r.cuerpo, pie: r.pie };
     }
@@ -204,6 +206,8 @@ function accionNuevo(btn) {
       return;
     case "tfaccion0": case "tfaccion1": {
       const t = tfac[s], lista = facciones();
+      if (t.reglas) { if (a === "vista:formacion") t.reglas = null; else accionFormacion(a, t.reglas.b, t.reglas.ui, s, ctxPlan); return render(); }
+      if (a === "fac-reglas") { t.reglas = { b: FM.borradorInicial(lista[t.idx]), ui: { ...nuevoEstadoUI(), vista: "reglas" } }; return render(); }
       const mover = d => { t.idx = (t.idx + d + lista.length) % lista.length; render(); };
       if (a === "fac-ant") return mover(-1);
       if (a === "fac-sig") return mover(1);
@@ -510,6 +514,7 @@ function ir(siguiente) { pila.push(paso); paso = siguiente; render(); }
 function atras() {
   esperandoCarga = false;
   if (flujo && /^tformacion/.test(paso) && atrasFormacion(uiForm[+paso.slice(-1)])) return render();   // de Equipo o Reglas a la formación
+  if (flujo && /^tfaccion/.test(paso) && tfac[+paso.slice(-1)].reglas) { tfac[+paso.slice(-1)].reglas = null; return render(); }
   if (pila.length) { paso = pila.pop(); render(); }
 }
 // En la formación, cuando ya llegaron las miniaturas, empieza a bajar de fondo lo de la partida (mapa y modelos)

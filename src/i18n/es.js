@@ -676,7 +676,7 @@ export const T = {
   facciones: {
     titulo: 'Elige tu facción', tituloRival: 'Elige la facción rival',
     anterior: 'Facción anterior', siguiente: 'Facción siguiente',
-    elegir: 'Elegir esta facción', elegirRival: 'Elegir como rival',
+    elegir: 'Elegir esta facción', elegirRival: 'Elegir como rival', elegirCorto: 'Elegir', elegirRivalCorto: 'Elegir rival',
     cargando: 'Cargando miniatura…',
     verMiniatura: mb => `Ver miniatura (≈${mb} MB)`,
     dificultadEt: 'Dificultad', estiloEt: 'Estilo', agentesEt: 'Agentes',

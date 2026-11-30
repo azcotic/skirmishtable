@@ -1645,3 +1645,85 @@ body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events:
   .fm2-pie { padding: 0 3px 0 8px; } .fm2-pie .tel-principal, .fm2-pie .fm2-eqlinea { min-height: 36px; } .fm2-pie .tel-principal { font-size: 16px; }
   .fm2-libro { width: 40px; height: 34px; } .fm2-libro .ico { width: 24px; height: 24px; }
 }
+
+/* ===================== Carrusel de facciones (src/ui/facciones.js): tres tarjetas, la central elegida =====================
+ * Mismo skin que la formación: marco de pixel art, suelo de placas, pedestal; emblema propio de cada equipo. */
+.tel-pie:empty { display: none; }
+.emb-gn { background-image: url("./assets/ui/emb-gn.png"); } .emb-ad { background-image: url("./assets/ui/emb-ad.png"); }
+.emb-am { background-image: url("./assets/ui/emb-am.png"); } .emb-sl { background-image: url("./assets/ui/emb-sl.png"); }
+.emb-mp { background-image: url("./assets/ui/emb-mp.png"); } .emb-ok { background-image: url("./assets/ui/emb-ok.png"); }
+.emb-fg { background-image: url("./assets/ui/emb-fg.png"); }
+.fc { height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
+.fc-pista { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.fc .fc-tarjeta { min-width: 0; min-height: 0; padding: 0; border-radius: 0; gap: 0; overflow: hidden; color: var(--kt-texto); }
+.fc-emb { display: block; flex: none; width: 40px; height: 40px; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated !important;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); }
+
+/* escena de la tarjeta: suelo de placas y la miniatura de pie sobre el pedestal */
+.fc-escena { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden;
+  background: radial-gradient(ellipse 60% 45% at 50% 78%, rgba(95, 224, 138, .18), transparent 70%),
+    radial-gradient(ellipse 90% 80% at 50% 60%, transparent 40%, rgba(0, 0, 0, .7) 100%), url("./assets/ui/suelo.png") 0 0 / 48px 24px, #0b1516;
+  image-rendering: pixelated; container-type: size; }
+.fc-escena * { image-rendering: auto; }
+.fc-escena { --p: min(72cqw, 46cqh); }   /* ancho del pedestal; la miniatura se mide con él para pisar su tapa */
+.fc .fac-retrato { position: relative; z-index: 2; min-height: 0; width: calc(var(--p) * 1.05); height: calc(var(--p) * 1.58); margin-bottom: calc(var(--p) * -.49);
+  border-radius: 0; background: none; box-shadow: none; overflow: visible; display: flex; align-items: center; justify-content: center; }
+.fc .fac-retrato img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; opacity: 0; transition: opacity .35s;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .65)); }
+.fc .fac-retrato.con-imagen img { opacity: 1; }
+.fc .fac-iniciales { width: 30cqh; height: 30cqh; margin-bottom: 30%; font-size: 12cqh; }
+.fc-ped { position: relative; z-index: 1; flex: none; width: var(--p); aspect-ratio: 52 / 46; margin-bottom: 5%;
+  background: url("./assets/ui/pedestal-sel.png") center / 100% 100% no-repeat; image-rendering: pixelated !important;
+  filter: drop-shadow(0 0 10px rgba(95, 224, 138, .6)); }
+
+/* tarjeta central: escena a la izquierda, información a la derecha */
+.fc .fc-tarjeta.centro { z-index: 3; flex: none; width: min(66%, 680px); height: 100%; display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); }
+.fc-info { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 8px 12px; overflow-y: auto; }
+.fc-cab { display: flex; align-items: center; gap: 8px; }
+.fc-nombre { margin: 0; font: 800 26px/1 "Big Shoulders", sans-serif; text-transform: uppercase; color: var(--kt-oro); text-shadow: 0 2px 0 #2a1a08; }
+.fc-desc { margin: 0; font-size: 13px; line-height: 1.4; color: #d8d4c8; }
+.fc-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fc-dato { display: flex; flex-direction: column; align-items: center; padding: 3px 4px; border-radius: 6px; border: 2px solid #46607e; background: linear-gradient(#1f3247, #142233); text-align: center; }
+.fc-dato span { font: 600 10px "Big Shoulders", sans-serif; letter-spacing: .05em; text-transform: uppercase; color: #cfcdc2; }
+.fc-dato b { font: 800 16px/1.1 "Big Shoulders", sans-serif; color: #fff; }
+.fc-dato.dif-baja { border-color: #46684a; background: linear-gradient(#24432f, #17301f); }
+.fc-dato.dif-media { border-color: #6a6440; background: linear-gradient(#423f24, #2c2a17); }
+.fc-dato.dif-alta { border-color: #8a3d32; background: linear-gradient(#55211a, #3a1510); }
+.fc-acc { margin-top: auto; display: flex; gap: 8px; align-items: center; }
+.fc-acc .fc-elegir { flex: 1; min-height: 44px; min-width: 0; font-size: 20px; }
+
+/* vecinas: más pequeñas y atenuadas, asomando por los lados */
+.fc .fc-tarjeta.izq, .fc .fc-tarjeta.der { position: relative; z-index: 1; flex: none; width: min(26%, 260px); height: 82%; display: flex; flex-direction: column;
+  align-items: stretch; cursor: pointer; filter: brightness(.55) saturate(.7); transition: filter .2s; }
+.fc .fc-tarjeta.izq { margin-right: -2%; } .fc .fc-tarjeta.der { margin-left: -2%; }
+.fc .fc-tarjeta.izq:hover, .fc .fc-tarjeta.der:hover { filter: brightness(.8) saturate(.9); }
+.fc-tarjeta.izq .fc-escena, .fc-tarjeta.der .fc-escena { flex: 1; }
+.fc-tarjeta.izq .fc-ped, .fc-tarjeta.der .fc-ped { background-image: url("./assets/ui/pedestal.png"); filter: none; }
+.fc-tarjeta.izq .fc-emb, .fc-tarjeta.der .fc-emb { position: absolute; top: 6px; left: 6px; z-index: 4; width: 32px; height: 32px; }
+.fc-nom { padding: 4px 6px; font: 700 14px/1.1 "Big Shoulders", sans-serif; text-transform: uppercase; text-align: center; color: var(--kt-oro);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc .fac-puntos { min-height: 22px; }
+.fc .fac-punto { width: 22px; height: 22px; } .fc .fac-punto::after { inset: 7px; background: #3a4a4a; } .fc .fac-punto.ahora::after { background: var(--kt-oro); inset: 6px; }
+
+/* teléfono horizontal */
+@media (orientation: landscape) and (max-height: 500px) {
+  .fc .fc-tarjeta.centro { width: min(64%, 560px); }
+  .fc-nombre { font-size: 22px; } .fc-desc { font-size: 12px; } .fc-emb { width: 32px; height: 32px; }
+  .fc-acc .fc-elegir { min-height: 40px; font-size: 18px; }
+}
+/* teléfono vertical: la central apila escena arriba e información abajo; las vecinas asoman menos */
+@media (orientation: portrait) and (max-width: 899px) {
+  .fc .fc-tarjeta.centro { width: 78%; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .fc .fc-tarjeta.izq, .fc .fc-tarjeta.der { width: 22%; height: 60%; }
+  .fc .fc-tarjeta.izq { margin-right: -6%; } .fc .fc-tarjeta.der { margin-left: -6%; }
+}
+/* tablet y PC */
+@media (min-width: 900px) and (min-height: 600px) {
+  .fc-nombre { font-size: 34px; } .fc-desc { font-size: 15px; } .fc-emb { width: 56px; height: 56px; }
+  .fc-dato b { font-size: 20px; } .fc-dato span { font-size: 12px; }
+}
+.fc-tarjeta.izq .fc-emb { left: auto; right: 6px; }
+@media (min-width: 900px) and (min-height: 600px) {
+  .fc .fc-tarjeta.centro { width: min(66%, 900px); grid-template-columns: minmax(0, 52%) minmax(0, 1fr); }
+  .fc .fc-tarjeta.izq, .fc .fc-tarjeta.der { width: min(20%, 240px); height: 68%; }
+}

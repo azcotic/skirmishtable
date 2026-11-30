@@ -26,17 +26,16 @@ const retratos = new Map();
 export const retratoConocido = id => retratos.get(id);
 
 function pintarRetrato(id) {
-  const caja = typeof document !== 'undefined' && document.querySelector(`[data-retrato="${id}"]`);
-  if (!caja) return;
-  const url = retratos.get(id);
-  caja.classList.toggle('con-imagen', !!url && url !== 'cargando');
-  caja.classList.toggle('cargando', url === 'cargando');
-  const img = caja.querySelector('img');
-  if (url && url !== 'cargando') {
-    if (img) img.src = url; else caja.insertAdjacentHTML('afterbegin', `<img alt="" src="${url}">`);
+  if (typeof document === 'undefined') return;
+  const url = retratos.get(id), hay = !!url && url !== 'cargando';
+  for (const caja of document.querySelectorAll(`[data-retrato="${id}"]`)) {   // la tarjeta central y, si asoma, la vecina
+    caja.classList.toggle('con-imagen', hay);
+    caja.classList.toggle('cargando', url === 'cargando');
+    const img = caja.querySelector('img');
+    if (hay && img) img.src = url;
   }
   const btn = document.querySelector(`[data-a="miniatura:${id}"]`);
-  if (btn) btn.hidden = !!url && url !== 'cargando' ? true : (url === 'cargando' || !conexionLenta());
+  if (btn) btn.hidden = hay ? true : (url === 'cargando' || !conexionLenta());
 }
 
 // Pide el retrato de `id` (primero la caché; si no, baja el modelo salvo ahorro de datos). Pinta al llegar.
@@ -63,34 +62,47 @@ export function precargarVecinas(lista, idx) {
   else setTimeout(pedir, 1500);
 }
 
+// Emblema de cada equipo: pixel art propio (src/assets/ui/emb-*.png, scripts/ui-pixelart.mjs), inspirado en su temática
+const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg' };
+export const emblemaDe = id => EMBLEMA[id] || null;
+
+// Una tarjeta del carrusel: la central (completa) o una vecina (miniatura, emblema y nombre; tocarla la trae al centro)
+function tarjeta(id, papel, estado) {
+  const F = T.facciones, c = comandoPorId(id), d = F.datos[id] || {}, nombre = c ? c.nombre : id;
+  const url = retratoConocido(id), conImg = typeof url === 'string' && url !== 'cargando';
+  const emb = emblemaDe(id);
+  const figura = `<div class="fc-escena"><div class="fc-fig fac-retrato${conImg ? ' con-imagen' : ''}${url === 'cargando' ? ' cargando' : ''}" data-retrato="${id}" style="--fac:${COLOR[id] || '#555'}">
+      <img alt=""${conImg ? ` src="${url}"` : ''}><span class="fac-iniciales" aria-hidden="true">${esc(iniciales(nombre))}</span><span class="fac-cargando">${F.cargando}</span></div>
+      <span class="fc-ped" aria-hidden="true"></span></div>`;
+  if (papel !== 'centro') {
+    return `<button class="fc-tarjeta fac-tarjeta ${papel} marco" data-a="${papel === 'izq' ? 'fac-ant' : 'fac-sig'}" aria-label="${esc(nombre)}">
+      ${emb ? `<i class="fc-emb emb-${emb}"></i>` : ''}${figura}<span class="fc-nom">${esc(nombre)}</span></button>`;
+  }
+  const lenta = conexionLenta(), mb = Math.round(pesoRetratoMB(id) * 10) / 10;
+  return `<article class="fc-tarjeta fac-tarjeta centro marco" data-id="${id}">
+    ${figura}
+    <div class="fc-info">
+      <header class="fc-cab">${emb ? `<i class="fc-emb emb-${emb}"></i>` : ''}<h3 class="fc-nombre">${esc(nombre)}</h3></header>
+      <p class="fc-desc">${esc(d.desc || '')}</p>
+      <div class="fc-datos">
+        <div class="fc-dato dif-${d.dificultad || 'media'}"><span>${F.dificultadEt}</span><b>${F.dificultad[d.dificultad || 'media']}</b></div>
+        <div class="fc-dato"><span>${F.estiloEt}</span><b>${esc(d.estilo || '')}</b></div>
+        <div class="fc-dato"><span>${F.agentesEt}</span><b>${c ? seleccionesMax(c) : ''}</b></div>
+      </div>
+      <button class="fm2-btn fac-mini" data-a="miniatura:${id}"${conImg || url === 'cargando' || !lenta ? ' hidden' : ''}>${F.verMiniatura(mb)}</button>
+      <div class="fc-acc"><button class="fm2-libro" data-a="fac-reglas" aria-label="${T.fm2.reglasComando}" title="${T.fm2.reglasComando}"><i class="ico ico-libro"></i></button>
+        <button class="tel-principal fc-elegir" data-a="continuar">${estado.lado === 0 ? F.elegirCorto : F.elegirRivalCorto}</button></div>
+    </div></article>`;
+}
+
 // El cuerpo de la pantalla: { cuerpo, pie }. estado: { idx, lado } (lado: 0 = tuyo, 1 = rival)
+// Tres tarjetas: la del centro es la elegida (grande); a los lados asoman la anterior y la siguiente, más pequeñas.
 export function pantallaFaccion(estado) {
-  const F = T.facciones, lista = facciones(), id = lista[estado.idx], c = comandoPorId(id), d = F.datos[id] || {};
-  const url = retratoConocido(id);
-  const conImg = typeof url === 'string' && url !== 'cargando';
-  const lenta = conexionLenta();
-  const mb = Math.round(pesoRetratoMB(id) * 10) / 10;
-  const nombre = c ? c.nombre : id;
+  const lista = facciones(), n = lista.length, id = lista[estado.idx];
+  const ant = lista[(estado.idx - 1 + n) % n], sig = lista[(estado.idx + 1) % n];
   const puntos = lista.map((x, k) => `<button class="fac-punto${k === estado.idx ? ' ahora' : ''}" data-a="faccion:${k}" aria-label="${esc((comandoPorId(x) || {}).nombre || x)}"></button>`).join('');
-  const cuerpo = `<div class="fac-escena eq${estado.lado}">
-    <button class="fac-flecha" data-a="fac-ant" aria-label="${F.anterior}">‹</button>
-    <article class="fac-tarjeta" data-id="${id}">
-      <div class="fac-retrato${conImg ? ' con-imagen' : ''}${url === 'cargando' ? ' cargando' : ''}" data-retrato="${id}" style="--fac:${COLOR[id] || '#555'}">
-        ${conImg ? `<img alt="" src="${url}">` : ''}<span class="fac-iniciales" aria-hidden="true">${esc(iniciales(nombre))}</span>
-        <span class="fac-cargando">${F.cargando}</span>
-      </div>
-      <div class="fac-info">
-        <h3 class="fac-nombre">${esc(nombre)}</h3>
-        <p class="fac-desc">${esc(d.desc || '')}</p>
-        <ul class="fac-datos">
-          <li><span>${F.dificultadEt}</span><b class="dif-${d.dificultad || 'media'}">${F.dificultad[d.dificultad || 'media']}</b></li>
-          <li><span>${F.estiloEt}</span><b>${esc(d.estilo || '')}</b></li>
-          <li><span>${F.agentesEt}</span><b>${c ? T.inicio.comandoAgentes(seleccionesMax(c)) : ''}</b></li>
-        </ul>
-        <button class="tel-sec-btn fac-mini" data-a="miniatura:${id}"${conImg || url === 'cargando' || !lenta ? ' hidden' : ''}>${F.verMiniatura(mb)}</button>
-      </div>
-    </article>
-    <button class="fac-flecha" data-a="fac-sig" aria-label="${F.siguiente}">›</button>
-  </div><div class="fac-puntos" role="tablist">${puntos}</div>`;
-  return { cuerpo, pie: `<button class="tel-principal" data-a="continuar">${estado.lado === 0 ? F.elegir : F.elegirRival}</button>` };
+  const cuerpo = `<div class="fc eq${estado.lado}">
+    <div class="fc-pista">${tarjeta(ant, 'izq', estado)}${tarjeta(id, 'centro', estado)}${tarjeta(sig, 'der', estado)}</div>
+    <div class="fac-puntos" role="tablist">${puntos}</div></div>`;
+  return { cuerpo, pie: '' };
 }

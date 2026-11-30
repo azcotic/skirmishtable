@@ -312,6 +312,8 @@ export function pantallaFormacion(b, ui, lado, ctx) {
     pie: pieFormacion(b, ctx),
   };
 }
+// Reglas del comando por sí sola (desde el carrusel de facciones, antes de elegir): { titulo, cuerpo, pie }
+export function pantallaReglas(b, ui, ctx) { const r = vistaReglas(b, ui, ctx); return { titulo: Q().reglas.titulo(F.comandoDe(b).nombre), ...r }; }
 // "←" del inicio: desde Equipo o Reglas vuelve a la formación (true); si no, que el inicio haga lo suyo (false)
 export function atrasFormacion(ui) {
   if (ui.hoja) { ui.hoja = null; return true; }
