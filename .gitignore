@@ -167,3 +167,4 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+.sector-medida.json

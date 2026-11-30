@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import os from 'node:os';
 import { inlineIntoHtml } from './scripts/inline-plugin.js';
 import { guardarEncuadres } from './scripts/guardar-encuadres-plugin.js';
 
@@ -12,5 +13,12 @@ export default defineConfig({
   // (el archivo de encuadres lo escribe la pantalla #/encuadres: que no recargue la página mientras se edita)
   server: { watch: { ignored: ['**/src/data/retrato-encuadres.js'] }, allowedHosts: ['.devtunnels.ms', '.trycloudflare.com', '.ngrok-free.app', '.ngrok.app', '.loca.lt'] },
   build: { target: 'es2020', outDir: 'dist', cssCodeSplit: false, modulePreload: false, assetsInlineLimit: 100000000 },
-  test: { include: ['tests/unit/**/*.test.js'], environment: 'node', fsModuleCache: true },   // fsModuleCache: guarda las transformaciones entre ejecuciones
+  // Pocos workers a propósito: las pruebas pesadas (rutas, IA, mapas) son de CPU/memoria; con un worker por núcleo
+  // se pelean entre sí y todo tarda 2-5 veces más (y salta el timeout). VITEST_MAX_WORKERS lo cambia.
+  test: {
+    include: ['tests/unit/**/*.test.js'], environment: 'node',
+    fsModuleCache: true,   // guarda las transformaciones entre ejecuciones
+    maxWorkers: Number(process.env.VITEST_MAX_WORKERS) || Math.max(2, Math.min(4, Math.floor(os.availableParallelism() / 2))),
+    testTimeout: 30000,    // con el equipo cargado una prueba de rutas puede pasar de los 5 s por defecto
+  },
 });
