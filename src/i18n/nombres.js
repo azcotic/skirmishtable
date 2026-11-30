@@ -16,6 +16,7 @@ export const COMANDOS = {
   'Nemesis Claw': 'Garra Némesis',
   'Plague Marines': 'Marines de Plaga',
   'Seraphon': 'Saurios de Lustria',
+  'Fellgor Ravagers': 'Expoliagores Impíos',
 };
 
 export const AGENTES = {
@@ -57,6 +58,17 @@ export const AGENTES = {
   'Plague Marine Icon Bearer': 'Portaicono',
   'Malignant Plaguecaster': 'Conjuraplagas maligno',
   'Plague Marine Warrior': 'Combatiente',
+  // Expoliagores Impíos
+  'Ironhorn': 'Cuernoférreo',
+  'Deathknell': 'Pena de Muerte',
+  'Fluxbray': 'Flujogrey',
+  'Gnarlscar': 'Portalacras',
+  'Gorehorn': 'Cuernoentrañas',
+  'Herd-Goad': 'Domador',
+  'Mangler': 'Triturador',
+  'Shaman': 'Chamán',
+  'Toxhorn': 'Putrecuerno',
+  'Vandal': 'Vándalo',
   // Garra Némesis
   'Visionary': 'Visionario',
   'Fearmonger': 'Siembramiedos',
@@ -90,7 +102,12 @@ const ARDIDES_MP = {
   estrategia: ['Contagio', 'Lentos y mortíferos', 'Nube de moscas', 'Nurgletes'],
   tiroteo: ['Veneno virulento', 'Final ponzoñoso', 'Robustez enfermiza', 'Maldición de la podredumbre'],
 };
+const ARDIDES_FG = {
+  estrategia: ['Temperamento violento', 'Emboscada', 'Disparos desgarradores', 'Determinación temeraria'],
+  tiroteo: ['Asalto despiadado', 'Rabia salvaje', 'Furia animal', 'Impulso sangriento'],
+};
 export const ARDIDES = {
+  '3464059773': ARDIDES_FG,   // Expoliagores Impíos (Fellgor Ravagers)
   '3466172522': ARDIDES_MP,   // Marines de Plaga
   '3272457903': ARDIDES_SL,   // Saurios de Lustria (comando casero)
   '2272196183': ARDIDES_AM,   // Ángeles de la Muerte

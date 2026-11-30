@@ -59,6 +59,12 @@ const ARGS = {
   'plaga.logFinal': ['A1', ['x', 'y']],
   'plaga.logMaldicion': ['A1', 2],
   'plaga.logVirulento': ['A1', 'B1'],
+  'fellgor.rejuvenecimientoLog': ['A1', 'B1', false, 2, 4, 3],
+  'fellgor.cazacabezas': ['A1', 2, 2],
+  'fellgor.golpeUno': ['A1', 2, 3],
+  'fellgor.marcasLog': ['A1', 3, true],
+  'fellgor.emboscadaLog': ['A1', true],
+  'fellgor.filosOpcion': ['crit', 'norm'],
   'partida.notaFina': ['Volkus AO 1', 30, 22, 'despliegue', 40, ''],
   'partida.notaMuros': ['Gallowdark', 30, 22, 'despliegue', 12, 2, 'fuente'],
 };
