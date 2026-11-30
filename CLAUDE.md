@@ -63,13 +63,32 @@ licencia que exija aviso.
 ```sh
 npm ci                  # instalar dependencias bloqueadas (usar ci, no install)
 npm run dev -- --host   # servidor de desarrollo, accesible desde el teléfono en la misma red
-npm test                # tests del motor (Vitest)
+npm test                # tests del motor (Vitest), suite completa: solo antes del PR
+npm run test:cambios    # solo los sectores que toca tu cambio (lee git diff + archivos sin commitear)
+npm run test:sector -- red ia   # uno o varios sectores a mano
+npm run test:sectores   # lista sectores, nº de archivos/tests y tiempo medido (-- --medir lo actualiza)
 npm run build           # build de producción -> dist/
 npm run test:e2e        # Playwright contra el build: los 32 tests (lento)
 npm run test:e2e:core   # por grupos: core (17), mobile (5), net (9), picture (1)
 npm run test:e2e:failed # solo los que fallaron en la última ejecución
 npm run tts:teams       # regenerar el catálogo de equipos de Steam
 ```
+
+### Pruebas unitarias por sectores
+
+Los sectores viven en  (motor, juego, comandos, red, ia, ui-i18n, meta) junto con la tabla
+que asigna cada archivo de  a los sectores que afecta. **Regla:** durante el trabajo corre
+: imprime qué sectores eligió y por qué; si el cambio es amplio o no reconoce un archivo,
+corre todos. Usa  para cambiar la base (por defecto ) y  para solo ver la
+elección. La suite completa (Unknown command: "test"
+
+
+Did you mean this?
+  npm test # Test a package
+To see a list of supported npm commands, run:
+  npm help) solo antes del PR o de subir a . Si añades un archivo en
+, ponlo en un sector ( falla si falta). Vitest usa pocos workers a
+propósito (ver ;  lo cambia).
 
 Los tests e2e son lentos en este equipo (disco duro, WebGL por software): corre solo el grupo
 que toca tu cambio y deja la suite completa para antes del PR.
