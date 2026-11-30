@@ -22,13 +22,14 @@
  * límite de usos y sin gastar los usos del comando, y con +1 a Impactar con ellas (el arma lleva `granada: true`).
  *
  * SIMPLIFICACIONES: el marcador solo se puede colocar donde el agente lo ve (no se admite todavía el terreno
- * aventajado ni el elemento de terreno visible); el humo no tapa por altura (no hay marcadores de mesa
- * generales: son los de `tray.humos`); el 1D3 usa Math.random también en línea.
+ * aventajado ni el elemento de terreno visible); el humo no tapa por altura (los humos son marcadores de
+ * `tray.marcadores`); el 1D3 usa Math.random también en línea.
  */
 import { WPN } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { aturdir } from '../engine/efectos.js';
 import { KINDS } from '../engine/world.js';
+import { alNuevoPI, nuevoMarcador, trasActivacion } from './marcadores.js';
 
 export const ARMAS = { frag: 'granada.frag', perf: 'granada.perf' };
 // Granada de plaga (equipo de facción de los Marines de Plaga): 2 usos para todo el comando; el Bombardero no los gasta
@@ -93,19 +94,16 @@ export function chequeoAturdimiento(blanco, ops, die) {
 }
 
 /* ---------- humo ---------- */
-// ¿Está el agente entero dentro de alguno de los humos?
-export const dentroDeHumo = (op, humos) => (humos || []).some(h => dist(op.x, op.y, h.x, h.y) + opR(op) <= RADIO_HUMO + 1e-9);
+// Los humos son marcadores de tipo 'humo' (src/game/marcadores.js, tray.marcadores); estos alias se conservan.
+// ¿Está el agente entero dentro de alguno de los humos (o nubes)? Usa el radio del marcador (1″ por defecto).
+export const dentroDeHumo = (op, humos) => (humos || []).some(h => dist(op.x, op.y, h.x, h.y) + opR(op) <= (h.r ?? RADIO_HUMO) + 1e-9);
 // ¿Se puede colocar un marcador en (x, y)? Solo a 6″ o menos (desde la peana) del agente
 export const alcanzaHumo = (op, x, y) => dist(op.x, op.y, x, y) - opR(op) <= ALCANCE_HUMO + 1e-9;
-export const nuevoHumo = (op, x, y, tp, id) => ({ id, x: +x.toFixed(2), y: +y.toFixed(2), team: op.team, tp, dur: null, hechas: 0 });
-// Al empezar un nuevo punto de inflexión: los humos que ya tenían duración se retiran (acabó su punto de
-// inflexión) y a los nuevos se les tira 1D3. `d3` da 1, 2 o 3.
-export function humosAlNuevoPI(humos, d3) {
-  return (humos || []).filter(h => h.dur == null).map(h => ({ ...h, dur: d3(), hechas: 0 }));
-}
+// Crea el marcador de humo (sin añadirlo a la lista): equipo del agente, `tp` en datos
+export const nuevoHumo = (op, x, y, tp, id) => nuevoMarcador('humo', x, y, { id, equipo: op.team, datos: { tp } });
+// Al empezar un nuevo punto de inflexión: los humos que ya tenían duración se retiran y a los nuevos se les tira 1D3
+export const humosAlNuevoPI = (humos, d3) => alNuevoPI(humos, d3);
 // Se completó una activación: los humos con duración cuentan una más y se retiran al llegar a ella
-export function humosTrasActivacion(humos) {
-  return (humos || []).map(h => h.dur == null ? h : { ...h, hechas: h.hechas + 1 }).filter(h => h.dur == null || h.hechas < h.dur);
-}
+export const humosTrasActivacion = humos => trasActivacion(humos);
 // Penetración 2 -> 1 y Críticos de penetración 2 -> 1 contra quien está dentro del humo
 export const rebajarPenetracion = rules => rules.map(r => r === 'Piercing 2' ? 'Piercing 1' : r === 'Piercing Crits 2' ? 'Piercing Crits 1' : r);

@@ -22,7 +22,7 @@ import { T, pulg } from '../i18n/es.js';
 import { zonaActiva } from './despliegue.js';
 import { refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { opsState } from './ops.js';
-import { RADIO_HUMO } from '../game/granadas.js';
+import { TIPOS } from '../game/marcadores.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { THREAT_COL, dragThreat, threatImageURL, threatLabel, threatLevel } from './threat.js';
 export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across)
@@ -247,10 +247,18 @@ function renderOps() {
       "clip-path":"circle(50%)", "pointer-events":"none"}, gOps).appendChild(
       document.createElementNS(NS, "title")).textContent = t.name;
   }
-  // marcadores de humo (granadas): un círculo de 1″ de radio
-  for (const h of tray.humos || []) el("circle", {cx:px(h.x), cy:px(h.y), r:px(RADIO_HUMO), fill:"#9aa3ab", opacity:.45, stroke:"#cfd6dc", "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
-  // Nube de moscas (Marines de Plaga): un círculo de 1″ de radio
-  for (const h of tray.nubes || []) el("circle", {cx:px(h.x), cy:px(h.y), r:px(1), fill:"#6b6b2a", opacity:.45, stroke:"#a8a85a", "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
+  // marcadores de la mesa (tray.marcadores: humo, nube, depósitos, barricadas...): un solo dibujo para todos.
+  // Los objetivos del mapa se dibujan aparte (OBJECTIVES), así que aquí se saltan los de tipo 'objetivo'.
+  for (const m of tray.marcadores || []) {
+    const t = TIPOS[m.tipo];
+    if (!t || m.tipo === "objetivo") continue;
+    const nodo = t.forma === "segmento"
+      ? el("line", {x1:px(m.x - Math.cos(m.rot || 0) * m.largo / 2), y1:px(m.y - Math.sin(m.rot || 0) * m.largo / 2),
+          x2:px(m.x + Math.cos(m.rot || 0) * m.largo / 2), y2:px(m.y + Math.sin(m.rot || 0) * m.largo / 2),
+          stroke:t.color, "stroke-width":Math.max(3, px(m.r * 2)), "stroke-linecap":"round", "pointer-events":"none"}, gOps)
+      : el("circle", {cx:px(m.x), cy:px(m.y), r:px(m.r), fill:t.color, opacity:.45, stroke:t.color, "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
+    nodo.appendChild(document.createElementNS(NS, "title")).textContent = T.marcadores[m.tipo] || m.tipo;
+  }
   // engaged pairs: a red ring round both models and a line between them
   for (const [a, b] of engagements()) {
     el("line", {x1:px(a.x), y1:px(a.y), x2:px(b.x), y2:px(b.y), stroke:ENGAGE_COL, "stroke-width":2.5,

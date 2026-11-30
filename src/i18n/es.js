@@ -856,6 +856,12 @@ export const T = {
     automata: n => `Autómata hechizado: ${n} no tiene un Hechicero a 9″ o menos y resta 1 a su LPA en esta activación.`,
   },
   // acciones únicas psíquicas de los Hechiceros (reglas en src/game/unicas.js)
+  // Marcadores de la mesa (src/game/marcadores.js): nombre visible de cada tipo
+  marcadores: {
+    objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
+    mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
+    escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha',
+  },
   granadas: {
     colocaHumo: 'Toca el mapa para colocar el humo: a 6″ o menos y donde este agente pueda verlo.',
     humoLejos: 'Está a más de 6″ de este agente.', humoNoVisible: 'Este agente no ve ese punto.',

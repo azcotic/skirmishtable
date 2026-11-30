@@ -14,7 +14,8 @@ import { conectarPlaga, ventilacionDe } from './plaga.js';
 import { esPlaga } from '../game/plaga.js';
 import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
 import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
-import { alcanzaHumo, chequeoAturdimiento, humosTrasActivacion, nuevoHumo } from '../game/granadas.js';
+import { marcadoresDe, trasActivacion } from '../game/marcadores.js';
+import { alcanzaHumo, chequeoAturdimiento, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
 import { UNICAS, objetivosUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
@@ -112,7 +113,7 @@ let avisadoOrden = null;
 
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
-export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]]};
+export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
 conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
@@ -816,7 +817,7 @@ export let ultimoBando = null;
 export const reiniciarActivaciones = () => { ultimoBando = null; };
 // Pasar (ventana de reacción): cuenta como si ese bando hubiera activado, le toca al rival
 export const pasarTurno = team => { ultimoBando = team; };
-conectarHumo(() => tray.humos || []);
+conectarHumo(() => marcadoresDe('humo', tray.marcadores));
 conectarTurno({ tray, ultimo: () => ultimoBando });   // turno.js consulta el marcador sin importar este módulo
 // Mark an operative expended: its activation is over for this turning point.
 // Acciones únicas psíquicas (src/game/unicas.js): una fila de botones en la ficha
@@ -841,8 +842,9 @@ export function colocarHumo(x, y) {
   if (!ven(op, { x, y, z: 0, base: 25, team: -1, id: "humo" })) { hint(T.granadas.humoNoVisible); return true; }
   snapshot();
   op.ap -= UNICAS.granadaHumo.pa; op.used.push("unica:granadaHumo"); op.usos = { ...(op.usos || {}), granadaHumo: ((op.usos || {}).granadaHumo || 0) + 1 };
-  const id = ((tray.humos || []).reduce((m, h) => Math.max(m, h.id), 0)) + 1;
-  tray.humos = [...(tray.humos || []), nuevoHumo(op, x, y, tray.tp, id)];
+  const id = ((tray.marcadores || []).reduce((m, h) => Math.max(m, h.id), 0)) + 1;
+  const humo = nuevoHumo(op, x, y, tray.tp, id);
+  if (humo) tray.marcadores = [...(tray.marcadores || []), humo];
   humoPend = null; state.mode = null; hint(HINT0);
   logLine(T.unicas.log.granadaHumo(op.name));
   renderAll();
@@ -1000,7 +1002,7 @@ function terminarActivacion(op) {
   if (!op || !op.alive || !op.ready) return;
   ultimoBando = op.team;
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
-  if (!op.reaccion && tray.humos && tray.humos.length) tray.humos = humosTrasActivacion(tray.humos);   // el humo dura unas activaciones
+  if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
   quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer;
   if (op.aplBase) { op.apl = op.aplBase; delete op.aplBase; }   // Autómata hechizado
   snapshot();

@@ -23,7 +23,7 @@ import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
 import { coneShadows, sightCone, visibilityPolygon } from '../engine/sight.js';
 import { opR } from '../engine/geometry.js';
 import { tray } from '../ui/panels.js';
-import { RADIO_HUMO } from '../game/granadas.js';
+import { TIPOS } from '../game/marcadores.js';
 import { addModels, ensureManifest, faltaDelMapa, hasModels, progress, retryFailed, setRedraw, steamRemembered, useSteamSource } from './models.js';
 import { onMinisChange, unitObject } from './units.js';
 import { onOptionChange, options } from '../ui/options.js';
@@ -451,25 +451,33 @@ function threatGhost(g, at, [gx, gy], R, gz, routes) {
   lab.position.set(gx, gz + 1.8, gy);
   g.add(lab);
 }
+// Un marcador de la mesa: cúpula translúcida para humo y nube, barra plana para los de segmento y disco plano
+// para el resto. Geometría y material compartidos (clearGroup no los libera): no hay nada que soltar.
+function dibujarMarcador3D(g, m) {
+  const t = TIPOS[m.tipo];
+  if (!t) return;
+  const hex = parseInt(t.color.slice(1), 16);
+  let obj;
+  if (m.tipo === "humo" || m.tipo === "nube") {
+    obj = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(hex, 0.5));
+    obj.scale.setScalar(m.r); obj.position.set(m.x, 0.01, m.y);
+  } else if (t.forma === "segmento") {
+    obj = new THREE.Mesh(geo("box", () => new THREE.BoxGeometry(1, 1, 1)), flatMat(hex, 0.9));
+    obj.scale.set(m.largo, 0.12, Math.max(0.2, m.r * 2)); obj.position.set(m.x, 0.07, m.y); obj.rotation.y = -(m.rot || 0);
+  } else {
+    obj = new THREE.Mesh(geo("disco", () => new THREE.CylinderGeometry(1, 1, 0.04, 32)), flatMat(hex, 0.7));
+    obj.scale.set(m.r, 1, m.r); obj.position.set(m.x, 0.03, m.y);
+  }
+  g.add(obj);
+}
 export function sync3DOverlay() {
   if (!three) return;
   const g = three.overlayGroup;
   clearGroup(g);
   pathAnims = [];
-  // humo de las granadas (tray.humos): una cúpula gris translúcida de 1″ de radio, con la base en el suelo.
-  // Se rehace con el overlay en cada dibujo, así aparece al colocarlo y desaparece al retirarse; la
-  // geometría y el material son compartidos (clearGroup no los libera) y no hay nada más que soltar.
-  for (const h of tray.humos || []) {
-    const cupula = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(0x9aa3ab, 0.5));
-    cupula.scale.setScalar(RADIO_HUMO); cupula.position.set(h.x, 0.01, h.y);
-    g.add(cupula);
-  }
-  // Nube de moscas (tray.nubes): una cúpula parda translúcida de 1″ de radio
-  for (const h of tray.nubes || []) {
-    const cupula = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(0x6b6b2a, 0.5));
-    cupula.scale.setScalar(1); cupula.position.set(h.x, 0.01, h.y);
-    g.add(cupula);
-  }
+  // marcadores de la mesa (tray.marcadores): se rehacen con el overlay en cada dibujo, así aparecen al colocarlos
+  // y desaparecen al retirarse. Los objetivos del mapa se dibujan aparte.
+  for (const m of tray.marcadores || []) if (m.tipo !== "objetivo") dibujarMarcador3D(g, m);
   const d = state.drag, eye = shotEye();
   if (eye) sightShade(g, eye);
   const threat = dragThreat();

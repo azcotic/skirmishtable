@@ -102,6 +102,10 @@ describe('humo', () => {
     expect(armaPara(WPN.__t, a, e2, 'disparo').rules).toEqual(WPN.__t.rules);
     delete WPN.__t;
   });
+  it('nuevoHumo crea un marcador de tipo humo con el equipo y el punto de inflexión', () => {
+    const h = nuevoHumo(a, 9.456, 5, 2, 4);
+    expect(h).toMatchObject({ id: 4, tipo: 'humo', x: 9.46, y: 5, r: 1, equipo: a.team, dur: null, hechas: 0, datos: { tp: 2 } });
+  });
   it('duración: 1D3 activaciones desde el siguiente punto de inflexión, o el final de ese punto de inflexión', () => {
     let h = [nuevoHumo(a, 9, 5, 1, 1)];
     h = humosTrasActivacion(h);                            // antes del 1D3 no cuenta

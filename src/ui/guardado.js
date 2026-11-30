@@ -17,6 +17,7 @@ import { tray } from './panels.js';
 import { loadMap } from './controls.js';
 import { opsState, setOpsState } from './ops.js';
 import { renderAll } from './board.js';
+import { migrar } from '../game/marcadores.js';
 import { renderMinis } from './minis.js';
 import { hint } from './dom.js';
 import { minis, setMinisSides, syncBases } from '../view3d/units.js';
@@ -60,6 +61,7 @@ export function restaurarPartida() {
     loadMap(s.map);                                     // la mesa y el terreno; lo demás se pone encima
     OPS.splice(0, OPS.length, ...s.ops.map(o => ajustarAgente(o)));
     Object.assign(tray, s.tray);
+    migrar(tray); delete tray.humos; delete tray.nubes;   // partidas antiguas: humo y nube pasan a tray.marcadores
     if (s.mission) setOpsState(s.mission);
     control.ia = s.ia === 0 || s.ia === 1 ? s.ia : null;
     marcarPartida(s.eleccion || null);
