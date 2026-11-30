@@ -59,6 +59,7 @@ const ARGS = {
   'plaga.logFinal': ['A1', ['x', 'y']],
   'plaga.logMaldicion': ['A1', 2],
   'plaga.logVirulento': ['A1', 'B1'],
+  'kommandos.ordenVetada': ['A1', 'conceal'],
   'partida.notaFina': ['Volkus AO 1', 30, 22, 'despliegue', 40, ''],
   'partida.notaMuros': ['Gallowdark', 30, 22, 'despliegue', 12, 2, 'fuente'],
 };
