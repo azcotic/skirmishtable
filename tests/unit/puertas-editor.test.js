@@ -55,6 +55,7 @@ describe('puertas por pieza sobre Volkus 1', () => {
   });
   it('un rectángulo de puerta de una pieza marca sus celdas y los agentes de esa pieza, y se puede quitar', () => {
     world.buildWorld(world.MAPS.v1);
+    const base = world.TERRAIN.filter(t => t.acc).length;   // las puertas fijas de volkus-puertas.js
     const k = celdaDe('Stronghold 1');
     expect(k).toBeGreaterThan(0);
     const f = grid.FEATS[grid.G.fid[k]], p = world.MAP.place[f.pi];
@@ -63,11 +64,11 @@ describe('puertas por pieza sobre Volkus 1', () => {
     pu.fijarPuertasUsuario({ [f.piece]: [grid.rectaAPieza(p, [x - 0.3, y - 0.3, x + 0.3, y + 0.3])] });
     world.refrescarPuertas();
     expect(grid.G.acc[k]).toBe(1);
-    expect(world.TERRAIN.some(t => t.acc)).toBe(true);
+    expect(world.TERRAIN.filter(t => t.acc).length).toBeGreaterThan(base);
     pu.fijarPuertasUsuario({});
     world.refrescarPuertas();
     expect(grid.G.acc[k]).toBe(0);
-    expect(world.TERRAIN.some(t => t.acc)).toBe(false);
+    expect(world.TERRAIN.filter(t => t.acc).length).toBe(base);
   });
   it('las puertas guardadas se aplican al construir el mundo', () => {
     world.buildWorld(world.MAPS.v1);
