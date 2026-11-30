@@ -14,8 +14,7 @@ Se midieron **todos** los equipos del catálogo (17), no una muestra: 252 miniat
 |---|---|---|---|---|---|
 | Ángeles de la Muerte | 19 | 1,05 / 0,70 / 1,85 | 1,17 / 0,27 / 2,47 | 2,59 / 0,99 / 3,12 | 2,37 / 0,98 / 4,32 |
 | Garra Némesis | 9 | 1,17 / 1,12 / 1,20 | 2,25 / 2,13 / 2,40 | n/a | 3,42 / 3,29 / 3,59 |
-| Aquelarre Disforme (clásico) | 13 | 1,31 / 0,02 / 1,86 | 2,16 / 0,00 / 2,75 | n/a | 3,46 / 0,02 / 4,61 |
-| Aquelarre Disforme (SM2) | 18 | 1,10 / 0,02 / 1,40 | 1,64 / 0,00 / 2,20 | 1,68 / 1,32 / 2,86 | 2,03 / 0,02 / 3,42 |
+| Aquelarre Disforme (versión clásica, la única que usamos) | 13 | 1,31 / 0,02 / 1,86 | 2,16 / 0,00 / 2,75 | n/a | 3,46 / 0,02 / 4,61 |
 | Saurios (Seraphon) | 21 | 1,48 / 1,15 / 1,70 | 15,22 / 1,19 / 67,76 | 2,30 / 2,06 / 2,54 | 15,33 / 2,06 / 68,97 |
 | Marines de Plaga | 7 | 1,95 / 1,90 / 1,97 | 2,55 / 2,50 / 2,62 | n/a | 4,50 / 4,47 / 4,56 |
 | Orkomandos | 11 | 1,38 / 1,23 / 1,47 | 0,38 / 0,20 / 0,96 | n/a | 1,76 / 1,56 / 2,43 |
@@ -27,7 +26,7 @@ Se midieron **todos** los equipos del catálogo (17), no una muestra: 252 miniat
 
 ### Por equipo completo (archivos únicos, peanas incluidas)
 
-Mediana de los 17 equipos: **39 MB**. Promedio sin Saurios: **44 MB**. Rango habitual: 18 MB (Orkomandos) a 81 MB (Culto del Caos). Garra Némesis 31, Aquelarre Disforme 48 (clásico) o 39 (SM2), Ángeles de la Muerte 48, Marines de Plaga 32, Expoliagores 37, Orkomandos 18. **Saurios: 325 MB**, por una sola textura PNG de 67,8 MB. Pero en partida solo se piden los 6 agentes elegidos, no el equipo completo: un comando de 6 pesa más o menos 12 a 25 MB (Saurios, bastante más si toca esa textura).
+Mediana de los 17 equipos: **39 MB**. Promedio sin Saurios: **44 MB**. Rango habitual: 18 MB (Orkomandos) a 81 MB (Culto del Caos). Garra Némesis 31, Aquelarre Disforme 48 (solo se usa la versión clásica; la de Space Marine 2 queda descartada), Ángeles de la Muerte 48, Marines de Plaga 32, Expoliagores 37, Orkomandos 18. **Saurios: 325 MB**, por una sola textura PNG de 67,8 MB. Pero en partida solo se piden los 6 agentes elegidos, no el equipo completo: un comando de 6 pesa más o menos 12 a 25 MB (Saurios, bastante más si toca esa textura).
 
 ### Mapa y escenografía (lo que carga la mesa 3D)
 
@@ -54,13 +53,14 @@ Alta para los tamaños en red (se leyó el tamaño real de cada archivo único, 
 
 ## 2. Flujo nuevo del menú de inicio
 
-Hoy el inicio es largo (modo, mapa, comando, plantilla, elecciones de facción, tácticas, equipo, granadas, despliegue, resumen). Se agrupa en cinco pantallas visibles para el jugador; las elecciones finas pasan a la formación.
+Hoy el inicio es largo (modo, mapa, comando, plantilla, elecciones de facción, tácticas, equipo, granadas, despliegue, resumen). Se agrupa en seis pantallas visibles para el jugador; las elecciones finas pasan a la formación.
 
 1. **Tipo de juego**: solitario, con un amigo, aprender (deshabilitado, "Pronto").
-2. **Facción**: carrusel con retrato, descripción y datos (ver §3).
-3. **Formación de equipo** (ver §4): agentes sobre la plataforma, menú a la derecha con los 3 equipos recomendados, "Mis equipos guardados" y "Armar uno propio"; el cambio puntual de arma y de opciones de facción se hace tocando un agente.
-4. **Aviso de entrada**: "Vas a entrar a la zona de aniquilación" con la pregunta "¿Quieres guardar este equipo?" y campo de nombre.
-5. **Juego principal** (mapa, despliegue, iniciativa... se mantienen como hoy, pero el mapa se elige con valor por defecto y queda en "Opciones de partida" en vez de ser una pantalla obligatoria).
+2. **Mapa** (pantalla propia, justo después del modo y antes de la facción): ya viene uno escogido por defecto (el último usado; la primera vez, Volkus 1) y se puede cambiar. Cada tarjeta muestra el peso aproximado de descarga (≈59 MB Volkus, ≈17 MB Gallowdark; ver §1) y la barra avisa si ya está en la caché. Es una sola pantalla de un toque ("Continuar" acepta el mapa por defecto).
+3. **Facción**: carrusel con retrato, descripción y datos (ver §3).
+4. **Formación de equipo** (ver §4): agentes sobre la plataforma, menú a la derecha con los 3 equipos recomendados, "Mis equipos guardados" y "Armar uno propio"; el cambio puntual de arma y de opciones de facción se hace tocando un agente.
+5. **Aviso de entrada**: "Vas a entrar a la zona de aniquilación" con la pregunta "¿Quieres guardar este equipo?" y campo de nombre.
+6. **Juego principal** (despliegue, iniciativa... se mantienen como hoy).
 
 En línea y contra la computadora: el rival se elige igual (facción y formación), con la computadora usando un equipo recomendado al azar. Las pantallas actuales de `inicio.js` (`faccion0`, `tacticas0`, `saurios0`, `equipo0`, `granadas0`, `elegir0`) no se eliminan: se reutilizan como "pasos finos" dentro del botón "Armar uno propio".
 
@@ -91,6 +91,38 @@ Inspiración de mecánica (no de arte): los agentes del comando se ven de pie so
 - **Armar uno propio**: lleva a las pantallas actuales de `elegir0`, `faccion0`, `tacticas0`, `equipo0` reutilizadas (con las reglas de `validarComando`).
 - **Contador** "Selecciones 6/6" con marca; "Listo" se desactiva si el equipo no cumple las reglas de composición.
 - **Equipos recomendados**: 3 por comando, fijos en código, en `src/data/teams/<comando>.js` bajo la clave `recomendados`, con exactamente la misma forma que un equipo guardado (§5). Hoy ya existen `ejemplos` (nombre, descripción, agentes) en cada comando; se amplían con las elecciones de facción, el equipo y las tácticas para que cada recomendado venga completo.
+
+### 4b. Los 3 equipos recomendados por comando
+
+Salen de los `ejemplos` actuales de `src/data/teams/`. Donde un comando tenía solo 2 (Marines de Plaga, Orkomandos, Expoliagores Impíos) se añadió un tercero marcado "(nuevo)". Cada uno trae también las elecciones de facción (armas, dones), el equipo (4 opciones, sin repetir, como en `puedeElegir` de `src/game/equipo.js`) y las tácticas o el plan donde el comando los tiene. **Se validaron los 21 equipos** con `validarComando` (composición, tope de selecciones, requeridos, repetibles), comprobando además que cada elección de facción exista y no esté "pendiente", que las "únicas" (dones) no se repitan, que el equipo sea elegible y que las tácticas sean dos distintas. Resultado: 21 de 21 válidos. La prueba se puede pasar a un test unitario cuando se creen los datos reales (tanda 1).
+
+Claves de agente tal como en el catálogo (repetidos = "×n"). Abreviatura de equipo: Exp = granadas explosivas, Esp = granadas especiales.
+
+| Comando | Recomendado | Agentes | Elecciones de facción | Equipo (4) | Tácticas / plan |
+|---|---|---|---|---|---|
+| Garra Némesis (6) | 1 Equilibrada | visionario, siembramiedos, tirador, tiradorPesado, aullador, robapieles | n/a | Exp, comunicaciones, escaleras, minas | n/a |
+| | 2 Asalto | visionario, aullador, robapieles, ventrilokar, combatiente ×2 | n/a | Esp, barricadas ligeras, escaleras, carga de demolición | n/a |
+| | 3 Fuego de apoyo | visionario, tirador, tiradorPesado, siembramiedos, combatiente, ventrilokar | n/a | Exp, barricada pesada, comunicaciones, alambre | n/a |
+| Aquelarre Disforme (5) | 1 Aquelarre | hechiceroDestino, hechiceroFuego, tiradorRubrica, portaiconoRubrica, campeonTzaangor, combatienteTzaangor | dones: visión (Destino), bombardeo (Fuego); tirador: cañón; campeón: gran hacha; Tzaangor: armasTz | balas, túnicas, pergaminos, comunicaciones | n/a |
+| | 2 Muro Rúbrica | hechiceroTempireo, tiradorRubrica, portaiconoRubrica, combatienteRubrica ×2 | don: vuelo (Tempireo); tirador: lanzallamas | balas, túnicas, barricada portátil, minas | n/a |
+| | 3 Horda Tzaangor | hechiceroDestino, campeonTzaangor, portacuernoTzaangor, portaiconoTzaangor, combatienteTzaangor ×5 | don: maestro; campeón: espadón; Tzaangor: pistola y espada | fauces daemónicas, túnicas, pergaminos, alambre | n/a |
+| Ángeles de la Muerte (6) | 1 Línea de bólteres | sargentoIntercesor, tiradorIntercesor, combatienteIntercesor ×2, tiradorPesado, francotirador | veterano: tiradores; sargento: rifle bólter + arma de energía; Intercesores: bólter | sellos, auspex, Exp, comunicaciones | tiradores, robustos |
+| | 2 Asalto | sargentoAsalto, granaderoAsalto, combatienteAsalto ×3, tiradorIntercesor | veterano: agresivos; sargento: pistola bólter pesada + martillo trueno; tirador: automático | escudos, relicarios, Esp, escaleras | agresivos, móviles |
+| | 3 Capitán | capitan, granaderoAsalto, combatienteAsalto, tiradorIntercesor, tiradorPesado, francotirador | tirador: silenciado | sellos, escudos, auspex, barricada portátil | duelistas, resueltos |
+| Saurios de Lustria (7) | 1 Asalto equilibrado | saurioEscamadura, kroxigor, combatienteSaurio ×2, camaleon, combatienteEslizon ×3 | jabalina; lanza; escupedardos | puntas, escudos de estegadón, tambores, minas | plan: Itzl + Formación eterna |
+| | 2 Doble Kroxigor | saurioEscamadura, kroxigor ×2, camaleon, sacerdoteEslizon, combatienteEslizon ×2 | estandarte; jabalinas | puntas, plumas, ídolo, tambores | plan: Tepok + Formación garra |
+| | 3 Enjambre de Eslizones | saurioEscamadura, guardiaSaurio, camaleon, sacerdoteEslizon, combatienteEslizon ×8 | jabalina; escupedardos | plumas, ídolo, Esp, comunicaciones | plan: Sotek + Formación acechadora |
+| Marines de Plaga (6) | 1 Equilibrada | campeon, bombardero, luchador, tiradorPesado, conjuraplagas, combatiente | n/a | campanas, granadas de plaga, munición de plaga, ventilación | n/a |
+| | 2 Asalto | campeon, luchador, combatiente, portaicono, bombardero, conjuraplagas | n/a | campanas, ventilación, escaleras, Exp | n/a |
+| | 3 Disparo (nuevo) | campeon, bombardero, tiradorPesado, conjuraplagas, combatiente, portaicono | n/a | munición de plaga, granadas de plaga, comunicaciones, barricada pesada | n/a |
+| Orkomandos (10) | 1 Equilibrada | noble, orkorraso ×2, orkoriete, achicharrador, teleko, zueltadakka, chikoKobete, rajador, francotiradork | noble: gran rebanadora | rebanadoraz, dinamita, arpón, culata | n/a |
+| | 2 Cuchillos en la sombra | noble, orkorraso ×3, orkoriete, rajador, teleko, zueltadakka, achicharrador, kanijo, garrapatoBomba | noble: garra de energía | rebanadoraz, dinamita, minas, alambre | n/a |
+| | 3 Fuego pesado (nuevo) | noble, orkorraso ×2, orkoriete, achicharrador, francotiradork, chikoKobete, rajador, zueltadakka, teleko | noble: gran rebanadora | arpón, culata, Exp, comunicaciones | n/a |
+| Expoliagores Impíos (10) | 1 Manada completa | cuernoferreo, penaDeMuerte, flujogrey, portalacras, cuernoentranas, domador, triturador, chaman, vandalo, combatiente | cuernoférreo: corrompida; combatiente: maza | adornos, marcas, sello del Caos, pintura | n/a |
+| | 2 Furia a granel | cuernoferreo, triturador, vandalo, cuernoentranas, domador, chaman, combatiente ×4 | cuernoférreo: plasma; combatiente: cuchilla | marcas, pintura, escaleras, carga de demolición | n/a |
+| | 3 Baluarte (nuevo) | cuernoferreo, flujogrey, penaDeMuerte, portalacras, cuernoentranas, putrecuerno, chaman, combatiente ×2, domador | cuernoférreo: corrompida; combatiente: maza | adornos, sello del Caos, barricada pesada, comunicaciones | n/a |
+
+Nota: Garra Némesis y Marines de Plaga no tienen elecciones de facción; el Aquelarre usa medias selecciones para los Tzaangor y los Saurios cuentan doble al Kroxigor y medio a Eslizones y sacerdotes; por eso los totales de agentes no coinciden con el número de selecciones. Los ids de elección y de opción usados son los reales de `elecciones` en cada comando (p. ej. `dones`, `armasTirador`).
 
 ## 5. Equipos guardados: modelo de datos
 
@@ -135,9 +167,10 @@ Proyecto `12376261920113563893` (sistema "HUD Táctico Móvil - Estilo The Alche
 | (a) Elegir tipo de juego | `9db0b7cd53ff4fc0a4f3117bcbcd3120` | `d3a437a8757a4fe48e754302159e8b94` |
 | (b) Carrusel de facciones | `3b2a21aa89684c358b52650b10d62b23` | `37ac8a858112445a9c881c1b06b0ea7c` |
 | (c) Formación de equipo | `4234589db47b42bd8ed8f6f68f1d1224` | `36759c86263141e6a77d3f0d8cfad1ed` |
-| (d) Aviso de entrada y guardar equipo | no generada (timeout de Stitch) | no generada (timeout de Stitch) |
+| (d) Aviso de entrada y guardar equipo | PENDIENTE (Stitch da timeout) | PENDIENTE (Stitch da timeout) |
+| (e) Elegir mapa (nueva) | PENDIENTE (Stitch da timeout) | PENDIENTE (Stitch da timeout) |
 
-Notas: `list_screens` no mostraba aún las pantallas nuevas al terminar; los IDs salen de la respuesta de cada generación. Para (d) dos intentos seguidos dieron timeout; reintentar en Stitch con el texto de §2 punto 4 (título "VAS A ENTRAR A LA ZONA DE ANIQUILACIÓN", interruptor de guardar, campo de nombre, botones "Entrar a la zona" y "Volver a la formación"). Observaciones de la salida: en (c) Stitch inventó armas y estadísticas ("Bólter Psiónico, RNG 24"), que son relleno de diseño: la pantalla real usará los datos de `src/data/teams/`.
+Notas: `list_screens` y `get_project` no muestran las pantallas nuevas; los IDs salen de la respuesta de cada generación. Pantallas (d) y (e): tras el pedido de ampliar, se hicieron 8 intentos más (completos, acortados y de una sola línea, en paralelo y de uno en uno) y todos dieron timeout, así que el servicio de Stitch parecía caído en ese momento. Textos para reintentarlas: (d) título "VAS A ENTRAR A LA ZONA DE ANIQUILACIÓN", texto "Tu equipo está listo", interruptor "¿Quieres guardar este equipo para usarlo después?", campo "Nombre del equipo", botones "Entrar a la zona" y "Volver a la formación"; (e) título "ELIGE EL MAPA", 5 tarjetas con vista cenital esquemática (Volkus 1 activa, Volkus 2, Volkus 3, Gallowdark 1, Gallowdark 2) con el peso de descarga aproximado, botón "Continuar". Observaciones de la salida: en (c) Stitch inventó armas y estadísticas ("Bólter Psiónico, RNG 24"), que son relleno de diseño: la pantalla real usará los datos de `src/data/teams/`.
 
 ## 7. Plan de tandas
 
@@ -151,7 +184,8 @@ Cada tanda: rama propia, `npm run test:cambios`, y `npm run test:e2e:mobile` si 
    - Nuevo `src/data/faccion-insignia.js` (solo nombres de modelo).
    - `src/view3d/retratos.js`: encuadre de cuerpo entero y función `retratoDeFaccion()` que carga un solo modelo, renderiza, libera texturas y cachea; respeto de `saveData`/conexión lenta.
    - `src/view3d/units.js`: exponer una carga de un solo modelo sin mesa (si no existe ya).
-3. **Tanda 3: pantallas de tipo de juego y carrusel de facciones.**
+2b. **Tanda 2b (puede ir primero): descartar Space Marine 2.** `src/data/teams/aquelarre-disforme.js` (quitar `3352921015` de `ids`), `src/i18n/nombres.js`, `scripts/tts-teams.mjs` (quitar el id de la lista) y regenerar `src/data/tts-teams.js` con `npm run tts:teams`; revisar tests que lo mencionen.
+3. **Tanda 3: pantallas de tipo de juego, mapa y carrusel de facciones.** (el paso `mapa` pasa a ir justo tras `modo`, con valor por defecto recordado en localStorage; `opcionesMapa()` se reutiliza con tarjetas más grandes y el peso de descarga)
    - `src/ui/inicio.js` (nuevos pasos `modo` simplificado y `faccion-carrusel`), nuevo `src/ui/facciones.js` (carrusel), `src/i18n/es.js` (textos y descripciones), `styles.css`/CSS del inicio (apaisado en `src/ui/apaisado.js` si aplica).
    - Descripciones y datos de cada facción con nuestras palabras.
 4. **Tanda 4: formación de equipo.**
@@ -167,7 +201,8 @@ Riesgos: `inicio.js` es el archivo más grande del flujo (727 líneas) y los tes
 
 ## 8. Dudas abiertas
 
-- Mapa: ¿dónde se elige ahora, ya que sale del flujo principal? Propuesta: valor por defecto (el último usado) y cambiable desde la hoja "Opciones de partida" antes de entrar.
-- Aquelarre Disforme: ¿versión clásica o la de Space Marine 2? Pesan parecido (39 a 48 MB); la SM2 trae bundles. Decisión pendiente desde el PLAN.
-- ¿Los tres recomendados por comando los define el usuario, o los proponemos nosotros a partir de los `ejemplos` actuales?
+Decididas por el usuario (30/11/2026): el mapa tiene valor por defecto y una pantalla propia tras el modo de juego (§2); Aquelarre Disforme usa solo la versión clásica (la de Space Marine 2 se descarta del todo); los 3 recomendados salen de los `ejemplos` actuales (§4b).
+
+Abiertas:
+- Stitch: faltan las pantallas (d) y (e); reintentar cuando el servicio responda.
 - Saurios: la textura de 67,8 MB (PNG) conviene evitarla en el retrato; elegir un agente cuyo modelo no la use (el Skink pesa 2,1 MB).
