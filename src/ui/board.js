@@ -2,7 +2,8 @@
  * SVG board rendering: terrain, objectives, operatives, shadows and the move overlay.
  */
 import { state } from '../state.js';
-import { CTRL, ENGAGE_COL, OBJ_R, TEAMCOL, TEAMCOL_LT, TEAMGREY, TEAMNAME } from '../config.js';
+import { CTRL, ENGAGE_COL, OBJ_R, COLOR_ALIADO, COLOR_ENEMIGO, ORDEN_COL, TEAMCOL, esquemaTelefono, TEAMCOL_LT, TEAMGREY, TEAMNAME, esAliado } from '../config.js';
+import { actualizarBandos } from './bandos.js';
 import { renderHud } from './hud.js';
 import { renderLista } from './lista.js';
 import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
@@ -60,11 +61,11 @@ export function buildStatic() {
   // drop zones
   for (const dz of DROPZONES) {
     el("rect", {x:px(dz.x), y:px(dz.y), width:px(dz.w), height:px(dz.h),
-      fill: dz.team===0 ? "#e0672f" : "#5b93a6", opacity:0.14}, gStatic);
+      fill: TEAMCOL[dz.team], opacity:0.14}, gStatic);
     // en vertical (vista2d.js) el rótulo va al centro de la zona, a lo ancho de la pantalla
     const rotuloY = lienzo.girarTextos && MAP && MAP.dropEdge !== "long" ? px(BH/2) : dz.y < BH/2 ? px(Math.min(1.1, dz.y+dz.h-0.4)) : px(BH-0.5);
     el("text", {x:px(dz.x+dz.w/2), y: rotuloY,
-      "text-anchor":"middle", fill: dz.team===0?"#b4571f":"#4a7a8c",
+      "text-anchor":"middle", fill: !esquemaTelefono() ? (dz.team===0?"#b4571f":"#4a7a8c") : esAliado(dz.team) ? COLOR_ALIADO.txt : COLOR_ENEMIGO.txt,
       "font-family":"'Big Shoulders',sans-serif", "font-size":15, "font-weight":700,
       "letter-spacing":"2"}, gStatic).textContent = T.terreno.zonaDescenso(TEAMNAME[dz.team]);
   }
@@ -211,6 +212,13 @@ function renderObjectives() {
       .textContent = owner===-1 ? "—" : T.terreno.objetivo(contest[owner]);
   }
 }
+// la chapita del número: círculo = aliado, rombo = enemigo (no depende del color); con `texto` lleva el número del agente
+function chapaBando(g, x, y, op, fill, texto) {
+  const o = op.ready ? 1 : 0.55, ali = !esquemaTelefono() || esAliado(op.team);
+  if (ali) el("circle", {cx:x, cy:y, r:esquemaTelefono() ? 8.5 : 8, fill, stroke:"#14110e", "stroke-width":esquemaTelefono() ? 1.2 : 1, opacity:o, "data-bando":"aliado"}, g);
+  else el("polygon", {points:`${x},${y-10.5} ${x+10.5},${y} ${x},${y+10.5} ${x-10.5},${y}`, fill, stroke:"#14110e", "stroke-width":1.2, opacity:o, "data-bando":"enemigo"}, g);
+  if (texto) el("text", {x, y:y+3.5, "text-anchor":"middle", fill:"#14110e", "font-family":"'Big Shoulders',sans-serif", "font-size":10, "font-weight":800}, g).textContent = texto;
+}
 function star4(cx, cy, ro, ri) { // four-pointed spiked star (official engage icon)
   const pts = [];
   for (let i = 0; i < 8; i++) {
@@ -306,21 +314,25 @@ function renderOps() {
       derecho(im, px(op.x), px(op.y));   // la miniatura se ve derecha aunque el mapa esté girado
       el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)-1.5, fill:"none", stroke:fill, "stroke-width":3,
         opacity: op.ready ? 1 : 0.55, "pointer-events":"none"}, g);
-      // número del agente en una chapita abajo a la izquierda
-      el("circle", {cx:px(op.x-R*0.78), cy:px(op.y+R*0.78), r:8, fill, stroke:"#14110e", "stroke-width":1, opacity: op.ready ? 1 : 0.55}, g);
-      el("text", {x:px(op.x-R*0.78), y:px(op.y+R*0.78)+3.5, "text-anchor":"middle", fill:"#14110e",
-        "font-family":"'Big Shoulders',sans-serif", "font-size":10, "font-weight":800}, g).textContent = op.id;
-    } else el("text", {x:px(op.x), y:px(op.y)+4, "text-anchor":"middle", fill:"#14110e",
-      "font-family":"'Big Shoulders',sans-serif", "font-size":13, "font-weight":800,
-      opacity: op.ready ? 1 : 0.55}, g).textContent = op.id;
+      // número del agente en una chapita abajo a la izquierda: redonda si es aliado, rombo si es enemigo (no depende del color)
+      chapaBando(g, px(op.x-R*0.78), px(op.y+R*0.78), op, fill, op.id);
+    } else {
+      el("text", {x:px(op.x), y:px(op.y)+4, "text-anchor":"middle", fill:"#14110e",
+        "font-family":"'Big Shoulders',sans-serif", "font-size":13, "font-weight":800,
+        opacity: op.ready ? 1 : 0.55}, g).textContent = op.id;
+      if (esquemaTelefono()) chapaBando(g, px(op.x-R*0.78), px(op.y+R*0.78), op, fill);
+    }
     // order token, official style: orange chip with a white icon while ready
     // (spiked star = Engage, dome = Conceal), flipped to its dark face when expended.
     // Rulesets without orders get a plain ready/expended dot.
     const tx = px(op.x + R * 0.82), ty = px(op.y - R * 0.82);
-    const tr = 7.5;
-    const chip = op.ready ? "#e8722e" : "#332619";
-    const icon = op.ready ? "#fff3e4" : "#a97844";
-    el("circle", {cx:tx, cy:ty, r:RULES.orders ? tr : 4.5, fill:chip, stroke:"#14110e", "stroke-width":1}, g);
+    const tr = esquemaTelefono() ? 9 : 7.5;
+    // la orden va en su propio color, aparte del bando: naranja = trabarse, azul = ocultarse (también apostado: se ve de un vistazo)
+    const ordCol = RULES.orders && esquemaTelefono() ? ORDEN_COL[op.order === "engage" ? "engage" : "conceal"] : null;
+    const chip = ordCol ? ordCol.c : op.ready ? "#e8722e" : "#332619";
+    const icon = ordCol ? "#ffffff" : op.ready ? "#fff3e4" : "#a97844";
+    if (ordCol) el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)-5, fill:"none", stroke:ordCol.c, "stroke-width":2.2, opacity:.95, "pointer-events":"none", "data-orden":op.order === "engage" ? "engage" : "conceal"}, g);
+    el("circle", {cx:tx, cy:ty, r:RULES.orders ? tr : 4.5, fill:chip, stroke:"#14110e", "stroke-width":esquemaTelefono() ? 1.2 : 1, "data-chip-orden":op.order === "engage" ? "engage" : "conceal"}, g);
     if (!RULES.orders) {}
     else if (op.order === "engage")
       el("polygon", {points: star4(tx, ty, tr - 1.8, 2.1), fill:icon}, g);
@@ -595,6 +607,7 @@ export function renderTray() {
   document.getElementById("vpb").textContent = tray.vp[1];
 }
 export function renderAll(cursor) {
+  if (actualizarBandos()) buildStatic();   // verde = aliado, rojo = enemigo, según quién mira (las zonas del mapa cambian de color)
   refreshSight();               // the chosen target's call, as things stand after this change
   renderObjectives(); renderOps(); renderOverlay(cursor); renderTray(); renderCard(); renderVerdict(); renderHud(); renderLista();
   if (view3D && three) sync3DOps();

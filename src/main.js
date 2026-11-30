@@ -18,9 +18,8 @@ import { mayControl, mayPlay, maySetUp, net, online, setAlCambiar, wireNet } fro
 import { diceTrays, wireDice } from './ui/dicetray.js';
 import { wireDiceBox } from './ui/dicebox.js';
 import { wireOps } from './ui/ops.js';
-import { wireHud, elegirPendiente, cancelarDuelo } from './ui/hud.js';
+import { wireHud, cancelarDuelo } from './ui/hud.js';
 import { wireDuelo } from './ui/duelo.js';
-import { wirePendientes } from './ui/pendientes.js';
 import { wireHabilidades } from './ui/habilidades.js';
 import { wireStatusCards } from './ui/statuscards.js';
 import { wireShare } from './net/share.js';
@@ -36,6 +35,7 @@ import { wireVista2D } from './ui/vista2d.js';
 import { wireInicio } from './ui/inicio.js';
 import { wireColumnas } from './ui/columnas.js';
 import { wireApaisado } from './ui/apaisado.js';
+import { wireMenuUnico } from './ui/menuunico.js';
 import { wireLista } from './ui/lista.js';
 import { programarGuardado, restaurarPartida, wireMenuPartida } from './ui/guardado.js';
 import { wireFicha } from './ui/ficha.js';
@@ -58,12 +58,12 @@ aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
 wireOpMenu();
 wireHud();
-wirePendientes(elegirPendiente);
 wireHabilidades();
 wireDuelo(cancelarDuelo);
 wireControls();
 table3d.wireViewToggle();
 wireThreatPicker(() => renderAll());
+wireMenuUnico();                  // menú único ☰ (modo horizontal)
 wireApaisado();                   // teléfono acostado (opción Orientación = Horizontal): antes del mapa, que revisa su giro
 wireVista2D();                    // mapa 2D: en vertical si la pantalla está de pie; zoom con dos dedos o la rueda
 wireOptions();

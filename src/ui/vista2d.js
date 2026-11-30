@@ -36,14 +36,8 @@ export function aplicarVista() {
   const btn = document.getElementById("vistareset");
   if (btn) btn.hidden = vista.s <= 1.001;
 }
-// Centra el mapa en un agente (solo si hay zoom: sin zoom ya se ve todo). Con el giro del mapa se usa la matriz de #raiz.
-export function centrarEn(op) {
-  const raiz = document.getElementById("raiz");
-  if (!raiz || vista.s <= 1.001) return;
-  const p = new DOMPoint(px(op.x), px(op.y)).matrixTransform(raiz.getCTM());
-  vista.cx = p.x; vista.cy = p.y;
-  aplicarVista();
-}
+// zoom con botones (menú ☰): f > 1 acerca, f < 1 aleja
+export function zoomPaso(f) { vista.s = Math.min(ZOOM_MAX, Math.max(1, vista.s * f)); aplicarVista(); }
 export function reiniciarVista() { vista.s = 1; vista.cx = vista.cy = null; aplicarVista(); }
 
 // ¿Vertical u horizontal?
