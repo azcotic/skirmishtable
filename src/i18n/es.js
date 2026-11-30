@@ -623,7 +623,11 @@ export const T = {
     computadora: 'computadora',
     enPie: (n, total) => `${n} de ${total} en pie`,
     bajas: n => `${n} ${n === 1 ? 'enemigo incapacitado' : 'enemigos incapacitados'}`,
-    notaPV: `Los ${PV} se anotan a mano en la pestaña Misión, hasta que las misiones puntúen solas.`,
+    // desglose de los PV de cada bando
+    dObjetivos: (n, porPI) => `Objetivos: <b>${n} ${PV}</b>` + (Array.isArray(porPI) && porPI.length ? ` <small>(${porPI.map((v, i) => `PI ${i + 1}: ${v}`).join(' · ')})</small>` : ''),
+    dBajas: n => `Bajas: <b>${n} ${PV}</b> <small>(1 por grado)</small>`,
+    dBono: n => `Grado de bajas más alto: <b>+${n} ${PV}</b>`,
+    dAMano: n => `Anotados a mano: <b>${n} ${PV}</b>`,
     nueva: 'Nueva partida',
     verMesa: 'Ver la mesa',
   },

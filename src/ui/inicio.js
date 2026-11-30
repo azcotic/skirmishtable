@@ -40,7 +40,7 @@ import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarN
 import { ventanaInicioPI } from './sacerdotes-sl.js';
 import { d6 } from '../engine/dice.js';
 import { showRoll } from './dicetray.js';
-import { gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
+import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
 import { pausarRetratos2D, setPick } from '../view3d/units.js';
 import { precarga, precargar, precargarMapa } from '../view3d/models.js';
 import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
@@ -471,10 +471,18 @@ function contenido() {
       const F = T.fin, r = resultadoFinal();
       const fila = s => `<div class="pant-fin-bando eq${s}${r.ganador === s ? " gana" : ""}">` +
         `<span class="pant-fin-nombre">${esc(bando(s))}${esDeLaIA(s) ? ` <small>${F.computadora}</small>` : ""}</span>` +
-        `<b>${tray.vp[s]} ${G.pv.abrev}</b><span>${F.enPie(r.enPie[s], r.total[s])} · ${F.bajas(r.bajas[s])} · ${T.operaciones.gradoCorto(gradoActual(s))}</span></div>`;
+        `<b>${tray.vp[s]} ${G.pv.abrev}</b><span>${F.enPie(r.enPie[s], r.total[s])} · ${F.bajas(r.bajas[s])} · ${T.operaciones.gradoCorto(gradoActual(s))}</span>` +
+        desglose(desglosePV(s)) + `</div>`;
+      // de dónde salen sus PV: objetivos (por PI), bajas, bono por el grado más alto y lo anotado a mano
+      function desglose(d) {
+        const partes = [F.dObjetivos(d.objetivos, d.porPI), F.dBajas(d.bajas)];
+        if (d.bono) partes.push(F.dBono(d.bono));
+        if (d.aMano) partes.push(F.dAMano(d.aMano));
+        return `<ul class="pant-fin-desglose">${partes.map(p => `<li>${p}</li>`).join("")}</ul>`;
+      }
       return { titulo: F.titulo, sub: r.motivo === "aniquilado" ? F.aniquilado(TEAMNAME[r.ganador]) : F.trasPI(tray.tp),
         html: `<div class="pant-fin-ganador">${r.ganador === null ? F.empate : F.gana(esc(bando(r.ganador)), esDeLaIA(r.ganador))}</div>` +
-          fila(0) + fila(1) + `<p class="pant-nota">${F.notaPV}</p>`,
+          fila(0) + fila(1),
         principal: `<button class="pant-jugar" id="pantnueva">${F.nueva}</button><button class="pant-secundario" id="pantmesa">${F.verMesa}</button>` };
     }
     case "invitar": {

@@ -49,6 +49,14 @@ export function scoreTotal(side) {
   return base + (p === null ? 0 : Math.ceil(sum(p) / 2)) + pvObjetivos(side);
 }
 // PV ganados por controlar objetivos (suma de todos los PI); van aparte de la hoja para que ella no los pise
+// De dónde salen los PV de un bando (pantalla de fin): objetivos por PI, bajas (grado), bono por el grado más alto y
+// lo anotado a mano en la hoja (el resto)
+export function desglosePV(side) {
+  const porPI = ((opsState.pvObj && opsState.pvObj[side]) || [0, 0, 0, 0]).map(v => v | 0);
+  const [bajas, bono] = (opsState.pvBajas && opsState.pvBajas[side]) || [0, 0];
+  const objetivos = porPI.reduce((a, v) => a + v, 0);
+  return { porPI, objetivos, bajas, bono, aMano: Math.max(0, scoreTotal(side) - objetivos - bajas - bono) };
+}
 export const pvObjetivos = side => ((opsState.pvObj && opsState.pvObj[side]) || []).reduce((a, v) => a + (v | 0), 0);
 export const currentSet = () => TTS_OPS.sets[opsState.set] || TTS_OPS.sets[0];
 // replace from the network (already cleaned)
@@ -235,6 +243,8 @@ export function puntuarKillOp(conBono) {
   const g = [0, 1].map(gradoActual), b = conBono ? bonoFinal(g) : [0, 0];
   for (const s of [0, 1]) {
     const pv = g[s] + b[s];
+    opsState.pvBajas = opsState.pvBajas || [[0, 0], [0, 0]];
+    opsState.pvBajas[s] = [g[s], b[s]];   // para el desglose de la pantalla de fin
     opsState.score[s][3][ELIM] += pv;
     logLine(T.operaciones.puntosGrado(TEAMNAME[s], g[s], pv, !!b[s]), pv > 0);
   }
@@ -256,7 +266,7 @@ export function puntuarObjetivos(tp) {
 }
 // Partida nueva: hoja de puntos en blanco
 export function reiniciarPuntos() {
-  Object.assign(opsState, { score: blankScore(), killop: false, pvObj: [[0, 0, 0, 0], [0, 0, 0, 0]] });
+  Object.assign(opsState, { score: blankScore(), killop: false, pvObj: [[0, 0, 0, 0], [0, 0, 0, 0]], pvBajas: null });
   tray.vp = [0, 0];
   changed();
 }
