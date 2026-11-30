@@ -56,6 +56,9 @@ export function cannotShoot(eye) {
 // Reglas que hacen que un blanco cuente como en cobertura aunque no haya terreno (p. ej. Camuflaje cromático):
 // (blanco, distancia en pulgadas) => true
 export const camuflaje = [];
+// Reglas que hacen que un blanco cuente como ofuscado aunque el terreno no lo ofusque (p. ej. el humo):
+// (ojo de quien dispara, blanco, distancia en pulgadas) => true
+export const ofuscado = [];
 // Reglas que le quitan al blanco la cobertura de terreno ligero (Inmenso): (blanco) => true
 export const sinCoberturaLigera = [];
 export function judgeShot(eye, target) {
@@ -68,7 +71,7 @@ export function judgeShot(eye, target) {
   const V = RULES.vantage, up = standing(eye), drop = up.z - standing(target).z;
   const onVantage = !!(V && up.vantage);
   const ligera = !!(s.coverBy && !s.hardCover && sinCoberturaLigera.some(f => f(target)));   // solo terreno ligero: no le sirve
-  const obscured = !!(s.visible && s.obscBy), inCover = !!(s.visible && ((s.coverBy && !ligera) || camuflaje.some(f => f(target, s.gap))));
+  const obscured = !!(s.visible && (s.obscBy || ofuscado.some(f => f(eye, target, s.gap)))), inCover = !!(s.visible && ((s.coverBy && !ligera) || camuflaje.some(f => f(target, s.gap))));
   const conceal = !!(RULES.orders && target.order === "conceal");
   // a Concealed target in light cover, seen past from a Vantage Point
   const vantage = inCover && conceal && onVantage && !s.hardCover;
@@ -80,7 +83,7 @@ export function judgeShot(eye, target) {
   const accurate = inCover && !conceal && onVantage ? V.accurate.filter(h => drop >= h - 1e-9).length : 0;
   const line = !s.visible ? null
              : kind === "concealed" ? (s.coverBy || {}).line || s.clearLine
-             : obscured ? s.obscBy.line : inCover ? (s.coverBy || {}).line || s.clearLine : s.clearLine;
+             : obscured ? (s.obscBy || {}).line || s.clearLine : inCover ? (s.coverBy || {}).line || s.clearLine : s.clearLine;
   return {target, kind, sight: s, line, range: Math.max(0, s.gap), engagedBy,
           obscured, inCover, save: inCover, accurate, vantage};
 }

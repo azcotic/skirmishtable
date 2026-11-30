@@ -17,7 +17,7 @@ import { T } from '../i18n/es.js';
 import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
-import { cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot, toggleOrder } from './panels.js';
+import { colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot, toggleOrder } from './panels.js';
 import { mayControl } from '../net/sync.js';
 import { cancelMarker, placeMarkerAt } from './ops.js';
 import { openOpMenu } from './opmenu.js';
@@ -425,6 +425,7 @@ export function wireInput() {
     if (state.suppressClick) return;
     const [x, y] = svgPoint(ev);
     if (state.mode === "marker" && placeMarkerAt(x, y)) return;
+    if (state.mode === "humo" && colocarHumo(x, y)) return;
     if (state.mode === "ruler") {
       if (state.rulerPts.length >= 2) state.rulerPts = [];
       state.rulerPts.push([x, y]);

@@ -10,7 +10,7 @@
  * "skirmishtable.inicio" = "omitir", lo usan los tests). "Nueva partida" lo vuelve a abrir.
  */
 import { T } from '../i18n/es.js';
-import { repartirGranadas } from '../game/granadas.js';
+import { REPARTO_INICIAL, repartirGranadas } from '../game/granadas.js';
 import { MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { loadMap } from './controls.js';
@@ -55,7 +55,7 @@ const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1
 // plantilla: los agentes elegidos de cada bando (claves); config: el nombre de la configuración
 // faccion: por bando, lo elegido en las elecciones de facción de su comando (src/data/teams):
 // { [índice del agente en la plantilla]: { [id de la elección]: id de la opción } }
-const eleccion = { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], despliegue: null };
+const eleccion = { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], despliegue: null };
 // Lo que falta o hay que elegir en un bando: una entrada por agente y elección que le toca
 function porElegir(s) {
   if (!eleccion.plantilla[s]) return [];
@@ -94,7 +94,7 @@ function trasTacticas(s) {
 // Tras el Gran Plan: el equipo del comando (la computadora no lleva equipo todavía); luego, el siguiente paso
 function trasPlan(s) {
   const c = comandoPorId(eleccion.comando[s]), sigue = s === 0 ? "comando1" : "despliegue";
-  eleccion.equipo[s] = [];
+  eleccion.equipo[s] = []; eleccion.granadas[s] = { ...REPARTO_INICIAL };
   if (!c || (s === 1 && eleccion.modo === "ia")) return ir(sigue);
   return ir("equipo" + s);
 }
@@ -208,6 +208,13 @@ function contenido() {
         }).join("") + "</div>").join("");
       return { titulo: Q.titulo, sub: Q.sub(esc(c.nombre), eleccion.equipo[s].length, MAX_EQUIPO), html,
         principal: `<button class="pant-jugar" id="pantequipo">${eleccion.equipo[s].length ? Q.continuar : Q.sinEquipo}</button>` };
+    }
+    case "granadas0": case "granadas1": {      // repartir las 2 granadas especiales y las 2 explosivas elegidas
+      const s = +paso.slice(-1), c = comandoPorId(eleccion.comando[s]), Q = T.equipo.granadas, g = eleccion.granadas[s];
+      const fam = [["granadasEspeciales", "esp", Q.especiales], ["granadasExplosivas", "exp", Q.explosivas]].filter(([id]) => eleccion.equipo[s].includes(id));
+      const html = fam.map(([, k, t]) => `<div class="pant-grupo"><h3>${t.titulo}</h3>` + [2, 1, 0].map(n =>
+        opcion(k + ":" + n, esc(t.opcion(n)), "", { activa: g[k] === n })).join("") + "</div>").join("");
+      return { titulo: Q.titulo, sub: Q.sub(esc(c.nombre)), html, principal: `<button class="pant-jugar" id="pantgranadas">${T.equipo.continuar}</button>` };
     }
     case "elegir0": case "elegir1": {          // armar el comando agente por agente
       const s = +paso.slice(-1), c = comandoPorId(eleccion.comando[s]), lista = eleccion.plantilla[s] || [];
@@ -341,7 +348,7 @@ function render() {
   const el = pantalla();
   if (!el) return;
   // armar el comando cuenta como el paso de su configuración, para los puntos de progreso
-  const c = contenido(), i = ORDEN.indexOf(/^(elegir|faccion|tacticas|saurios|equipo)/.test(paso) ? "plantilla" + paso.slice(-1) : paso);
+  const c = contenido(), i = ORDEN.indexOf(/^(elegir|faccion|tacticas|saurios|equipo|granadas)/.test(paso) ? "plantilla" + paso.slice(-1) : paso);
   const puntos = i < 0 ? "" : ORDEN.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
   el.innerHTML = `<div class="pant" data-paso="${paso}">
     <div class="pant-cab">
@@ -405,6 +412,11 @@ function elegir(v) {
     case "equipo0": case "equipo1": {
       const s = +paso.slice(-1), c = comandoPorId(eleccion.comando[s]);
       if (v.startsWith("eq:")) eleccion.equipo[s] = alternarEquipo(c, eleccion.equipo[s], v.slice(3));
+      return render();
+    }
+    case "granadas0": case "granadas1": {
+      const s = +paso.slice(-1), m = /^(esp|exp):([012])$/.exec(v);
+      if (m) eleccion.granadas[s][m[1]] = +m[2];
       return render();
     }
     case "elegir0": case "elegir1": {
@@ -545,7 +557,7 @@ function empezar() {
   rosterInit([0, 1].flatMap(s => plantillaDefs(s, eleccion.comando[s], eleccion.plantilla[s])
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   loadMap(eleccion.mapa);
-  repartirGranadas(OPS, tray.equipoUniversal);   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
+  repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas);   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
   reiniciarPuntos();                 // hoja de PV en blanco (grado de bajas incluido)
   // cada agente con el modelo 3D que le corresponde
   for (const s of [0, 1]) {
@@ -565,7 +577,7 @@ export function abrirInicio() {
   finMostrado = false;
   partidaIniciada = false; ultimaEleccion = null;   // el menú principal: la partida anterior se abandona
   try { localStorage.removeItem(KEY_PARTIDA); } catch (e) {}
-  Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], despliegue: null });
+  Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], despliegue: null });
   paso = "modo"; pila.length = 0;
   el.hidden = false;
   render();
@@ -658,7 +670,12 @@ export function wireInicio() {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
     if (b.id === "pantatras") return atras();
-    if (b.id === "pantequipo") { const s = +paso.slice(-1); return ir(s === 0 ? "comando1" : "despliegue"); }
+    if (b.id === "pantequipo") {
+      const s = +paso.slice(-1);
+      if (eleccion.equipo[s].some(id => id === "granadasEspeciales" || id === "granadasExplosivas")) return ir("granadas" + s);
+      return ir(s === 0 ? "comando1" : "despliegue");
+    }
+    if (b.id === "pantgranadas") { const s = +paso.slice(-1); return ir(s === 0 ? "comando1" : "despliegue"); }
     if (b.id === "pantjugar") return empezar();
     if (b.id === "pantmesa") return cerrar();
     if (b.id === "pantnueva") return abrirInicio();

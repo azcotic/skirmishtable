@@ -5,7 +5,8 @@
 import { ajustesArma, repiteDefensa, repiteSeises } from '../engine/dice.js';
 import { OPS } from '../engine/world.js';
 import { efectoEn } from '../game/unicas.js';
-import { camuflaje } from '../engine/shots.js';
+import { ofuscado } from '../engine/shots.js';
+import { dentroDeHumo, rebajarPenetracion } from '../game/granadas.js';
 
 repiteDefensa.push(b => !!efectoEn(b, 'proteccionDestino', OPS));   // Protección del destino
 repiteSeises.push(a => !!efectoEn(a, 'saboteaDestino', OPS));       // Sabotear destino
@@ -20,5 +21,15 @@ ajustesArma.push((w, a, b) => {
   return { ...w, rules: [...w.rules, 'Ceaseless'] };
 });
 
-// Granada de humo: el agente que la lanzó está a cubierto frente a disparos desde más de 2″ (src/game/granadas.js)
-camuflaje.push((b, gap) => gap > 2 && !!efectoEn(b, 'granadaHumo', OPS));
+
+// Granada de humo (src/game/granadas.js; los marcadores están en tray.humos, que panels.js conecta aquí)
+let humosDe = () => [];
+export const conectarHumo = f => { humosDe = f; };
+// ofuscado para quien dispara desde más de 2″ si uno de los dos está entero dentro del humo
+ofuscado.push((ojo, blanco, gap) => gap > 2 && (dentroDeHumo(blanco, humosDe()) || dentroDeHumo(ojo.op || ojo, humosDe())));
+// al disparar a un enemigo entero dentro del humo, Penetración 2 y Críticos de penetración 2 bajan a 1
+ajustesArma.push((w, a, b, modo) => {
+  if (!w || !b || modo !== 'disparo' || !dentroDeHumo(b, humosDe())) return w;
+  const rules = rebajarPenetracion(w.rules);
+  return rules.some((r, i) => r !== w.rules[i]) ? { ...w, rules } : w;
+});
