@@ -921,9 +921,21 @@ body.apaisado .acciones:not(.especial) .accion::after { content: attr(data-corto
 body.apaisado .acciones .accion.fuerte { border-color: #e0672f; }
 body.apaisado .acciones .accion[aria-disabled=true] { opacity: .45; }
 body.apaisado .acciones .accion.active { background: #e0672f; color: #14110e; }
-body.apaisado .acciones.especial { width: 210px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; max-height: calc(100dvh - 60px);
+body.apaisado .acciones.especial { width: 136px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; max-height: calc(100dvh - 60px);
   background: rgba(20, 17, 14, .8); border-radius: 12px; padding: 4px; }
-body.apaisado .acciones.especial .accion { flex: none; min-height: 48px; }
+body.apaisado .acciones.especial .accion { flex: none; min-height: 44px; }
+/* lista de despliegue compacta: miniatura pequeña, solo el nombre corto (sin la línea de datos) y plegable con un asa */
+body.apaisado .acciones.especial .accion:has(.acc-cara) { gap: 6px; padding: 2px 6px; }
+body.apaisado .acciones.especial .acc-cara { width: 28px; height: 28px; border-width: 2px; }
+body.apaisado .acciones.especial .acc-txt small { display: none; }
+body.apaisado .acciones.especial .acc-txt b { font-size: 11px; }
+#plegardesp { display: none; }
+body.apaisado:has(.acciones.especial) #plegardesp { display: flex; align-items: center; justify-content: center; position: fixed; z-index: 8; width: 28px; height: 56px; min-height: 0; padding: 0;
+  right: calc(var(--seg-d) + 148px); bottom: calc(var(--seg-b) + 8px); border-radius: 12px 0 0 12px; background: rgba(20, 17, 14, .8); pointer-events: auto; }
+body.apaisado #plegardesp::before { content: "▸"; font-size: 16px; }
+body.apaisado.desp-plegada:has(.acciones.especial) #plegardesp { right: calc(var(--seg-d) + 8px); }
+body.apaisado.desp-plegada #plegardesp::before { content: "◂"; }
+body.apaisado.desp-plegada .acciones.especial { display: none; }
 /* pestañas: botones redondos, glifo y una palabra */
 body.apaisado .hojatabs { left: calc(var(--seg-i) + 8px); bottom: calc(var(--seg-b) + 62px); display: flex; gap: 6px; z-index: 7; }
 body.apaisado .hojatabs button { width: 54px; height: 54px; min-height: 0; flex: none; padding: 0; border-radius: 50%; font-size: 9px; line-height: 1.1;
@@ -1038,7 +1050,7 @@ body.duelo-activo .pendientes, body.duelo-activo .hudbot { display: none !import
 
 /* el HUD nunca tapa un token: el fondo deja pasar los toques (pointer-events: none) y solo los botones los reciben */
 body.apaisado .abajo > *, body.apaisado .topbar, body.apaisado .pe-lista, body.apaisado .hojatabs, body.apaisado .filapista { pointer-events: none; }
-body.apaisado .abajo button, body.apaisado .topbar button, body.apaisado .pe, body.apaisado .asa-pend { pointer-events: auto; }
+body.apaisado .abajo button, body.apaisado #plegardesp, body.apaisado .topbar button, body.apaisado .pe, body.apaisado .asa-pend { pointer-events: auto; }
 body.apaisado .topbar, body.apaisado .abajo > *, body.apaisado .pendientes { transition: opacity .15s; }
 /* mientras arrastras o haces zoom en el mapa, el HUD se desvanece y no recibe toques */
 body.apaisado.hud-quieto .topbar, body.apaisado.hud-quieto .abajo > *, body.apaisado.hud-quieto .pendientes, body.apaisado.hud-quieto .du-etq { opacity: .1; }
@@ -1057,7 +1069,8 @@ body.apaisado .pendientes:not([hidden]) { display: flex; align-items: center; }
 body.pend-plegada .pe-lista { display: none; }
 body.apaisado .pe-lista { background: rgba(20, 17, 14, .4); }
 /* durante el despliegue la lista de agentes por colocar ocupa la derecha: la caja de dados se aparta */
-body.apaisado:has(.acciones.especial) .dicedock.s1 { right: 226px; }
+body.apaisado:has(.acciones.especial) .dicedock.s1 { right: 182px; }
+body.apaisado.desp-plegada:has(.acciones.especial) .dicedock.s1 { right: 48px; }
 /* duelo: botones en fila (menos alto) y sin chips de tarjetas de estado debajo */
 body.duelo-activo .scards { display: none; }
 body.apaisado .du-botones { flex-direction: row; align-items: center; }

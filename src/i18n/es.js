@@ -175,6 +175,7 @@ export const T = {
   apaisadoHud: {
     plegarInf: 'Plegar o desplegar los controles de abajo',
     plegarPend: 'Plegar o desplegar los agentes por activar',
+    plegarDesp: 'Plegar o desplegar la lista de agentes por colocar',
   },
 
   // panel de habilidades del modo horizontal del teléfono (src/ui/habilidades.js)
@@ -1706,6 +1707,14 @@ export const T = {
       if (cerca) partes.push(`Sin cobertura: ${cerca}`);
       return partes.length ? '⚠ ' + partes.join(' · ') : '';
     },
+  },
+
+  // app instalable y pantalla completa (src/ui/pwa.js)
+  pwa: {
+    instalar: 'Instalar app', instalarTitulo: 'Instala la app en tu dispositivo para abrirla a pantalla completa, sin la barra del navegador',
+    instalada: 'App instalada. Ábrela desde tu pantalla de inicio.',
+    pantallaCompleta: 'Pantalla completa', pantallaCompletaTitulo: 'Oculta la barra del navegador para ganar espacio en la pantalla',
+    salirPantallaCompleta: 'Salir de pantalla completa',
   },
 
   opciones: {
