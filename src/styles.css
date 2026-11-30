@@ -943,7 +943,7 @@ body.apaisado .acciones:not(.especial) .accion.orden.elegir { box-shadow: 0 0 0 
 body.apaisado .acciones:not(.especial) .accion.orden.fijada { opacity: .75; }
 /* mientras se despliega, la lista de agentes por colocar ocupa la derecha (despliegue.js): compacta (miniatura pequeña, solo el nombre corto) y plegable con un asa */
 body.apaisado .acciones.especial { left: auto; transform: none; right: calc(var(--seg-d) + 8px); bottom: calc(var(--seg-b) + 8px); width: 136px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overflow-x: hidden;
-  max-height: calc(100dvh - var(--hud-t) - var(--seg-b) - 16px); background: rgba(20, 17, 14, .8); border-radius: 12px; padding: 4px; justify-content: flex-start; max-width: none; }
+  max-height: calc(100dvh - 64px - var(--seg-b) - 8px); background: rgba(20, 17, 14, .8); border-radius: 12px; padding: 4px; justify-content: flex-start; max-width: none; }
 body.apaisado .acciones.especial .accion { flex: none; min-height: 44px; }
 body.apaisado .acciones.especial .accion:has(.acc-cara) { gap: 6px; padding: 2px 6px; }
 body.apaisado .acciones.especial .acc-cara { width: 28px; height: 28px; border-width: 2px; }

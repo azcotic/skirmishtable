@@ -422,7 +422,12 @@ test('la lista de despliegue en horizontal es compacta y se pliega con su asa', 
   expect(box.width).toBeLessThanOrEqual(150);
   expect(box.x + box.width).toBeLessThanOrEqual(844);
   expect(await page.locator('.acciones.especial .acc-txt small').first().isVisible()).toBe(false);
+  // convive con el menú ☰ de arriba a la derecha: la lista no lo tapa
+  const menu = await page.locator('.menubtn').boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(menu.y + menu.height);
   await page.locator('#plegardesp').tap();
+  await expect(page.locator('#plegardesp')).toHaveAttribute('aria-expanded', 'false');
+  expect(await kz(page, () => JSON.parse(localStorage.getItem('skirmishtable.hudplegado')).desp)).toBe(true);
   await expect(lista).toBeHidden();
   await page.locator('#plegardesp').tap();
   await expect(lista).toBeVisible();
