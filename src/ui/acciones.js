@@ -12,6 +12,7 @@ import { T, pulg } from '../i18n/es.js';
 import { TEAMCOL } from '../config.js';
 import { retrato } from '../view3d/units.js';
 import { aviso } from './dom.js';
+import { renderHabilidades, alternarHabilidades } from './habilidades.js';
 
 // [id del botón original, clase extra]
 const DEL_AGENTE = [["mv-reposition", "mov"], ["mv-dash", "mov"], ["mv-charge", "mov"], ["ordbtn", ""],
@@ -49,7 +50,8 @@ export function renderAcciones() {
     const src = document.getElementById(id);
     if (!src) return "";
     const cls = ["accion", extra, ...[...src.classList].filter(c => c !== "mini")].filter(Boolean).join(" ");
-    return `<button class="${cls}" data-press="${id}"${src.title ? ` title="${src.title.replace(/"/g, "&quot;")}"` : ""}` +
+    const [ico, corto] = T.acciones.corto[id] || ["", ""];   // el modo horizontal los muestra como círculos con glifo
+    return `<button class="${cls}" data-press="${id}" data-ico="${ico}" data-corto="${corto}"${src.title ? ` title="${src.title.replace(/"/g, "&quot;")}"` : ""}` +
       `${src.disabled ? ' aria-disabled="true"' : ""}>${src.innerHTML}</button>`;
   });
   // ✕ quitar la selección y 📋 ver su ficha, en la línea de la pista (la barra no cambia de alto)
@@ -83,9 +85,15 @@ export function renderAcciones() {
   }
   const volar = document.getElementById("volarsel");
   if (volar) { volar.hidden = !(conAgente && accionesHooks.volar()); volar.classList.toggle("activo", accionesHooks.volando()); }
+  // modo horizontal: el botón que abre el panel de habilidades (habilidades.js), con los demás
+  if (conAgente && document.body.classList.contains("apaisado")) {
+    const H = T.habilidadesHud;
+    botones.push(`<button class="accion" data-habilidades="1" data-ico="✦" data-corto="${H.corto}" title="${H.titulo}" aria-label="${H.titulo}">${H.titulo}</button>`);
+  }
   const html = botones.join("");
   bar.classList.toggle("con-agente", conAgente);
   if (bar._html !== html) { bar.innerHTML = html; bar._html = html; }
+  renderHabilidades();
 }
 
 // onQuitar: qué hacer al tocar ✕ (quitar la selección); lo pasa main.js para no crear ciclos.
@@ -96,6 +104,7 @@ export function wireAcciones(onQuitar) {
   bar.addEventListener("click", ev => {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
+    if (b.dataset.habilidades) { alternarHabilidades(); return; }
     if (b.dataset.esp && especial) { especial.click(b); return; }
     const noDisponible = b.getAttribute("aria-disabled") === "true";
     // un botón que no se puede usar (o que las reglas restringen) explica por qué, en un aviso

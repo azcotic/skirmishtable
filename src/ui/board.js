@@ -15,7 +15,7 @@ import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
 import { coneShadows, sightCone, visibilityPolygon } from '../engine/sight.js';
 import { BH, BW, DECOR, DROPZONES, MAP, OBJECTIVES, OPS, OVERHEAD, TERRAIN } from '../engine/world.js';
 import { pump } from '../net/sync.js';
-import { NS, el, lienzo, svg } from './dom.js';
+import { NS, el, lienzo, svg, derecho } from './dom.js';
 import { transformRaiz } from './vista2d.js';
 import { RULES, fmtIn, moveLabel } from '../rules/index.js';
 import { T, pulg } from '../i18n/es.js';
@@ -243,8 +243,8 @@ function renderOps() {
     if (!t) continue;
     const r = px(MARKER_R);
     el("circle", {cx:px(m.x), cy:px(m.y), r:r + 1.5, fill:"#14110e", opacity:.6, "pointer-events":"none"}, gOps);
-    el("image", {href:t.img, x:px(m.x) - r, y:px(m.y) - r, width:2 * r, height:2 * r,
-      "clip-path":"circle(50%)", "pointer-events":"none"}, gOps).appendChild(
+    derecho(el("image", {href:t.img, x:px(m.x) - r, y:px(m.y) - r, width:2 * r, height:2 * r,
+      "clip-path":"circle(50%)", "pointer-events":"none"}, gOps), px(m.x), px(m.y)).appendChild(
       document.createElementNS(NS, "title")).textContent = t.name;
   }
   // marcadores de la mesa (tray.marcadores: humo, nube, depósitos, barricadas...): un solo dibujo para todos.
@@ -303,6 +303,7 @@ function renderOps() {
       const im = el("image", {x:px(op.x-R), y:px(op.y-R), width:px(2*R), height:px(2*R), "clip-path":`url(#${cid})`,
         "pointer-events":"none", opacity: op.ready ? 1 : 0.55, preserveAspectRatio:"xMidYMid slice"}, g);
       im.setAttribute("href", img);
+      derecho(im, px(op.x), px(op.y));   // la miniatura se ve derecha aunque el mapa esté girado
       el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)-1.5, fill:"none", stroke:fill, "stroke-width":3,
         opacity: op.ready ? 1 : 0.55, "pointer-events":"none"}, g);
       // número del agente en una chapita abajo a la izquierda
@@ -324,7 +325,7 @@ function renderOps() {
     else if (op.order === "engage")
       el("polygon", {points: star4(tx, ty, tr - 1.8, 2.1), fill:icon}, g);
     else
-      el("path", {d:`M ${(tx-4.2).toFixed(1)} ${(ty+2.4).toFixed(1)} a 4.2 4.2 0 0 1 8.4 0 z`, fill:icon}, g);
+      derecho(el("path", {d:`M ${(tx-4.2).toFixed(1)} ${(ty+2.4).toFixed(1)} a 4.2 4.2 0 0 1 8.4 0 z`, fill:icon}, g), tx, ty);
     if (isInjured(op)) el("circle", {cx:px(op.x+R*0.8), cy:px(op.y+R*0.8), r:4, fill:"#d3a04a", stroke:"#14110e", "stroke-width":1}, g);
     if (op.z) {                       // up on a floor: a pale double rim and its height
       el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+4.5, fill:"none", stroke:"#cfe3ff", "stroke-width":1.6,

@@ -14,6 +14,7 @@ import { BH, BW } from '../engine/world.js';
 import { px } from '../engine/geometry.js';
 import { state } from '../state.js';
 import { buildStatic, renderAll } from './board.js';
+import { options } from './options.js';
 
 const ZOOM_MAX = 5;
 export const vista = { vertical: false, s: 1, cx: null, cy: null };
@@ -35,6 +36,14 @@ export function aplicarVista() {
   const btn = document.getElementById("vistareset");
   if (btn) btn.hidden = vista.s <= 1.001;
 }
+// Centra el mapa en un agente (solo si hay zoom: sin zoom ya se ve todo). Con el giro del mapa se usa la matriz de #raiz.
+export function centrarEn(op) {
+  const raiz = document.getElementById("raiz");
+  if (!raiz || vista.s <= 1.001) return;
+  const p = new DOMPoint(px(op.x), px(op.y)).matrixTransform(raiz.getCTM());
+  vista.cx = p.x; vista.cy = p.y;
+  aplicarVista();
+}
 export function reiniciarVista() { vista.s = 1; vista.cx = vista.cy = null; aplicarVista(); }
 
 // ¿Vertical u horizontal?
@@ -43,7 +52,8 @@ export function reiniciarVista() { vista.s = 1; vista.cx = vista.cy = null; apli
 //    navegador le dejen poco alto al tablero.
 //  · Lo demás (tablet, ventana mediana, teléfono acostado): por la forma de la caja del tablero.
 export function deseaVertical(caja) {
-  if (document.body.classList.contains("ancho")) return false;
+  if (document.body.classList.contains("ancho") || document.body.classList.contains("apaisado")) return false;
+  if (options.orientacion === "vertical" && Math.min(innerWidth, innerHeight) < 500) return true;   // el jugador lo pidió, en teléfono
   if (innerWidth < 700 && innerHeight > innerWidth) return true;
   return caja.height > caja.width * 1.05;
 }

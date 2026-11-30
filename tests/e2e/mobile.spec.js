@@ -106,3 +106,195 @@ test('Load from Steam is on screen on a phone', async ({ page }) => {
   expect(note.x + note.width).toBeLessThanOrEqual(w);
   expect(await kz(page, () => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
 });
+
+/* ---------- teléfono acostado (src/ui/apaisado.js) y fichas derechas con el mapa girado ---------- */
+// vuelve a cargar la página con la opción de orientación ('' = la de fábrica) y el tamaño dado
+async function conOrientacion(page, w, h, orientacion) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.addInitScript(o => {
+    const base = { despliegue: 'azar', activaciones: 'libres' };
+    if (o) base.orientacion = o;
+    localStorage.setItem('skirmishtable.options', JSON.stringify(base));
+  }, orientacion);
+  await page.reload();
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP && skirmishtable.table3d.three);
+}
+const seleccionaUno = page => kz(page, () => {
+  skirmishtable.state.sel = skirmishtable.world.OPS.find(o => o.alive);
+  skirmishtable.renderAll();
+});
+
+test('por defecto el teléfono acostado no cambia de diseño', async ({ page }) => {
+  await conOrientacion(page, 844, 390, '');
+  expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(false);
+  expect(await kz(page, () => JSON.parse(localStorage.getItem('skirmishtable.options')).orientacion)).toBeUndefined();
+  // la zona del pulgar sigue debajo del tablero
+  const tab = await page.locator('.hojatabs').boundingBox(), stage = await page.locator('.stage').boundingBox();
+  expect(tab.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+});
+
+test('con Orientación = Horizontal el tablero ocupa toda la pantalla y los botones flotan en las esquinas', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(true);
+  await page.locator('#view2d').tap();
+  await seleccionaUno(page);
+  await page.waitForTimeout(300);
+  const stage = await page.locator('.stage').boundingBox();
+  expect(stage.width * stage.height / (844 * 390)).toBeGreaterThan(0.9);
+  expect(await kz(page, () => document.getElementById('raiz').getAttribute('transform'))).toBeFalsy();   // el mapa 2D no gira
+  // acciones: círculos de al menos 44 px en la esquina inferior derecha, a la vista
+  const acciones = page.locator('.acciones .accion');
+  expect(await acciones.count()).toBeGreaterThan(4);
+  for (const b of await acciones.all()) {
+    const box = await b.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(43.5); expect(box.height).toBeGreaterThanOrEqual(43.5);
+    expect(box.x).toBeGreaterThan(844 / 2); expect(box.x + box.width).toBeLessThanOrEqual(844);
+    expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(390);
+    expect(await b.getAttribute('data-corto')).toBeTruthy();   // glifo y una palabra
+  }
+  // pestañas, vista, deshacer y opciones: iconos a la izquierda, en la esquina inferior, de 44 px o más
+  for (const sel of ['.hojatabs button', '#view2d', '#undoflot', '#optionsbtn']) {
+    for (const b of await page.locator(sel).all()) {
+      const box = await b.boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(43.5); expect(box.height).toBeGreaterThanOrEqual(43.5);
+      expect(box.x + box.width).toBeLessThan(844 / 2 + 60); expect(box.y + box.height).toBeLessThanOrEqual(390);
+      expect(box.y).toBeGreaterThan(390 / 2);
+    }
+  }
+  // la hoja abierta cabe en la pantalla y un toque fuera la cierra
+  await page.locator('.hojatabs [data-tab=registro]').tap();
+  const hoja = await page.locator('#sidepanel').boundingBox();
+  expect(hoja.y).toBeGreaterThanOrEqual(0);
+  expect(hoja.y + hoja.height).toBeLessThanOrEqual(390);
+  expect(hoja.x + hoja.width).toBeLessThanOrEqual(844);
+  await page.touchscreen.tap(60, 120);
+  await expect(page.locator('.main.hoja-abierta')).toHaveCount(0);
+});
+
+test('la tira de pendientes muestra solo agentes sin activar y al tocar uno lo selecciona', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await page.locator('#view2d').tap();
+  const ids = await kz(page, () => {
+    const mios = skirmishtable.world.OPS.filter(o => o.team === 0 && o.alive);
+    skirmishtable.state.sel = mios[0];
+    mios[1].ready = false;   // ya activado: no debe salir
+    skirmishtable.renderAll();
+    return mios.map(o => o.id);
+  });
+  await page.waitForTimeout(300);
+  const visibles = await page.locator('#pendientes .pe').evaluateAll(bs => bs.map(b => b.dataset.oid));
+  expect(visibles).toEqual([ids[0], ...ids.slice(2)]);   // el activo primero; el usado no está
+  expect(visibles).not.toContain(ids[1]);
+  const box = await page.locator('#pendientes .pe').nth(1).boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(43.5);
+  await page.locator('#pendientes .pe').nth(1).tap();
+  expect(await kz(page, () => skirmishtable.state.sel.id)).toBe(ids[2]);
+});
+
+test('Horizontal con el teléfono de pie avisa y no cambia el diseño', async ({ page }) => {
+  await conOrientacion(page, 390, 844, 'horizontal');
+  expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(false);
+  await expect(page.locator('.aviso.explica')).toBeVisible();
+  await page.setViewportSize({ width: 844, height: 390 });   // lo giras: el diseño apaisado se activa solo
+  await expect.poll(() => kz(page, () => document.body.classList.contains('apaisado'))).toBe(true);
+});
+
+test('con el mapa 2D girado, los iconos de las fichas se ven derechos', async ({ page }) => {
+  await conOrientacion(page, 390, 844, '');
+  await page.locator('#view2d').tap();
+  await kz(page, () => { for (const o of skirmishtable.world.OPS) o.order = 'conceal'; skirmishtable.renderAll(); });
+  expect(await kz(page, () => document.getElementById('raiz').getAttribute('transform'))).toContain('rotate(-90)');
+  // el icono de orden «ocultarse» (una cúpula) no debe quedar girado: su matriz en pantalla es la identidad
+  const m = await kz(page, () => {
+    const p = [...document.querySelectorAll('#board g[data-oid] path')].find(e => /a 4\.2 4\.2/.test(e.getAttribute('d')));
+    const c = p.getScreenCTM(); return { a: c.a, b: c.b };
+  });
+  expect(m.a).toBeGreaterThan(0.1);
+  expect(Math.abs(m.b)).toBeLessThan(0.01);
+});
+
+test('el panel de habilidades se abre, cabe y cambia de arma con un toque', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await page.locator('#view2d').tap();
+  await seleccionaUno(page);
+  const abrir = page.locator('.acciones [data-habilidades]');
+  await expect(abrir).toBeVisible();
+  await abrir.tap();
+  const panel = page.locator('#habpanel');
+  await expect(panel).toBeVisible();
+  const box = await panel.boundingBox();
+  expect(box.x).toBeGreaterThan(844 / 3);
+  expect(box.x + box.width).toBeLessThan(844 - 100);   // deja a la vista los botones redondos
+  expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(390);
+  const cards = page.locator('#habpanel .hb-card');
+  expect(await cards.count()).toBeGreaterThan(0);
+  for (const c of await cards.all()) expect((await c.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+  // cambiar de arma: si el agente tiene más de una, el toque la elige
+  const armas = await kz(page, () => skirmishtable.state.sel.weapons.slice());
+  if (armas.length > 1) {
+    await page.locator(`#habpanel .hb-card[data-k="w:${armas[1]}"]`).tap();
+    expect(await kz(page, () => skirmishtable.state.sel.weapon)).toBe(armas[1]);
+  }
+  await page.touchscreen.tap(60, 200);   // un toque fuera lo cierra
+  await expect(panel).toBeHidden();
+});
+
+test('al elegir blanco sale la vista previa del duelo y se puede cancelar', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await page.locator('#view2d').tap();
+  await kz(page, () => {
+    const O = skirmishtable.world.OPS;
+    const a = O.find(o => o.team === 0 && o.alive), b = O.find(o => o.team === 1 && o.alive);
+    b.x = a.x + 6; b.y = a.y;   // a la vista y a tiro
+    skirmishtable.state.sel = a; skirmishtable.state.target = b;
+    skirmishtable.renderAll();
+  });
+  const duelo = page.locator('#duelo');
+  await expect(duelo).toBeVisible();
+  const atq = await page.locator('#duelo .du-card.atq').boundingBox(), def = await page.locator('#duelo .du-card.def').boundingBox();
+  expect(atq.x).toBeLessThan(844 / 3); expect(def.x + def.width).toBeGreaterThan(844 * 2 / 3);
+  expect(atq.y).toBeLessThan(60); expect(def.y).toBeLessThan(60);
+  const etq = await page.locator('#duelo .du-etq').innerText();
+  expect(etq).toMatch(/Impactar|Sin|visible|válido/i);
+  for (const sel of ['#dux', '#duok']) {
+    const b = page.locator(sel);
+    if (await b.count()) { const box = await b.boundingBox(); expect(box.height).toBeGreaterThanOrEqual(43.5); }
+  }
+  await page.locator('#dux').tap();
+  expect(await kz(page, () => skirmishtable.state.target)).toBeNull();
+  await expect(duelo).toBeHidden();
+});
+
+test('el HUD horizontal se pliega con su asa, se recuerda y no estorba a los toques', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await page.locator('#view2d').tap();
+  await seleccionaUno(page);
+  // fondos sin captura de toques; solo los botones los reciben
+  const pe = sel => kz(page, sel => getComputedStyle(document.querySelector(sel)).pointerEvents, sel);
+  expect(await pe('.hojatabs')).toBe('none');
+  expect(await pe('.filapista')).toBe('none');
+  expect(await pe('.hojatabs button')).toBe('auto');
+  expect(await pe('.acciones .accion')).toBe('auto');
+  // al tocar el mapa el HUD se desvanece y no recibe toques
+  await kz(page, () => document.querySelector('.stage').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  expect(await kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(true);
+  expect(await pe('.acciones .accion')).toBe('none');
+  await kz(page, () => window.dispatchEvent(new PointerEvent('pointerup')));
+  await expect.poll(() => kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(false);
+  // asa de los controles de abajo: pliega pestañas y pista, y se recuerda
+  await page.locator('#plegarinf').tap();
+  await expect(page.locator('.hojatabs')).toBeHidden();
+  expect(await kz(page, () => JSON.parse(localStorage.getItem('skirmishtable.hudplegado')).inf)).toBe(true);
+  await page.reload();
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);
+  expect(await kz(page, () => document.body.classList.contains('inf-plegada'))).toBe(true);
+  await page.locator('#plegarinf').tap();
+  await expect(page.locator('.hojatabs')).toBeVisible();
+  // asa de la tira de pendientes
+  await page.locator('#view2d').tap();
+  await seleccionaUno(page);
+  await page.locator('#plegarpend').tap();
+  await expect(page.locator('#pendientes .pe').first()).toBeHidden();
+  await page.locator('#plegarpend').tap();
+  await expect(page.locator('#pendientes .pe').first()).toBeVisible();
+});

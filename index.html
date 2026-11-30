@@ -22,6 +22,7 @@
 <div class="app">
 <header class="topbar">
   <h1>Skirmish<span>Table</span></h1>
+  <button id="plegarinf" class="mini icono" aria-expanded="true" data-t-title="apaisadoHud.plegarInf" data-t-aria="apaisadoHud.plegarInf"></button>
   <div class="vistas">
     <button id="view3d" class="mini active" data-t="vista.mesa3d" data-t-title="vista.mesa3dTitulo"></button>
     <button id="view2d" class="mini" data-t="vista.mapa2d" data-t-title="vista.mapa2dTitulo"></button>
@@ -29,6 +30,7 @@
     <button id="vistareset" class="mini icono" hidden data-t-title="vista.reiniciarZoom" data-t-aria="vista.reiniciarZoom">⤢</button>
   </div>
   <button id="loadtts" class="mini" style="display:none" data-t="vista.descargarSteam" data-t-title="vista.descargarSteamTitulo"></button>
+  <button id="undoflot" class="mini icono" data-t-title="bandeja.deshacerTitulo" data-t-aria="bandeja.deshacerTitulo">↶</button>
   <button id="optionsbtn" class="mini icono" data-t-title="app.opcionesTitulo" data-t-aria="app.opciones">⚙</button>
   <button id="panelbtn" class="mini" aria-controls="sidepanel" aria-expanded="false" data-t="app.mostrarPanel" data-t-title="app.panelTitulo"></button>
 </header>
@@ -60,6 +62,11 @@
       <div id="board3d"></div>
       <div class="hud hudtop" id="hudtop" data-t-aria="mesa.agentes"></div>
       <div class="hud hudbot" id="hudbot"></div>
+      <!-- agentes del bando activo que aún no se han activado (modo horizontal; src/ui/pendientes.js) -->
+      <div class="pendientes" id="pendientes" hidden></div>
+      <!-- panel de habilidades (modo horizontal; src/ui/habilidades.js) y vista previa del duelo (src/ui/duelo.js) -->
+      <aside class="habpanel" id="habpanel" hidden data-t-aria="habilidadesHud.titulo"></aside>
+      <div class="duelo" id="duelo" hidden></div>
       <div class="hudsheet" id="hudsheet" hidden></div>
       <div class="hudtip" id="hudtip" role="tooltip" hidden></div>
       <!-- each side's status cards on its own edge of the table (src/ui/statuscards.js) -->

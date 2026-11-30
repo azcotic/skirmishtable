@@ -161,7 +161,50 @@ export const T = {
     titulo: 'Acciones',
     deseleccionarTitulo: 'Quitar la selección',
     paEtiqueta: 'PA',
+    // botones redondos del modo horizontal del teléfono (apaisado): [glifo, una palabra]
+    corto: {
+      'mv-reposition': ['➜', 'Mover'], 'mv-dash': ['⇥', 'Correr'], 'mv-charge': ['⚡', 'Cargar'], 'mv-fallBack': ['↩', 'Retroceder'],
+      ordbtn: ['◐', 'Orden'], tgtbtn: ['◎', 'Apuntar'], shootbtn: ['✹', 'Disparar'], fightbtn: ['⚔', 'Combatir'], endact: ['✓', 'Terminar'],
+      endtp: ['⏭', 'Fin PI'], undo: ['↶', 'Deshacer'], rulerbtn: ['📏', 'Regla'], ardidestiroteo: ['♟', 'Ardides'],
+      iasugerir: ['💡', 'Sugerir'], iajugar: ['▶', 'Jugar'],
+    },
     paTitulo: (libres, lpa) => `Puntos de acción libres en esta activación: ${libres} de ${lpa}. Cada acción gasta 1 (algunas, más).`,
+  },
+
+  // asas del HUD del modo horizontal del teléfono (src/ui/apaisado.js)
+  apaisadoHud: {
+    plegarInf: 'Plegar o desplegar los controles de abajo',
+    plegarPend: 'Plegar o desplegar los agentes por activar',
+  },
+
+  // panel de habilidades del modo horizontal del teléfono (src/ui/habilidades.js)
+  habilidadesHud: {
+    titulo: 'Habilidades', corto: 'Habil.', cerrar: 'Cerrar',
+    unicas: 'Acciones únicas', armas: 'Armas', habilidades: 'Habilidades', ardides: 'Ardides',
+    coste: n => `Cuesta ${n} ${G.pa.abrev}`,
+    noDisponible: motivo => motivo ? `No disponible: ${motivo}` : 'No disponible',
+    unaPorPI: 'Una vez por punto de inflexión', unaPorBatalla: 'Una vez por batalla', usada: 'Usada', enMano: 'En mano',
+    ardidesTiroteo: 'Ardides de tiroteo',
+    usar: nombre => `Usar ${nombre}`, eligeUna: 'Elige una acción',
+    vacio: 'Este agente no tiene acciones especiales.',
+  },
+
+  // vista previa del duelo al elegir blanco (modo horizontal; src/ui/duelo.js)
+  duelo: {
+    atacante: 'Atacante', defensor: 'Defensor', cancelar: 'Cancelar',
+    impactar: (n, ataques) => `Impactar ${n}+ · ${ataques} ataques`,
+    esperado: d => `Daño esperado ${d}`,
+    incapacitar: p => `Incapacitar ${p} %`,
+    recibe: d => `Recibe ${d}`,
+    tipoDisparo: 'Disparo', tipoCombate: 'Combate',
+    sinArma: 'Sin arma para esto',
+    ordenOculto: 'Orden: ocultarse', ordenTrabado: 'Orden: trabarse',
+  },
+
+  // tira de agentes por activar (modo horizontal del teléfono; src/ui/pendientes.js)
+  pendientes: {
+    titulo: bando => `Agentes de ${bando} por activar`,
+    activo: 'Activo',
   },
 
   ayuda: {
@@ -1666,6 +1709,9 @@ export const T = {
   },
 
   opciones: {
+    orientacion: { label: 'Orientación del teléfono', help: 'Automático: como siempre (el mapa va vertical con el teléfono de pie). Vertical: el mapa siempre vertical. Horizontal: con el teléfono acostado, el tablero ocupa todo el alto y las acciones van en una columna a la derecha.',
+      auto: 'Automático', vertical: 'Vertical', horizontal: 'Horizontal',
+      avisoGirar: 'Elegiste el modo horizontal: gira el teléfono para usarlo. Mientras tanto, el juego sigue con el diseño de siempre.' },
     activaciones: { label: 'Activaciones', help: 'Alternas: como en las reglas, cada jugador activa un agente y termina su activación antes de que el otro active uno. Libres: puedes mover cualquier agente en cualquier momento (mesa de medir).',
       alternas: 'Alternas', libres: 'Libres' },
     despliegue: { label: 'Despliegue', help: 'Al empezar o reiniciar una partida. Por turnos: los jugadores colocan a sus agentes uno a uno en su zona de descenso, como en las reglas (en solitario los colocas tú todos). Al azar: los agentes aparecen repartidos por la mesa.',
