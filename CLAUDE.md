@@ -76,19 +76,13 @@ npm run tts:teams       # regenerar el catálogo de equipos de Steam
 
 ### Pruebas unitarias por sectores
 
-Los sectores viven en  (motor, juego, comandos, red, ia, ui-i18n, meta) junto con la tabla
-que asigna cada archivo de  a los sectores que afecta. **Regla:** durante el trabajo corre
-: imprime qué sectores eligió y por qué; si el cambio es amplio o no reconoce un archivo,
-corre todos. Usa  para cambiar la base (por defecto ) y  para solo ver la
-elección. La suite completa (Unknown command: "test"
-
-
-Did you mean this?
-  npm test # Test a package
-To see a list of supported npm commands, run:
-  npm help) solo antes del PR o de subir a . Si añades un archivo en
-, ponlo en un sector ( falla si falta). Vitest usa pocos workers a
-propósito (ver ;  lo cambia).
+Los sectores viven en `scripts/sectores.mjs` (motor, juego, comandos, red, ia, ui-i18n, meta) junto con la tabla
+que asigna cada archivo de `src/` a los sectores que afecta. **Regla:** durante el trabajo corre
+`npm run test:cambios`: imprime qué sectores eligió y por qué; si el cambio es amplio o no reconoce un archivo,
+corre todos. Usa `--base <rama>` para cambiar la base (por defecto `origin/main`) y `--dry` para solo ver la
+elección. La suite completa (`npm test`) solo antes del PR o de subir a `main`. Si añades un archivo en
+`tests/unit/`, ponlo en un sector (`tests/unit/sectores.test.js` falla si falta). Vitest usa pocos workers a
+propósito (ver `vite.config.js`; `VITEST_MAX_WORKERS` lo cambia).
 
 Los tests e2e son lentos en este equipo (disco duro, WebGL por software): corre solo el grupo
 que toca tu cambio y deja la suite completa para antes del PR.
