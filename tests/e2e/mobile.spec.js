@@ -11,8 +11,10 @@ async function place(page, id, x, y) {
   await kz(page, ([id, x, y]) => {
     const op = skirmishtable.world.OPS.find(o => o.id === id); op.x = x; op.y = y;
     for (const o of skirmishtable.world.OPS) if (o.id !== id && Math.hypot(o.x - x, o.y - y) < 6) o.alive = false;
+    skirmishtable.state.sel = op;   // seleccionado de antemano: elegirlo al arrastrar abre su ficha y encoge el tablero a mitad del gesto
     skirmishtable.renderAll();
   }, [id, x, y]);
+  await page.waitForTimeout(300);
 }
 // a one-finger drag from a to b (client pixels), in steps, like a real finger
 async function fingerDrag(page, a, b) {
