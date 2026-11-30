@@ -17,6 +17,7 @@ export const COMANDOS = {
   'Plague Marines': 'Marines de Plaga',
   'Ork Kommandos': 'Orkomandos',
   'Seraphon': 'Saurios de Lustria',
+  'Fellgor Ravagers': 'Expoliagores Impíos',
 };
 
 export const AGENTES = {
@@ -70,6 +71,17 @@ export const AGENTES = {
   'Rokkit Boy': 'Chiko Kobete',
   'Slasha Snikrot': 'Rajador',
   'Snipa Boy': 'Francotiradork',
+  // Expoliagores Impíos
+  'Ironhorn': 'Cuernoférreo',
+  'Deathknell': 'Pena de Muerte',
+  'Fluxbray': 'Flujogrey',
+  'Gnarlscar': 'Portalacras',
+  'Gorehorn': 'Cuernoentrañas',
+  'Herd-Goad': 'Domador',
+  'Mangler': 'Triturador',
+  'Shaman': 'Chamán',
+  'Toxhorn': 'Putrecuerno',
+  'Vandal': 'Vándalo',
   // Garra Némesis
   'Visionary': 'Visionario',
   'Fearmonger': 'Siembramiedos',
@@ -107,8 +119,13 @@ const ARDIDES_OK = {
   estrategia: ['¡Dakka! ¡Dakka! ¡Dakka!', '¡Waaagh!', 'Ezkondidoz', '¡Sssshhhh!'],
   tiroteo: ['¡Machakazloz!', 'Zolo ez un razguño', 'Aztutoz pero brutoz', 'No te parez'],
 };
+const ARDIDES_FG = {
+  estrategia: ['Temperamento violento', 'Emboscada', 'Disparos desgarradores', 'Determinación temeraria'],
+  tiroteo: ['Asalto despiadado', 'Rabia salvaje', 'Furia animal', 'Impulso sangriento'],
+};
 export const ARDIDES = {
   '3348911404': ARDIDES_OK,   // Orkomandos
+  '3464059773': ARDIDES_FG,   // Expoliagores Impíos (Fellgor Ravagers)
   '3466172522': ARDIDES_MP,   // Marines de Plaga
   '3272457903': ARDIDES_SL,   // Saurios de Lustria (comando casero)
   '2272196183': ARDIDES_AM,   // Ángeles de la Muerte

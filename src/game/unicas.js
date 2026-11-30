@@ -24,6 +24,7 @@ import { KINDS } from '../engine/world.js';
 import { enZonaDeControl } from './acciones.js';
 import { asterismoActivo } from '../ui/saurios-plan.js';
 import { ESPECIALES, quedan } from './granadas.js';
+import { unicaConFuria } from './fellgor.js';
 
 export const UNICAS = {
   proteccionDestino: { pa: 1, objetivo: 'amigo', alcance: null, duradera: true },
@@ -46,6 +47,14 @@ export const UNICAS = {
   dakkaATodaMecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, noOculto: true },
   abrirBrecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, pendiente: true },
   ganchoPaTrepar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, pendiente: true },
+  // Expoliagores Impíos (src/game/fellgor.js, src/ui/fellgor.js). `pendiente`: cadena = motivo (T.unicas.motivo.pendiente_<motivo>)
+  tanidoGong: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, fellgor: true },
+  golpeCircular: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, fellgor: true },
+  incitarFuria: { pa: 1, objetivo: 'amigo', alcance: 3, excluir: ['chaman', 'cuernoferreo'], fellgor: true },
+  rejuvenecimiento: { pa: 1, objetivo: 'amigo', alcance: 6, herido: true, sinFuria: true, fellgor: true },
+  torbellinoCuchillas: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, pendiente: 'movimiento', fellgor: true },
+  ataqueContundente: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'acciones', fellgor: true },
+  capaOscuridad: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'blancos', fellgor: true },
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },
@@ -73,6 +82,7 @@ export function objetivosUnica(op, id, ops, ven) {
     && (id !== 'ritual' && id !== 'vitalidadPutrida' || o.wounds < o.maxW)
     && (!u.herido || o.wounds < o.maxW)
     && !(u.excluir || []).some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p))
+    && (!u.sinFuria || !o.furia)
     && (!u.solo || u.solo.some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p)))
     && ven(op, o));
 }
@@ -81,10 +91,12 @@ export function objetivosUnica(op, id, ops, ven) {
 export function puedeUnica(op, id, ops, tray) {
   const u = UNICAS[id], no = motivo => ({ ok: false, motivo });
   if (!u) return no('desconocida');
-  if (u.pendiente) return no('pendiente');
+  if (u.pendiente) return no(typeof u.pendiente === 'string' ? 'pendiente_' + u.pendiente : 'pendiente');
   if (u.noReaccion && op.reaccion) return no('reaccion');
   if (u.noOculto && op.order === 'conceal') return no('ocultarse');
   if (!op.alive || !op.ready) return no('usado');
+  if (op.furia && !unicaConFuria(id)) return no('furia');          // Furia asesina: solo el Golpe circular
+  if (u.noOcultarse && op.order === 'conceal') return no('ocultarse');
   if ((op.ap ?? op.apl) < u.pa) return no('sinPA');
   if (u.combate) {   // Mayal giratorio: cuenta como Combatir (se puede en zona de control, no con orden de ocultarse; Astartes: hasta 2)
     if (op.order === 'conceal') return no('ocultarse');

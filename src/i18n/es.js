@@ -112,7 +112,7 @@ export const REGLAS_ARMA = {
   'Silent': 'Silenciosa', 'Stun': 'Aturdidora', 'Torrent': 'Ráfaga',
   // palabras clave y reglas propias de un comando (el * remite a su ficha)
   'Explosive*': 'Explosiva*', 'Hidden*': 'Posición oculta*',
-  'Toxic': 'Tóxica', 'Poison': 'Veneno', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*',
+  'Toxic': 'Tóxica', 'Poison': 'Veneno', 'Headhunter': 'Cazacabezas*', 'Sensory': 'Cazador sensorial*', 'Demolishing': 'Golpes demoledores*', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*',
 };
 // Una regla de arma en español, con su parámetro: 'Range 8"' -> 'Alcance 8″',
 // 'Heavy (Reposition only)' -> 'Pesada (solo Reposicionarse)', 'Seek Light' -> 'Buscadora (Ligero)'.
@@ -133,6 +133,9 @@ export function traducirRegla(r) {
 const PI = G.puntoInflexion.abrev, PM = G.pm.abrev, PV = G.pv.abrev, PA_ = G.pa.abrev;
 
 /* ---------- textos de la interfaz ---------- */
+// Furia asesina (regla de facción de los Expoliagores Impíos), como regla de ficha de cada agente
+const FURIA_ASESINA = ['Furia asesina', 'Si un Expoliagor sin ficha iba a quedar incapacitado, no cae: queda con 1 herida (supuesto: el texto no dice cuántas), gana una ficha de Furia asesina, se descartan los dados de ataque que queden y una orden de ocultarse pasa a trabarse. Con ficha está lesionado, no puede ocultarse ni recoger marcadores ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta 1 para controlar marcadores (aún no hay marcadores). Solo queda incapacitado si termina su activación o reacción; si un enemigo le golpea con un crítico al combatir, o con dos golpes normales (aunque sean de acciones distintas); o si le dispara y le hace daño crítico o daño normal con 2 o más dados. Para tu rival, un Expoliagor que gana una ficha cuenta como incapacitado a efectos de puntos (aún no se cuenta en la operación de bajas).'];
+
 export const T = {
   app: {
     mostrarPanel: 'Mostrar panel',
@@ -584,6 +587,7 @@ export const T = {
       '3348897103': 'Hechiceros de Tzeentch con Marines de Rúbrica y Tzaangor: poder psíquico y mucho aguante.',
       '2272196183': 'Marines Espaciales versátiles: disparan o combaten dos veces y adaptan su doctrina.',
       '3466172522': 'Marines de la Guardia de la Muerte: lentos, resistentes y envenenan todo lo que tocan.',
+      '3464059773': 'Hombres Bestia del Caos: diez agentes frágiles pero furiosos, que no caen a la primera y arrasan en combate.',
       '3272457903': 'Comando casero de los Seraphon: Saurios y Kroxigor al frente, con Eslizones de apoyo.',
     },
     comandoAgentes: n => `${n} ${n === 1 ? 'agente' : 'agentes'}`,
@@ -743,6 +747,18 @@ export const T = {
     'Zolo ez un razguño': 'Cuando un dado de ataque inflige daño normal a un Orkomando tuyo (no un Garrapato Bomba ni un Grot), ignora ese daño.',
     'Aztutoz pero brutoz': 'Cuando un Orkomando tuyo con orden de ocultarse combate en una activación en la que Cargó, al resolver el primer dado de ataque, si golpea con un éxito normal, cuenta como crítico.',
     'No te parez': 'Cuando un Orkomando tuyo se activa (o cambia su LPA), hasta el inicio del siguiente punto de inflexión ignora cualquier cambio a su LPA. En la app se ofrece solo al activarse.',
+    // Expoliagores Impíos (src/ui/fellgor.js)
+    'Temperamento violento': 'Cuando un Expoliagor amigo combate o contraataca, tras tirar los dados de ataque puedes repetirlos todos (no solo algunos). Solo fuera de línea. (Costo en PM por confirmar.)',
+    'Emboscada': 'Si al activarse un Expoliagor amigo su orden pasa de ocultarse a trabarse, está emboscado en esa activación: al combatir puedes guardar 1 de tus fallos como éxito normal en lugar de descartarlo, o 1 de tus éxitos normales como crítico. Un agente con ficha de Furia asesina no puede emboscar. (Sigue la fe de erratas. Costo en PM por confirmar.)',
+    'Disparos desgarradores': 'Cuando un Expoliagor amigo dispara a un enemigo al que ya disparó otro Expoliagor amigo en este punto de inflexión, sus armas a distancia tienen Incesante; si le dispararon dos o más Expoliagores distintos, tienen Implacable. (Costo en PM por confirmar.)',
+    'Determinación temeraria': 'Cuando un enemigo dispara a un Expoliagor amigo usado, guardas 1 de tus dados de defensa como éxito normal sin tirarlo (además de la salvación por cobertura, si la hay). (Sigue la fe de erratas. Costo en PM por confirmar.)',
+    'Asalto despiadado': 'Tras una acción de Combatir de un Expoliagor amigo que ya no está en la zona de control de ningún enemigo: acción libre de Cargar, de no más de 3″ de movimiento, aunque ya hubiera cargado en esa activación. (Aún sin efecto automático en la app: resuélvelo a mano. Costo en PM por confirmar.)',
+    'Rabia salvaje': 'Cuando se activa un Expoliagor amigo: suma 1″ a su Movimiento hasta el final de su activación. (Costo en PM por confirmar.)',
+    'Furia animal': 'Cuando un Expoliagor amigo combate o contraataca y golpeas con un éxito crítico: ese golpe hace 1 de daño adicional. (Costo en PM por confirmar.)',
+    'Impulso sangriento': 'Durante la activación de un Expoliagor amigo, cuando incapacita a un enemigo en su zona de control: elige a otro Expoliagor amigo apostado a 3″ o menos del enemigo caído y visible para él; cuando el primero quede usado, puedes activar al otro antes de que active tu oponente. (Aún sin efecto automático en la app: resuélvelo a mano. Costo en PM por confirmar.)',
+    'Gong de guerra': 'Un dado de ataque que va a hacer daño crítico a un Expoliagor amigo a 3″ o menos de un Pena de Muerte sin ficha de Furia asesina puede hacer daño normal en su lugar.',
+    'Sello del Caos': 'Una vez por punto de inflexión, al disparar a un Expoliagor amigo, al empezar los dados de defensa: empeora 1 la x de Penetración (Penetración 1 se ignora) en esa secuencia.',
+    'Astuto': 'Al final de la activación de un Portalacras sin ficha de Furia asesina, puedes cambiar su orden.',
     'Señor del Espacio y el Tiempo': 'Cuando un agente enemigo visible a 6″ o menos de un Sacerdote tuyo empieza su activación, su Movimiento baja 2″ hasta el final del punto de inflexión (nunca por debajo de 4″).',
   },
   // ventana de ardides de tiroteo (src/ui/tirada.js, ofrecerArdides; motor en src/game/disparadores.js)
@@ -894,6 +910,10 @@ export const T = {
       yaCombatio: 'Ya combatió todas las veces que puede en esta activación.',
       sinGranadas: 'Tu comando ya usó todas sus granadas especiales.',
       reaccion: 'No puede hacerla como reacción.',
+      furia: 'Con una ficha de Furia asesina solo puede hacer el Golpe circular.',
+      pendiente_movimiento: 'Aún no está en la app: necesita mover atravesando la zona de control de los enemigos.',
+      pendiente_acciones: 'Aún no está en la app: encadena una acción libre de Combatir y otra de Disparar en zona de control.',
+      pendiente_blancos: 'Aún no está en la app: necesita cambiar quién es un blanco válido.',
     },
     granadaHumo: { nombre: 'Granada de humo',
       desc: 'Granada. Gasta uno de los usos de granadas especiales de tu comando. Coloca un marcador de humo a 6″ o menos, visible para este agente. Quien esté entero dentro de su área de 1″ cuenta como ofuscado frente a agentes a más de 2″, y al revés; al disparar a un enemigo entero dentro, Penetración 2 baja a 1 y Críticos de penetración 2 baja a 1. Dura 1D3 activaciones desde el siguiente punto de inflexión, o hasta el final de ese punto de inflexión.' },
@@ -923,6 +943,21 @@ export const T = {
       desc: 'Coloca un marcador de Brecha en tu zona de control, lo más cerca posible de un elemento de terreno: sus partes de 1″ de grosor o menos pasan a ser terreno accesible para quien esté a 1″ o menos. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos. (Pendiente: faltan los marcadores en la mesa.)' },
     ganchoPaTrepar: { nombre: "Gancho pa' trepar",
       desc: 'Cuenta como Reposicionarse. Elige un punto visible de un elemento de terreno: el agente se retira y se despliega de nuevo a 1″ o menos en horizontal de ese punto, fuera de las zonas de control enemigas. (Pendiente: falta el despliegue sobre el terreno.)' },
+    // Expoliagores Impíos
+    tanidoGong: { nombre: 'Tañido de gong',
+      desc: 'Hasta el inicio de su siguiente activación (o hasta que quede incapacitado), cuando un agente le dispare, su Salvación mejora 1.' },
+    golpeCircular: { nombre: 'Golpe circular',
+      desc: 'Cada otro agente visible a 2″ o menos recibe 1D3+1 de daño (tirada por separado). No se puede con orden de ocultarse. Es la única acción única que puede hacer con una ficha de Furia asesina.' },
+    incitarFuria: { nombre: 'Incitar furia',
+      desc: 'Elige otro Expoliagor amigo (no Chamán ni Cuernoférreo) a 3″ o menos y visible: suma 1 a su LPA hasta el final de su siguiente activación. No se puede en la zona de control de un enemigo.' },
+    rejuvenecimiento: { nombre: 'Rejuvenecimiento apoplético',
+      desc: 'Elige un Expoliagor amigo sin ficha de Furia asesina, a 6″ o menos y visible: recupera hasta 2D3 heridas perdidas; si ha incapacitado a un enemigo luchando en esta batalla, recupera 6 en su lugar.' },
+    torbellinoCuchillas: { nombre: 'Torbellino de cuchillas',
+      desc: 'Acción libre de Reposicionarse con +2″ que atraviesa la zona de control de los enemigos y les inflige 1D3+1 a cada uno. (Pendiente: falta el movimiento a través de zonas de control.)' },
+    ataqueContundente: { nombre: 'Ataque contundente',
+      desc: 'Acción libre de Combatir y otra de Disparar (o al revés), con la pistola automática aun en zona de control. (Pendiente.)' },
+    capaOscuridad: { nombre: 'Capa de oscuridad',
+      desc: 'Psíquica. Los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido. (Pendiente: falta cambiar quién es blanco válido.)' },
     flujoTemporal: { nombre: 'Flujo temporal',
       desc: 'Psíquica. Coloca un marcador junto a un agente amigo a 6″ o menos; al final de su siguiente activación vuelve a aparecer junto al marcador. (Pendiente: faltan los marcadores en la mesa.)' },
     log: {
@@ -968,6 +1003,46 @@ export const T = {
     mayalUno: (n, d3, dano, ficha) => `${n}: D3 = ${d3}, ${dano} de daño${ficha ? ' y ficha de Veneno' : ''}.`,
     logVitalidad: (a, b, d1, d2, c) => `${a} invoca la Vitalidad pútrida sobre ${b}: ${d1} y ${d2}; recupera ${c} ${c === 1 ? 'herida' : 'heridas'}.`,
     logMiasma: (a, b, tenia) => tenia ? `${a} envuelve a ${b} en un miasma venenoso: ya tenía ficha de Veneno y sufre 3 de daño.` : `${a} envuelve a ${b} en un miasma venenoso: recibe una ficha de Veneno.`,
+  },
+  // Expoliagores Impíos (src/game/fellgor.js, src/ui/fellgor.js)
+  fellgor: {
+    no: 'No',
+    violentoTexto: 'Temperamento violento: repite todos tus dados de ataque (no puedes repetir solo algunos).',
+    violentoSi: 'Repetir todos los dados',
+    violentoLog: n => `Temperamento violento: ${n} repite todos sus dados de ataque.`,
+    emboscadaTexto: 'Emboscada: este agente está emboscado. Guarda un éxito más sin tirar nada.',
+    emboscadaFallo: 'Guardar un fallo como éxito normal',
+    emboscadaNormal: 'Guardar un éxito normal como crítico',
+    emboscadaLog: (n, critico) => `Emboscada: ${n} guarda ${critico ? 'un éxito normal como crítico' : 'un fallo como éxito normal'}.`,
+    marcasTitulo: 'Marcas sangrantes',
+    marcasTexto: 'Este agente sufre 1 de daño y repite uno de sus dados de ataque fallados; si vuelve a fallar, sufre 1 de daño más. Una vez por punto de inflexión.',
+    marcasSi: 'Usar Marcas sangrantes',
+    marcasLog: (n, v, fallo) => `Marcas sangrantes: ${n} sufre 1 de daño y repite un dado: ${v}${fallo ? ' (fallo: sufre 1 de daño más)' : ''}.`,
+    filosTitulo: 'Filos giratorios',
+    filosTexto: 'Antes del orden normal, resuelve uno de tus éxitos; debe usarse para bloquear un éxito del rival.',
+    filosOpcion: (con, contra) => `Bloquear un ${contra === 'crit' ? 'crítico' : contra === 'norm' ? 'normal' : contra} con un ${con === 'crit' ? 'crítico' : 'normal'}`,
+    filosLog: n => `Filos giratorios: ${n} resuelve un bloqueo antes del orden normal.`,
+    rabiaLog: n => `Rabia salvaje: ${n} suma 1″ a su Movimiento hasta el final de su activación.`,
+    furiaAnimalLog: n => `Furia animal: el golpe crítico de ${n} hace 1 de daño más.`,
+    gongLog: n => `Gong de guerra: un dado de ataque que iba a hacer daño crítico a ${n} hace daño normal.`,
+    selloLog: n => `Sello del Caos: contra ${n}, la Penetración de esta secuencia baja 1.`,
+    furiaGana: n => `<b>${n}</b> no cae: gana una ficha de Furia asesina (queda con 1 herida) y se descartan los dados que quedaban.`,
+    furiaCae: n => `<b>${n}</b> pierde su furia y queda incapacitado.`,
+    furiaTermina: n => `<b>${n}</b> termina con su ficha de Furia asesina: queda incapacitado.`,
+    furiaSinOcultarse: 'Con una ficha de Furia asesina este agente no puede tener orden de ocultarse.',
+    cazacabezas: (n, d3, c) => `Cazacabezas: ${n} saca ${d3} (1D3)${c ? ` y recupera ${c} ${c === 1 ? 'herida' : 'heridas'}` : ''}; su Daño crítico sube ${d3}.`,
+    salvajeTitulo: 'Salvaje',
+    salvajeTexto: 'Combate gratis a continuación contra cualquier enemigo en tu zona de control.',
+    salvajeLog: n => `Salvaje: ${n} combate gratis a continuación.`,
+    tanidoLog: n => `${n} hace sonar el gong: su Salvación mejora 1 hasta el inicio de su siguiente activación.`,
+    golpe: n => `${n} gira su aplastacuerpos:`,
+    golpeUno: (n, d3, dano) => `${n}: D3 = ${d3}, ${dano} de daño.`,
+    golpeNadie: 'no hay ningún otro agente visible a 2″ o menos.',
+    rejuvenecimientoLog: (a, b, mato, d1, d2, c) => `${a} rejuvenece a ${b}: ${mato ? 'ya incapacitó luchando, así que son 6' : `2D3 (${d1} y ${d2})`}; recupera ${c} ${c === 1 ? 'herida' : 'heridas'}.`,
+    incitarLog: (a, b) => `${a} incita la furia de ${b}: +1 LPA hasta el final de su siguiente activación.`,
+    incitarYa: n => `${n} ya está incitado.`,
+    incitarIgnora: n => `${n} ignora cualquier cambio a su LPA.`,
+    incitarFin: n => `${n} termina de estar incitado: recupera su LPA.`,
   },
   // acciones únicas y habilidades de los Sacerdotes de los Saurios de Lustria (src/ui/sacerdotes-sl.js, panels.js)
   unicasSL: {
@@ -1150,6 +1225,7 @@ export const T = {
       balas: 'Balas hechizadas', faucesdaemonicas: 'Armas faucesdaemónicas', tunicas: 'Túnicas arcanas', pergaminos: 'Pergaminos de hechicería',
       rebanadoraz: 'Rebanadoraz', dinamita: 'Dinamita', arpon: 'Arpón', culata: 'Culata plegable',
       campanas: 'Campanas de la plaga', granadasPlaga: 'Granadas de plaga', municionPlaga: 'Munición de plaga', ventilacion: 'Ventilación de veneno',
+      adornos: 'Adornos de bronce', marcas: 'Marcas sangrantes', selloCaos: 'Sello del Caos', pintura: 'Pintura de guerra',
       sellos: 'Sellos de pureza', relicarios: 'Relicarios del capítulo', escudos: 'Escudos decorativos', auspex: 'Auspex',
       puntas: 'Puntas de obsidiana', escudosEstegadon: 'Escudos de piel de estegadón', plumas: 'Plumas incandescentes', idolo: 'Ídolo de los Ancestrales', tambores: 'Tambores de guerra',
       deposito: 'Depósito de munición', alambre: 'Alambre de púas', comunicaciones: 'Aparato de comunicaciones', minas: 'Minas',
@@ -1169,6 +1245,10 @@ export const T = {
       granadasPlaga: 'Tus Marines de Plaga tienen la granada de plaga (arma a distancia: 4 ataques, 4+, 2/4, Alcance 6″, Área 2″, Saturación, Severa, Veneno). El comando solo puede usarla 2 veces en la batalla; el Bombardero no gasta esos usos, impacta con +1 y la tiene Tóxica.',
       municionPlaga: 'Los bólteres y pistolas bólter de tus Marines de Plaga tienen Severa y Veneno.',
       ventilacion: 'Cuando un enemigo se activa a 3″ o menos de un Marine de Plaga amigo: si no tiene ficha de Veneno tuya, tira 1D3 y con un 3 recibe una; si ya la tiene, sufre 1D3 de daño en lugar de 1.',
+      adornos: 'Una vez por batalla cada uno, los ardides de tiroteo Furia animal y Rabia salvaje te cuestan 0 PM.',
+      marcas: 'Una vez por punto de inflexión, cuando un Expoliagor amigo combate o contraataca: sufre 1 de daño y repite uno de sus dados de ataque fallados; si vuelve a fallar, sufre 1 de daño más. (Solo fuera de línea.)',
+      selloCaos: 'Una vez por punto de inflexión, al disparar a un Expoliagor amigo: empeora 1 la x de Penetración en esa secuencia (Penetración 1 se ignora). (Solo fuera de línea.)',
+      pintura: 'Tus Expoliagores ignoran la reducción de Movimiento por estar lesionados.',
       sellos: 'Una vez por punto de inflexión, con 2 o más fallos al atacar, descarta uno y guarda otro como éxito normal.',
       relicarios: 'Ira de venganza cuesta 0 PM si el agente tiene orden de trabarse.',
       escudos: 'Una vez por punto de inflexión, al combatir, los dados del rival menores que 6 no pueden guardarse como críticos.',
@@ -1303,6 +1383,7 @@ export const T = {
       sinArmaDistancia: 'el arma elegida no es a distancia',
       sinBlanco: `no hay ningún ${G.blancoValido.es}`,
       sinArmaCombate: 'no tiene armas de combate',
+      berserker: 'es Berserker: no puede hacer acciones de Disparar',
       ordenFijada: 'la orden se elige al empezar la activación y ya hizo una acción',
       psiquicaRepetida: 'ya disparó con esa arma psíquica en esta activación (regla Astartes: elige otra)',
       sinBolter: 'el primer disparo no fue con un arma bólter: el segundo tiene que serlo (regla Astartes)',
@@ -1437,6 +1518,61 @@ export const T = {
       ],
       '3348911404:francotiradork': [
         ['Posición oculta*', 'Solo puede usar el arma (oculto) la primera vez que realiza la acción de Disparar durante la batalla.'],
+      ],
+      '3464059773:cuernoferreo': [
+        FURIA_ASESINA,
+        ['¡Al ataque! (gambito estratégico)', 'Si no tiene ficha de Furia asesina: elige un Expoliagor amigo a 6″ o menos y visible; ese y cada otro Expoliagor amigo a 2″ o menos suyos y visibles pueden hacer una acción libre de Correr, en el orden que elijas.', 'pendiente'],
+      ],
+      '3464059773:penaDeMuerte': [
+        FURIA_ASESINA,
+        ['Portaicono', 'No le afecta la LPA 1 por Furia asesina para controlar marcadores, y su LPA cuenta 1 más al determinarlo.', 'pendiente'],
+        ['Gong de guerra', 'Cuando un dado de ataque va a hacer daño crítico a otro Expoliagor amigo a 3″ o menos, y este agente no tiene ficha de Furia asesina, puedes hacer que haga daño normal: la app te lo ofrece en la ventana de daño.'],
+        ['Tañido de gong (1 PA)', 'Hasta el inicio de su siguiente activación, cuando le disparen, su Salvación mejora 1.'],
+      ],
+      '3464059773:flujogrey': [
+        FURIA_ASESINA,
+        ['Filos giratorios', 'Al combatir o contraatacar sin ficha de Furia asesina, puede resolver uno de sus éxitos antes del orden normal; debe usarse para bloquear. La app te lo ofrece antes de empezar a resolver los dados.'],
+        ['Torbellino de cuchillas (2 PA)', 'Reposicionarse gratis con +2″, atravesando zonas de control enemigas: 1D3+1 de daño a cada enemigo cuya zona atraviesa.', 'pendiente'],
+      ],
+      '3464059773:portalacras': [
+        FURIA_ASESINA,
+        ['Astuto', 'Al final de su activación puedes cambiar su orden (la app te lo ofrece al terminarla).'],
+        ['Ataque contundente (1 PA)', 'Combatir y Disparar gratis (o al revés); puede disparar en zona de control, contra un enemigo en ella, con la pistola automática.', 'pendiente'],
+      ],
+      '3464059773:cuernoentranas': [
+        FURIA_ASESINA,
+        ['Campeón', 'Puede hacer dos acciones de Combatir en su activación.'],
+        ['Cazacabezas*', 'Cuando incapacita a un agente con el cortacráneos, tira 1D3: recupera esas heridas (salvo con ficha de Furia asesina) y suma el resultado a su Daño crítico hasta el final de la batalla (máximo 8).'],
+      ],
+      '3464059773:domador': [
+        FURIA_ASESINA,
+        ['A latigazos', 'Un enemigo visible a 3″ o menos (si este agente no está en la zona de control de otro enemigo) resta 1 al Ataque de sus armas de combate (mínimo 1) y su jugador paga 1 PA más para que haga Retroceder.'],
+        ['Incitar furia (1 PA)', 'Otro Expoliagor amigo (no Chamán ni Cuernoférreo) visible a 3″ o menos suma 1 a su LPA hasta el final de su siguiente activación. No se puede en zona de control enemiga.'],
+      ],
+      '3464059773:triturador': [
+        FURIA_ASESINA,
+        ['Cazador sensorial*', 'Al combatir contra un agente usado, la primera vez que golpeas con un crítico en esa secuencia, resuelves enseguida otro de tus éxitos como golpe (la app usa un crítico si te queda alguno).'],
+        ['Berserker', 'No puede hacer acciones de Disparar (ni siquiera Ponerse en guardia, que aún no está en la app). Recoger marcador y las acciones de misión (salvo Abrir brecha y Operar portillo) le cuestan 1 PA más.', 'pendiente'],
+        ['Salvaje', 'La primera vez que hace Combatir en cada activación, si no queda incapacitado, hace otro Combatir gratis a continuación contra cualquier enemigo en su zona de control, por encima de las restricciones de acción.'],
+      ],
+      '3464059773:chaman': [
+        FURIA_ASESINA,
+        ['Rejuvenecimiento apoplético (1 PA)', 'Un Expoliagor amigo sin ficha de Furia asesina, visible a 6″ o menos, recupera hasta 2D3 heridas; si ha incapacitado a un enemigo luchando, recupera 6. No se puede en zona de control enemiga.'],
+        ['Capa de oscuridad (1 PA)', 'Psíquica. Hasta el inicio de su siguiente activación, los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido.', 'pendiente'],
+      ],
+      '3464059773:putrecuerno': [
+        FURIA_ASESINA,
+        ['Dones tóxicos', 'Ignora cualquier cambio a su LPA y la regla de arma Choque de los enemigos. Cuando un dado de ataque le hace daño normal de 3 o más, tira 1D6: con 5+, ese daño baja 1.'],
+        ['Bomba de viruelas', 'Puede usar granadas aturdidoras sin gastar los usos del comando; cuando un enemigo hace el chequeo de aturdimiento por su granada y saca 3+, sufre además la mitad del resultado (redondeando hacia arriba) de daño.', 'pendiente'],
+      ],
+      '3464059773:vandalo': [
+        FURIA_ASESINA,
+        ['Golpes demoledores*', 'Cuando combate, el aplastacuerpos tiene Incesante.'],
+        ['Golpe circular (1 PA)', 'Cada otro agente visible a 2″ o menos recibe 1D3+1 de daño. Puede hacerlo aun con una ficha de Furia asesina; no se puede con orden de ocultarse.'],
+      ],
+      '3464059773:combatiente': [
+        FURIA_ASESINA,
+        ['Furia del guerrero', 'Mientras tenga una ficha de Furia asesina, no puede estar lesionado.'],
       ],
       '2272196183:capitan': [
         ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga.`, 'pendiente'],

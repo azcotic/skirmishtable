@@ -115,13 +115,16 @@ export function bloquear(aN, aC, dN, dC, dmgN, dmgC) {
 // Reglas que empeoran Impactar en 1 sin acumularse con estar lesionado ni con Quemar mente (p. ej. Contagio): (op) => true
 export const empeoraImpactar = [];
 export function effHit(op, w) { return Math.min(6, w.hit + (penalizaLesion(op) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0)); }
-export function isInjured(op) { return op.wounds < op.maxW/2; }
+// Furia asesina (Expoliagores Impíos): con ficha está lesionado (rasgos().lesionFuria); el Combatiente no puede estarlo (sinLesion)
+export function isInjured(op) { const r = rasgos(op); return !r.sinLesion && (!!r.lesionFuria || op.wounds < op.maxW/2); }
 // Reglas que bajan el Movimiento (p. ej. un ardid): (op) => pulgadas menos; nunca baja de 4″
 export const reduceMove = [];
+// Reglas que hacen ignorar solo el cambio de Movimiento por estar lesionado (Pintura de guerra): (op) => true
+export const ignoraLesionMove = [];
 // Reglas que suman Movimiento (p. ej. un Asterismo): (op) => pulgadas más, después de los cambios anteriores
 export const sumaMove = [];
 export function effMove(op) {
-  const base = penalizaLesion(op) ? Math.max(4, op.move-2) : op.move, menos = reduceMove.reduce((a, f) => a + (f(op) || 0), 0);
+  const base = penalizaLesion(op) && !ignoraLesionMove.some(f => f(op)) ? Math.max(4, op.move-2) : op.move, menos = reduceMove.reduce((a, f) => a + (f(op) || 0), 0);
   return (menos ? Math.max(4, base - menos) : base) + sumaMove.reduce((a, f) => a + (f(op) || 0), 0);
 }
 // Reglas que hacen ignorar los cambios por estar lesionado (p. ej. un ardid): (op) => true si lo ignora
@@ -156,7 +159,25 @@ export const effSave = op => ajustesSalvacion.reduce((m, f) => { const v = f(op)
 export const trasCombate = [];
 // Quita `dmg` heridas al agente i (0 o 1) del combate `est`; si iba a quedar incapacitado y puede renacer, tira 1D6.
 // Devuelve el resultado de la semilla ({ dado, ok }) o null.
-export function danarVida(est, i, dmg, die = est.die) {
+// Furia asesina en un combate: con ficha, un golpe crítico (con daño) o el segundo golpe normal lo incapacita y el daño
+// no lo mata; sin ficha, el daño que lo mataría le deja 1 herida, gana la ficha y se descartan todos los dados que quedan.
+// El suceso queda en est.furiaEv ({ i, tipo: 'gana' | 'incapacita' }) para el paso del registro.
+function danarFuria(est, i, dmg, con) {
+  const v = est.vida[i];
+  if (v.furia) {
+    let inca = false;
+    if (dmg > 0) { if (con === "crit") inca = true; else { v.furiaGolpes = (v.furiaGolpes || 0) + 1; inca = v.furiaGolpes >= 2; } }
+    if (inca) { v.wounds = 0; v.alive = false; est.furiaEv = { i, tipo: "incapacita" }; }
+    else v.wounds = Math.max(1, v.wounds - dmg);
+    return;
+  }
+  if (v.wounds - dmg <= 0) {
+    v.wounds = 1; v.furia = true; v.furiaGolpes = 0; est.furiaEv = { i, tipo: "gana" };
+    for (const p of est.pools) { p.crit = 0; p.norm = 0; }
+  } else v.wounds -= dmg;
+}
+export function danarVida(est, i, dmg, die = est.die, con = null) {
+  if (est.rasgos && est.rasgos[i].furia) { danarFuria(est, i, dmg, con); return null; }
   const v = est.vida[i];
   v.wounds = Math.max(0, v.wounds - dmg);
   if (v.wounds > 0) return null;
@@ -238,15 +259,16 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   const rest = bloquear(aNorm, aCrit, dfn.norm, dfn.crit, w.dmgN, w.dmgC);
   // Asquerosamente resistentes (Marines de Plaga): cada dado de ataque que inflige 3 o más tira 1D6 y con 4+ baja 1
   // (rasgos(b).asqueroso === "siempre": Robustez enfermiza, baja 1 sin tirar, sin dejarlo por debajo de 2)
-  const asq = rasgos(b).asqueroso;
+  // (asqueroso como objeto { umbral, soloNormal }: Dones tóxicos del Putrecuerno, solo daño normal y con ese resultado o más)
+  const asq = rasgos(b).asqueroso, cfgAsq = asq && typeof asq === "object" ? asq : null;
   if (asq && rest.dmg > 0) {
-    const dados = (w.dmgN >= 3 ? rest.n : 0) + (w.dmgC >= 3 ? rest.c : 0);
+    const dados = (w.dmgN >= 3 ? rest.n : 0) + (w.dmgC >= 3 && !(cfgAsq && cfgAsq.soloNormal) ? rest.c : 0);
     let k = 0;
-    if (asq === "siempre") k = (w.dmgN >= 3 ? rest.n : 0) + (w.dmgC >= 3 ? rest.c : 0);
+    if (asq === "siempre") k = dados;
     else {
       what.asqDados = what.asqDados || [];
       while (what.asqDados.length < dados) what.asqDados.push(die());
-      k = what.asqDados.slice(0, dados).filter(v => v >= 4).length;
+      k = what.asqDados.slice(0, dados).filter(v => v >= (cfgAsq ? cfgAsq.umbral : 4)).length;
     }
     if (k) { rest.dmg -= k; notes.push("asqueroso:" + k); }
   }
@@ -265,13 +287,20 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   // atkN/atkC: los éxitos del ataque que llegan a la defensa (para explicar decisiones)
   // critDano: algún crítico hizo daño (Devastadora o sin bloquear): Quemar mente
   // Semilla de renacimiento: si el daño lo incapacita, 1D6 (guardado en `what` para no tirar otro al repetir la resolución)
-  let dmgTotal = dev + rest.dmg, semilla = null;
-  if (dmgTotal >= b.wounds && dmgTotal > 0 && puedeRenacer(b)) {
+  let dmgTotal = dev + rest.dmg, semilla = null, furia = null;
+  // Furia asesina: sin ficha, el daño que lo mataría le deja 1 herida y gana la ficha ('gana'); con ficha solo lo
+  // incapacitan un daño crítico o el daño normal de 2 o más dados ('incapacita'); el resto del daño no lo mata.
+  const fr = rasgos(b).furia;
+  if (fr === "con") {
+    if (dev > 0 || (rest.c > 0 && w.dmgC > 0) || (rest.n >= 2 && w.dmgN > 0)) { dmgTotal = b.wounds; furia = "incapacita"; }
+    else dmgTotal = Math.min(dmgTotal, b.wounds - 1);
+  } else if (fr === "sin" && dmgTotal >= b.wounds && dmgTotal > 0) { dmgTotal = b.wounds - 1; furia = "gana"; }
+  if (!furia && dmgTotal >= b.wounds && dmgTotal > 0 && puedeRenacer(b)) {
     if (what.semillaDado == null) what.semillaDado = die();
     semilla = { dado: what.semillaDado, ok: renaceCon(what.semillaDado) };
     if (semilla.ok) dmgTotal = b.wounds - 1;
   }
-  return { w, hit, atk, dfn, dmg: dmgTotal, semilla, notes, selfDmg, pen, cover, hotDado: hotV, atkN: aNorm, atkC: aCrit, dev, devArea, aura: !!aura, auraPosible,
+  return { w, hit, atk, dfn, dmg: dmgTotal, semilla, furia, notes, selfDmg, pen, cover, hotDado: hotV, atkN: aNorm, atkC: aCrit, dev, devArea, aura: !!aura, auraPosible,
     critDano: dev > 0 || rest.c > 0 };
 }
 
@@ -294,9 +323,10 @@ export function iniciarCombate(what, a, b, die = d6) {
   // Certera x: x dados guardados como éxitos normales sin tirarlos (acc)
   const acc = [wa, wb].map(w => Math.min(numero(w.rules, "Accurate"), w.atk));
   const ra = rollAttack(wa.atk - acc[0], hitA, wa.rules, die, a), rb = rollAttack(wb.atk - acc[1], hitB, wb.rules, die, b);
-  return { wa, wb, hitA, hitB, ra, rb, acc, ops: [a, b], rasgos: [rasgos(a), rasgos(b)], usado: {},
-    vida: [{ wounds: a.wounds, alive: a.alive, ...(a.semillaUsada ? { semillaUsada: true } : {}) },
-           { wounds: b.wounds, alive: b.alive, ...(b.semillaUsada ? { semillaUsada: true } : {}) }], die,
+  const rg = [rasgos(a), rasgos(b)], conFuria = (o, r) => r.furia ? { furia: !!o.furia, furiaGolpes: o.furiaGolpes || 0 } : {};
+  return { wa, wb, hitA, hitB, ra, rb, acc, ops: [a, b], rasgos: rg, usado: {}, oponenteUsado: [!b.ready, !a.ready],
+    vida: [{ wounds: a.wounds, alive: a.alive, ...(a.semillaUsada ? { semillaUsada: true } : {}), ...conFuria(a, rg[0]) },
+           { wounds: b.wounds, alive: b.alive, ...(b.semillaUsada ? { semillaUsada: true } : {}), ...conFuria(b, rg[1]) }], die,
     pools: [{ crit: ra.crit, norm: ra.norm + acc[0], w: wa, shock: false }, { crit: rb.crit, norm: rb.norm + acc[1], w: wb, shock: false }],
     turno: 0, pasos: [], fin: ra.crit + ra.norm + acc[0] + rb.crit + rb.norm + acc[1] === 0 };
 }
@@ -334,15 +364,24 @@ export function aplicarCombate(est, op) {
     // Asterismo Quetzl: el primer éxito normal que daña a un Saurio o Kroxigor (por PI) inflige 1 menos
     if (rr.quetzl && op.con === "norm" && dmg > 0 && !u["quetzl" + (1 - i)]) { u["quetzl" + (1 - i)] = true; dmg -= 1; if (rr.gastarQuetzl && est.ops) rr.gastarQuetzl(est.ops[1 - i]); }
     // Asquerosamente resistentes: un dado que inflige 3 o más contra un Marine de Plaga baja 1 con 4+ en 1D6 (Robustez enfermiza: siempre)
-    if (rr.asqueroso && !op.asq && dmg >= 3 && (rr.asqueroso === "siempre" || (est.die && est.die() >= 4))) dmg -= 1;
+    const cfgAsq = rr.asqueroso && typeof rr.asqueroso === "object" ? rr.asqueroso : null;
+    if (rr.asqueroso && !op.asq && dmg >= 3 && (!cfgAsq || op.con === "norm")
+      && (rr.asqueroso === "siempre" || (est.die && est.die() >= (cfgAsq ? cfgAsq.umbral : 4)))) dmg -= 1;
     if (op.menos) dmg = Math.max(0, dmg - op.menos);   // un ardid baja el daño de este dado (Todo es polvo: normal; Túnicas arcanas: crítico)
-    const semilla = danarVida(est, 1 - i, dmg);
+    const semilla = danarVida(est, 1 - i, dmg, est.die, op.con), furia = est.furiaEv || null;
+    est.furiaEv = null;
     let choque = false;
-    if (op.con === "crit" && !p.shock && regla(p.w.rules, "Shock")) {
+    if (op.con === "crit" && !p.shock && regla(p.w.rules, "Shock") && !rr.sinChoque) {
       p.shock = true; choque = true;
       if (q.norm > 0) q.norm--; else if (q.crit > 0) q.crit--;
     }
-    est.pasos.push({ quien: i, ...op, dmg, choque, aura, ...(semilla ? { semilla } : {}) });
+    est.pasos.push({ quien: i, ...op, dmg, choque, aura, ...(semilla ? { semilla } : {}), ...(furia ? { furia: furia.tipo } : {}) });
+    // Cazador sensorial (Triturador): contra un agente usado, tras el primer golpe crítico de la secuencia, resuelve otro
+    // éxito como golpe, antes que el rival (cuando hay un crítico guardado lo prefiere)
+    if (op.con === "crit" && regla(p.w.rules, "Sensory") && est.oponenteUsado && est.oponenteUsado[i] && !u["sens" + i] && rival.alive && p.crit + p.norm > 0) {
+      u["sens" + i] = true;
+      aplicarCombate(est, { tipo: "golpe", con: p.crit > 0 ? "crit" : "norm", sensorial: true });
+    }
   } else {
     for (const c of [].concat(op.contra)) q[c]--;
     est.pasos.push({ quien: i, ...op });

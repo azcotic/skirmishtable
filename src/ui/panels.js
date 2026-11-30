@@ -18,6 +18,9 @@ import { esPlaga } from '../game/plaga.js';
 import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
 import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
 import { marcadoresDe, trasActivacion } from '../game/marcadores.js';
+import './fellgor.js';
+import { conectarFellgor, filosGiratorios, recordarOrden, registrarDisparo, sinUnaPenetracion, textoPasosFellgor, ventanaCombateFellgor } from './fellgor.js';
+import { caeAlTerminar, claveDe, esFellgor, ganarFuria, golpeCircular, rejuvenecimiento, sincronizarFuria } from '../game/fellgor.js';
 import { alcanzaHumo, chequeoAturdimiento, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
@@ -29,7 +32,7 @@ import { opGap, opR } from '../engine/geometry.js';
 import { nearestFree, opLayer, useBase } from '../engine/movement.js';
 import { SHOT_KINDS, cannotShoot, judgeShot, shotsFrom } from '../engine/shots.js';
 import { KINDS, OPS } from '../engine/world.js';
-import { aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
+import { ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
   veneno } from '../engine/efectos.js';
 import { SHOT_COL, renderAll } from './board.js';
 import { HINT0, aviso, fmtDice, hint, logLine } from './dom.js';
@@ -117,7 +120,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
-conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarKommandos(tray, logLine); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarKommandos(tray, logLine); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -205,6 +208,12 @@ function efectosPlaga(a, b, rules, dmg) {
   if (venenoDeArma(a, b, rules, dmg > 0)) extra += T.plaga.ficha(b.name);
   return extra;
 }
+// Furia asesina (Expoliagores Impíos): un disparo hace que el blanco gane la ficha o quede incapacitado (ya está en el daño). Texto.
+function efectosFuria(b, furia) {
+  if (furia === "gana") { ganarFuria(b); return " " + T.fellgor.furiaGana(b.name); }
+  if (furia === "incapacita") { b.alive = false; return " " + T.fellgor.furiaCae(b.name); }
+  return "";
+}
 // Lo que pasa después de una tirada de disparo además del daño al blanco: Devastadora con
 // distancia y Aturdidora. Devuelve el texto para el registro.
 function efectosDisparo(a, b, r, die = null) {
@@ -212,6 +221,8 @@ function efectosDisparo(a, b, r, die = null) {
   if (quemarMente(OPS, a, b, r.w.rules, r)) extra += T.disparo.quemaMente(b.name);
   if (terrotoxinas(a, b, r.w.rules, r.critDano)) extra += T.disparo.terrotoxinas(b.name);
   extra += efectosPlaga(a, b, r.w.rules, r.dmg);
+  extra += efectosFuria(b, r.furia);
+  registrarDisparo(a, b);           // Disparos desgarradores (Expoliagores Impíos)
   const area = danoDevastadoraArea(OPS, b, r, die);
   if (area.length) extra += T.disparo.devArea(r.devArea.dmg, r.devArea.dist,
     area.map(o => o.name + (o.alive ? "" : T.disparo.cae)));
@@ -337,7 +348,8 @@ export async function doShoot() {
     if (n != null || online()) r = shootRoll(what, a, b, die);   // en línea: sin decisiones a mitad de tirada
     else {
       // fuera de línea: se puede usar Repetición de mando en el ataque y en la defensa
-      const w = armaPara(WPN[what.w], a, b, "disparo"), hit = effHit(a, w), cd = critDesde(w.rules);
+      let w = armaPara(WPN[what.w], a, b, "disparo");
+      const hit = effHit(a, w), cd = critDesde(w.rules);
       const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a);
       const exitoAtk = v => v !== 1 && (v >= cd || v >= hit), fijos = new Set();
       if ((await usarDestino([{ team: a.team, nombre: a.name, dados: atk.dice, exito: exitoAtk, fijos }])).length)
@@ -351,6 +363,8 @@ export async function doShoot() {
       if (sig.length && !esDeLaIA(b.team))
         what.sigilo = await elegirSigilosos({ quien: b.name, atacante: a.name, ids: sig, ataque: { crit: atk.crit, norm: atk.norm + certera(what, w) } });
       if (habilidadDisponible(b, "danoNormal") && !esDeLaIA(b.team)) what.aura = false;   // la ventana decide
+      await ventanaArdides('antesDefensa', { a, b, w, what });     // Sello del Caos (Expoliagores Impíos)
+      if (what.sello) w = sinUnaPenetracion(w);
       r = resolverDisparo(what, w, hit, atk, b, die);
       // lo que sacó el atacante y cuánto cambiaría el daño si la repetición sale bien
       const siNormal = r.dev + bloquear(r.atkN, r.atkC, r.dfn.norm + 1, r.dfn.crit, w.dmgN, w.dmgC).dmg;
@@ -460,8 +474,10 @@ export function doFight(opts = {}) {
         if (await repeticionDeMando(op.team, roll.dice, v => v !== 1 && (v >= cd || v >= hit), die, T.repeticion.combate, op.name, ctx, false, fijosC[k]))
           reclasificar(k, roll, hit, w);
         if (aplicarSellos(op, roll.dice, hit, w.rules)) reclasificar(k, roll, hit, w);   // Sellos de pureza
+        if (await ventanaCombateFellgor(op, k, roll, hit, w, die)) reclasificar(k, roll, hit, w);   // Temperamento violento, Emboscada, Marcas sangrantes
       }
       await ventanaArdides('combatir', { a, b, est });      // Asalto de choque
+      await filosGiratorios(est, a, b);                      // Filos giratorios (Flujogrey)
       const quedan = k => est.pools[k].crit + est.pools[k].norm > 0;
       est.fin = !quedan(0) && !quedan(1);
       if (!est.fin && !quedan(0)) est.turno = 1;
@@ -483,6 +499,7 @@ export function doFight(opts = {}) {
           const c = { a: lado, b: riv, w: est.pools[est.turno].w, r: { dmg: dN, notes: [] }, normales: 1 };
           await ventanaArdides('recibirDano', c);
           if (c.r.dmg < dN) op = { ...op, menos: dN - c.r.dmg, ...(c.r.asqSiempre ? { asq: true } : {}) };
+          if (c.r.dmg > dN) op = { ...op, mas: c.r.dmg - dN };       // Furia animal
         }
         // Túnicas arcanas en combate (supuesto: igual que en disparos, un golpe crítico que va a herir a un
         // Hechicero amigo hace daño normal; una vez por PI y agente). Se ofrece con cada golpe crítico.
@@ -491,6 +508,7 @@ export function doFight(opts = {}) {
           const c = { a: lado, b: riv, w: est.pools[est.turno].w, r: { dmg: dC, notes: [] }, normales: 0, criticos: 1 };
           await ventanaArdides('recibirDano', c);
           if (c.r.dmg < dC) op = { ...op, menos: dC - c.r.dmg, ...(c.r.asqSiempre ? { asq: true } : {}) };
+          if (c.r.dmg > dC) op = { ...op, mas: c.r.dmg - dC };       // Furia animal
         }
         aplicarCombate(est, op);
       }
@@ -517,14 +535,33 @@ export function doFight(opts = {}) {
       line += efectosPlaga(x, y, ws, danoCombate(r.pasos, q) ? Math.max(1, perdidas) : 0);
     }
     line += textoPasos(r.pasos, a, b) + textoPasosK(r.pasos, a, b);   // Mordisco, Semilla de renacimiento y Ez lo mejor ke zabez hazer?
+    line += textoPasosFellgor(r.pasos, a, b);   // Furia asesina y Cazacabezas
+    sincronizarFuria(a); sincronizarFuria(b);
     logLine(line + fairNote(n), true, true);
     rolled(n, done);
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     await trasLucha(a, b, { gratis });   // Barrido del martillo, Ejemplo depredador
+    await salvaje(a, gratis);             // Salvaje (Triturador)
     terminar();
   });
   if (why) { hint(T.combate.aunNo(why)); terminar(); }
   return hecho;
+}
+// Salvaje (Triturador): la primera vez que combate en cada activación, si no queda incapacitado, combate gratis a continuación
+// (a cualquier enemigo en su zona de control; solo fuera de línea).
+async function salvaje(a, gratis) {
+  if (online() || gratis || !a || !a.alive || a.reaccion || !esFellgor(a) || claveDe(a) !== "triturador" || a.salvajeAct === (a.activaciones || 0)) return;
+  a.salvajeAct = a.activaciones || 0;
+  const enemigos = OPS.filter(o => o.alive && o.deployed !== false && o.team !== a.team && opGap(a, o) <= CTRL + 1e-9);
+  if (!enemigos.length) return;
+  let blanco = enemigos.reduce((m, o) => o.wounds < m.wounds ? o : m, enemigos[0]);
+  if (enemigos.length > 1 && !esDeLaIA(a.team)) {
+    const id = await elegirOpcion({ titulo: T.fellgor.salvajeTitulo, quien: a.name, texto: T.fellgor.salvajeTexto, porDefecto: blanco.id,
+      opciones: enemigos.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}`, detalle: `${o.wounds}/${o.maxW} H` })) });
+    blanco = enemigos.find(o => o.id === id) || blanco;
+  }
+  logLine(T.fellgor.salvajeLog(a.name));
+  await doFight({ by: a.id, at: blanco.id, gratis: true });
 }
 // The ruleset's move actions as buttons: ① main move, ② secondary move, and its charge.
 function moveButtons(repoUsed, dashUsed, chargeUsed) {
@@ -882,6 +919,25 @@ async function usarUnica(op, id) {
     renderAll();
     return;
   }
+  if (id === "tanidoGong") {         // Tañido de gong (Pena de Muerte): su Salvación mejora 1 hasta el inicio de su siguiente activación
+    snapshot();
+    op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); ponerEfecto(op, id, op, OPS);
+    logLine(T.fellgor.tanidoLog(op.name));
+    renderAll();
+    return;
+  }
+  if (id === "golpeCircular") {      // Golpe circular (Vándalo): 1D3+1 a cada otro agente a 2″ o menos y visible
+    snapshot();
+    const what = { k: "golpeCircular", by: op.id, tp: tray.tp, n: op.activaciones || 0 };
+    const why = rollFor(what, (die, done, n) => {
+      op.ap -= UNICAS[id].pa; op.used.push("unica:" + id);
+      const res = golpeCircular(op, OPS, ven, () => Math.ceil(die() / 2), die);
+      logLine(T.fellgor.golpe(op.name) + " " + (res.length ? res.map(r => T.fellgor.golpeUno(r.op.name, r.d3, r.dano) + (r.op.alive ? "" : T.heridas.incapacitado)).join(" ") : T.fellgor.golpeNadie) + fairNote(n), true, true);
+      rolled(n, done);
+    });
+    if (why) hint(why);
+    return;
+  }
   if (UNICAS[id].sinObjetivo) {      // Cuerno de la manada: sin objetivo
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.cuernoTP = tray.tp;
@@ -969,6 +1025,25 @@ async function usarUnica(op, id) {
     renderAll();
     return;
   }
+  if (id === "rejuvenecimiento") {   // Rejuvenecimiento apoplético (Chamán): 2D3 heridas, o 6 si el agente ya incapacitó luchando
+    const what = { k: "rejuvenecimiento", by: op.id, at: t.id, tp: tray.tp, n: op.activaciones || 0 };
+    const why = rollFor(what, (die, done, n) => {
+      const d1 = die(), d2 = die(), total = rejuvenecimiento(t, d1, d2), antes = t.wounds;
+      t.wounds = Math.min(t.maxW, t.wounds + total); gastar();
+      logLine(T.fellgor.rejuvenecimientoLog(op.name, t.name, !!t.mataCombate, d1, d2, t.wounds - antes) + fairNote(n), true, true);
+      rolled(n, done);
+    });
+    if (why) hint(why);
+    return;
+  }
+  if (id === "incitarFuria") {       // Incitar furia (Domador): +1 LPA al agente hasta el final de su siguiente activación
+    gastar();
+    if (t.incitado) logLine(T.fellgor.incitarYa(t.name));
+    else if (ignoraAturdir.some(f => f(t))) logLine(T.fellgor.incitarIgnora(t.name));
+    else { t.incitado = true; t.apl += 1; if (t.ready) t.ap += 1; logLine(T.fellgor.incitarLog(op.name, t.name)); }
+    renderAll();
+    return;
+  }
   if (id === "presagioCeleste") darPresagio(t); else ponerEfecto(op, id, t, OPS);
   gastar();
   logLine((T.unicas.log[id] || T.unicasSL.log[id])(op.name, t.name));
@@ -1027,6 +1102,9 @@ function terminarActivacion(op) {
   snapshot();
   // Aturdidora: termina su siguiente activación (una reacción no cuenta como activación)
   if (!op.reaccion && quitarAturdido(op)) logLine(T.disparo.recuperaLPA(op.name));
+  if (!op.reaccion && op.incitado) { op.incitado = false; op.apl -= 1; logLine(T.fellgor.incitarFin(op.name)); }   // Incitar furia
+  const caeFuria = caeAlTerminar(op);   // Furia asesina: con ficha, al terminar su activación o reacción queda incapacitado
+  if (caeFuria) logLine(T.fellgor.furiaTermina(op.name), true, true);
   if (!op.reaccion && quitarQuemarMente(op)) logLine(T.disparo.sinQuemarMente(op.name));
   garraSolar(op);                    // Formación Garra Solar (Saurios de Lustria)
   op.ready = false; op.ap = op.apl; op.used = []; op.reaccion = false; op.disparadas = []; op.ecosActivo = false;
@@ -1034,6 +1112,7 @@ function terminarActivacion(op) {
   logLine(T.activacion.termina(op.name)); cancelMode(); renderAll();
   const p = pistaDeTurno();          // activaciones alternas: a quién le toca ahora
   if (p) hint(p);
+  if (caeFuria) control.alComprobarFin();
   control.alTerminarActivacion();    // contra la computadora: ¿le toca a la IA? (ia.js)
   // ya activaron todos los agentes de ambos bandos: directo al siguiente punto de inflexión
   if (alternasObligatorias() && todosUsados())
@@ -1091,9 +1170,12 @@ export function toggleOrder(oid) {
   if (noActua) { hint(noActua); return; }
   if (!puedeCambiarOrden(o).ok) { hint(T.orden.fijada); return; }   // solo al empezar la activación
   const nueva = o.order === "conceal" ? "engage" : "conceal";
+  if (o.furia && o.order === "engage") { hint(T.fellgor.furiaSinOcultarse); return; }   // Furia asesina: no puede ocultarse
   if (ordenesVetadas.some(f => f(o, nueva))) { hint(T.kommandos.ordenVetada(o.name, nueva)); return; }   // Eztúpido, Ezkurridizo
   snapshot();
+  const antesOrden = o.order;
   o.order = nueva;
+  recordarOrden(o, antesOrden);          // Emboscada (Expoliagores Impíos)
   refreshSight();
   logLine(T.orden.log(o.name, o.order));
   hint(T.orden.ayuda(o.name, o.order));
