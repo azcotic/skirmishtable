@@ -46,6 +46,11 @@ import { bandoEnTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
+import { mapaRecordado, pantallaModoMapa, recordarMapa } from './modomapa.js';
+import { cargarRetrato, facciones, pantallaFaccion, precargarVecinas } from './facciones.js';
+import { accionFormacion, nuevoEstadoUI, pantallaFormacion } from './formacion.js';
+import * as FM from '../game/formacion.js';
+import { guardarEquipo } from '../game/equiposGuardados.js';
 
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
@@ -57,7 +62,7 @@ const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1
 // plantilla: los agentes elegidos de cada bando (claves); config: el nombre de la configuración
 // faccion: por bando, lo elegido en las elecciones de facción de su comando (src/data/teams):
 // { [índice del agente en la plantilla]: { [id de la elección]: id de la opción } }
-const eleccion = { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], despliegue: null };
+const eleccion = { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null };
 // Lo que falta o hay que elegir en un bando: una entrada por agente y elección que le toca
 function porElegir(s) {
   if (!eleccion.plantilla[s]) return [];
@@ -113,6 +118,126 @@ function trasConfig(s) {
   }
   return ir("faccion" + s);
 }
+/* ---------- flujo nuevo (todos los dispositivos): modo + mapa → facción → formación → aviso (docs/SELECCION-EQUIPO.md §2) ----------
+ * Con ?inicio=antiguo se usa el flujo de siempre (pantallas de más abajo). */
+const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antiguo/.test(location.search));
+let flujo = false;
+const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "resumen"];
+const PASOS_NUEVOS = /^t(modo|faccion|formacion|aviso)\d?$/;
+const tmodo = { modo: "ia", mapa: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
+const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
+const avisoUI = [{ guardar: false, nombre: "", error: "" }, { guardar: false, nombre: "", error: "" }];
+const ctxPlan = { saurios: { asterismos: ASTERISMOS, formaciones: FORMACIONES } };
+const etiquetaEquipo = b => b.origen ? b.nombre : T.formacion.equipos.personalizado;
+
+function contenidoNuevo() {
+  const s = +paso.slice(-1);
+  switch (paso) {
+    case "tmodo": {
+      const r = pantallaModoMapa(tmodo), H = T.herramientas;
+      const herr = `<div class="tel-herr">${import.meta.env && import.meta.env.DEV ? `<button class="tel-herr-b" data-a="herr:retratos" title="${H.retratosTitulo}"><span aria-hidden="true">▣</span> ${H.retratos}</button>` : ""}<button class="tel-herr-b" data-a="herr:puertas" title="${H.puertasTitulo}"><span aria-hidden="true">⌗</span> ${H.puertas}</button></div>`;
+      return { titulo: T.modoMapa.titulo, cuerpo: r.cuerpo, pie: herr + r.pie };
+    }
+    case "tfaccion0": case "tfaccion1": {
+      const r = pantallaFaccion(tfac[s]);
+      return { titulo: s === 0 ? T.facciones.titulo : T.facciones.tituloRival, cuerpo: r.cuerpo, pie: r.pie };
+    }
+    case "tformacion0": case "tformacion1": {
+      const r = pantallaFormacion(borrador[s], uiForm[s], s, ctxPlan);
+      return { titulo: r.titulo, cuerpo: r.cuerpo, pie: r.pie };
+    }
+    case "taviso0": case "taviso1": {
+      const A = T.aviso, b = borrador[s], u = avisoUI[s];
+      const nom = FM.nombreSugerido(b, T.formacion.equipos.personalizado);
+      return { titulo: A.titulo, cuerpo: `<div class="av"><p class="av-sub">${esc(A.sub(FM.comandoDe(b).nombre))}</p>
+        <p class="av-pregunta">${A.pregunta}</p>
+        <button class="av-sw${u.guardar ? " on" : ""}" data-a="av-sw" role="switch" aria-checked="${u.guardar}"><i></i><span>${A.guardar}</span></button>
+        ${u.guardar ? `<label class="av-et" for="avnombre">${A.nombreEt}</label><input class="fm-input" id="avnombre" maxlength="40" placeholder="${A.nombreHint}" value="${esc(u.nombre || nom)}">` : ""}
+        ${u.error ? `<p class="fm-error">${esc(u.error)}</p>` : ""}</div>`,
+        pie: `<button class="tel-principal" data-a="entrar">${A.entrar}</button>` };
+    }
+  }
+  return { titulo: "", cuerpo: "", pie: "" };
+}
+function renderNuevo(el) {
+  const c = contenidoNuevo();
+  const i = ORDEN_NUEVO.indexOf(paso.replace(/^taviso/, "tformacion"));
+  const puntos = ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
+  const antes = el.querySelector(".fm-contenido"), scr = antes ? [antes.dataset.tab, antes.scrollTop] : null;
+  el.classList.add("inicio-nuevo");
+  el.innerHTML = `<div class="tel" data-paso="${paso}">
+    <header class="tel-cab">${pila.length ? `<button class="pant-atras" id="pantatras" aria-label="${T.inicio.atras}">←</button>` : `<span class="pant-marca">Skirmish<b>Table</b></span>`}
+      <h2 class="tel-titulo">${c.titulo}</h2><div class="pant-puntos" aria-hidden="true">${puntos}</div></header>
+    <div class="tel-cuerpo">${c.cuerpo}</div><footer class="tel-pie">${c.pie}</footer></div>`;
+  const nuevo = el.querySelector(".fm-contenido");
+  if (scr && nuevo && nuevo.dataset.tab === scr[0]) nuevo.scrollTop = scr[1];
+  if (/^tfaccion/.test(paso)) {
+    const t = tfac[+paso.slice(-1)], lista = facciones();
+    cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx);
+  }
+}
+function accionNuevo(btn) {
+  const a = btn.dataset.a || "", s = +paso.slice(-1);
+  switch (paso) {
+    case "tmodo":
+      if (a.startsWith("modo:")) { tmodo.modo = a.slice(5); return render(); }
+      if (a.startsWith("mapa:")) { tmodo.mapa = a.slice(5); return render(); }
+      if (a === "herr:puertas") { location.href = location.pathname + "?editor=puertas"; return; }
+      if (a === "herr:retratos") { const el = pantalla(); if (el) el.hidden = true; volviendoDeHerramienta = true; location.hash = "#/encuadres"; return; }
+      if (a === "continuar") {
+        eleccion.modo = tmodo.modo; eleccion.mapa = tmodo.mapa; if (tmodo.mapa) recordarMapa(tmodo.mapa);
+        return ir("tfaccion0");
+      }
+      return;
+    case "tfaccion0": case "tfaccion1": {
+      const t = tfac[s], lista = facciones();
+      const mover = d => { t.idx = (t.idx + d + lista.length) % lista.length; render(); };
+      if (a === "fac-ant") return mover(-1);
+      if (a === "fac-sig") return mover(1);
+      if (a.startsWith("faccion:")) { t.idx = +a.slice(8); return render(); }
+      if (a.startsWith("miniatura:")) { cargarRetrato(a.slice(10), { forzar: true }); return; }
+      if (a === "continuar") {
+        const id = lista[t.idx];
+        eleccion.comando[s] = id;
+        if (s === 1 && eleccion.modo === "ia") {   // la computadora lleva un equipo recomendado al azar
+          borrador[1] = FM.recomendadoAlAzar(id);
+          FM.aplicarAEleccion(borrador[1], eleccion, 1, borrador[1].nombre);
+          return ir("despliegue");
+        }
+        if (!borrador[s] || borrador[s].comando !== id) { borrador[s] = FM.borradorInicial(id); uiForm[s] = nuevoEstadoUI(); avisoUI[s] = { guardar: false, nombre: "", error: "" }; }
+        return ir("tformacion" + s);
+      }
+      return;
+    }
+    case "tformacion0": case "tformacion1": {
+      if (a === "listo") {
+        if (!FM.estado(borrador[s], ctxPlan).ok) return;
+        FM.aplicarAEleccion(borrador[s], eleccion, s, etiquetaEquipo(borrador[s]));
+        avisoUI[s].error = "";
+        return ir("taviso" + s);
+      }
+      if (accionFormacion(a, borrador[s], uiForm[s], s, ctxPlan)) render();
+      return;
+    }
+    case "taviso0": case "taviso1": {
+      const u = avisoUI[s], A = T.aviso;
+      if (a === "av-sw") { u.guardar = !u.guardar; u.error = ""; return render(); }
+      if (a === "entrar") {
+        if (u.guardar) {
+          const nombre = (u.nombre || FM.nombreSugerido(borrador[s], T.formacion.equipos.personalizado)).trim();
+          if (!nombre) { u.error = A.errorNombre; return render(); }
+          const r = guardarEquipo(FM.datosParaGuardar(borrador[s], nombre), ctxPlan);
+          if (!r.ok) { u.error = r.motivo === "lleno" ? A.errorLleno : r.motivo === "invalido" ? A.errorInvalido : A.errorAlmacen; return render(); }
+          borrador[s].origen = r.equipo.id; borrador[s].nombre = r.equipo.nombre; u.guardar = false;
+          hint(A.guardado);
+        }
+        return s === 0 ? ir("tfaccion1") : ir("despliegue");
+      }
+    }
+  }
+}
+let volviendoDeHerramienta = false;
+
 let paso = "modo";
 const pila = [];
 let tirada = null;          // fase de estrategia en línea: {dados: [a, b], decide: 0|1|null}
@@ -349,9 +474,12 @@ function contenido() {
 function render() {
   const el = pantalla();
   if (!el) return;
+  if (flujo && PASOS_NUEVOS.test(paso)) return renderNuevo(el);
+  el.classList.remove("inicio-nuevo");
   // armar el comando cuenta como el paso de su configuración, para los puntos de progreso
-  const c = contenido(), i = ORDEN.indexOf(/^(elegir|faccion|tacticas|saurios|equipo|granadas)/.test(paso) ? "plantilla" + paso.slice(-1) : paso);
-  const puntos = i < 0 ? "" : ORDEN.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
+  const orden = flujo ? ORDEN_NUEVO : ORDEN;
+  const c = contenido(), i = orden.indexOf(/^(elegir|faccion|tacticas|saurios|equipo|granadas)/.test(paso) ? "plantilla" + paso.slice(-1) : paso);
+  const puntos = i < 0 ? "" : orden.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
   el.innerHTML = `<div class="pant" data-paso="${paso}">
     <div class="pant-cab">
       ${pila.length && !SIN_ATRAS.includes(paso) ? `<button class="pant-atras" id="pantatras" aria-label="${T.inicio.atras}">←</button>` : `<span class="pant-marca">Skirmish<b>Table</b></span>`}
@@ -567,7 +695,11 @@ function empezar() {
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   loadMap(eleccion.mapa);
   repartirEquipoOrkos(OPS, tray.equipoFaccion);   // Orkomandos: Rebanadoraz, Dinamita, Arpón y Culata plegable
-  repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
+  repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);
+  for (const s of [0, 1]) {   // el arma de cada agente, si la formación cambió la primera (índice del agente -> clave de arma)
+    const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);
+    if (c) for (const [i, w] of Object.entries((eleccion.armas || [])[s] || {})) if (ops[i] && c.armas[w]) ops[i].weapon = `${c.prefijo}.${w}`;
+  }   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
   reiniciarPuntos();                 // hoja de PV en blanco (grado de bajas incluido)
   // cada agente con el modelo 3D que le corresponde
   for (const s of [0, 1]) {
@@ -587,8 +719,14 @@ export function abrirInicio() {
   finMostrado = false;
   partidaIniciada = false; ultimaEleccion = null;   // el menú principal: la partida anterior se abandona
   try { localStorage.removeItem(KEY_PARTIDA); } catch (e) {}
-  Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], despliegue: null });
-  paso = "modo"; pila.length = 0;
+  Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null });
+  flujo = nuevoFlujo();
+  paso = flujo ? "tmodo" : "modo"; pila.length = 0;
+  if (flujo) {
+    Object.assign(tmodo, { modo: "ia", mapa: mapaRecordado() });
+    tfac[0].idx = 0; tfac[1].idx = 1; borrador[0] = borrador[1] = null;
+    uiForm[0] = nuevoEstadoUI(); uiForm[1] = nuevoEstadoUI();
+  }
   el.hidden = false;
   render();
 }
@@ -668,7 +806,7 @@ export function salirAlMenu() { abrirInicio(); }
 // ¿Se muestra al abrir la app?
 export function inicioAlAbrir() {
   try { if (localStorage.getItem(KEY_PARTIDA)) return false; } catch (e) {}   // hay una partida guardada: main.js la restaura
-  if (typeof location !== "undefined" && (/#(room|host|game|replay)=/.test(location.hash) || /[?&]deploy=/.test(location.search))) return false;
+  if (typeof location !== "undefined" && (/#(room|host|game|replay)=/.test(location.hash) || /[?&](deploy|editor)=/.test(location.search))) return false;
   try { if (localStorage.getItem(KEY) === "omitir") return false; } catch (e) {}
   return true;
 }
@@ -680,6 +818,7 @@ export function wireInicio() {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
     if (b.id === "pantatras") return atras();
+    if (flujo && PASOS_NUEVOS.test(paso)) return accionNuevo(b);
     if (b.id === "pantequipo") {
       const s = +paso.slice(-1);
       if (eleccion.equipo[s].some(id => id === "granadasEspeciales" || id === "granadasExplosivas")) return ir("granadas" + s);
@@ -710,6 +849,23 @@ export function wireInicio() {
       return;
     }
     if (b.dataset.v !== undefined) elegir(b.dataset.v);
+  });
+  el.addEventListener("input", ev => {
+    const s = +paso.slice(-1);
+    if (ev.target.id === "avnombre") avisoUI[s].nombre = ev.target.value;
+    if (ev.target.id === "fmnombre") uiForm[s].nombreTmp = ev.target.value;
+  });
+  // deslizar el carrusel de facciones
+  let x0 = null;
+  el.addEventListener("pointerdown", ev => { x0 = ev.target.closest(".fac-tarjeta") ? ev.clientX : null; });
+  el.addEventListener("pointerup", ev => {
+    if (x0 === null || !/^tfaccion/.test(paso)) return;
+    const dx = ev.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { const t = tfac[+paso.slice(-1)], n = facciones().length; t.idx = (t.idx + (dx < 0 ? 1 : -1) + n) % n; render(); }
+  });
+  // al volver de la herramienta de retratos (#/encuadres), se muestra de nuevo el inicio donde estaba
+  window.addEventListener("hashchange", () => {
+    if (volviendoDeHerramienta && !/^#\/?encuadres/.test(location.hash)) { volviendoDeHerramienta = false; el.hidden = false; }
   });
   setAlTerminarDespliegue(abrirListo);
   // fin de la batalla: los PV de la operación de bajas (con el punto extra tras el 4.º PI)

@@ -628,6 +628,72 @@ export const T = {
     verMesa: 'Ver la mesa',
   },
 
+  // flujo de inicio (src/ui/inicio.js, modomapa.js, facciones.js, formacion.js): modo + mapa, facción, formación, aviso
+  modoMapa: {
+    titulo: 'Prepara la partida', modoTitulo: 'Modo de juego', mapaTitulo: 'Zona de aniquilación', pronto: 'Pronto',
+    peso: mb => `≈${mb} MB`, pesoNota: 'Se descarga una sola vez; después queda en tu dispositivo.',
+    continuar: 'Continuar',
+  },
+  herramientas: { retratos: 'Retratos', retratosTitulo: 'Herramienta de encuadres de retratos (solo desarrollo)', puertas: 'Puertas', puertasTitulo: 'Editor de puertas del mapa' },
+  facciones: {
+    titulo: 'Elige tu facción', tituloRival: 'Elige la facción rival',
+    anterior: 'Facción anterior', siguiente: 'Facción siguiente',
+    elegir: 'Elegir esta facción', elegirRival: 'Elegir como rival',
+    cargando: 'Cargando miniatura…',
+    verMiniatura: mb => `Ver miniatura (≈${mb} MB)`,
+    dificultadEt: 'Dificultad', estiloEt: 'Estilo', agentesEt: 'Agentes',
+    dificultad: { baja: 'Baja', media: 'Media', alta: 'Alta' },
+    // descripciones con nuestras palabras
+    datos: {
+      '3352828814': { desc: 'Asesinos de los Night Lords que siembran el terror y atacan desde las sombras.', dificultad: 'media', estilo: 'Sigilo y terror' },
+      '3348897103': { desc: 'Hechiceros de Tzeentch con Marines de Rúbrica y Tzaangor: poder psíquico y mucho aguante.', dificultad: 'alta', estilo: 'Disparo y psíquicos' },
+      '2272196183': { desc: 'Marines Espaciales versátiles que se adaptan a cada misión con sus tácticas de capítulo.', dificultad: 'baja', estilo: 'Equilibrado y versátil' },
+      '3272457903': { desc: 'Saurios y Kroxigor al frente, con Eslizones de apoyo y un plan de batalla que elegir.', dificultad: 'alta', estilo: 'Cuerpo a cuerpo y plan' },
+      '3466172522': { desc: 'Marines de la Guardia de la Muerte: lentos y resistentes, envenenan todo lo que tocan.', dificultad: 'media', estilo: 'Aguante y veneno' },
+      '3348911404': { desc: 'Orkos astutos y muy numerosos: aparecen por todas partes con dinamita y ganas de pelea.', dificultad: 'media', estilo: 'Emboscada y combate' },
+      '3464059773': { desc: 'Hombres Bestia del Caos: diez agentes frágiles pero furiosos, que arrasan en combate.', dificultad: 'media', estilo: 'Cuerpo a cuerpo' },
+    },
+  },
+  formacion: {
+    titulo: n => `Formación · ${n}`, tituloRival: n => `Formación rival · ${n}`,
+    cuenta: (n, max) => `Selecciones ${num(n)}/${max}`,
+    listo: 'Listo', completa: 'Completa el equipo', atras: 'Volver a la facción',
+    escena: 'Formación del equipo',
+    vacio: 'Aún no hay agentes: abre la pestaña Agentes para añadirlos.',
+    pestanas: { equipos: 'Equipos', agentes: 'Agentes', habilidades: 'Habilidades', equipo: 'Equipo' },
+    pendiente: 'Falta algo en esta pestaña',
+    equipos: {
+      recomendados: 'Recomendados', recomendado: n => `Recomendado ${n}`,
+      guardados: n => `Mis equipos guardados (${n})`, sinGuardados: 'Aún no has guardado ningún equipo de esta facción. Al terminar la formación podrás guardar el tuyo.',
+      propio: 'Armar uno propio', propioDesc: 'Empieza vacío: escoge agente por agente.',
+      personalizado: 'Personalizado', enUso: 'En uso', invalido: 'Este equipo ya no es válido',
+      renombrar: 'Renombrar', borrar: 'Borrar', confirmar: '¿Borrar este equipo?', siBorrar: 'Sí, borrar', no: 'No',
+      guardarNombre: 'Guardar nombre', cancelar: 'Cancelar', nombreEt: 'Nuevo nombre',
+      errorAlmacen: 'No se pudo guardar en este dispositivo', errorNombre: 'Escribe un nombre.',
+      resumen: (n, sel) => `${n} agentes · ${num(sel)} selecciones`,
+    },
+    ficha: { arma: 'Arma', cambiarArma: 'Cambiar arma', unaArma: 'Solo tiene un arma', quitar: 'Quitar de la formación', cerrar: 'Cerrar', verFicha: 'Ver ficha completa' },
+    habilidades: {
+      sinNada: 'Este comando no tiene habilidades que elegir.',
+      tacticas: 'Tácticas de capítulo', tacticasSub: 'Elige una primaria y una secundaria, distintas.', primaria: 'Primaria', secundaria: 'Secundaria',
+      plan: 'Plan de batalla', asterismo: 'Asterismo', formacion: 'Formación',
+      falta: 'Falta elegir', hecho: 'Elegida',
+      paraUno: n => `Para ${n}`, paraTodos: (n, k) => `Para los ${k} ${n}`,
+      unica: 'Cada opción solo la puede llevar un agente.',
+    },
+    equipo: { contador: (n, max) => `Equipo ${n}/${max}`, vacio: 'Puedes seguir sin equipo.', granadas: 'Reparto de granadas' },
+    motivos: { agentes: 'Revisa los agentes', habilidades: 'Faltan habilidades por elegir' },
+  },
+  aviso: {
+    titulo: 'Vas a entrar a la zona de aniquilación', sub: n => `${n} está lista para la batalla.`,
+    pregunta: '¿Quieres guardar este equipo?', guardar: 'Guardar este equipo en mi dispositivo',
+    nombreEt: 'Nombre del equipo', nombreHint: 'Por ejemplo: Mi línea de fuego',
+    entrar: 'Entrar', guardado: 'Equipo guardado',
+    errorNombre: 'Escribe un nombre para guardarlo.', errorLleno: 'Ya tienes 20 equipos guardados. Borra uno (en la pestaña Equipos) para guardar otro.',
+    errorAlmacen: 'No se pudo guardar en este dispositivo. Puedes entrar sin guardarlo.', errorInvalido: 'Este equipo no cumple las reglas y no se puede guardar.',
+    jugador: n => `Jugador ${n}`,
+  },
+
   // pantallas de inicio de partida (src/ui/inicio.js)
   inicio: {
     atras: 'Volver',
