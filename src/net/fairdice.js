@@ -24,7 +24,7 @@
  * Plain JS, no DOM: the unit tests wire two of these together in Node.
  */
 import { fightRoll, shootRoll } from '../engine/dice.js';
-import { danoCombate, danoVeneno, tieneVeneno, venenoDeArma } from '../game/plaga.js';
+import { alActivarVeneno, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
 import { aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, terrotoxinas, veneno } from '../engine/efectos.js';
 import { cleanDiceTrays } from './protocol.js';
 
@@ -142,8 +142,8 @@ export function applyRoll(what, s, st, die, touched, sides) {
   }
   if (what.k === "venenoPlaga") {        // Veneno de los Marines de Plaga: 1 de daño al activarse
     const op = st.ops.find(o => o.id === what.at);
-    if (!op || op.team !== s || !op.alive || !tieneVeneno(op)) return "poison for an operative that has none";
-    danoVeneno(op, die);
+    if (!op || op.team !== s || !op.alive || !(tieneVeneno(op) || what.vent)) return "poison for an operative that has none";
+    alActivarVeneno(op, !!what.vent, what.de === 0 || what.de === 1 ? what.de : 1 - s, die);
     op.venenoPlagaTP = what.tp;
     touched.add(op.id);
     return null;

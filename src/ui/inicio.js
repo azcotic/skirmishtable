@@ -35,6 +35,7 @@ import { agenteDeMuestra, comandoPorId, eleccionesDe, modelosPara, pesoAgente, p
   validarComando } from '../data/teams/index.js';
 import { abrirFicha } from './ficha.js';
 import { ARDID, DOCTRINAS, idoloAncestrales, dadosGuardados, doctrina, elegirDoctrina, elegirFlexible, guardarDestino, guerraDoctrinas, quitarDestino, tacticasDeBando } from './ardides.js';
+import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
 import { ventanaInicioPI } from './sacerdotes-sl.js';
 import { d6 } from '../engine/dice.js';
 import { showRoll } from './dicetray.js';
@@ -298,7 +299,7 @@ function contenido() {
         const desc = `${T.ardidDesc[n] ? esc(T.ardidDesc[n]) + "<br>" : ""}${usado ? E.ardidUsado : E.ardidCoste}` +
           (usado && n === ARDID.destino ? ` · ${T.destino.guardados(dadosGuardados(lado))}` : "");
         const op = opcion("ardid:" + n, esc(n), desc,
-          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n)) });
+          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, costeEstrategia(lado, n, COSTE_ARDID))) });
         // Doctrina de combate: una vez usado, se elige la doctrina
         if (usado && n === ARDID.destino) {   // los dos dados: se lanzan con un botón y se ven en pantalla
           const d = dadosGuardados(lado);
@@ -495,14 +496,21 @@ function alternarArdid(lado, n, clave = "ardides") {
   tray[clave] = tray[clave] || [[], []];
   const usados = tray[clave][lado];
   snapshot();
+  const coste = clave === "ardides" ? costeEstrategia(lado, n, COSTE_ARDID) : COSTE_ARDID;
   if (usados.includes(n)) {
-    usados.splice(usados.indexOf(n), 1); tray.cp[lado] += COSTE_ARDID;
+    usados.splice(usados.indexOf(n), 1); tray.cp[lado] += (tray.costeArdid && tray.costeArdid[lado + n]) ?? COSTE_ARDID;
+    if (n === ARDID_P.nube) quitarNube(lado);
+    if (n === ARDID_P.nurgletes) quitarNurgletes(lado);
     if (n === ARDID.doctrina) { guerraDoctrinas(lado, null); elegirDoctrina(lado, null); }
     if (n === ARDID.flexibles) elegirFlexible(lado, null);
     logLine(T.estrategia.logDevuelto(TEAMNAME[lado], n));
     if (n === ARDID.destino) quitarDestino(lado);
-  } else if (puedeUsarArdid(tray.cp, tray[clave], lado, n)) {
-    usados.push(n); tray.cp[lado] -= COSTE_ARDID;
+  } else if (puedeUsarArdid(tray.cp, tray[clave], lado, n, coste)) {
+    if (n === ARDID_P.nurgletes && !objetivosNurgletes(lado).length) { hint(T.plaga.sinNurgletes); return; }
+    usados.push(n); tray.cp[lado] -= coste;
+    tray.costeArdid = { ...(tray.costeArdid || {}), [lado + n]: coste };
+    if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
+    if (n === ARDID_P.nurgletes) usarNurgletes(lado).then(() => { renderAll(); render(); });
     if (n === ARDID.doctrina) { elegirDoctrina(lado, "devastadora"); if (guerraDoctrinas(lado, "devastadora")) logLine(T.doctrinas.guerra(TEAMNAME[lado])); }
     logLine(T.estrategia.logArdid(TEAMNAME[lado], n));
     // El destino es mi arma: los dos dados se lanzan después, con su botón (destino:tirar)
@@ -557,7 +565,7 @@ function empezar() {
   rosterInit([0, 1].flatMap(s => plantillaDefs(s, eleccion.comando[s], eleccion.plantilla[s])
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   loadMap(eleccion.mapa);
-  repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas);   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
+  repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
   reiniciarPuntos();                 // hoja de PV en blanco (grado de bajas incluido)
   // cada agente con el modelo 3D que le corresponde
   for (const s of [0, 1]) {

@@ -10,8 +10,10 @@ import { elegirCombate, elegirDestino, elegirRepeticion, elegirSigilosos, ofrece
 import { activar, candidatos, costeDe, silenciado, silenciar } from '../game/disparadores.js';
 import { conectarHumo } from './unicas.js';
 import './plaga.js';
+import { conectarPlaga, ventilacionDe } from './plaga.js';
+import { esPlaga } from '../game/plaga.js';
 import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
-import { bendicion, danoCombate, danoVeneno, tieneVeneno, venenoDeArma } from '../game/plaga.js';
+import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
 import { alcanzaHumo, chequeoAturdimiento, humosTrasActivacion, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
@@ -111,7 +113,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]]};
-conectarArdides(tray); conectarRegistro(logLine); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -174,6 +176,14 @@ export function blancosSecundarios(a, b, w, shot) {
       .map(s => ({ id: s.target.id, acc: Math.min(s.accurate || 0, w.atk), obsc: !!s.obscured, cover: !!s.save }));
   }
   return [];
+}
+// Final ponzoñoso: un Marine de Plaga acaba de quedar incapacitado (solo fuera de línea)
+async function incapacitadosPlaga(lista) {
+  if (online()) return;
+  for (const op of lista) if (!op.alive && esPlaga(op) && op.finalTP !== tray.tp + "-" + op.id + "-" + (op.activaciones || 0)) {
+    op.finalTP = tray.tp + "-" + op.id + "-" + (op.activaciones || 0);
+    await ventanaArdides('incapacitado', { op });
+  }
 }
 // Marines de Plaga: Bendición del Abuelo (antes de la ficha nueva) y regla de arma Veneno. Texto para el registro.
 function efectosPlaga(a, b, rules, dmg) {
@@ -369,6 +379,7 @@ export async function doShoot() {
     rolled(n, done);
     if (secundarios.length) await disparosSecundarios(a, what, secundarios);
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
+    await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     // Ardides al terminar el Disparo (Escurridizos): solo fuera de línea
     if (!online() && a.alive && b.alive) { await ventanaArdides('trasAtaque', { a, b, w: r.w, r, what }); renderAll(); }
     terminar();
@@ -456,7 +467,7 @@ export function doFight(opts = {}) {
         if (op.tipo === "golpe" && op.con === "norm" && !op.aura && dN > 0) {
           const c = { a: lado, b: riv, w: est.pools[est.turno].w, r: { dmg: dN, notes: [] }, normales: 1 };
           await ventanaArdides('recibirDano', c);
-          if (c.r.dmg < dN) op = { ...op, menos: dN - c.r.dmg };
+          if (c.r.dmg < dN) op = { ...op, menos: dN - c.r.dmg, ...(c.r.asqSiempre ? { asq: true } : {}) };
         }
         // Túnicas arcanas en combate (supuesto: igual que en disparos, un golpe crítico que va a herir a un
         // Hechicero amigo hace daño normal; una vez por PI y agente). Se ofrece con cada golpe crítico.
@@ -464,7 +475,7 @@ export function doFight(opts = {}) {
         if (op.tipo === "golpe" && op.con === "crit" && dC > 0) {
           const c = { a: lado, b: riv, w: est.pools[est.turno].w, r: { dmg: dC, notes: [] }, normales: 0, criticos: 1 };
           await ventanaArdides('recibirDano', c);
-          if (c.r.dmg < dC) op = { ...op, menos: dC - c.r.dmg };
+          if (c.r.dmg < dC) op = { ...op, menos: dC - c.r.dmg, ...(c.r.asqSiempre ? { asq: true } : {}) };
         }
         aplicarCombate(est, op);
       }
@@ -493,6 +504,7 @@ export function doFight(opts = {}) {
     line += textoPasos(r.pasos, a, b);   // Mordisco y Semilla de renacimiento
     logLine(line + fairNote(n), true, true);
     rolled(n, done);
+    await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     await trasLucha(a, b, { gratis });   // Barrido del martillo, Ejemplo depredador
     terminar();
   });
@@ -566,18 +578,18 @@ function comprobarVeneno() {
 let tirandoVenenoPlaga = false;
 function comprobarVenenoPlaga() {
   if (tirandoVenenoPlaga) return;
-  const op = OPS.find(o => o.alive && o.ready && tieneVeneno(o) && !o.reaccion && o.venenoPlagaTP !== tray.tp
+  const op = OPS.find(o => o.alive && o.ready && (tieneVeneno(o) || ventilacionDe(o) !== null) && !o.reaccion && o.venenoPlagaTP !== tray.tp
     && ((o.used && o.used.length) || o.ap < o.apl) && mayControl(o));
   if (!op) return;
   tirandoVenenoPlaga = true;
-  const what = { k: "venenoPlaga", by: op.id, at: op.id, tp: tray.tp };
+  const vs = ventilacionDe(op), what = { k: "venenoPlaga", by: op.id, at: op.id, tp: tray.tp, vent: vs !== null, de: tieneVeneno(op) ? op.venenoPlaga : vs };
   setTimeout(() => {
     const why = rollFor(what, (die, done, n) => {
       tirandoVenenoPlaga = false;
       if (!op.alive || op.venenoPlagaTP === tray.tp) { done(); return; }
       op.venenoPlagaTP = tray.tp;
-      danoVeneno(op, die);
-      logLine(T.plaga.dano(op.name) + (op.alive ? "" : T.heridas.incapacitado) + fairNote(n), true, true);
+      const res = alActivarVeneno(op, what.vent, what.de, die);
+      if (res.tipo !== "nada") logLine((res.tipo === "dano" ? T.plaga.dano(op.name, res.valor) : T.plaga.ventilacionFicha(op.name)) + (op.alive ? "" : T.heridas.incapacitado) + fairNote(n), true, true);
       rolled(n, done);
     });
     if (why) tirandoVenenoPlaga = false;

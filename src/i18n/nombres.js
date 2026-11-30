@@ -86,7 +86,12 @@ const ARDIDES_SL = {
   estrategia: ['Emboscada en la jungla', 'Furia predadora'],
   tiroteo: ['Escurridizos', 'Colmillo en la brecha', 'Señor del Espacio y el Tiempo'],
 };
+const ARDIDES_MP = {
+  estrategia: ['Contagio', 'Lentos y mortíferos', 'Nube de moscas', 'Nurgletes'],
+  tiroteo: ['Veneno virulento', 'Final ponzoñoso', 'Robustez enfermiza', 'Maldición de la podredumbre'],
+};
 export const ARDIDES = {
+  '3466172522': ARDIDES_MP,   // Marines de Plaga
   '3272457903': ARDIDES_SL,   // Saurios de Lustria (comando casero)
   '2272196183': ARDIDES_AM,   // Ángeles de la Muerte
   '3352828814': ARDIDES_GN,   // Garra Némesis

@@ -112,7 +112,9 @@ export function bloquear(aN, aC, dN, dC, dmgN, dmgC) {
 }
 
 // Impactar: 1 peor si está lesionado o tiene una ficha de Quemar mente (no se acumulan)
-export function effHit(op, w) { return Math.min(6, w.hit + (penalizaLesion(op) || op.quemarMente ? 1 : 0)); }
+// Reglas que empeoran Impactar en 1 sin acumularse con estar lesionado ni con Quemar mente (p. ej. Contagio): (op) => true
+export const empeoraImpactar = [];
+export function effHit(op, w) { return Math.min(6, w.hit + (penalizaLesion(op) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0)); }
 export function isInjured(op) { return op.wounds < op.maxW/2; }
 // Reglas que bajan el Movimiento (p. ej. un ardid): (op) => pulgadas menos; nunca baja de 4″
 export const reduceMove = [];
@@ -332,7 +334,7 @@ export function aplicarCombate(est, op) {
     // Asterismo Quetzl: el primer éxito normal que daña a un Saurio o Kroxigor (por PI) inflige 1 menos
     if (rr.quetzl && op.con === "norm" && dmg > 0 && !u["quetzl" + (1 - i)]) { u["quetzl" + (1 - i)] = true; dmg -= 1; if (rr.gastarQuetzl && est.ops) rr.gastarQuetzl(est.ops[1 - i]); }
     // Asquerosamente resistentes: un dado que inflige 3 o más contra un Marine de Plaga baja 1 con 4+ en 1D6 (Robustez enfermiza: siempre)
-    if (rr.asqueroso && dmg >= 3 && (rr.asqueroso === "siempre" || (est.die && est.die() >= 4))) dmg -= 1;
+    if (rr.asqueroso && !op.asq && dmg >= 3 && (rr.asqueroso === "siempre" || (est.die && est.die() >= 4))) dmg -= 1;
     if (op.menos) dmg = Math.max(0, dmg - op.menos);   // un ardid baja el daño de este dado (Todo es polvo: normal; Túnicas arcanas: crítico)
     const semilla = danarVida(est, 1 - i, dmg);
     let choque = false;

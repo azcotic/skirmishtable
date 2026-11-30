@@ -464,6 +464,12 @@ export function sync3DOverlay() {
     cupula.scale.setScalar(RADIO_HUMO); cupula.position.set(h.x, 0.01, h.y);
     g.add(cupula);
   }
+  // Nube de moscas (tray.nubes): una cúpula parda translúcida de 1″ de radio
+  for (const h of tray.nubes || []) {
+    const cupula = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(0x6b6b2a, 0.5));
+    cupula.scale.setScalar(1); cupula.position.set(h.x, 0.01, h.y);
+    g.add(cupula);
+  }
   const d = state.drag, eye = shotEye();
   if (eye) sightShade(g, eye);
   const threat = dragThreat();

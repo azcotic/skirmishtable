@@ -56,6 +56,9 @@ const ARGS = {
   'plaga.logVitalidad': ['A1', 'B2', 3, 1, 3],
   'plaga.mayalUno': ['A1', 3, 5, true],
   'plaga.bendicion': ['A1', 2],
+  'plaga.logFinal': ['A1', ['x', 'y']],
+  'plaga.logMaldicion': ['A1', 2],
+  'plaga.logVirulento': ['A1', 'B1'],
   'partida.notaFina': ['Volkus AO 1', 30, 22, 'despliegue', 40, ''],
   'partida.notaMuros': ['Gallowdark', 30, 22, 'despliegue', 12, 2, 'fuente'],
 };

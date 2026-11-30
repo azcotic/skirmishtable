@@ -68,3 +68,10 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 - [ ] Opciones de arma como elecciones de facción.
 - [ ] Acción Envenenar objetivo del Siembramiedos (necesita marcadores de objetivo).
 - [ ] Fichas del resto de los agentes revisadas contra la hoja (solo se revisó la del Siembramiedos).
+
+## Marines de Plaga (`src/data/teams/marines-plaga.js`, `src/game/plaga.js`, `src/ui/plaga.js`)
+
+- [x] Fichas de los 7 agentes, Astartes, Veneno (regla de arma y ficha), Tóxica, Asquerosamente resistentes, Fortaleza repugnante, Mayal giratorio, Miasma venenoso, Vitalidad pútrida, Bendición del Abuelo, los 8 ardides y el equipo de facción.
+- [ ] Portador del icono: necesita marcadores en la mesa.
+- [ ] Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_PLAGA`, "confirmar costo").
+- Supuestos: la ficha de Veneno no se retira hasta que el agente queda incapacitado; el territorio rival (Icono del contagio) es la mitad de la mesa más cercana a la zona de descenso enemiga; Lentos y mortíferos cuenta "no se movió" como no haber hecho ninguna acción de movimiento; Bendición del Abuelo no se aplica en línea; Maldición de la podredumbre solo al disparar; Final ponzoñoso solo tras disparos y combates; Nube de moscas y Nurgletes no viajan en partidas en línea.

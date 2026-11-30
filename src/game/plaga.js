@@ -62,8 +62,15 @@ export function bendicion(ops, b, perdidas, tp) {
   return out;
 }
 
-// Al activarse un agente con ficha: 1 de daño (lo hace el que la controla; sin dado)
-export function danoVeneno(op, die = null) { return danarAgente(op, 1, die); }
+// Al activarse un agente con ficha: 1 de daño (con Ventilación de veneno cerca, 1D3). Un agente sin ficha, con Ventilación de
+// veneno cerca, tira 1D3 y con un 3 la recibe del bando `de`. Devuelve { tipo: 'dano' | 'ficha' | 'nada', valor }.
+export function alActivarVeneno(op, vent, de, die) {
+  if (tieneVeneno(op)) { const d = vent ? Math.ceil(die() / 2) : 1; danarAgente(op, d, die); return { tipo: 'dano', valor: d }; }
+  if (!vent) return { tipo: 'nada', valor: 0 };
+  const d = Math.ceil(die() / 2);
+  if (d === 3) { op.venenoPlaga = de; return { tipo: 'ficha', valor: d }; }
+  return { tipo: 'nada', valor: d };
+}
 
 // Mayal giratorio (Luchador): 1D3+2 a cada otro agente a 2″ o menos y visible. `ven(a, b)`: visibilidad;
 // d3(): 1D3. Si es enemigo y el D3 sale 3, ficha de Veneno. Devuelve [{ op, d3, dano, ficha }]

@@ -14,7 +14,7 @@
 import { puedeUsarArdid } from './fases.js';
 
 export const MOMENTOS = ['inicioActivacion', 'antesAtaque', 'trasAtaque', 'antesDefensa', 'trasDefensa', 'recibirDano', 'elegirBlanco',
-  'trasAtaqueCombate', 'combatir', 'moverCargar', 'reaccion', 'finActivacion'];
+  'trasAtaqueCombate', 'combatir', 'moverCargar', 'reaccion', 'finActivacion', 'incapacitado'];
 
 // La lista de disparadores: se llena desde src/ui/ardides.js con registrarDisparador.
 // { id, ardid (nombre oficial), momento, quien(ctx) -> bando, condicion(ctx) -> bool,
