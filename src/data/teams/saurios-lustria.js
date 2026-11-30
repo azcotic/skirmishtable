@@ -91,4 +91,27 @@ export default {
         "combatienteEslizon", "combatienteEslizon", "combatienteEslizon", "combatienteEslizon",
         "combatienteEslizon", "combatienteEslizon", "combatienteEslizon", "combatienteEslizon"] },
   ],
+  // Equipos recomendados (pantalla de formación): 3 por comando, completos y con la forma de un equipo guardado
+  // (src/game/equiposGuardados.js): agentes en orden, elecciones de facción por índice de agente, equipo, granadas
+  // (cuántas de las 2 especiales son de humo y de las 2 explosivas son frag) y tácticas. `recomendadosDe(id)`
+  // (index.js) les añade el comando; tests/unit/equipos-guardados.test.js comprueba que todos cumplen las reglas.
+  recomendados: [
+    { id: "recomendado:sl-asalto-equilibrado", nombre: "Asalto equilibrado", desc: "Un Kroxigor y dos Combatientes Saurio al frente, con un Camaleón y tres Eslizones de apoyo.",
+      agentes: ["saurioEscamadura", "kroxigor", "combatienteSaurio", "combatienteSaurio", "camaleon", "combatienteEslizon", "combatienteEslizon", "combatienteEslizon"],
+      faccion: { 0: { armasEscamadura: "jabalina" }, 2: { armasCombatienteSaurio: "lanza" }, 3: { armasCombatienteSaurio: "maza" },
+        5: { armasCombatienteEslizon: "escupedardos" }, 6: { armasCombatienteEslizon: "escupedardos" }, 7: { armasCombatienteEslizon: "jabalinas" } },
+      equipo: ["puntas", "plumas", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [], saurios: ["itzl", "eterna"] },
+    { id: "recomendado:sl-doble-kroxigor", nombre: "Doble Kroxigor", desc: "Dos Kroxigor como martillo, con un Camaleón, un Sacerdote y dos Eslizones.",
+      agentes: ["saurioEscamadura", "kroxigor", "kroxigor", "camaleon", "sacerdoteEslizon", "combatienteEslizon", "combatienteEslizon"],
+      faccion: { 0: { armasEscamadura: "estandarte" }, 5: { armasCombatienteEslizon: "jabalinas" }, 6: { armasCombatienteEslizon: "escupedardos" } },
+      equipo: ["escudosEstegadon", "tambores", "granadasEspeciales"], granadas: { esp: 2, exp: 1 }, tacticas: [], saurios: ["quetzl", "garra"] },
+    { id: "recomendado:sl-enjambre-de-eslizones", nombre: "Enjambre de Eslizones", desc: "Diez Eslizones rápidos (cada uno cuenta como media selección) y una Guardia Saurio de escolta.",
+      agentes: ["saurioEscamadura", "guardiaSaurio", "camaleon", "sacerdoteEslizon",
+        "combatienteEslizon", "combatienteEslizon", "combatienteEslizon", "combatienteEslizon",
+        "combatienteEslizon", "combatienteEslizon", "combatienteEslizon", "combatienteEslizon"],
+      faccion: { 0: { armasEscamadura: "jabalina" }, 4: { armasCombatienteEslizon: "escupedardos" }, 5: { armasCombatienteEslizon: "escupedardos" },
+        6: { armasCombatienteEslizon: "escupedardos" }, 7: { armasCombatienteEslizon: "escupedardos" }, 8: { armasCombatienteEslizon: "jabalinas" },
+        9: { armasCombatienteEslizon: "jabalinas" }, 10: { armasCombatienteEslizon: "jabalinas" }, 11: { armasCombatienteEslizon: "jabalinas" } },
+      equipo: ["plumas", "idolo", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [], saurios: ["sotek", "acechadora"] },
+  ],
 };

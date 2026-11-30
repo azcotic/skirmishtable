@@ -16,7 +16,7 @@ export const SECTORES = {
     desc: 'Comandos y facciones: Ángeles, Aquelarre, Garra, Saurios, Marines de Plaga, equipos, ardides, tácticas',
     archivos: ['angeles-muerte', 'ardides-angeles-tiroteo', 'ardides-angeles', 'ardides-saurios', 'ardides', 'pergaminos',
       'marines-plaga', 'kommandos', 'fellgor', 'marines-plaga-ardides', 'saurios-combate', 'saurios-plan', 'sacerdotes-saurios',
-      'teams', 'comandos', 'faccion', 'tacticas'],
+      'teams', 'comandos', 'faccion', 'tacticas', 'equipos-guardados'],
   },
   red: {
     desc: 'Red y datos: protocolo, enlaces, repetición, dados justos, importación, roster, ops',
