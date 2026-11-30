@@ -18,6 +18,8 @@ import { hint, logLine, HINT0 } from './dom.js';
 import { renderAll } from './board.js';
 import { snapshot, tray, undoExtras } from './panels.js';
 import { OPS } from '../engine/world.js';
+import { marcadoresDe, nuevoMarcador, quitar } from '../game/marcadores.js';
+import { options } from './options.js';
 import { bonoFinal, gradoDeBajas } from '../game/killop.js';
 import { prescindible } from '../game/kommandos.js';
 import { controlDeTodos } from '../engine/objetivos.js';
@@ -26,7 +28,7 @@ const COLS = T.operaciones.cols;
 const blankScore = () => [0, 1].map(() => [0, 1, 2, 3].map(() => [0, 0, 0]));
 // notes: each side's status cards on the board edges ({h header, m main, s small text,
 // by: the side that last changed it, when not its own}); noteEdit: "own" or "any" side may edit them
-export const opsState = { set: 0, crit: null, tac: [null, null], primary: [null, null], score: blankScore(), markers: [],
+export const opsState = { set: 0, crit: null, tac: [null, null], primary: [null, null], score: blankScore(),
                           notes: [[], []], noteEdit: "own",
                           pvObj: [[0, 0, 0, 0], [0, 0, 0, 0]] };   // PV por controlar objetivos, por bando y PI (automáticos)
 const listeners = [];
@@ -94,13 +96,18 @@ function showCard(ref) {
 }
 
 /* ---------- markers on the table ---------- */
-let markerPick = null;          // token index waiting to be placed
+// Las fichas y los objetivos colocados son marcadores de tray.marcadores (src/game/marcadores.js): tipo 'ficha'
+// (datos.k = índice en el catálogo de fichas) y tipo 'objetivo' (solo cuentan con la opción de objetivos colocables).
+let markerPick = null;          // token index (o 'objetivo') waiting to be placed
+const fichasPuestas = () => [...marcadoresDe('ficha', tray.marcadores), ...(options.objetivosColocables === 'si' ? marcadoresDe('objetivo', tray.marcadores) : [])];
+const nombreDe = m => m.tipo === 'objetivo' ? T.marcadores.objetivo : (TTS_OPS.tokens[m.datos && m.datos.k] ? TTS_OPS.tokens[m.datos.k].name : "?");
 export function placeMarkerAt(x, y) {
   if (markerPick === null) return false;
   snapshot();
-  const k = markerPick, id = (opsState.markers.reduce((a, m) => Math.max(a, m.id), 0) || 0) + 1;
-  opsState.markers.push({ id, k, x: +x.toFixed(2), y: +y.toFixed(2) });
-  logLine(T.operaciones.colocado(TTS_OPS.tokens[k].name));
+  const k = markerPick, lista = tray.marcadores || [];
+  const m = k === 'objetivo' ? nuevoMarcador('objetivo', x, y, {}, lista) : nuevoMarcador('ficha', x, y, { datos: { k } }, lista);
+  if (m) { tray.marcadores = [...lista, m]; logLine(T.operaciones.colocado(k === 'objetivo' ? T.marcadores.objetivo : TTS_OPS.tokens[k].name)); }
+  else logLine(T.operaciones.mesaLlena);
   markerPick = null; state.mode = null; hint(HINT0);
   changed();
   return true;
@@ -147,9 +154,10 @@ export function renderOps() {
       <tfoot><tr><th>${G.pv.abrev}</th><td colspan="3"><b>${scoreTotal(0)}</b></td><td colspan="3"><b>${scoreTotal(1)}</b></td></tr></tfoot></table>
     ${set.extras.length ? `<details><summary>${T.operaciones.iniciativa}</summary><div class="cardrow">${set.extras.map((c, i) => cardImg("extra:" + i, c.name, "small")).join("")}</div></details>` : ""}
     <details><summary>${T.operaciones.equipo}</summary><div class="cardrow">${TTS_OPS.equipment.map((c, i) => cardImg("eq:" + i, c.name, "small")).join("")}</div></details>
-    <details${opsState.markers.length || markerPick !== null ? " open" : ""}><summary>${T.operaciones.marcadores(opsState.markers.length)}</summary>
+    <details${fichasPuestas().length || markerPick !== null ? " open" : ""}><summary>${T.operaciones.marcadores(fichasPuestas().length)}</summary>
       <div class="tokrow">${TTS_OPS.tokens.map((t, i) => `<button class="tok${markerPick === i ? " active" : ""}" data-k="${i}" title="${T.operaciones.marcadorTitulo(t.name)}"${dis(mine(0) || mine(1))}><img src="${t.img}" alt="${t.name}" crossorigin="anonymous"></button>`).join("")}</div>
-      ${opsState.markers.length ? `<div class="toklist">${opsState.markers.map(m => `<span>${TTS_OPS.tokens[m.k] ? TTS_OPS.tokens[m.k].name : "?"} <button class="mini" data-rm="${m.id}" title="${T.operaciones.quitar}"${dis(mine(0) || mine(1))}>×</button></span>`).join(" ")}</div>` : ""}
+      ${options.objetivosColocables === 'si' ? `<button class="mini${markerPick === 'objetivo' ? " active" : ""}" id="opobjetivo" title="${T.operaciones.objetivoTitulo}"${dis(host())}>${T.operaciones.objetivoBoton}</button>` : ""}
+      ${fichasPuestas().length ? `<div class="toklist">${fichasPuestas().map(m => `<span>${nombreDe(m)} <button class="mini" data-rm="${m.id}" title="${T.operaciones.quitar}"${dis(mine(0) || mine(1))}>×</button></span>`).join(" ")}</div>` : ""}
     </details>
     <div class="hint">${T.puntosObjetivos.resumen(TEAMNAME[0], pvObjetivos(0), TEAMNAME[1], pvObjetivos(1))}</div>
     <div class="hint">${T.operaciones.nota}</div>`;
@@ -178,8 +186,15 @@ export function renderOps() {
     hint(markerPick === null ? HINT0 : T.operaciones.colocar(TTS_OPS.tokens[markerPick].name));
     renderOps();
   });
+  const bo = box.querySelector("#opobjetivo");
+  if (bo) bo.onclick = () => {
+    markerPick = markerPick === 'objetivo' ? null : 'objetivo';
+    state.mode = markerPick === null ? null : "marker";
+    hint(markerPick === null ? HINT0 : T.operaciones.colocar(T.marcadores.objetivo));
+    renderOps();
+  };
   box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => {
-    snapshot(); opsState.markers = opsState.markers.filter(m => m.id !== +b.dataset.rm); changed();
+    snapshot(); tray.marcadores = quitar(tray.marcadores, +b.dataset.rm); changed();
   });
 }
 // one box of the score sheet (this panel's or the board overlay's)
@@ -248,5 +263,5 @@ export function reiniciarPuntos() {
 export function cancelMarker() { if (markerPick !== null) { markerPick = null; renderOps(); } }
 export { blankScore };
 // undo covers the ops and score too
-undoExtras.push({ get: () => JSON.parse(JSON.stringify({ ...opsState, markers: opsState.markers })),
+undoExtras.push({ get: () => JSON.parse(JSON.stringify(opsState)),
                   set: o => { Object.assign(opsState, o); renderOps(); } });

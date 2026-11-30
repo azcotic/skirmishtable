@@ -106,8 +106,10 @@ export function controlMarcador(m, ops, rango = CTRL, bonoLPA = null) {
 
 // Partidas antiguas: tray.humos [{id,x,y,team,tp,dur,hechas}] y tray.nubes [{id,x,y,team}] -> marcadores tipo 'humo'
 // y 'nube' en tray.marcadores (el `tp` va en datos.tp). Idempotente (no repite lo ya migrado), no borra tray.humos
-// ni tray.nubes (quien guarda debe borrarlos tras migrar). Devuelve el mismo tray (mutado).
-export function migrar(tray) {
+// ni tray.nubes (quien guarda debe borrarlos tras migrar). `fichas` (opcional) es la lista antigua de fichas del
+// panel de operaciones (mission.markers [{id,k,x,y}], k = índice de la ficha del catálogo) -> tipo 'ficha' con
+// datos.k; tampoco se borra aquí. Devuelve el mismo tray (mutado).
+export function migrar(tray, fichas = null) {
   if (!tray) return tray;
   if (!Array.isArray(tray.marcadores)) tray.marcadores = [];
   const viejos = Array.isArray(tray.humos) ? tray.humos : [];
@@ -125,8 +127,18 @@ export function migrar(tray) {
     const m = nuevoMarcador('nube', n.x, n.y, { id: siguienteId(tray.marcadores), equipo: eq(n.team ?? null), datos: { nubeId: n.id } }, tray.marcadores);
     if (m) tray.marcadores.push(m);
   }
+  for (const f of Array.isArray(fichas) ? fichas : []) {
+    if (!f || !num(f.x) || !num(f.y) || !Number.isInteger(f.k) || f.k < 0) continue;
+    if (tray.marcadores.some(m => m.tipo === 'ficha' && m.datos && m.datos.fichaId === f.id)) continue;
+    const m = nuevoMarcador('ficha', f.x, f.y, { id: siguienteId(tray.marcadores), datos: { k: f.k, fichaId: num(f.id) ? f.id : 0 } }, tray.marcadores);
+    if (m) tray.marcadores.push(m);
+  }
   return tray;
 }
+
+// Objetivos de la mesa cuando se pueden colocar: los del mapa más los marcadores de tipo 'objetivo' (id "M<id>").
+export const objetivosDeMapa = (base, lista) => [...(base || []).map(o => ({ ...o })),
+  ...marcadoresDe('objetivo', lista).map(m => ({ id: 'M' + m.id, x: m.x, y: m.y }))];
 
 // Para la red: descarta lo desconocido (tipo, NaN, ids repetidos), limita a MAX_MARCADORES, redondea y acota.
 export function limpiar(lista) {

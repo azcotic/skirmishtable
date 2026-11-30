@@ -22,7 +22,7 @@ ajustesArma.push((w, a, b) => {
 });
 
 
-// Granada de humo (src/game/granadas.js; los marcadores están en tray.humos, que panels.js conecta aquí)
+// Granada de humo (src/game/granadas.js; los humos son marcadores de tipo 'humo' de tray.marcadores, que panels.js conecta aquí)
 let humosDe = () => [];
 export const conectarHumo = f => { humosDe = f; };
 // ofuscado para quien dispara desde más de 2″ si uno de los dos está entero dentro del humo

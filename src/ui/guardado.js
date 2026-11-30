@@ -61,8 +61,8 @@ export function restaurarPartida() {
     loadMap(s.map);                                     // la mesa y el terreno; lo demás se pone encima
     OPS.splice(0, OPS.length, ...s.ops.map(o => ajustarAgente(o)));
     Object.assign(tray, s.tray);
-    migrar(tray); delete tray.humos; delete tray.nubes;   // partidas antiguas: humo y nube pasan a tray.marcadores
-    if (s.mission) setOpsState(s.mission);
+    migrar(tray, s.mission && s.mission.markers); delete tray.humos; delete tray.nubes;   // partidas antiguas: humo, nube y fichas pasan a tray.marcadores
+    if (s.mission) { delete s.mission.markers; setOpsState(s.mission); }
     control.ia = s.ia === 0 || s.ia === 1 ? s.ia : null;
     marcarPartida(s.eleccion || null);
     syncBases();

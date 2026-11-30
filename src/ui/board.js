@@ -21,8 +21,8 @@ import { RULES, fmtIn, moveLabel } from '../rules/index.js';
 import { T, pulg } from '../i18n/es.js';
 import { zonaActiva } from './despliegue.js';
 import { refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
-import { opsState } from './ops.js';
-import { TIPOS } from '../game/marcadores.js';
+import { TIPOS, objetivosDeMapa } from '../game/marcadores.js';
+import { options } from './options.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { THREAT_COL, dragThreat, threatImageURL, threatLabel, threatLevel } from './threat.js';
 export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across)
@@ -238,8 +238,8 @@ const BASE_TRAIL = "#e8822e";   // faint orange: the base's path and its outline
 function renderOps() {
   gOps.innerHTML = "";
   // markers placed from the Ops panel (grenades, mission tokens), under the operatives
-  for (const m of opsState.markers) {
-    const t = TTS_OPS.tokens[m.k];
+  for (const m of tray.marcadores || []) {
+    const t = m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k) ? TTS_OPS.tokens[m.datos.k] : null;
     if (!t) continue;
     const r = px(MARKER_R);
     el("circle", {cx:px(m.x), cy:px(m.y), r:r + 1.5, fill:"#14110e", opacity:.6, "pointer-events":"none"}, gOps);
@@ -251,7 +251,7 @@ function renderOps() {
   // Los objetivos del mapa se dibujan aparte (OBJECTIVES), así que aquí se saltan los de tipo 'objetivo'.
   for (const m of tray.marcadores || []) {
     const t = TIPOS[m.tipo];
-    if (!t || m.tipo === "objetivo") continue;
+    if (!t || m.tipo === "objetivo" || (m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k))) continue;
     const nodo = t.forma === "segmento"
       ? el("line", {x1:px(m.x - Math.cos(m.rot || 0) * m.largo / 2), y1:px(m.y - Math.sin(m.rot || 0) * m.largo / 2),
           x2:px(m.x + Math.cos(m.rot || 0) * m.largo / 2), y2:px(m.y + Math.sin(m.rot || 0) * m.largo / 2),
@@ -594,7 +594,15 @@ export function renderTray() {
   document.getElementById("vpa").textContent = tray.vp[0];
   document.getElementById("vpb").textContent = tray.vp[1];
 }
+// Con la opción de objetivos colocables, los marcadores de tipo 'objetivo' se suman a los del mapa; sin ella,
+// solo valen los del mapa. Se mantiene OBJECTIVES (motor) en su sitio, sin tocar el motor.
+function sincronizarObjetivos() {
+  const base = (MAP && MAP.objectives) || [];
+  const quiero = options.objetivosColocables === 'si' ? objetivosDeMapa(base, tray.marcadores) : JSON.parse(JSON.stringify(base));
+  if (JSON.stringify(quiero) !== JSON.stringify(OBJECTIVES)) OBJECTIVES.splice(0, OBJECTIVES.length, ...quiero);
+}
 export function renderAll(cursor) {
+  sincronizarObjetivos();
   refreshSight();               // the chosen target's call, as things stand after this change
   renderObjectives(); renderOps(); renderOverlay(cursor); renderTray(); renderCard(); renderVerdict(); renderHud(); renderLista();
   if (view3D && three) sync3DOps();

@@ -4,7 +4,8 @@ import { registrarComandos } from '../../src/data/teams/index.js';
 import { opR } from '../../src/engine/geometry.js';
 import { OPS, buildWorld, mkOp } from '../../src/engine/world.js';
 import { dentroDeHumo, humosAlNuevoPI, humosTrasActivacion } from '../../src/game/granadas.js';
-import { MAX_MARCADORES, NOMBRES_TIPO, TIPOS, alNuevoPI, controlMarcador, enZona, limpiar, marcadoresDe, migrar, nuevoMarcador, quitar, serializar, trasActivacion } from '../../src/game/marcadores.js';
+import { cleanMission, cleanTray } from '../../src/net/protocol.js';
+import { MAX_MARCADORES, NOMBRES_TIPO, TIPOS, alNuevoPI, controlMarcador, enZona, limpiar, marcadoresDe, migrar, nuevoMarcador, objetivosDeMapa, quitar, serializar, trasActivacion } from '../../src/game/marcadores.js';
 
 registrarComandos();
 let a, b, c;
@@ -187,3 +188,32 @@ describe('limpiar / serializar', () => {
   });
 });
 
+
+describe('fichas, objetivos colocables y red', () => {
+  it('migra las fichas antiguas de mission.markers a tipo ficha, sin repetirlas', () => {
+    const tray = { marcadores: [] };
+    const viejas = [{ id: 3, k: 2, x: 5, y: 6 }, { id: 4, k: -1, x: 1, y: 1 }, { id: 5, k: 0, x: NaN, y: 1 }];
+    migrar(tray, viejas); migrar(tray, viejas);
+    expect(tray.marcadores).toHaveLength(1);
+    expect(tray.marcadores[0]).toMatchObject({ tipo: 'ficha', x: 5, y: 6, datos: { k: 2, fichaId: 3 } });
+  });
+  it('objetivosDeMapa suma los objetivos colocados a los del mapa sin mutarlos', () => {
+    const base = [{ id: 'OBJ-A', x: 1, y: 2 }];
+    const r = objetivosDeMapa(base, [obj(4, 5), nuevoMarcador('humo', 1, 1, { id: 9 })]);
+    expect(r).toEqual([{ id: 'OBJ-A', x: 1, y: 2 }, { id: 'M1', x: 4, y: 5 }]);
+    expect(base).toHaveLength(1);
+  });
+  it('cleanTray conserva y limpia tray.marcadores; deshacer lo restaura (JSON)', () => {
+    const m = nuevoMarcador('ficha', 3, 4, { id: 1, datos: { k: 2 } });
+    const sucio = [m, { id: 2, tipo: 'raro', x: 1, y: 1 }, { ...m, id: 3, x: 'a' }];
+    const t = cleanTray({ tp: 2, cp: [1, 1], vp: [0, 0], marcadores: sucio }, { tp: 1, cp: [2, 2], vp: [0, 0] });
+    expect(t.marcadores).toEqual([m]);
+    expect(JSON.parse(JSON.stringify({ tray: t })).tray.marcadores).toEqual([m]);
+    expect(cleanTray({ tp: 1, cp: [1, 1], vp: [0, 0] }, { tp: 1, cp: [2, 2], vp: [0, 0] }).marcadores).toBeUndefined();
+  });
+  it('cleanMission ya no exige fichas y solo devuelve las antiguas si llegan', () => {
+    const cat = { sets: [{ crit: [], tac: [] }], tokens: [{}, {}, {}] };
+    expect(cleanMission({}, cat).markers).toBeUndefined();
+    expect(cleanMission({ markers: [{ id: 1, k: 1, x: 2, y: 3 }, { id: 2, k: 9, x: 2, y: 3 }] }, cat).markers).toEqual([{ id: 1, k: 1, x: 2, y: 3 }]);
+  });
+});
