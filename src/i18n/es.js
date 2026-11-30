@@ -161,7 +161,20 @@ export const T = {
     titulo: 'Acciones',
     deseleccionarTitulo: 'Quitar la selección',
     paEtiqueta: 'PA',
+    // botones redondos del modo horizontal del teléfono (apaisado): [glifo, una palabra]
+    corto: {
+      'mv-reposition': ['➜', 'Mover'], 'mv-dash': ['⇥', 'Correr'], 'mv-charge': ['⚡', 'Cargar'], 'mv-fallBack': ['↩', 'Retroceder'],
+      ordbtn: ['◐', 'Orden'], tgtbtn: ['◎', 'Apuntar'], shootbtn: ['✹', 'Disparar'], fightbtn: ['⚔', 'Combatir'], endact: ['✓', 'Terminar'],
+      endtp: ['⏭', 'Fin PI'], undo: ['↶', 'Deshacer'], rulerbtn: ['📏', 'Regla'], ardidestiroteo: ['♟', 'Ardides'],
+      iasugerir: ['💡', 'Sugerir'], iajugar: ['▶', 'Jugar'],
+    },
     paTitulo: (libres, lpa) => `Puntos de acción libres en esta activación: ${libres} de ${lpa}. Cada acción gasta 1 (algunas, más).`,
+  },
+
+  // tira de agentes por activar (modo horizontal del teléfono; src/ui/pendientes.js)
+  pendientes: {
+    titulo: bando => `Agentes de ${bando} por activar`,
+    activo: 'Activo',
   },
 
   ayuda: {

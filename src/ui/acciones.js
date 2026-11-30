@@ -49,7 +49,8 @@ export function renderAcciones() {
     const src = document.getElementById(id);
     if (!src) return "";
     const cls = ["accion", extra, ...[...src.classList].filter(c => c !== "mini")].filter(Boolean).join(" ");
-    return `<button class="${cls}" data-press="${id}"${src.title ? ` title="${src.title.replace(/"/g, "&quot;")}"` : ""}` +
+    const [ico, corto] = T.acciones.corto[id] || ["", ""];   // el modo horizontal los muestra como círculos con glifo
+    return `<button class="${cls}" data-press="${id}" data-ico="${ico}" data-corto="${corto}"${src.title ? ` title="${src.title.replace(/"/g, "&quot;")}"` : ""}` +
       `${src.disabled ? ' aria-disabled="true"' : ""}>${src.innerHTML}</button>`;
   });
   // ✕ quitar la selección y 📋 ver su ficha, en la línea de la pista (la barra no cambia de alto)

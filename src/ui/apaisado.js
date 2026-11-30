@@ -9,6 +9,7 @@
 import { T } from '../i18n/es.js';
 import { options, onOptionChange } from './options.js';
 import { aviso } from './dom.js';
+import { cerrarHoja } from './sidepanel.js';
 
 const ACOSTADO = typeof matchMedia === "function" ? matchMedia("(orientation: landscape) and (max-height: 500px)") : { matches: false, addEventListener() {} };
 const DE_PIE = typeof matchMedia === "function" ? matchMedia("(orientation: portrait) and (max-width: 699px)") : { matches: false, addEventListener() {} };
@@ -26,6 +27,15 @@ function ajustar() {
 }
 
 export function wireApaisado() {
+  // deshacer a mano en la esquina (es el mismo botón del menú Más)
+  const und = document.getElementById("undoflot");
+  if (und) und.onclick = () => document.getElementById("undo").click();
+  // la hoja de pestañas es un panel flotante: un toque fuera la cierra
+  document.addEventListener("pointerdown", ev => {
+    if (!document.body.classList.contains("apaisado") || !document.querySelector(".main.hoja-abierta")) return;
+    if (ev.target.closest("#sidepanel, .hojatabs, dialog, #avisos")) return;
+    cerrarHoja();
+  });
   ACOSTADO.addEventListener("change", ajustar);
   DE_PIE.addEventListener("change", ajustar);
   onOptionChange(k => { if (k !== "orientacion") return; ajustar(); window.dispatchEvent(new Event("resize")); });   // también cambia el giro del mapa (Vertical)

@@ -871,43 +871,99 @@ body.ancho #panelbtn { display: none; }
 #encuadresbtn { opacity: .4; font-size: 14px; }
 #encuadresbtn:hover, #encuadresbtn:focus-visible { opacity: 1; }
 
+#undoflot { display: none; }
+
 /* ======================================================================================
-   Teléfono acostado (src/ui/apaisado.js, body.apaisado): el tablero a la izquierda con todo el alto;
-   a la derecha, una columna con la barra superior, la pista, las acciones y las pestañas (al alcance
-   del pulgar). La hoja de las pestañas se abre sobre el lado derecho del tablero. Las muescas
-   (env(safe-area-inset-*)) quedan fuera: .app ya lleva el relleno de los lados.
+   Teléfono acostado (src/ui/apaisado.js, body.apaisado): el tablero ocupa toda la pantalla y lo demás flota
+   encima, con fondo semitransparente, respetando las muescas (env(safe-area-inset-*)):
+     · abajo a la derecha, al alcance del pulgar: las acciones del agente, como botones redondos (glifo + una palabra);
+     · abajo a la izquierda: las pestañas y, debajo, vista 3D/2D, zoom, deshacer y opciones;
+     · arriba: la tira delgada del punto de inflexión y la de agentes por activar (pendientes.js).
+   Se reusan los mismos bloques de index.html (#acciones, .hojatabs, .topbar...): solo cambia su lugar.
    ====================================================================================== */
-body.apaisado .app {
-  grid-template-columns: minmax(0, 1fr) clamp(250px, 38vw, 320px); grid-template-rows: auto auto auto minmax(0, 1fr);
-  grid-template-areas: "mesa top" "mesa nota" "mesa rep" "mesa abajo";
-  padding-bottom: env(safe-area-inset-bottom);
-}
-body.apaisado .topbar { border-bottom: 1px solid #2e2921; border-left: 1px solid #2e2921; min-height: 0; padding: 3px 6px; gap: 4px; }
-body.apaisado .topbar h1 { display: none; }
-body.apaisado .topbar .mini { padding: 0 8px; }
-body.apaisado .viewbar { border-left: 1px solid #2e2921; background: #191510; }
-body.apaisado .topbar .vistas { margin-right: auto; }
-body.apaisado .abajo { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px 6px; border-top: 0; border-left: 1px solid #2e2921;
-  min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-body.apaisado .abajo > * { flex: none; }
-body.apaisado .abajo .filapista { max-height: none; overflow: visible; flex-wrap: wrap; align-items: flex-start; min-height: 0; }
-body.apaisado .abajo .filapista .pasel { order: 1; flex: 1 1 auto; }
-body.apaisado .abajo .filapista #volarsel, body.apaisado .abajo .filapista #fichasel, body.apaisado .abajo .filapista #quitarsel { order: 1; width: 44px; min-height: 44px; }
-body.apaisado .abajo .filapista .minicard { display: none; }   /* la tarjeta del agente está en la pestaña Agente: aquí falta alto */
-body.apaisado .abajo .filapista .hint { order: 3; flex: 1 0 100%; height: auto; -webkit-line-clamp: 2; }
-body.apaisado .abajo .acciones, body.apaisado .abajo .acciones.con-agente { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); grid-template-rows: none;
-  grid-auto-rows: 44px; min-height: 0; }
-body.apaisado .abajo .acciones.especial { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; grid-auto-rows: 48px; max-height: none; overflow: visible; }
-body.apaisado .abajo .hojatabs { position: sticky; bottom: 0; background: #191510; padding-top: 2px; }
-body.apaisado .abajo .hojatabs button { min-height: 44px; }
-/* la hoja: un panel sobre el lado derecho del tablero, de arriba abajo */
-body.apaisado .hoja { top: 0; bottom: 0; left: auto; right: 0; width: min(420px, 72%); max-height: none;
-  border-radius: 12px 0 0 12px; border-top: 0; border-left: 1px solid #3a332a; box-shadow: -8px 0 24px rgba(0, 0, 0, .5); }
+body.apaisado { --seg-i: env(safe-area-inset-left); --seg-d: env(safe-area-inset-right); --seg-b: env(safe-area-inset-bottom); --seg-t: env(safe-area-inset-top); }
+body.apaisado .app { display: block; position: relative; padding: 0; }
+body.apaisado .main { position: absolute; top: var(--seg-t); bottom: var(--seg-b); left: var(--seg-i); right: var(--seg-d); }
+body.apaisado .boardwrap { position: absolute; inset: 0; }
+/* barra superior: abajo a la izquierda, solo iconos redondos */
+body.apaisado .topbar { position: fixed; z-index: 7; left: calc(var(--seg-i) + 64px); bottom: calc(var(--seg-b) + 8px); min-height: 0; padding: 3px 5px;
+  gap: 4px; flex-wrap: nowrap; background: rgba(20, 17, 14, .72); border: 1px solid #2e2921; border-radius: 28px; }
+body.apaisado .topbar h1, body.apaisado #panelbtn { display: none; }
+body.apaisado .topbar .vistas { gap: 4px; margin: 0; }
+body.apaisado #undoflot { display: inline-block; }
+body.apaisado .topbar button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 0; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; }
+body.apaisado .topbar button::before { font-size: 17px; }
+body.apaisado .topbar #view3d::before { content: "3D"; font-size: 13px; font-weight: 700; }
+body.apaisado .topbar #view2d::before { content: "2D"; font-size: 13px; font-weight: 700; }
+body.apaisado .topbar #view3dtop::before { content: "⊤"; }
+body.apaisado .topbar #vistareset::before { content: "⤢"; }
+body.apaisado .topbar #loadtts::before { content: "⬇"; }
+body.apaisado .topbar #undoflot::before { content: "↶"; }
+body.apaisado .topbar #optionsbtn::before { content: "⚙"; }
+body.apaisado .topbar .vistas button[hidden] { display: none; }
+/* la nota de la vista 3D: una tira pequeña arriba, al centro */
+body.apaisado .viewbar { position: fixed; z-index: 6; top: calc(var(--seg-t) + 34px); left: 50%; transform: translateX(-50%); max-width: 56vw;
+  background: rgba(20, 17, 14, .75); border-radius: 8px; pointer-events: none; }
+body.apaisado #replaybar { position: fixed; z-index: 6; top: calc(var(--seg-t) + 34px); right: calc(var(--seg-d) + 8px); }
+/* la zona del pulgar se deshace en piezas flotantes */
+body.apaisado .abajo { position: fixed; inset: 0; z-index: 7; display: block; padding: 0; background: none; border: 0; pointer-events: none; }
+body.apaisado .abajo > * { pointer-events: auto; position: fixed; }
+body.apaisado .acciones, body.apaisado .acciones.con-agente { right: calc(var(--seg-d) + 8px); bottom: calc(var(--seg-b) + 8px); width: 120px; max-height: calc(100dvh - 60px);
+  display: grid; grid-template-columns: repeat(2, 56px); grid-auto-rows: 56px; grid-template-rows: none; gap: 4px; justify-content: end; align-content: end;
+  min-height: 0; overflow-y: auto; scrollbar-width: none; direction: ltr; }
+body.apaisado .acciones:not(.especial) .accion { width: 56px; height: 56px; min-height: 0; padding: 0; border-radius: 50%; font-size: 0; gap: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+  background: rgba(29, 25, 20, .85); border: 2px solid #4a4238; }
+body.apaisado .acciones:not(.especial) .accion > * { display: none; }
+body.apaisado .acciones:not(.especial) .accion::before { content: attr(data-ico); font-size: 20px; line-height: 1; font-family: system-ui, sans-serif; }
+body.apaisado .acciones:not(.especial) .accion::after { content: attr(data-corto); font-size: 9px; line-height: 1.1; margin-top: 2px; font-family: "Big Shoulders", "Arial Narrow", sans-serif; font-weight: 700; }
+body.apaisado .acciones .accion.fuerte { border-color: #e0672f; }
+body.apaisado .acciones .accion[aria-disabled=true] { opacity: .45; }
+body.apaisado .acciones .accion.active { background: #e0672f; color: #14110e; }
+body.apaisado .acciones.especial { width: 210px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; max-height: calc(100dvh - 60px);
+  background: rgba(20, 17, 14, .8); border-radius: 12px; padding: 4px; }
+body.apaisado .acciones.especial .accion { flex: none; min-height: 48px; }
+/* pestañas: botones redondos, glifo y una palabra */
+body.apaisado .hojatabs { left: calc(var(--seg-i) + 8px); bottom: calc(var(--seg-b) + 62px); display: flex; gap: 6px; z-index: 7; }
+body.apaisado .hojatabs button { width: 54px; height: 54px; min-height: 0; flex: none; padding: 0; border-radius: 50%; font-size: 9px; line-height: 1.1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(29, 25, 20, .85); border: 2px solid #4a4238; }
+body.apaisado .hojatabs button::before { font-size: 18px; line-height: 1; font-family: system-ui, sans-serif; margin-bottom: 1px; }
+body.apaisado .hojatabs [data-tab=agente]::before { content: "◉"; }
+body.apaisado .hojatabs [data-tab=registro]::before { content: "☰"; }
+body.apaisado .hojatabs [data-tab=mision]::before { content: "⚑"; }
+body.apaisado .hojatabs [data-tab=mas]::before { content: "⋯"; }
+body.apaisado .hojatabs button[aria-selected=true] { border-color: #e0672f; background: rgba(60, 38, 22, .92); }
+/* pista: PA libres, ficha y quitar; debajo la ayuda, en letra chica, sobre el hueco a la izquierda del mapa */
+body.apaisado .filapista { left: calc(var(--seg-i) + 8px); bottom: calc(var(--seg-b) + 122px); width: 170px; display: flex; flex-wrap: wrap; gap: 4px; min-height: 0;
+  max-height: calc(100dvh - 260px); overflow: hidden; background: rgba(20, 17, 14, .6); border-radius: 12px; padding: 4px; }
+body.apaisado .filapista .minicard { display: none; }
+body.apaisado .filapista .pasel { flex: 1 1 auto; min-height: 44px; }
+body.apaisado .filapista #volarsel, body.apaisado .filapista #fichasel, body.apaisado .filapista #quitarsel { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; }
+body.apaisado .filapista .hint { flex: 1 0 100%; height: auto; font-size: 10px; line-height: 1.3; -webkit-line-clamp: 3; }
+/* la hoja: un panel flotante sobre el lado derecho; un toque fuera lo cierra (apaisado.js) */
+body.apaisado .hoja { top: 0; bottom: 0; left: auto; right: 0; width: min(420px, 62%); max-height: none; z-index: 20;
+  border-radius: 12px 0 0 12px; border-top: 0; border-left: 1px solid #3a332a; box-shadow: -8px 0 24px rgba(0, 0, 0, .5); background: rgba(20, 17, 14, .94); }
 body.apaisado .hojaasa { min-height: 44px; }
 body.apaisado .hojaasa::before { display: none; }
 body.apaisado .hojaasa .mini { min-height: 44px; min-width: 44px; }
-body.apaisado .hudtop { height: 28px; }
-body.apaisado .scards { top: 34px; bottom: 54px; }
-/* ventanas y avisos: caben en 390 px de alto */
+/* la tira de arriba: solo el punto de inflexión al centro; los agentes por activar van a la izquierda (pendientes.js) */
+body.apaisado .hudtop { height: 24px; background: transparent; justify-content: center; pointer-events: none; }
+body.apaisado .hudtop .hside { display: none; }
+body.apaisado .hudtop .hmid { display: inline; background: rgba(20, 17, 14, .7); border-radius: 10px; padding: 1px 10px; }
+body.apaisado .scards { top: 70px; bottom: 190px; }
+/* las cajas de dados: a los lados, fuera del grupo de botones */
+body.apaisado .dicedock.s1 { right: 140px; }
+body.apaisado .dicedock.s0 { left: 8px; bottom: 8px; }
 body.apaisado dialog { max-height: calc(100dvh - 16px); overflow-y: auto; }
 body.apaisado .hudsheet { max-height: calc(100% - 60px); overflow-y: auto; }
+/* ajustes: marcador (PM, PV, PI) en la tira de arriba, tabs más chicas, ayuda de dos líneas */
+body.apaisado .hudbot { bottom: auto; top: calc(var(--seg-t) + 2px); }
+body.apaisado .hudbot button.hbug { padding: 1px 12px; }
+body.apaisado .hudtop { display: none; }
+body.apaisado .hudsheet { bottom: auto; top: 40px; }
+body.apaisado #encuadresbtn { display: none; }
+body.apaisado .hojatabs { gap: 4px; bottom: calc(var(--seg-b) + 58px); }
+body.apaisado .hojatabs button { width: 50px; height: 50px; }
+body.apaisado .filapista { bottom: calc(var(--seg-b) + 114px); }
+body.apaisado .filapista .hint { -webkit-line-clamp: 2; }
