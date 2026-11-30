@@ -1,7 +1,7 @@
 // Ardides de estrategia del Aquelarre Disforme (src/ui/ardides.js): cambian el arma con que se tira
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { registrarComandos } from '../../src/data/teams/index.js';
-import { mkOp } from '../../src/engine/world.js';
+import { mkOp, OPS } from '../../src/engine/world.js';
 import { WPN } from '../../src/config.js';
 import { armaPara, iniciarCombate } from '../../src/engine/dice.js';
 import { ARDID, conectarArdides, dadosGuardados, gastarDestino, guardarDestino } from '../../src/ui/ardides.js';
@@ -11,6 +11,8 @@ const tray = { ardides: [[], []] };
 conectarArdides(tray);
 const op = (kind, team) => mkOp(team ? 'B1' : 'A1', team, 'x', kind, 5, 5);
 const dados = (...v) => { let i = 0; return () => v[i++]; };
+// las reglas miran a los agentes de la mesa (OPS, global): otros archivos de prueba pueden dejar agentes (isolate: false)
+beforeEach(() => { OPS.length = 0; });
 
 describe('ardides del Aquelarre Disforme', () => {
   it('Protección etérea: Penetración 1 pasa a Penetración en críticos 1 al disparar a un agente suyo', () => {
