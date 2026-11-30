@@ -2,6 +2,7 @@
  * Boot: registers the built-in maps, wires the UI, picks the Kill Team rules, loads the
  * default killzone and opens the 3D table.
  */
+import { abrirEditorPuertas } from './ui/editorpuertas.js';
 import './styles.css';
 import * as world from './engine/world.js';
 import * as grid from './engine/grid.js';
@@ -108,8 +109,6 @@ world.initMaps();
 useRuleset("killteam", false);
 loadMap("v1");
 for (const l of T.partida.bienvenida) logLine(l);
-// Editor de puertas de Volkus (?editor=puertas): marcar a mano las puertas de las Fortalezas y las Ruinas grandes
-if (/[?&]editor=puertas/.test(location.search)) import('./ui/editorpuertas.js').then(m => m.abrirEditorPuertas());
 renderAll();
 renderMinis();
 wireDice(side => mayPlay() && (!online() || net.seat === side));   // a dice box per side: online, roll in your own
@@ -126,6 +125,8 @@ wireMenuPartida();
 wireInicio();                   // pantallas de inicio: modo, mapa, comandos, despliegue (si no hay partida en la dirección)
 // la mesa 3D es la vista por defecto, salvo durante el despliegue (se despliega en el mapa 2D)
 if (window.THREE && THREE.OrbitControls) table3d.setView(!despliegueActivo());
+// Editor de puertas de Volkus (?editor=puertas): marcar a mano las puertas de las Fortalezas y las Ruinas grandes (abre el mapa 2D)
+if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 
 // Debug/test handle: live views of the engine modules and UI state, for the browser
 // console and the Playwright tests (e.g. skirmishtable.movement.findPath(...)).

@@ -382,7 +382,7 @@ test('the Miniatures panel adds and removes operatives, and undo brings one back
 });
 
 test('editor de puertas: dibujar una puerta la marca en ámbar, se guarda, se exporta y sobrevive a recargar', async ({ page }) => {
-  await page.goto('/?deploy=zones&editor=puertas');
+  await page.goto('/?deploy=zones&editor=puertas', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);
   await page.evaluate(() => localStorage.removeItem('skirmishtable.puertas'));
   await expect(page.locator('#epanel')).toBeVisible();
@@ -401,7 +401,7 @@ test('editor de puertas: dibujar una puerta la marca en ámbar, se guarda, se ex
   expect(await kz(page, () => Object.keys(JSON.parse(localStorage.getItem('skirmishtable.puertas'))).length)).toBe(1);
   await page.locator('#epcodigo').click();
   await expect(page.locator('#eptexto')).toHaveValue(/export const PUERTAS_PIEZA = \{/);
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);
   expect(await kz(page, () => skirmishtable.world.TERRAIN.some(t => t.acc))).toBe(true);   // las guardadas se aplican al construir el mundo
   await page.locator('#epborrartodas').click();

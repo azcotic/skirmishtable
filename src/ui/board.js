@@ -193,8 +193,8 @@ function renderFineTerrain() {
     const pat2 = el("pattern", {id:"puertahatch", width:6, height:6, patternUnits:"userSpaceOnUse", patternTransform:"rotate(-45)"}, gStatic);
     el("rect", {width:6, height:6, fill:"#8a5a14"}, pat2);
     el("line", {x1:0, y1:0, x2:0, y2:6, stroke:"#e0a43a", "stroke-width":2.5}, pat2);
-    for (const t of puertas)
-      tip(el("path", {d: rp(t), fill:"url(#puertahatch)", stroke:PUERTA_COL, "stroke-width":1, "data-kind":"puerta"}, gStatic), T.terreno.puerta(t.z));
+    tip(el("path", {d: puertas.map(t => rp(t)).join(""), fill:"url(#puertahatch)", stroke:PUERTA_COL, "stroke-width":1, "data-kind":"puerta"}, gStatic),
+      T.terreno.puerta(Math.max(...puertas.map(t => t.z))));
   }
   for (const p of MAP.place || []) {        // rubble heights, as on the rect maps
     const tpl = VOLKUS_PIECES.templates[p.k];
