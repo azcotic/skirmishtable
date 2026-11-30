@@ -132,6 +132,8 @@ export const nubeEnCurso = () => nubePend;
 export function pedirNube(lado, alTerminar) {
   nubePend = lado; alColocar = alTerminar || (() => {});
   state.mode = 'nube'; hint(T.plaga.colocaNube);
+  // el toque solo se recoge en el mapa 2D: si está la mesa 3D, se pasa al mapa (importación diferida: este módulo corre en Node)
+  import('../view3d/table3d.js').then(t => { if (t.view3D) t.setView(false); }).catch(() => {});
 }
 export function colocarNube(x, y) {
   if (nubePend == null) return false;
@@ -139,7 +141,7 @@ export function colocarNube(x, y) {
   const nube = nuevoMarcador('nube', x, y, { equipo: nubePend }, resto);
   if (!nube) return true;
   tray.marcadores = [...resto, nube];
-  const lado = nubePend; nubePend = null; state.mode = null;
+  const lado = nubePend; nubePend = null; state.mode = null; hint(T.ayuda.inicio);
   registro(T.plaga.logNube(lado)); redibujar(); alColocar();
   return true;
 }

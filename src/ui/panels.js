@@ -35,7 +35,7 @@ import { KINDS, OPS } from '../engine/world.js';
 import { ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
   veneno } from '../engine/efectos.js';
 import { SHOT_COL, renderAll } from './board.js';
-import { HINT0, aviso, fmtDice, hint, logLine } from './dom.js';
+import { HINT0, aviso, fmtDice, hint, logLine, pedirToqueEnMapa } from './dom.js';
 import { RULES, fmtIn, moveSpec } from '../rules/index.js';
 import { mayControl, online } from '../net/sync.js';
 import { showRoll } from './dicetray.js';
@@ -901,7 +901,7 @@ async function usarUnica(op, id) {
   const p = puedeUnica(op, id, OPS, tray);
   if (!p.ok) { hint(T.unicas.motivo[p.motivo] || ""); return; }
   if (id === "granadaHumo") {        // Granada de humo: se elige dónde con un toque en el mapa (colocarHumo)
-    humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo);
+    humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo); pedirToqueEnMapa();
     return;
   }
   if (id === "mayalGiratorio") {     // Mayal giratorio: 1D3+2 a cada agente a 2″ o menos y visible; cuenta como Combatir

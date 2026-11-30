@@ -58,6 +58,11 @@ export function hint(t, corto) {
   if (apaisado && txt && txt !== T.ayuda.inicio && txt !== pistaUltima) { pistaUltima = txt; pistaBreve(txt); }
 }
 
+// Lo que se coloca tocando el mapa (granada de humo): el toque solo se recoge en el mapa 2D, así que si está la mesa 3D
+// se pasa al mapa. (La instrucción ya la muestra la pista, también en el HUD del teléfono.)
+export function pedirToqueEnMapa() {
+  import("../view3d/table3d.js").then(t => { if (t.view3D) t.setView(false); }).catch(() => {});
+}
 // Un aviso en el centro de la pantalla que se queda hasta que lo cierras (tocándolo o con ✕):
 // el resultado de los dados, que en el teléfono no se ve porque el registro está en su pestaña.
 // En escritorio, con el panel lateral a la vista, solo si el panel está plegado.
