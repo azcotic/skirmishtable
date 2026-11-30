@@ -10,6 +10,7 @@
  * "skirmishtable.inicio" = "omitir", lo usan los tests). "Nueva partida" lo vuelve a abrir.
  */
 import { T } from '../i18n/es.js';
+import { repartirGranadas } from '../game/granadas.js';
 import { MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { loadMap } from './controls.js';
@@ -544,6 +545,7 @@ function empezar() {
   rosterInit([0, 1].flatMap(s => plantillaDefs(s, eleccion.comando[s], eleccion.plantilla[s])
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   loadMap(eleccion.mapa);
+  repartirGranadas(OPS, tray.equipoUniversal);   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
   reiniciarPuntos();                 // hoja de PV en blanco (grado de bajas incluido)
   // cada agente con el modelo 3D que le corresponde
   for (const s of [0, 1]) {

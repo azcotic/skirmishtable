@@ -16,8 +16,8 @@ export const UNIVERSAL = [
   { id: 'barricadaPesada', pendiente: true },
   { id: 'barricadaPortatil', pendiente: true },
   { id: 'escaleras', cant: 2, pendiente: true },
-  { id: 'granadasEspeciales', cant: 2, pendiente: true },
-  { id: 'granadasExplosivas', cant: 2, pendiente: true },
+  { id: 'granadasEspeciales', cant: 2 },
+  { id: 'granadasExplosivas', cant: 2 },
   { id: 'cargaDemolicion', pendiente: true },
 ];
 

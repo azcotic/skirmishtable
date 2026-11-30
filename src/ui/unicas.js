@@ -5,6 +5,7 @@
 import { ajustesArma, repiteDefensa, repiteSeises } from '../engine/dice.js';
 import { OPS } from '../engine/world.js';
 import { efectoEn } from '../game/unicas.js';
+import { camuflaje } from '../engine/shots.js';
 
 repiteDefensa.push(b => !!efectoEn(b, 'proteccionDestino', OPS));   // Protección del destino
 repiteSeises.push(a => !!efectoEn(a, 'saboteaDestino', OPS));       // Sabotear destino
@@ -18,3 +19,6 @@ ajustesArma.push((w, a, b) => {
   if (!dueno || dueno.team !== a.team || w.rules.includes('Ceaseless')) return w;
   return { ...w, rules: [...w.rules, 'Ceaseless'] };
 });
+
+// Granada de humo: el agente que la lanzó está a cubierto frente a disparos desde más de 2″ (src/game/granadas.js)
+camuflaje.push((b, gap) => gap > 2 && !!efectoEn(b, 'granadaHumo', OPS));

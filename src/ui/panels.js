@@ -766,6 +766,14 @@ async function usarUnica(op, id) {
   if (!op || usandoUnica || !mayControl(op)) return;
   const p = puedeUnica(op, id, OPS, tray);
   if (!p.ok) { hint(T.unicas.motivo[p.motivo] || ""); return; }
+  if (id === "granadaHumo") {       // Granada de humo: sin objetivo, cubre al propio agente (src/game/granadas.js)
+    snapshot();
+    op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
+    ponerEfecto(op, id, op, OPS);
+    logLine(T.unicas.log[id](op.name));
+    renderAll();
+    return;
+  }
   if (UNICAS[id].sinObjetivo) {      // Cuerno de la manada: sin objetivo
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.cuernoTP = tray.tp;
@@ -785,7 +793,10 @@ async function usarUnica(op, id) {
   } finally { usandoUnica = false; }
   const t = objetivos.find(o => o.id === elegido);
   if (!t) return;
-  const gastar = () => { op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id]; };
+  const gastar = () => {
+    op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id];
+    if (UNICAS[id].granada) op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
+  };
   snapshot();
   if (id === "ritual") {        // 2D3 heridas recuperadas: dados repartidos como los demás
     const what = { k: "ritual", by: op.id, at: t.id, tp: tray.tp, n: op.activaciones || 0 };
@@ -809,6 +820,12 @@ async function usarUnica(op, id) {
       rolled(n, done);
     });
     if (why) hint(why);
+    return;
+  }
+  if (id === "granadaAturdidora") {
+    gastar();
+    logLine(T.unicas.log[id](op.name, t.name) + (aturdir(t, ["Stun"], 1) ? T.disparo.aturdido(t.name) : ""));
+    renderAll();
     return;
   }
   if (id === "presagioCeleste") darPresagio(t); else ponerEfecto(op, id, t, OPS);
