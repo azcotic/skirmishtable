@@ -31,7 +31,7 @@ describe('nombreES', () => {
   });
 
   it('lo desconocido queda igual', () => {
-    expect(nombreES('Kommando Boss Nob')).toBe('Kommando Boss Nob');
+    expect(nombreES('Unknown Xeno Boss')).toBe('Unknown Xeno Boss');
     expect(nombreES('')).toBe('');
   });
 

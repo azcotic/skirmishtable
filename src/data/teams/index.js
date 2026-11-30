@@ -12,8 +12,9 @@ import aquelarreDisforme from './aquelarre-disforme.js';
 import angelesMuerte from './angeles-muerte.js';
 import sauriosLustria from './saurios-lustria.js';
 import marinesPlaga from './marines-plaga.js';
+import kommandos from './kommandos.js';
 
-export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga];
+export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
 export const comandoPorId = id => COMANDOS.find(c => c.id === id || (c.ids || []).includes(id)) || null;

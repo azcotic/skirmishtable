@@ -27,11 +27,14 @@ import { esGranadaArma, esGranadero, quedan } from './granadas.js';
 // puede usar el terreno para estar a cubierto: se le puede disparar, conserva su salvación;
 // Buscadora (Ligero), solo si su cobertura es ligera).
 export const alcanceArma = w => { const v = regla(w && w.rules, "Range"); return typeof v === "number" ? v : Infinity; };
-export const buscadoraAplica = (w, sh) => !!w && sh.kind === "concealed"
+export const buscadoraAplica = (w, sh) => !!w && sh.kind === "concealed" && !sh.escurridizo
   && (regla(w.rules, "Seek") === true || ((w.rules || []).includes("Seek Light") && !sh.sight.hardCover));
 export const blancoValidoCon = (w, sh) => (SHOT_KINDS[sh.kind].valid || buscadoraAplica(w, sh)) && sh.range <= alcanceArma(w) + 1e-9;
 // Limitada x: usos por batalla de cada arma (op.usos)
+// Reglas que agotan un arma además de Limitada (p. ej. la Dinamita de los Orkomandos, una vez por batalla para el comando): (op, claveDeArma) => true
+export const agotadaExtra = [];
 export const agotada = (op, k) => {
+  if (agotadaExtra.some(f => f(op, k))) return true;
   if (esGranadaArma(k)) return !esGranadero(op) && quedan(OPS, op.team, k) <= 0;   // el límite de las granadas es del comando
   const v = regla(WPN[k] && WPN[k].rules, "Limited"); return typeof v === "number" && ((op.usos || {})[k] || 0) >= v; };
 
@@ -56,6 +59,14 @@ const sinDon = k => (k || "").split("~")[0];
 export const ajustesCoste = [];
 // Reglas que dejan Cargar estando en la zona de control de un enemigo: (op) => true
 export const cargarTrabado = [];
+// Reglas que dejan Cargar con orden de ocultarse (Degolladorez de los Orkomandos), y entonces la orden se conserva: (op) => true
+export const cargarOculto = [];
+// Reglas que dan dos acciones de Combatir en una activación (La hora de laz tortaz): (op) => true
+export const combatirDoble = [];
+// Reglas que impiden una acción (Eztúpido): (op, accion) => true
+export const accionesVetadas = [];
+// Reglas que impiden elegir una orden ('engage' | 'conceal') (Eztúpido, Ezkurridizo): (op, orden) => true
+export const ordenesVetadas = [];
 export function costeAccion(op, accion, wk = op && op.weapon) {
   const w = WPN[wk];
   for (const f of ajustesCoste) { const c = f(op, accion, COSTE[accion]); if (c !== undefined) return c; }
@@ -67,6 +78,7 @@ export function costeAccion(op, accion, wk = op && op.weapon) {
 function yaHecha(op, accion) {
   const n = veces(op, accion);
   if (!n) return false;
+  if (accion === "fight" && !op.reaccion && combatirDoble.some(f => f(op))) return n >= 2;
   if (op.reaccion || !esAstartes(op) || (accion !== "shoot" && accion !== "fight")) return true;
   const otra = accion === "shoot" ? "fight" : "shoot";
   return n >= 2 || veces(op, otra) >= 2;
@@ -88,8 +100,10 @@ export function puede(op, accion, ops) {
   if (!(accion in COSTE)) return no("desconocida");
   // Plan caprichoso: una acción libre de Correr, aunque otra acción lo impidiera (no en zona de control)
   if (accion === "dash" && op.gratisCorrer && enZonaDeControl(op, ops).length === 0) return { ok: true };
-  if (yaHecha(op, accion)) return no("yaHecha");
-  if ((op.ap ?? op.apl) < costeAccion(op, accion)) return no(costeAccion(op, accion) > COSTE[accion] ? "sinPAExtra" : "sinPA");
+  if (accionesVetadas.some(f => f(op, accion))) return no("vetada");
+  const libreD = accion === "shoot" && op.gratisDisparar;   // ¡Dakka a toda mecha!: un Disparar gratis
+  if (!libreD && yaHecha(op, accion)) return no("yaHecha");
+  if (!libreD && (op.ap ?? op.apl) < costeAccion(op, accion)) return no(costeAccion(op, accion) > COSTE[accion] ? "sinPAExtra" : "sinPA");
   const usado = a => (op.used || []).includes(a);
   const trabado = enZonaDeControl(op, ops).length > 0;
   // un arma Pesada: si ya disparó con ella, no se mueve (salvo el movimiento que la regla permita)
@@ -111,7 +125,7 @@ export function puede(op, accion, ops) {
       if (pesadaUsada) return no("armaPesada");
       return { ok: true };
     case "charge":
-      if (op.order === "conceal") return no("ocultarse");
+      if (op.order === "conceal" && !cargarOculto.some(f => f(op))) return no("ocultarse");
       if (trabado && !cargarTrabado.some(f => f(op))) return no("yaEnZona");
       if (usado("reposition") || usado("dash") || usado("fallBack")) return no("yaSeMovio");
       if (pesadaUsada) return no("armaPesada");

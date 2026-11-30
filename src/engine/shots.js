@@ -61,6 +61,9 @@ export const camuflaje = [];
 export const ofuscado = [];
 // Reglas que le quitan al blanco la cobertura de terreno ligero (Inmenso): (blanco) => true
 export const sinCoberturaLigera = [];
+// Reglas por las que un blanco tras cobertura no es blanco válido, con prioridad sobre Buscadora y terreno aventajado
+// (Ezkurridizo del Kanijo): (blanco, distancia en pulgadas) => true
+export const sinBlancoEnCobertura = [];
 export function judgeShot(eye, target) {
   const shooter = eye.op || eye;
   const s = sightAnalysis(eye, target);
@@ -75,17 +78,18 @@ export function judgeShot(eye, target) {
   const conceal = !!(RULES.orders && target.order === "conceal");
   // a Concealed target in light cover, seen past from a Vantage Point
   const vantage = inCover && conceal && onVantage && !s.hardCover;
+  const escurridizo = inCover && sinBlancoEnCobertura.some(f => f(target, s.gap));
   let kind;
   if (engagedBy) kind = "engaged";
   else if (!s.visible) kind = "hidden";
-  else if (inCover && conceal && !vantage) kind = "concealed";
+  else if (escurridizo || (inCover && conceal && !vantage)) kind = "concealed";
   else kind = obscured ? "obscured" : inCover ? "cover" : "clear";
   const accurate = inCover && !conceal && onVantage ? V.accurate.filter(h => drop >= h - 1e-9).length : 0;
   const line = !s.visible ? null
              : kind === "concealed" ? (s.coverBy || {}).line || s.clearLine
              : obscured ? (s.obscBy || {}).line || s.clearLine : inCover ? (s.coverBy || {}).line || s.clearLine : s.clearLine;
   return {target, kind, sight: s, line, range: Math.max(0, s.gap), engagedBy,
-          obscured, inCover, save: inCover, accurate, vantage};
+          obscured, inCover, save: inCover, accurate, vantage, escurridizo};
 }
 
 // Every live enemy of eye.team, judged from eye. Re-judged only when the eye, any

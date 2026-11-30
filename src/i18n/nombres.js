@@ -15,6 +15,7 @@ export const COMANDOS = {
   'Warpcoven': 'Aquelarre Disforme',
   'Nemesis Claw': 'Garra Némesis',
   'Plague Marines': 'Marines de Plaga',
+  'Ork Kommandos': 'Orkomandos',
   'Seraphon': 'Saurios de Lustria',
 };
 
@@ -57,6 +58,18 @@ export const AGENTES = {
   'Plague Marine Icon Bearer': 'Portaicono',
   'Malignant Plaguecaster': 'Conjuraplagas maligno',
   'Plague Marine Warrior': 'Combatiente',
+  // Orkomandos
+  'Kommando Boss Nob': 'Noble Orkomando',
+  'Bomb Squig': 'Garrapato Bomba',
+  'Kommando Boy': 'Orkorraso',
+  'Breacha Boy': 'Orkoriete',
+  'Da Burna Boy': 'Achicharrador',
+  'Comms Boy': 'Teleko',
+  'Dakka Boy': 'Zueltadakka',
+  'Sneeky Grot': 'Kanijo Komando',
+  'Rokkit Boy': 'Chiko Kobete',
+  'Slasha Snikrot': 'Rajador',
+  'Snipa Boy': 'Francotiradork',
   // Garra Némesis
   'Visionary': 'Visionario',
   'Fearmonger': 'Siembramiedos',
@@ -90,7 +103,12 @@ const ARDIDES_MP = {
   estrategia: ['Contagio', 'Lentos y mortíferos', 'Nube de moscas', 'Nurgletes'],
   tiroteo: ['Veneno virulento', 'Final ponzoñoso', 'Robustez enfermiza', 'Maldición de la podredumbre'],
 };
+const ARDIDES_OK = {
+  estrategia: ['¡Dakka! ¡Dakka! ¡Dakka!', '¡Waaagh!', 'Ezkondidoz', '¡Sssshhhh!'],
+  tiroteo: ['¡Machakazloz!', 'Zolo ez un razguño', 'Aztutoz pero brutoz', 'No te parez'],
+};
 export const ARDIDES = {
+  '3348911404': ARDIDES_OK,   // Orkomandos
   '3466172522': ARDIDES_MP,   // Marines de Plaga
   '3272457903': ARDIDES_SL,   // Saurios de Lustria (comando casero)
   '2272196183': ARDIDES_AM,   // Ángeles de la Muerte

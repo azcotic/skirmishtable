@@ -75,3 +75,20 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 - [ ] Portador del icono: necesita marcadores en la mesa.
 - [ ] Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_PLAGA`, "confirmar costo").
 - Supuestos: la ficha de Veneno no se retira hasta que el agente queda incapacitado; el territorio rival (Icono del contagio) es la mitad de la mesa más cercana a la zona de descenso enemiga; Lentos y mortíferos cuenta "no se movió" como no haber hecho ninguna acción de movimiento; Bendición del Abuelo no se aplica en línea; Final ponzoñoso se ofrece tras cualquier tirada o acción que incapacite a un Marine de Plaga (no hay ventana en línea ni para la computadora); Nube de moscas y Nurgletes no viajan en partidas en línea.
+
+## Orkomandos (`src/data/teams/kommandos.js`, `src/game/kommandos.js`, `src/ui/kommandos.js`)
+
+Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `3348911404` ("Ork Kommandos"), nombre oficial: Orkomandos.
+
+- [x] Fichas de los 11 agentes, composición (1 Noble + 9 selecciones, solo el Orkorraso se repite), opciones de arma del Noble.
+- [x] Degolladorez, La hora de laz tortaz, Apoyo (¡Manoz a la obra! y Ezkuchadme), ¡Dakka a toda mecha!, Ezkurridizo, Eztúpido, Prescindible (solo operación de bajas), ¿Ez lo mejor ke zabez hazer?, Posición oculta, Ráfaga 0″ del Achicharrador.
+- [x] Ardides: ¡Dakka! ¡Dakka! ¡Dakka!, ¡Waaagh!, Ezkondidoz, Zolo ez un razguño, Aztutoz pero brutoz y No te parez.
+- [x] Equipo de facción: Rebanadoraz, Dinamita, Arpón y Culata plegable.
+- [ ] Marcadores de mesa (`src/game/marcadores.js` solo es el modelo): Abrir brecha (Orkoriete; marcador de Brecha), Tengo un plan, chavalez (Teleko), fichas de Explosivos, Dinamita y Arpón de la guía de fichas.
+- [ ] Gancho pa' trepar (Kanijo): redesplegar junto a un punto visible de un elemento de terreno.
+- [ ] Garrapato Bomba: Explosiva* (disparar en zona de control, siendo él mismo el blanco principal) y ¡Bum! (disparo libre al quedar incapacitado). Prescindible: falta su efecto en misiones y condiciones de victoria.
+- [ ] Kachivachez táktikoz (Orkorraso): granadas de humo y aturdidora una vez por punto de inflexión sin contar para los límites del equipo.
+- [ ] Ardides ¡Sssshhhh! (Correr libre fuera de activación) y ¡Machakazloz! (Combatir libre al final de la fase de tiroteo): se pueden elegir, no hacen nada aún (la descripción lo avisa).
+- [ ] No te parez solo se ofrece al activarse, no cuando el LPA cambia a mitad de la activación de otro agente.
+- [ ] En línea: Apoyo, ¡Dakka a toda mecha!, Posición oculta y el reparto de equipo de facción no viajan en el protocolo.
+- Supuestos a confirmar: costo de los ardides, 1 PM (`COSTE_ARDID_KOMMANDOS`; las cartas no lo muestran); Garrapato Bomba y Kanijo cuentan como media selección cada uno (la nota de la tarjeta no dice cuáles); orden de los tres perfiles del Akribillador pezado (oculto, inmóvil, barrido); Degolladorez conserva la orden de ocultarse al Cargar (la app normalmente la cambia a trabarse); Ezkondidoz quita el dado más bajo de los tirados; el nombre en español del Kanijo es "Kanijo Komando" (nombre de la tarjeta; la lista de composición dice "Kanijo").

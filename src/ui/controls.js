@@ -3,6 +3,7 @@
  */
 import { limpiarSilencio } from '../game/disparadores.js';
 import { alNuevoPI as marcadoresAlNuevoPI } from '../game/marcadores.js';
+import { reiniciarArpon } from '../game/kommandos.js';
 import { state } from '../state.js';
 import { px } from '../engine/geometry.js';
 import { FEATS } from '../engine/grid.js';
@@ -149,7 +150,8 @@ export function wireControls() {
     puntuarObjetivos(tray.tp);    // 1 PV por objetivo controlado al terminar el PI
     if (tray.tp >= 4) { logLine(T.partida.finBatalla); control.alFinBatalla("pi"); return; }
     tray.tp += 1; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
-    OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
+    OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.gratisDisparar; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
+    reiniciarArpon(OPS);          // Arpón de los Orkomandos: una vez por punto de inflexión
     if ((tray.marcadores || []).some(m => m.tipo === 'nube')) logLine(T.plaga.nubeSeVa);   // Nube de moscas: se retira al empezar la siguiente fase de estrategia
     if ((tray.marcadores || []).some(m => m.tipo === 'humo')) logLine(T.granadas.humoDura);
     tray.marcadores = marcadoresAlNuevoPI(tray.marcadores, () => 1 + Math.floor(Math.random() * 3));   // humo: 1D3 de activaciones; nube: se retira; el resto no cambia

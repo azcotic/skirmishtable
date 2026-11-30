@@ -18,7 +18,7 @@ describe('fichas de los comandos', () => {
         expect([2, 3], k).toContain(a.apl);
         expect(a.move, k).toBeGreaterThanOrEqual(5);
         expect(a.save, k).toBeGreaterThanOrEqual(2);
-        expect(a.wounds, k).toBeGreaterThanOrEqual(7);
+        expect(a.wounds, k).toBeGreaterThanOrEqual(5);
         expect(a.armas.length, k).toBeGreaterThan(0);
         for (const w of a.armas) expect(c.armas[w], `${k}: ${w}`).toBeTruthy();
       }

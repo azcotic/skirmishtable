@@ -11,6 +11,9 @@ import { activar, candidatos, costeDe, silenciado, silenciar } from '../game/dis
 import { conectarHumo } from './unicas.js';
 import './plaga.js';
 import { conectarPlaga, ventilacionDe } from './plaga.js';
+import './kommandos.js';
+import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
+import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { esPlaga } from '../game/plaga.js';
 import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
 import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
@@ -37,7 +40,7 @@ import { fairNote, rollFor } from '../net/roll.js';
 import { renderMinis } from './minis.js';
 import { G, T, pulg } from '../i18n/es.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
-import { accionesLegales, agotada, alcanceArma, blancoValidoCon, buscadoraAplica, costeAccion, puede, puedeCambiarOrden } from '../game/acciones.js';
+import { accionesLegales, agotada, alcanceArma, blancoValidoCon, buscadoraAplica, costeAccion, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
 import { alternasObligatorias, conectarTurno, pistaDeTurno, porQueNoActua, puedeActuar, todosUsados } from './turno.js';
 import { control, esDeLaIA } from './control.js';
 
@@ -114,7 +117,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
-conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarKommandos(tray, logLine); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -324,7 +327,7 @@ export async function doShoot() {
   const why = rollFor(what, async (die, done, n, cancel) => {
     // the dice arrive a moment after the click: judge again what they are for
     const a = OPS.find(o => o.id === what.by), b = OPS.find(o => o.id === what.at);
-    if (!a || !b || !a.alive || !b.alive || a.ap < costeAccion(a, "shoot", what.w) || a.weapon !== what.w) {
+    if (!a || !b || !a.alive || !b.alive || (!a.gratisDisparar && a.ap < costeAccion(a, "shoot", what.w)) || a.weapon !== what.w) {
       cancel();
       logLine(T.disparo.yaNo(a ? a.name : what.by));
       renderAll(); terminar(); return;
@@ -372,7 +375,8 @@ export async function doShoot() {
     b.wounds = Math.max(0, b.wounds - r.dmg);
     if (r.semilla) b.semillaUsada = true;         // Semilla de renacimiento (r.dmg ya la cuenta)
     if (r.aura) gastarHabilidad(b, "aura");       // Aura de hierro: ya la gastó
-    a.ap -= costeAccion(a, "shoot", what.w); a.used.push("shoot");
+    if (a.gratisDisparar) delete a.gratisDisparar; else a.ap -= costeAccion(a, "shoot", what.w);   // ¡Dakka a toda mecha!: un Disparar gratis
+    a.used.push("shoot"); a.disparosBatalla = (a.disparosBatalla || 0) + 1;   // Posición oculta (Francotiradork)
     a.psiPI = [...(a.psiPI || []), what.w];   // armas ya usadas en este punto de inflexión (Cábala psíquica)
     a.disparadas = [...(a.disparadas || []), what.w.split("~")[0]];   // Astartes: armas psíquicas ya usadas
     a.usos = { ...(a.usos || {}), [what.w]: ((a.usos || {})[what.w] || 0) + 1 };   // Limitada
@@ -512,7 +516,7 @@ export function doFight(opts = {}) {
       const perdidas = (r.pasos || []).filter(p => p.quien === q && p.tipo === "golpe").reduce((m, p) => m + (p.dmg || 0), 0);
       line += efectosPlaga(x, y, ws, danoCombate(r.pasos, q) ? Math.max(1, perdidas) : 0);
     }
-    line += textoPasos(r.pasos, a, b);   // Mordisco y Semilla de renacimiento
+    line += textoPasos(r.pasos, a, b) + textoPasosK(r.pasos, a, b);   // Mordisco, Semilla de renacimiento y Ez lo mejor ke zabez hazer?
     logLine(line + fairNote(n), true, true);
     rolled(n, done);
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
@@ -779,7 +783,7 @@ function shotWhy(s) {
   if (s.kind === "clear") return P.clear;
   if (s.kind === "cover") return s.vantage ? P.coverVantage(c.id) : P.cover(c.id, RULES.cover.range, s.accurate);
   if (s.kind === "obscured") return P.obscured(o.id, c && c.id);
-  if (s.kind === "concealed") return P.concealed(c.id);
+  if (s.kind === "concealed") return s.escurridizo ? P.escurridizo(c.id) : P.concealed(c.id);
   if (s.kind === "engaged") return P.engaged(s.engagedBy.name);
   return P.hidden;
 }
@@ -871,6 +875,13 @@ async function usarUnica(op, id) {
     if (why) hint(why);
     return;
   }
+  if (id === "dakkaATodaMecha") {    // Correr y Disparar libres, en cualquier orden (se hacen con los botones de siempre)
+    snapshot();
+    op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.gratisCorrer = true; op.gratisDisparar = true;
+    logLine(T.unicas.log[id](op.name));
+    renderAll();
+    return;
+  }
   if (UNICAS[id].sinObjetivo) {      // Cuerno de la manada: sin objetivo
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.cuernoTP = tray.tp;
@@ -951,6 +962,13 @@ async function usarUnica(op, id) {
     if (why) hint(why);
     return;
   }
+  if (UNICAS[id].apoyo) {        // Apoyo (Orkomandos): +1 LPA hasta el final de su siguiente activación
+    const ok = darApoyo(t, noParezActivo(t));
+    gastar();
+    logLine(T.unicas.log[id](op.name, t.name) + (ok ? "" : T.kommandos.apoyoNada));
+    renderAll();
+    return;
+  }
   if (id === "presagioCeleste") darPresagio(t); else ponerEfecto(op, id, t, OPS);
   gastar();
   logLine((T.unicas.log[id] || T.unicasSL.log[id])(op.name, t.name));
@@ -1003,7 +1021,8 @@ function terminarActivacion(op) {
   ultimoBando = op.team;
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
-  quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer;
+  quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar;
+  if (!op.reaccion) quitarApoyo(op);   // Apoyo de los Orkomandos: acaba al terminar su siguiente activación
   if (op.aplBase) { op.apl = op.aplBase; delete op.aplBase; }   // Autómata hechizado
   snapshot();
   // Aturdidora: termina su siguiente activación (una reacción no cuenta como activación)
@@ -1071,8 +1090,10 @@ export function toggleOrder(oid) {
   const noActua = porQueNoActua(o);
   if (noActua) { hint(noActua); return; }
   if (!puedeCambiarOrden(o).ok) { hint(T.orden.fijada); return; }   // solo al empezar la activación
+  const nueva = o.order === "conceal" ? "engage" : "conceal";
+  if (ordenesVetadas.some(f => f(o, nueva))) { hint(T.kommandos.ordenVetada(o.name, nueva)); return; }   // Eztúpido, Ezkurridizo
   snapshot();
-  o.order = o.order === "conceal" ? "engage" : "conceal";
+  o.order = nueva;
   refreshSight();
   logLine(T.orden.log(o.name, o.order));
   hint(T.orden.ayuda(o.name, o.order));

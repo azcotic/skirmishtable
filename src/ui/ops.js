@@ -19,6 +19,7 @@ import { renderAll } from './board.js';
 import { snapshot, tray, undoExtras } from './panels.js';
 import { OPS } from '../engine/world.js';
 import { bonoFinal, gradoDeBajas } from '../game/killop.js';
+import { prescindible } from '../game/kommandos.js';
 import { controlDeTodos } from '../engine/objetivos.js';
 
 const COLS = T.operaciones.cols;
@@ -205,8 +206,9 @@ export function setNoteEdit(v) {
 /* ---------- operación de bajas: sus PV se apuntan solo al final de la batalla ---------- */
 const ELIM = 2;
 // agentes de cada bando al empezar la batalla, y los que ya cayeron
-const inicial = s => OPS.filter(o => o.team === s).length;
-const caidos = s => OPS.filter(o => o.team === s && !o.alive).length;
+// el Garrapato Bomba (Prescindible) no cuenta ni al empezar ni al quedar incapacitado
+const inicial = s => OPS.filter(o => o.team === s && !prescindible(o)).length;
+const caidos = s => OPS.filter(o => o.team === s && !o.alive && !prescindible(o)).length;
 export const gradoActual = s => gradoDeBajas(inicial(1 - s), caidos(1 - s));
 
 // Fin de la batalla: 1 PV por grado de bajas alcanzado y, tras el 4.º PI, 1 PV más para el
