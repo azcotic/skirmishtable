@@ -16,6 +16,7 @@ function midGame(key = "v1") {
     o.x += Math.sin(i) * 3.123456789; o.y += Math.cos(i) * 2.987654321;   // dragged: long decimals
     o.used = i % 3 ? ["reposition", "shoot"] : ["dash"]; o.ready = i % 2 === 0;
     o.order = i % 2 ? "engage" : "conceal"; o.ap = i % 3;
+    o.disparadas = [];   // the cleaners always write this list (empty by default), so the fixture has it too
   });
   ops[2].wounds = 3; ops[7].wounds = 0; ops[7].alive = false; ops[4].weapon = ops[4].weapons[1] || ops[4].weapon;
   return { rules: "killteam", map: key, mapName: world.MAP.name, ops,
@@ -26,6 +27,7 @@ function midGame(key = "v1") {
     // a busy score sheet: cards picked, VP in every turning point, six markers dragged about
     mission: { set: 0, crit: 2, tac: [1, 4], primary: [0, 2],
       score: [0, 1].map(s => [0, 1, 2, 3].map(tp => [0, 1, 2].map(c => (s + tp + c) % 4))),
+      pvObj: [0, 1].map(s => [0, 1, 2, 3].map(tp => (s + tp) % 3)),
       markers: [0, 1, 2, 3, 4, 5].map(i => ({ id: i + 1, k: i % 3, x: 3.14159 * i + 1.0001, y: 2.71828 * i + 0.5003 })),
       notes: [[{ h: "Initiative", m: "+1", s: "this turning point", by: null }],
               [{ h: "Strategic ploy", m: "Hold fast", s: "until end of TP 3", by: 0 }]],
