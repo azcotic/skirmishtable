@@ -85,7 +85,7 @@ export function puedeUnica(op, id, ops, tray) {
   if (u.granada && quedan(ops, op.team, id) <= 0) return no('sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
-  if (id === 'vitalidadPutrida' && tray.vitalidad && tray.vitalidad[op.team] === tray.tp) return no('yaEsePI');
+  if (id === 'vitalidadPutrida' && op.vitalidadTP === tray.tp) return no('yaEsePI');
   if (id === 'cuerno' && op.cuernoTP === tray.tp) return no('yaEsePI');
   return { ok: true };
 }

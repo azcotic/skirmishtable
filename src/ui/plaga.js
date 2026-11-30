@@ -17,11 +17,11 @@
  *   siguiente activación (la misma mecánica de Aturdidora, que no se acumula).
  * Ardides de tiroteo (src/game/disparadores.js): Veneno virulento, Final ponzoñoso (momento 'incapacitado'), Robustez
  *   enfermiza (efecto 'robustez' hasta el final de la activación del atacante) y Maldición de la podredumbre (solo al
- *   disparar: aún no al combatir ni contra dados de ataque).
+ *   disparar y al combatir, también contra los dados de ataque del rival al contraatacar).
  * Equipo de facción (tray.equipoFaccion[bando]): campanas, granadasPlaga (src/game/granadas.js), municionPlaga, ventilacion
  *   (panels.js, comprobarVenenoPlaga).
  */
-import { ajustesArma, ajustesDefensa, d6, empeoraImpactar, ignoraLesion, reduceMove, reglasOp } from '../engine/dice.js';
+import { ajustesArma, ajustesDefensa, d6, danarVida, empeoraImpactar, ignoraLesion, reduceMove, reglasOp } from '../engine/dice.js';
 import { aturdir, danarAgente, quitarAturdido } from '../engine/efectos.js';
 import { opGap } from '../engine/geometry.js';
 import { OPS, DROPZONES } from '../engine/world.js';
@@ -219,5 +219,23 @@ registrarDisparador({
     ctx.r.dfn.dice = ctx.r.dfn.dice.map(v => v === 3 ? 1 : v);     // un 3 no se puede guardar como éxito
     danarAgente(ctx.b, n, d6);
     registro(T.plaga.logMaldicion(ctx.b.name, n) + (ctx.b.alive ? '' : T.heridas.incapacitado));
+  },
+});
+// Maldición de la podredumbre (al combatir, también al contraatacar): tras tirar el rival sus dados de ataque, cada 3 le hace
+// 1 de daño y ese dado no cuenta como éxito ni se puede repetir (se fija para Repetición de mando). ctx.k: el lado del Marine de Plaga.
+const rivalDe = ctx => ctx.k === 0 ? ctx.b : ctx.a;
+const propioDe = ctx => ctx.k === 0 ? ctx.a : ctx.b;
+registrarDisparador({
+  id: 'maldicion-combate', ardid: ARDID_P.maldicion, momento: 'trasAtaqueCombate', coste: () => COSTE_ARDID_PLAGA,
+  quien: ctx => propioDe(ctx).team,
+  condicion: ctx => esPlaga(propioDe(ctx)) && propioDe(ctx).alive && rivalDe(ctx).alive && alcanceMaldicion(propioDe(ctx), rivalDe(ctx))
+    && ctx.lados[1 - ctx.k][2].dice.includes(3),
+  efecto: ctx => {
+    const j = 1 - ctx.k, [, op, roll, hit, w] = ctx.lados[j];
+    const n = roll.dice.filter(v => v === 3).length;
+    roll.dice.forEach((v, i) => { if (v === 3) { roll.dice[i] = 1; ctx.fijos[j].add(i); } });   // fallo y sin repetir
+    ctx.reclasificar(j, roll, hit, w);
+    danarVida(ctx.est, j, n);
+    registro(T.plaga.logMaldicion(op.name, n));
   },
 });

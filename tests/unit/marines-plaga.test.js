@@ -126,14 +126,17 @@ describe('acciones únicas', () => {
   it('Vitalidad pútrida: suma 7 cura 7, si no el dado más alto', () => {
     expect([vitalidad(3, 4), vitalidad(2, 5), vitalidad(6, 2), vitalidad(1, 1)]).toEqual([7, 7, 6, 1]);
   });
-  it('Conjuraplagas: Miasma a 7″ y Vitalidad solo a heridos a 3″, una vez por punto de inflexión', () => {
+  it('Conjuraplagas: Miasma a 7″ y Vitalidad solo a heridos a 3″, una vez por punto de inflexión y agente', () => {
     const cp = mkOp('A4', 0, 'cp', 'mp.conjuraplagas', 5, 8); OPS.push(cp);
     expect(unicasDe(cp)).toEqual(['miasmaVenenoso', 'vitalidadPutrida']);
     e2.x = 5; e2.y = 12;
     expect(objetivosUnica(cp, 'miasmaVenenoso', OPS, ven).map(o => o.id)).toContain('B2');
     ch.x = 5; ch.y = 10.5; expect(objetivosUnica(cp, 'vitalidadPutrida', OPS, ven)).toEqual([]);
     ch.wounds = 10; expect(objetivosUnica(cp, 'vitalidadPutrida', OPS, ven).map(o => o.id)).toEqual(['A1']);
-    tray.vitalidad = [1, null];
+    cp.vitalidadTP = 1;
     expect(puedeUnica(cp, 'vitalidadPutrida', OPS, tray).motivo).toBe('yaEsePI');
+    const cp2 = mkOp('A5', 0, 'cp2', 'mp.conjuraplagas', 6, 8); OPS.push(cp2);   // el límite es por agente
+    expect(puedeUnica(cp2, 'vitalidadPutrida', OPS, tray).ok).toBe(true);
+    tray.tp = 2; expect(puedeUnica(cp, 'vitalidadPutrida', OPS, tray).ok).toBe(true);
   });
 });

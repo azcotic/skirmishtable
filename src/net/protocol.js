@@ -155,6 +155,7 @@ export function cleanOps(incoming, local) {
       aturdido: o.aturdido ? true : undefined, semillaUsada: o.semillaUsada ? true : undefined,   // Semilla de renacimiento ya gastada
       terrotoxinas: o.terrotoxinas ? true : undefined, terroDe: o.terroDe === 0 || o.terroDe === 1 ? o.terroDe : undefined,
       venenoPlaga: o.venenoPlaga === 0 || o.venenoPlaga === 1 ? o.venenoPlaga : undefined, venenoPlagaTP: Number.isInteger(o.venenoPlagaTP) ? o.venenoPlagaTP : undefined,
+      vitalidadTP: Number.isInteger(o.vitalidadTP) ? o.vitalidadTP : undefined, finalOfrecido: o.finalOfrecido ? true : undefined,
       abueloTP: Number.isInteger(o.abueloTP) ? o.abueloTP : undefined, abueloN: Number.isInteger(o.abueloN) ? o.abueloN : undefined,
       venenoTP: Number.isInteger(o.venenoTP) ? o.venenoTP : undefined,
       quemarMente: o.quemarMente ? true : undefined, quemarDe: o.quemarDe === 0 || o.quemarDe === 1 ? o.quemarDe : undefined,

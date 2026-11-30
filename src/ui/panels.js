@@ -178,13 +178,22 @@ export function blancosSecundarios(a, b, w, shot) {
   return [];
 }
 // Final ponzoñoso: un Marine de Plaga acaba de quedar incapacitado (solo fuera de línea)
-async function incapacitadosPlaga(lista) {
-  if (online()) return;
-  for (const op of lista) if (!op.alive && esPlaga(op) && op.finalTP !== tray.tp + "-" + op.id + "-" + (op.activaciones || 0)) {
-    op.finalTP = tray.tp + "-" + op.id + "-" + (op.activaciones || 0);
-    await ventanaArdides('incapacitado', { op });
-  }
+// Se revisa tras cualquier tirada o acción (rolled, miasma): da igual de dónde venga el daño. No hay ventana en línea
+// ni para la computadora (ventanaArdides no se las ofrece).
+let revisionFinal = null;
+function revisarFinal() {
+  if (online()) return Promise.resolve();
+  if (revisionFinal) return revisionFinal;
+  revisionFinal = (async () => {
+    for (const op of OPS) if (!op.alive && op.deployed !== false && esPlaga(op) && !op.finalOfrecido) {
+      op.finalOfrecido = true;
+      await ventanaArdides('incapacitado', { op });
+    }
+    renderAll();
+  })().finally(() => { revisionFinal = null; });
+  return revisionFinal;
 }
+const incapacitadosPlaga = () => revisarFinal();
 // Marines de Plaga: Bendición del Abuelo (antes de la ficha nueva) y regla de arma Veneno. Texto para el registro.
 function efectosPlaga(a, b, rules, dmg) {
   let extra = "";
@@ -390,6 +399,7 @@ export async function doShoot() {
 // a roll's result is in: send it (online), and online a shared roll can't be undone
 function rolled(n, done) {
   done();
+  revisarFinal();
   if (n != null) undoStack.length = 0;
   cancelMode(); renderAll();
   control.alComprobarFin();        // ¿un bando se quedó sin agentes?
@@ -432,7 +442,7 @@ export function doFight(opts = {}) {
       // El destino es mi arma: antes de repetir, sobre los dados de cualquiera de los dos
       const fijosC = [new Set(), new Set()];
       // Escudos decorativos: tras tirar el rival, antes de repetir
-      for (const [k, angel] of [[0, a], [1, b]]) await ventanaArdides('trasAtaqueCombate', { angel, k, a, b, est, lados });
+      for (const [k, angel] of [[0, a], [1, b]]) await ventanaArdides('trasAtaqueCombate', { angel, k, a, b, est, lados, fijos: fijosC, reclasificar });
       const grupos = lados.map(([k, op, roll, hit, w]) => ({ team: op.team, nombre: op.name, dados: roll.dice,
         exito: v => v !== 1 && (v >= critDesde(w.rules) || v >= hit), fijos: fijosC[k] }));
       for (const k of await usarDestino(grupos)) reclasificar(k, lados[k][2], lados[k][3], lados[k][4]);
@@ -900,7 +910,7 @@ async function usarUnica(op, id) {
     const why = rollFor(what, (die, done, n) => {
       const d1 = die(), d2 = die(), total = vitalidad(d1, d2), antes = t.wounds;
       t.wounds = Math.min(t.maxW, t.wounds + total); gastar();
-      tray.vitalidad = tray.vitalidad || [null, null]; tray.vitalidad[op.team] = tray.tp;
+      op.vitalidadTP = tray.tp;   // una vez por punto de inflexión y por agente
       logLine(T.plaga.logVitalidad(op.name, t.name, d1, d2, t.wounds - antes) + fairNote(n), true, true);
       rolled(n, done);
     });
@@ -913,6 +923,7 @@ async function usarUnica(op, id) {
     if (tenia) { t.wounds = Math.max(0, t.wounds - 3); if (t.wounds === 0) t.alive = false; } else darVeneno(op, t);
     logLine(T.plaga.logMiasma(op.name, t.name, tenia) + (t.alive ? "" : T.heridas.incapacitado), true, true);
     renderAll();
+    revisarFinal();
     return;
   }
   if (id === "luzChotec") {     // 1D3 heridas recuperadas: dados repartidos como el Ritual
