@@ -106,3 +106,83 @@ test('Load from Steam is on screen on a phone', async ({ page }) => {
   expect(note.x + note.width).toBeLessThanOrEqual(w);
   expect(await kz(page, () => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
 });
+
+/* ---------- teléfono acostado (src/ui/apaisado.js) y fichas derechas con el mapa girado ---------- */
+// vuelve a cargar la página con la opción de orientación ('' = la de fábrica) y el tamaño dado
+async function conOrientacion(page, w, h, orientacion) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.addInitScript(o => {
+    const base = { despliegue: 'azar', activaciones: 'libres' };
+    if (o) base.orientacion = o;
+    localStorage.setItem('skirmishtable.options', JSON.stringify(base));
+  }, orientacion);
+  await page.reload();
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP && skirmishtable.table3d.three);
+}
+const seleccionaUno = page => kz(page, () => {
+  skirmishtable.state.sel = skirmishtable.world.OPS.find(o => o.alive);
+  skirmishtable.renderAll();
+});
+
+test('por defecto el teléfono acostado no cambia de diseño', async ({ page }) => {
+  await conOrientacion(page, 844, 390, '');
+  expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(false);
+  expect(await kz(page, () => JSON.parse(localStorage.getItem('skirmishtable.options')).orientacion)).toBeUndefined();
+  // la zona del pulgar sigue debajo del tablero
+  const tab = await page.locator('.hojatabs').boundingBox(), stage = await page.locator('.stage').boundingBox();
+  expect(tab.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+});
+
+test('con Orientación = Horizontal el teléfono acostado usa el tablero casi entero y botones grandes', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(true);
+  await page.locator('#view2d').tap();
+  await seleccionaUno(page);
+  await page.waitForTimeout(300);
+  const stage = await page.locator('.stage').boundingBox();
+  expect(stage.width * stage.height / (844 * 390)).toBeGreaterThan(0.6);
+  expect(await kz(page, () => document.getElementById('raiz').getAttribute('transform'))).toBeFalsy();   // el mapa 2D no gira
+  // las acciones y las pestañas: visibles, a la derecha del tablero, de al menos 44 px
+  const botones = page.locator('.acciones .accion, .hojatabs button');
+  expect(await botones.count()).toBeGreaterThan(4);
+  for (const b of await botones.all()) {
+    const box = await b.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(43.5);
+    expect(box.x).toBeGreaterThanOrEqual(stage.x + stage.width - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(844);
+  }
+  const tabs = await page.locator('.hojatabs button').all();
+  for (const t of tabs) {
+    const box = await t.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(390);
+  }
+  // la hoja abierta cabe en la pantalla
+  await page.locator('.hojatabs [data-tab=registro]').tap();
+  const hoja = await page.locator('#sidepanel').boundingBox();
+  expect(hoja.y).toBeGreaterThanOrEqual(0);
+  expect(hoja.y + hoja.height).toBeLessThanOrEqual(390);
+  expect(hoja.x + hoja.width).toBeLessThanOrEqual(844);
+});
+
+test('Horizontal con el teléfono de pie avisa y no cambia el diseño', async ({ page }) => {
+  await conOrientacion(page, 390, 844, 'horizontal');
+  expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(false);
+  await expect(page.locator('.aviso.explica')).toBeVisible();
+  await page.setViewportSize({ width: 844, height: 390 });   // lo giras: el diseño apaisado se activa solo
+  await expect.poll(() => kz(page, () => document.body.classList.contains('apaisado'))).toBe(true);
+});
+
+test('con el mapa 2D girado, los iconos de las fichas se ven derechos', async ({ page }) => {
+  await conOrientacion(page, 390, 844, '');
+  await page.locator('#view2d').tap();
+  await kz(page, () => { for (const o of skirmishtable.world.OPS) o.order = 'conceal'; skirmishtable.renderAll(); });
+  expect(await kz(page, () => document.getElementById('raiz').getAttribute('transform'))).toContain('rotate(-90)');
+  // el icono de orden «ocultarse» (una cúpula) no debe quedar girado: su matriz en pantalla es la identidad
+  const m = await kz(page, () => {
+    const p = [...document.querySelectorAll('#board g[data-oid] path')].find(e => /a 4\.2 4\.2/.test(e.getAttribute('d')));
+    const c = p.getScreenCTM(); return { a: c.a, b: c.b };
+  });
+  expect(m.a).toBeGreaterThan(0.1);
+  expect(Math.abs(m.b)).toBeLessThan(0.01);
+});

@@ -1666,6 +1666,9 @@ export const T = {
   },
 
   opciones: {
+    orientacion: { label: 'Orientación del teléfono', help: 'Automático: como siempre (el mapa va vertical con el teléfono de pie). Vertical: el mapa siempre vertical. Horizontal: con el teléfono acostado, el tablero ocupa todo el alto y las acciones van en una columna a la derecha.',
+      auto: 'Automático', vertical: 'Vertical', horizontal: 'Horizontal',
+      avisoGirar: 'Elegiste el modo horizontal: gira el teléfono para usarlo. Mientras tanto, el juego sigue con el diseño de siempre.' },
     activaciones: { label: 'Activaciones', help: 'Alternas: como en las reglas, cada jugador activa un agente y termina su activación antes de que el otro active uno. Libres: puedes mover cualquier agente en cualquier momento (mesa de medir).',
       alternas: 'Alternas', libres: 'Libres' },
     despliegue: { label: 'Despliegue', help: 'Al empezar o reiniciar una partida. Por turnos: los jugadores colocan a sus agentes uno a uno en su zona de descenso, como en las reglas (en solitario los colocas tú todos). Al azar: los agentes aparecen repartidos por la mesa.',

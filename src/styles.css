@@ -870,3 +870,44 @@ body.ancho #panelbtn { display: none; }
 /* el botón de encuadres de la barra superior: pequeño y poco llamativo */
 #encuadresbtn { opacity: .4; font-size: 14px; }
 #encuadresbtn:hover, #encuadresbtn:focus-visible { opacity: 1; }
+
+/* ======================================================================================
+   Teléfono acostado (src/ui/apaisado.js, body.apaisado): el tablero a la izquierda con todo el alto;
+   a la derecha, una columna con la barra superior, la pista, las acciones y las pestañas (al alcance
+   del pulgar). La hoja de las pestañas se abre sobre el lado derecho del tablero. Las muescas
+   (env(safe-area-inset-*)) quedan fuera: .app ya lleva el relleno de los lados.
+   ====================================================================================== */
+body.apaisado .app {
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 38vw, 320px); grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-areas: "mesa top" "mesa nota" "mesa rep" "mesa abajo";
+  padding-bottom: env(safe-area-inset-bottom);
+}
+body.apaisado .topbar { border-bottom: 1px solid #2e2921; border-left: 1px solid #2e2921; min-height: 0; padding: 3px 6px; gap: 4px; }
+body.apaisado .topbar h1 { display: none; }
+body.apaisado .topbar .mini { padding: 0 8px; }
+body.apaisado .viewbar { border-left: 1px solid #2e2921; background: #191510; }
+body.apaisado .topbar .vistas { margin-right: auto; }
+body.apaisado .abajo { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px 6px; border-top: 0; border-left: 1px solid #2e2921;
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+body.apaisado .abajo > * { flex: none; }
+body.apaisado .abajo .filapista { max-height: none; overflow: visible; flex-wrap: wrap; align-items: flex-start; min-height: 0; }
+body.apaisado .abajo .filapista .pasel { order: 1; flex: 1 1 auto; }
+body.apaisado .abajo .filapista #volarsel, body.apaisado .abajo .filapista #fichasel, body.apaisado .abajo .filapista #quitarsel { order: 1; width: 44px; min-height: 44px; }
+body.apaisado .abajo .filapista .minicard { display: none; }   /* la tarjeta del agente está en la pestaña Agente: aquí falta alto */
+body.apaisado .abajo .filapista .hint { order: 3; flex: 1 0 100%; height: auto; -webkit-line-clamp: 2; }
+body.apaisado .abajo .acciones, body.apaisado .abajo .acciones.con-agente { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); grid-template-rows: none;
+  grid-auto-rows: 44px; min-height: 0; }
+body.apaisado .abajo .acciones.especial { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; grid-auto-rows: 48px; max-height: none; overflow: visible; }
+body.apaisado .abajo .hojatabs { position: sticky; bottom: 0; background: #191510; padding-top: 2px; }
+body.apaisado .abajo .hojatabs button { min-height: 44px; }
+/* la hoja: un panel sobre el lado derecho del tablero, de arriba abajo */
+body.apaisado .hoja { top: 0; bottom: 0; left: auto; right: 0; width: min(420px, 72%); max-height: none;
+  border-radius: 12px 0 0 12px; border-top: 0; border-left: 1px solid #3a332a; box-shadow: -8px 0 24px rgba(0, 0, 0, .5); }
+body.apaisado .hojaasa { min-height: 44px; }
+body.apaisado .hojaasa::before { display: none; }
+body.apaisado .hojaasa .mini { min-height: 44px; min-width: 44px; }
+body.apaisado .hudtop { height: 28px; }
+body.apaisado .scards { top: 34px; bottom: 54px; }
+/* ventanas y avisos: caben en 390 px de alto */
+body.apaisado dialog { max-height: calc(100dvh - 16px); overflow-y: auto; }
+body.apaisado .hudsheet { max-height: calc(100% - 60px); overflow-y: auto; }

@@ -14,6 +14,7 @@ import { BH, BW } from '../engine/world.js';
 import { px } from '../engine/geometry.js';
 import { state } from '../state.js';
 import { buildStatic, renderAll } from './board.js';
+import { options } from './options.js';
 
 const ZOOM_MAX = 5;
 export const vista = { vertical: false, s: 1, cx: null, cy: null };
@@ -43,7 +44,8 @@ export function reiniciarVista() { vista.s = 1; vista.cx = vista.cy = null; apli
 //    navegador le dejen poco alto al tablero.
 //  · Lo demás (tablet, ventana mediana, teléfono acostado): por la forma de la caja del tablero.
 export function deseaVertical(caja) {
-  if (document.body.classList.contains("ancho")) return false;
+  if (document.body.classList.contains("ancho") || document.body.classList.contains("apaisado")) return false;
+  if (options.orientacion === "vertical" && Math.min(innerWidth, innerHeight) < 500) return true;   // el jugador lo pidió, en teléfono
   if (innerWidth < 700 && innerHeight > innerWidth) return true;
   return caja.height > caja.width * 1.05;
 }

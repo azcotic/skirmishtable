@@ -69,6 +69,12 @@ export const svg = document.getElementById("board");
 // del mapa en vertical (vista2d.js); girarTextos: los textos se giran al revés, para leerse derechos.
 export const lienzo = { g: null, girarTextos: false };
 export const NS = "http://www.w3.org/2000/svg";
+// Una imagen o un icono dentro del mapa girado (vertical): gira al revés sobre su centro para verse derecho,
+// igual que los textos. Sin giro del mapa no hace nada. Devuelve el mismo elemento.
+export function derecho(e, cx, cy) {
+  if (lienzo.girarTextos) e.setAttribute("transform", `rotate(90 ${cx} ${cy})`);
+  return e;
+}
 export function el(tag, attrs, parent) {
   const e = document.createElementNS(NS, tag);
   for (const k in attrs) e.setAttribute(k, attrs[k]);
