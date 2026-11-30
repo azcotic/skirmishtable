@@ -446,6 +446,14 @@ export function doFight(opts = {}) {
           await ventanaArdides('recibirDano', c);
           if (c.r.dmg < dN) op = { ...op, menos: dN - c.r.dmg };
         }
+        // Túnicas arcanas en combate (supuesto: igual que en disparos, un golpe crítico que va a herir a un
+        // Hechicero amigo hace daño normal; una vez por PI y agente). Se ofrece con cada golpe crítico.
+        const dC = est.pools[est.turno].w.dmgC;
+        if (op.tipo === "golpe" && op.con === "crit" && dC > 0) {
+          const c = { a: lado, b: riv, w: est.pools[est.turno].w, r: { dmg: dC, notes: [] }, normales: 0, criticos: 1 };
+          await ventanaArdides('recibirDano', c);
+          if (c.r.dmg < dC) op = { ...op, menos: dC - c.r.dmg };
+        }
         aplicarCombate(est, op);
       }
       cerrarCombate(est, die);     // lo que ocurre al terminar de luchar (Mordisco)

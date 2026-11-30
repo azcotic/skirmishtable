@@ -317,7 +317,7 @@ export function aplicarCombate(est, op) {
     if (rr.aura && op.aura !== false && op.con === "norm" && dmg > 0 && !u["aura" + (1 - i)]) { u["aura" + (1 - i)] = true; dmg = 0; aura = true; }
     // Asterismo Quetzl: el primer éxito normal que daña a un Saurio o Kroxigor (por PI) inflige 1 menos
     if (rr.quetzl && op.con === "norm" && dmg > 0 && !u["quetzl" + (1 - i)]) { u["quetzl" + (1 - i)] = true; dmg -= 1; if (rr.gastarQuetzl && est.ops) rr.gastarQuetzl(est.ops[1 - i]); }
-    if (op.menos && op.con === "norm") dmg = Math.max(0, dmg - op.menos);   // un ardid (Todo es polvo) baja el daño de este dado
+    if (op.menos) dmg = Math.max(0, dmg - op.menos);   // un ardid baja el daño de este dado (Todo es polvo: normal; Túnicas arcanas: crítico)
     const semilla = danarVida(est, 1 - i, dmg);
     let choque = false;
     if (op.con === "crit" && !p.shock && regla(p.w.rules, "Shock")) {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { registrarComandos } from '../../src/data/teams/index.js';
 import { OPS, buildWorld, mkOp } from '../../src/engine/world.js';
 import { conectarArdides } from '../../src/ui/ardides.js';
+import { aplicarCombate } from '../../src/engine/dice.js';
 import { activar, candidatos, limpiarSilencio, silenciar } from '../../src/game/disparadores.js';
 
 registrarComandos();
@@ -83,5 +84,19 @@ describe('ardides de tiroteo del Aquelarre y su equipo de facción', () => {
     t.d.efecto(c);
     expect(c.r.dmg).toBe(3);
     expect(candidatos(tray, 'recibirDano', c).map(x => x.d.ardid)).not.toContain('Túnicas arcanas');
+  });
+  it('Túnicas arcanas en combate: un golpe crítico al Hechicero hace daño normal (aplicarCombate con menos)', () => {
+    const h = ad('ad.hechiceroDestino', 'B1', 5, 5, 1);
+    tray = { cp: [0, 0], tp: 1, ardidesT: [[], []], equipoFaccion: [[], ['tunicas']] }; conectarArdides(tray);
+    const c = { a: rubrica, b: h, w: { dmgN: 3, dmgC: 4 }, r: { dmg: 4, notes: [] }, normales: 0, criticos: 1 };
+    const [t] = candidatos(tray, 'recibirDano', c);
+    t.d.efecto(c);
+    const menos = 4 - c.r.dmg;
+    const mk = () => ({ turno: 0, fin: false, pasos: [], vida: [{ wounds: 10, alive: true }, { wounds: 10, alive: true }],
+      pools: [{ crit: 1, norm: 0, w: { dmgN: 3, dmgC: 4, rules: [] } }, { crit: 0, norm: 0, w: { dmgN: 3, dmgC: 4, rules: [] } }] });
+    const e1 = mk(); aplicarCombate(e1, { tipo: 'golpe', con: 'crit' });
+    const e2 = mk(); aplicarCombate(e2, { tipo: 'golpe', con: 'crit', menos });
+    expect(e1.vida[1].wounds).toBe(6);
+    expect(e2.vida[1].wounds).toBe(7);
   });
 });
