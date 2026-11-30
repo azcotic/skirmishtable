@@ -18,6 +18,13 @@ async function place(page, id, x, y) {
   }, [id, x, y]);
 }
 const to2D = page => page.locator('#view2d').click();
+// Escritorio ancho (1440 px): las acciones del agente están en la barra #acciones del panel derecho
+// (reflejan los botones de la ficha, que ahí quedan ocultos) y el resto en la pestaña «Más» (cerrada al inicio).
+const accion = (page, id) => page.locator(`#acciones [data-press="${id}"]`);
+async function abrirMas(page) {
+  const tab = page.locator('.hojatabs [data-tab="mas"]');
+  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+}
 // board inches -> screen pixels on the 3D table (z = height above the table)
 const toScreen3D = (page, x, y, z = 0) => page.evaluate(([x, y, z]) => skirmishtable.table3d.boardToScreen(x, y, z), [x, y, z]);
 // opts: fromZ / toZ = heights on the 3D table (an upper floor), shift = hold Shift (2D: aim for the floor)
@@ -121,8 +128,8 @@ test('judges a nooked target as in cover', async ({ page }) => {
   // the valid-shots view already marks it: visible, but Conceal + cover
   await expect(page.locator('#shots li[data-oid="B2"]')).toHaveAttribute('data-shot', 'concealed');
   await expect(page.locator('#board text[data-shot="concealed"]').first()).toBeVisible();
-  await page.locator('#tgtbtn').click();
-  await page.evaluate(() => window.scrollTo(0, 0));   // the Target button sits further down the side panel
+  await accion(page, 'tgtbtn').click();
+  await page.waitForFunction(() => !skirmishtable.state.suppressClick);   // el toque anterior ignora el clic durante 400 ms (input.js)
   p = await toScreen(page, 12.05, 4.25);
   await page.mouse.click(p.x, p.y);
   await expect(page.locator('#verdict')).toContainText(T.veredicto.grande.concealed);
@@ -200,14 +207,14 @@ test('right-click menu on the 2D token and the top bar: mark expended, undo an a
   const order = () => kz(page, () => skirmishtable.world.OPS.find(o => o.id === 'A2').order);
   const was = await order();
   await clickAt(10.71, 7.48);   // select it
-  await page.locator('#ordbtn').click();
+  await accion(page, 'ordbtn').click();
   expect(await order()).not.toBe(was);
   await drag(page, [10.71, 7.48], [12.05, 4.25]);   // a snapshot after the flip keeps the order from before
   await clickAt(12.05, 4.25, 'right');
   await page.locator('.opmenu button', { hasText: T.menu.deshacer }).click();
   expect(await a2(page)).toEqual([10.71, 7.48, true, true, 0]);
   expect(await order()).toBe(was);
-  await page.locator('#ordbtn').click();
+  await accion(page, 'ordbtn').click();
   await clickAt(10.71, 7.48, 'right');
   await expect(page.locator('.opmenu button', { hasText: T.menu.deshacer })).toBeEnabled();
   await page.locator('.opmenu button', { hasText: T.menu.deshacer }).click();
@@ -269,6 +276,7 @@ test('right-click menu on the 3D model', async ({ page }) => {
 
 test('switches maps from the picker and undoes a move', async ({ page }) => {
   await to2D(page);
+  await abrirMas(page);
   await page.locator('.maprow button[title="Volkus \'25 AO 3"]').click();
   expect(await kz(page, () => skirmishtable.world.MAP.name)).toBe("Volkus '25 AO 3");
   const start = await kz(page, () => { const o = skirmishtable.world.OPS.find(o => o.id === 'A1'); return [o.x, o.y]; });
@@ -280,6 +288,7 @@ test('switches maps from the picker and undoes a move', async ({ page }) => {
 test('the 3D table draws only when something changes, and redraws reuse their GPU resources', async ({ page }) => {
   const frames = () => kz(page, () => skirmishtable.table3d.three.renderer.info.render.frame);
   const drawn = async () => { const a = await frames(); await page.waitForTimeout(700); return (await frames()) - a; };
+  await abrirMas(page);
   // animated base rings draw every frame...
   await page.selectOption('#ringready', 'ripple');
   await expect.poll(drawn, { timeout: 60_000 }).toBeGreaterThan(0);
@@ -338,6 +347,7 @@ test('the Miniatures panel adds and removes operatives, and undo brings one back
   const ids = () => kz(page, () => skirmishtable.world.OPS.filter(o => o.team === 0).map(o => o.id));
   const tokens = () => page.locator('#board g[data-oid]').count();
   await to2D(page);
+  await abrirMas(page);
   expect(await tokens()).toBe(12);
   // plain tokens: a generic operative
   await page.locator('#minis .miniaddbtn[data-side="0"]').click();
