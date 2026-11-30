@@ -1035,3 +1035,24 @@ body.duelo-activo .pendientes, body.duelo-activo .hudbot { display: none !import
 .du-x { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: rgba(29, 25, 20, .9); border: 1px solid #4a4238; color: #e8e2d8; align-self: center; }
 .duelo .du-card { pointer-events: none; }
 .du-botones button { pointer-events: auto; }
+
+/* el HUD nunca tapa un token: el fondo deja pasar los toques (pointer-events: none) y solo los botones los reciben */
+body.apaisado .abajo > *, body.apaisado .topbar, body.apaisado .pe-lista, body.apaisado .hojatabs, body.apaisado .filapista { pointer-events: none; }
+body.apaisado .abajo button, body.apaisado .topbar button, body.apaisado .pe, body.apaisado .asa-pend { pointer-events: auto; }
+body.apaisado .topbar, body.apaisado .abajo > *, body.apaisado .pendientes { transition: opacity .15s; }
+/* mientras arrastras o haces zoom en el mapa, el HUD se desvanece y no recibe toques */
+body.apaisado.hud-quieto .topbar, body.apaisado.hud-quieto .abajo > *, body.apaisado.hud-quieto .pendientes, body.apaisado.hud-quieto .du-etq { opacity: .1; }
+body.apaisado.hud-quieto .topbar button, body.apaisado.hud-quieto .abajo button, body.apaisado.hud-quieto .pe, body.apaisado.hud-quieto .asa-pend,
+body.apaisado.hud-quieto .du-etq button { pointer-events: none !important; }
+/* asas para plegar: la tira de agentes por activar y los controles de abajo a la izquierda (se recuerda en este navegador) */
+#plegarinf { display: none; }
+body.apaisado #plegarinf { display: inline-flex; }
+body.apaisado .topbar #plegarinf::before { content: "⌄"; font-size: 20px; }
+body.inf-plegada .topbar #plegarinf::before { content: "⌃"; }
+body.inf-plegada .topbar > :not(#plegarinf), body.inf-plegada .hojatabs, body.inf-plegada .filapista { display: none !important; }
+body.apaisado .topbar { left: calc(var(--seg-i) + 64px); }
+.asa-pend { flex: none; width: 24px; min-height: 48px; padding: 0; background: none; border: 0; color: #9a9184; font-size: 14px; cursor: pointer; }
+.pendientes { display: none; }
+body.apaisado .pendientes:not([hidden]) { display: flex; align-items: center; }
+body.pend-plegada .pe-lista { display: none; }
+body.apaisado .pe-lista { background: rgba(20, 17, 14, .4); }

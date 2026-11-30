@@ -264,3 +264,37 @@ test('al elegir blanco sale la vista previa del duelo y se puede cancelar', asyn
   expect(await kz(page, () => skirmishtable.state.target)).toBeNull();
   await expect(duelo).toBeHidden();
 });
+
+test('el HUD horizontal se pliega con su asa, se recuerda y no estorba a los toques', async ({ page }) => {
+  await conOrientacion(page, 844, 390, 'horizontal');
+  await page.locator('#view2d').tap();
+  await seleccionaUno(page);
+  // fondos sin captura de toques; solo los botones los reciben
+  const pe = sel => kz(page, sel => getComputedStyle(document.querySelector(sel)).pointerEvents, sel);
+  expect(await pe('.hojatabs')).toBe('none');
+  expect(await pe('.filapista')).toBe('none');
+  expect(await pe('.hojatabs button')).toBe('auto');
+  expect(await pe('.acciones .accion')).toBe('auto');
+  // al tocar el mapa el HUD se desvanece y no recibe toques
+  await kz(page, () => document.querySelector('.stage').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  expect(await kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(true);
+  expect(await pe('.acciones .accion')).toBe('none');
+  await kz(page, () => window.dispatchEvent(new PointerEvent('pointerup')));
+  await expect.poll(() => kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(false);
+  // asa de los controles de abajo: pliega pestañas y pista, y se recuerda
+  await page.locator('#plegarinf').tap();
+  await expect(page.locator('.hojatabs')).toBeHidden();
+  expect(await kz(page, () => JSON.parse(localStorage.getItem('skirmishtable.hudplegado')).inf)).toBe(true);
+  await page.reload();
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);
+  expect(await kz(page, () => document.body.classList.contains('inf-plegada'))).toBe(true);
+  await page.locator('#plegarinf').tap();
+  await expect(page.locator('.hojatabs')).toBeVisible();
+  // asa de la tira de pendientes
+  await page.locator('#view2d').tap();
+  await seleccionaUno(page);
+  await page.locator('#plegarpend').tap();
+  await expect(page.locator('#pendientes .pe').first()).toBeHidden();
+  await page.locator('#plegarpend').tap();
+  await expect(page.locator('#pendientes .pe').first()).toBeVisible();
+});

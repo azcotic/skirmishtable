@@ -10,7 +10,7 @@ import { T } from '../i18n/es.js';
 import { options, onOptionChange } from './options.js';
 import { aviso } from './dom.js';
 import { cerrarHoja } from './sidepanel.js';
-import { renderPendientes } from './pendientes.js';
+import { renderPendientes, alPlegarPendientes } from './pendientes.js';
 import { renderAcciones } from './acciones.js';
 
 const ACOSTADO = typeof matchMedia === "function" ? matchMedia("(orientation: landscape) and (max-height: 500px)") : { matches: false, addEventListener() {} };
@@ -28,7 +28,33 @@ function ajustar() {
   if (antes !== document.body.classList.contains("apaisado")) { renderPendientes(); renderAcciones(); window.dispatchEvent(new Event("resize")); }   // la tira de pendientes, el mapa y la mesa 3D se ajustan
 }
 
+const KEY = "skirmishtable.hudplegado";   // {pend, inf}: qué asas están plegadas
+let plegado = { pend: false, inf: false };
+try { plegado = { ...plegado, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { /* sin almacenamiento: empieza desplegado */ }
+function aplicarPlegado() {
+  document.body.classList.toggle("pend-plegada", !!plegado.pend);
+  document.body.classList.toggle("inf-plegada", !!plegado.inf);
+  const b = document.getElementById("plegarinf");
+  if (b) b.setAttribute("aria-expanded", String(!plegado.inf));
+  try { localStorage.setItem(KEY, JSON.stringify(plegado)); } catch (e) { /* ventana privada: no se recuerda */ }
+  renderPendientes();
+}
+
 export function wireApaisado() {
+  aplicarPlegado();
+  alPlegarPendientes(() => { plegado.pend = !plegado.pend; aplicarPlegado(); });
+  const pi = document.getElementById("plegarinf");
+  if (pi) pi.onclick = () => { plegado.inf = !plegado.inf; aplicarPlegado(); };
+  // al arrastrar o hacer zoom en el mapa, el HUD se desvanece (y deja pasar los toques) hasta soltar
+  const stage = document.querySelector(".stage");
+  if (stage) {
+    let t = null;
+    const quieto = on => { clearTimeout(t); if (on) document.body.classList.add("hud-quieto"); else t = setTimeout(() => document.body.classList.remove("hud-quieto"), 150); };
+    stage.addEventListener("pointerdown", ev => { if (!ev.target.closest(".pendientes, .duelo button, .du-etq, .habpanel, .hud, .scards, .dicedock")) quieto(true); });   // los botones del HUD no lo apagan
+    window.addEventListener("pointerup", () => quieto(false));
+    window.addEventListener("pointercancel", () => quieto(false));
+    stage.addEventListener("wheel", () => { quieto(true); quieto(false); t = setTimeout(() => document.body.classList.remove("hud-quieto"), 600); }, { passive: true });
+  }
   // deshacer a mano en la esquina (es el mismo botón del menú Más)
   const und = document.getElementById("undoflot");
   if (und) und.onclick = () => document.getElementById("undo").click();

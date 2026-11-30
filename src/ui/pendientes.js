@@ -14,11 +14,13 @@ import { retrato, teamOf } from '../view3d/units.js';
 import { alternasObligatorias, bandoEnTurno } from './turno.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let ultimo = "", alElegir = () => {};
+let ultimo = "", alElegir = () => {}, alPlegar = () => {};
+export const alPlegarPendientes = fn => { alPlegar = fn; };
 export const wirePendientes = fn => {
   alElegir = fn;
   const box = document.getElementById("pendientes");
-  if (box) box.addEventListener("click", ev => { const b = ev.target.closest("button[data-oid]"); if (b) alElegir(b.dataset.oid); });
+  if (box) box.addEventListener("click", ev => {
+    if (ev.target.closest("#plegarpend")) { alPlegar(); return; } const b = ev.target.closest("button[data-oid]"); if (b) alElegir(b.dataset.oid); });
 };
 
 // el bando que se ve: el del agente seleccionado; si no, el que tiene el turno; si no, el primero
@@ -48,7 +50,8 @@ export function renderPendientes() {
       `${cara}<span class="pe-barra"><i class="${isInjured(o) ? "herido" : ""}" style="width:${pct}%"></i></span>` +
       (act ? `<small>${T.pendientes.activo}</small>` : "") + `</button>`;
   }).join("");
-  const todo = `<div class="pe-lista" role="group" aria-label="${esc(T.pendientes.titulo(nombre))}">${html}</div>`;
+  const asa = `<button class="asa-pend" id="plegarpend" aria-label="${T.apaisadoHud.plegarPend}" title="${T.apaisadoHud.plegarPend}">${document.body.classList.contains("pend-plegada") ? "▸" : "◂"}</button>`;
+  const todo = asa + `<div class="pe-lista" role="group" aria-label="${esc(T.pendientes.titulo(nombre))}">${html}</div>`;
   box.hidden = false;
   if (todo !== ultimo) { box.innerHTML = todo; ultimo = todo; }
 }

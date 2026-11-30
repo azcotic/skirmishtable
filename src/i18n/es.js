@@ -171,6 +171,12 @@ export const T = {
     paTitulo: (libres, lpa) => `Puntos de acción libres en esta activación: ${libres} de ${lpa}. Cada acción gasta 1 (algunas, más).`,
   },
 
+  // asas del HUD del modo horizontal del teléfono (src/ui/apaisado.js)
+  apaisadoHud: {
+    plegarInf: 'Plegar o desplegar los controles de abajo',
+    plegarPend: 'Plegar o desplegar los agentes por activar',
+  },
+
   // panel de habilidades del modo horizontal del teléfono (src/ui/habilidades.js)
   habilidadesHud: {
     titulo: 'Habilidades', corto: 'Habil.', cerrar: 'Cerrar',
