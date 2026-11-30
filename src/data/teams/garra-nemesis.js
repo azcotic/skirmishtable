@@ -66,4 +66,19 @@ export default {
     { nombre: "Fuego de apoyo", desc: "Disparar desde lejos y cubrirse.",
       agentes: ["visionario", "tirador", "tiradorPesado", "siembramiedos", "combatiente", "ventrilokar"] },
   ],
+  // Equipos recomendados (pantalla de formación): 3 por comando, completos y con la forma de un equipo guardado
+  // (src/game/equiposGuardados.js): agentes en orden, elecciones de facción por índice de agente, equipo, granadas
+  // (cuántas de las 2 especiales son de humo y de las 2 explosivas son frag) y tácticas. `recomendadosDe(id)`
+  // (index.js) les añade el comando; tests/unit/equipos-guardados.test.js comprueba que todos cumplen las reglas.
+  recomendados: [
+    { id: "recomendado:gn-equilibrado", nombre: "Equilibrado", desc: "Un poco de todo: disparo, combate y control.",
+      agentes: ["visionario", "siembramiedos", "tirador", "tiradorPesado", "aullador", "robapieles"],
+      faccion: {}, equipo: ["granadasEspeciales", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
+    { id: "recomendado:gn-asalto", nombre: "Asalto", desc: "Cargar y despedazar: agentes de combate cuerpo a cuerpo.",
+      agentes: ["visionario", "aullador", "robapieles", "ventrilokar", "combatiente", "combatiente"],
+      faccion: {}, equipo: ["granadasEspeciales", "granadasExplosivas"], granadas: { esp: 1, exp: 2 }, tacticas: [] },
+    { id: "recomendado:gn-fuego-de-apoyo", nombre: "Fuego de apoyo", desc: "Disparar desde lejos y cubrirse.",
+      agentes: ["visionario", "tirador", "tiradorPesado", "siembramiedos", "combatiente", "ventrilokar"],
+      faccion: {}, equipo: ["granadasEspeciales", "granadasExplosivas"], granadas: { esp: 2, exp: 0 }, tacticas: [] },
+  ],
 };

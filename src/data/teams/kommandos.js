@@ -106,4 +106,19 @@ export default {
     { nombre: "Cuchillos en la sombra", desc: "Avanzar oculto y caer sobre el enemigo con la regla Degolladorez.",
       agentes: ["noble", "orkorraso", "orkorraso", "orkorraso", "orkoriete", "rajador", "teleko", "zueltadakka", "achicharrador", "kanijo", "garrapatoBomba"] },
   ],
+  // Equipos recomendados (pantalla de formación): 3 por comando, completos y con la forma de un equipo guardado
+  // (src/game/equiposGuardados.js): agentes en orden, elecciones de facción por índice de agente, equipo, granadas
+  // (cuántas de las 2 especiales son de humo y de las 2 explosivas son frag) y tácticas. `recomendadosDe(id)`
+  // (index.js) les añade el comando; tests/unit/equipos-guardados.test.js comprueba que todos cumplen las reglas.
+  recomendados: [
+    { id: "recomendado:ok-equilibrada", nombre: "Equilibrada", desc: "Fuego de apoyo, un ariete y muchos Orkorrasos.",
+      agentes: ["noble", "orkorraso", "orkorraso", "orkoriete", "achicharrador", "teleko", "zueltadakka", "chikoKobete", "rajador", "francotiradork"],
+      faccion: { 0: { armasNoble: "granRebanadora" } }, equipo: ["rebanadoraz", "dinamita", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
+    { id: "recomendado:ok-cuchillos-en-la-sombra", nombre: "Cuchillos en la sombra", desc: "Avanzar oculto y caer sobre el enemigo con la regla Degolladorez.",
+      agentes: ["noble", "orkorraso", "orkorraso", "orkorraso", "orkoriete", "rajador", "teleko", "zueltadakka", "achicharrador", "kanijo", "garrapatoBomba"],
+      faccion: { 0: { armasNoble: "garraEnergia" } }, equipo: ["culata", "arpon", "granadasEspeciales"], granadas: { esp: 2, exp: 1 }, tacticas: [] },
+    { id: "recomendado:ok-fuego-y-dinamita", nombre: "Fuego y dinamita", desc: "Mucho disparo y explosivos, con el Kanijo y el Garrapato Bomba de apoyo.",
+      agentes: ["noble", "orkorraso", "orkorraso", "orkoriete", "achicharrador", "zueltadakka", "chikoKobete", "francotiradork", "rajador", "kanijo", "garrapatoBomba"],
+      faccion: { 0: { armasNoble: "granRebanadora" } }, equipo: ["dinamita", "rebanadoraz", "granadasExplosivas"], granadas: { esp: 1, exp: 2 }, tacticas: [] },
+  ],
 };

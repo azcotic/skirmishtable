@@ -19,6 +19,7 @@ import { TTS_OPS } from '../data/tts-ops.js';
 import { hint } from '../ui/dom.js';
 import { T } from '../i18n/es.js';
 import { armDrag, clickOp, opMenuAt, setBoardPicker } from '../ui/input.js';
+import { colocarEn, despliegueActivo } from '../ui/despliegue.js';
 import { closeOpMenu } from '../ui/opmenu.js';
 import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
 import { coneShadows, sightCone, visibilityPolygon } from '../engine/sight.js';
@@ -582,9 +583,12 @@ function init3D() {
   let down = null;
   renderer.domElement.addEventListener("pointerdown", ev => { down = [ev.clientX, ev.clientY]; });
   renderer.domElement.addEventListener("pointerup", ev => {
-    if (state.mode !== "marker" || !down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 5) return;
+    const deploy = despliegueActivo();
+    if ((state.mode !== "marker" && !deploy) || !down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 5) return;
     const p = groundPick(ev);
-    if (p && p[0] >= 0 && p[1] >= 0 && p[0] <= BW && p[1] <= BH) placeMarkerAt(p[0], p[1]);
+    if (!(p && p[0] >= 0 && p[1] >= 0 && p[0] <= BW && p[1] <= BH)) return;
+    if (state.mode === "marker") placeMarkerAt(p[0], p[1]);
+    else colocarEn(p[0], p[1]);   // despliegue: tocar la zona de descenso coloca al agente elegido (igual que en el mapa 2D)
   });
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x4a443c);          // light enough for the black table edge to read

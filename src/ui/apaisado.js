@@ -28,10 +28,23 @@ function ajustar() {
   if (options.orientacion === "horizontal" && DE_PIE.matches) {
     if (!avisado) { avisado = true; aviso(T.opciones.orientacion.avisoGirar, false, { siempre: true, ms: 6000, clave: "girar" }); }
   } else avisado = false;
-  if (antes !== document.body.classList.contains("apaisado")) { cerrarMenu(); if (listo) renderAll(); renderAcciones(); window.dispatchEvent(new Event("resize")); }   // renderAll: los colores de bando y de orden cambian con el modo   // el mapa y la mesa 3D se ajustan
+  if (antes !== document.body.classList.contains("apaisado")) { cerrarMenu(); if (listo) renderAll(); renderAcciones(); window.dispatchEvent(new Event("resize")); }   // renderAll: los colores de bando y de orden cambian con el modo; el mapa y la mesa 3D se ajustan
+}
+
+const KEY = "skirmishtable.hudplegado";   // {desp}: la lista de despliegue plegada
+let plegado = { desp: false };
+try { plegado = { ...plegado, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { /* sin almacenamiento: empieza desplegado */ }
+function aplicarPlegado() {
+  document.body.classList.toggle("desp-plegada", !!plegado.desp);
+  const pd = document.getElementById("plegardesp");
+  if (pd) pd.setAttribute("aria-expanded", String(!plegado.desp));
+  try { localStorage.setItem(KEY, JSON.stringify({ desp: !!plegado.desp })); } catch (e) { /* ventana privada: no se recuerda */ }
 }
 
 export function wireApaisado() {
+  aplicarPlegado();
+  const pdb = document.getElementById("plegardesp");
+  if (pdb) pdb.onclick = () => { plegado.desp = !plegado.desp; aplicarPlegado(); };
   // al arrastrar o hacer zoom en el mapa, el HUD se desvanece (y deja pasar los toques) hasta soltar
   const stage = document.querySelector(".stage");
   if (stage) {

@@ -28,6 +28,7 @@ import { clickOp, moverA, wireInput, wireVuelo } from './ui/input.js';
 import { wireOpMenu } from './ui/opmenu.js';
 import { wireThreatPicker } from './ui/threat.js';
 import { wireOptions } from './ui/options.js';
+import { wirePwa } from './ui/pwa.js';
 import { wireSidePanel } from './ui/sidepanel.js';
 import { wireAcciones } from './ui/acciones.js';
 import { despliegueActivo, wireDespliegue } from './ui/despliegue.js';
@@ -69,6 +70,7 @@ wireMenuUnico();                  // menú único ☰ (modo horizontal)
 wireApaisado();                   // teléfono acostado (opción Orientación = Horizontal): antes del mapa, que revisa su giro
 wireVista2D();                    // mapa 2D: en vertical si la pantalla está de pie; zoom con dos dedos o la rueda
 wireOptions();
+wirePwa();                        // app instalable y pantalla completa (botones en Opciones)
 wireColumnas();
 wireLista(oid => clickOp(oid, true));
 wireSidePanel();

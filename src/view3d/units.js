@@ -10,7 +10,7 @@ import { TTS_TEAMS } from '../data/tts-teams.js';
 import { snapBase } from '../config.js';
 import { opR } from '../engine/geometry.js';
 import { BH, BW, KINDS, OPS } from '../engine/world.js';
-import { noteFailure, steamMaterial, steamParts } from './models.js';
+import { noteFailure, olvidarTextura, steamMaterial, steamParts } from './models.js';
 import { idleClone, idleFields, idleGeometry, idlePhase } from './idle.js';
 import { claveFigura, frenteDe, retratoDe } from './retratos.js';
 import { state } from '../state.js';
@@ -171,6 +171,30 @@ export function plantillaDe(model) {
   const key = keyOf(model);
   if (!(key in ready)) { load(model); return undefined; }
   return ready[key];
+}
+// Carga UN modelo del catálogo sin mesa ni agente (para el retrato de una facción antes de jugar): la plantilla 3D,
+// o null si no se pudo bajar. Los archivos quedan en la caché del navegador, así que la partida no los vuelve a bajar.
+export const cargarModeloSolo = model => template(model);
+// Suelta lo que ocupa ese modelo (geometrías, materiales y texturas decodificadas: un JPEG de 4096² son ~64 MB) si la
+// mesa no lo está usando. La próxima vez se rehace desde la caché del navegador.
+export function soltarModeloSolo(model) {
+  const key = keyOf(model);
+  if (key in ready || loading.has(key)) return;   // la mesa lo usa o lo está cargando
+  const p = templates[key];
+  delete templates[key];
+  if (!p) return;
+  p.then(root => {
+    if (!root || key in ready || loading.has(key)) return;
+    root.traverse(m => {
+      if (!m.isMesh) return;
+      if (m.geometry) m.geometry.dispose();
+      for (const mat of [].concat(m.material)) {
+        if (!mat) continue;
+        if (mat.map) olvidarTextura(mat.map);
+        mat.dispose();
+      }
+    });
+  }, () => {});
 }
 // La imagen de la miniatura de un agente para su ficha 2D (dataURL), o null mientras carga el
 // modelo o si no hay (la ficha muestra entonces su número). Ver retratos.js.

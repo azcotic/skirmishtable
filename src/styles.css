@@ -941,10 +941,21 @@ body.apaisado .acciones:not(.especial) .accion.orden.engage { border-color: var(
 body.apaisado .acciones:not(.especial) .accion.orden.conceal { border-color: var(--ord-ocultarse); background: rgba(47, 127, 224, .32); }
 body.apaisado .acciones:not(.especial) .accion.orden.elegir { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55); }
 body.apaisado .acciones:not(.especial) .accion.orden.fijada { opacity: .75; }
-/* mientras se despliega, la lista de agentes por colocar ocupa la derecha (despliegue.js): no se toca */
-body.apaisado .acciones.especial { left: auto; transform: none; right: calc(var(--seg-d) + 8px); bottom: calc(var(--seg-b) + 8px); width: 210px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overflow-x: hidden;
-  max-height: calc(100dvh - 60px); background: rgba(20, 17, 14, .8); border-radius: 12px; padding: 4px; justify-content: flex-start; max-width: none; }
-body.apaisado .acciones.especial .accion { flex: none; min-height: 48px; }
+/* mientras se despliega, la lista de agentes por colocar ocupa la derecha (despliegue.js): compacta (miniatura pequeña, solo el nombre corto) y plegable con un asa */
+body.apaisado .acciones.especial { left: auto; transform: none; right: calc(var(--seg-d) + 8px); bottom: calc(var(--seg-b) + 8px); width: 136px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overflow-x: hidden;
+  max-height: calc(100dvh - var(--hud-t) - var(--seg-b) - 16px); background: rgba(20, 17, 14, .8); border-radius: 12px; padding: 4px; justify-content: flex-start; max-width: none; }
+body.apaisado .acciones.especial .accion { flex: none; min-height: 44px; }
+body.apaisado .acciones.especial .accion:has(.acc-cara) { gap: 6px; padding: 2px 6px; }
+body.apaisado .acciones.especial .acc-cara { width: 28px; height: 28px; border-width: 2px; }
+body.apaisado .acciones.especial .acc-txt small { display: none; }
+body.apaisado .acciones.especial .acc-txt b { font-size: 11px; }
+#plegardesp { display: none; }
+body.apaisado:has(.acciones.especial) #plegardesp { display: flex; align-items: center; justify-content: center; position: fixed; z-index: 8; width: 28px; height: 56px; min-height: 0; padding: 0;
+  right: calc(var(--seg-d) + 148px); bottom: calc(var(--seg-b) + 8px); border-radius: 12px 0 0 12px; background: rgba(20, 17, 14, .8); pointer-events: auto; }
+body.apaisado #plegardesp::before { content: "▸"; font-size: 16px; }
+body.apaisado.desp-plegada:has(.acciones.especial) #plegardesp { right: calc(var(--seg-d) + 8px); }
+body.apaisado.desp-plegada #plegardesp::before { content: "◂"; }
+body.apaisado.desp-plegada .acciones.especial { display: none; }
 /* pista: PA libres, ficha, quitar y la ayuda, en una tira sobre la barra de comandos */
 body.apaisado .filapista { left: 50%; transform: translateX(-50%); bottom: calc(var(--seg-b) + 64px); width: auto; max-width: min(520px, calc(100% - 120px)); display: flex; flex-wrap: nowrap; align-items: center; gap: 4px;
   min-height: 0; overflow: hidden; background: rgba(20, 17, 14, .6); border-radius: 22px; padding: 2px 4px; }
@@ -952,7 +963,7 @@ body.apaisado .filapista .minicard { display: none; }
 body.apaisado .filapista .pasel { flex: none; min-height: 40px; }
 body.apaisado .filapista #volarsel, body.apaisado .filapista #fichasel, body.apaisado .filapista #quitarsel { flex: none; width: 44px; height: 44px; min-height: 44px; border-radius: 50%; }
 body.apaisado .filapista .hint { flex: 0 1 240px; min-width: 0; height: auto; font-size: 10px; line-height: 1.25; -webkit-line-clamp: 2; }
-body.apaisado:has(.acciones.especial) .filapista { left: calc(var(--seg-i) + 8px); transform: none; width: calc(100% - 250px); bottom: calc(var(--seg-b) + 8px); }
+body.apaisado:has(.acciones.especial) .filapista { left: calc(var(--seg-i) + 8px); transform: none; width: calc(100% - var(--seg-i) - var(--seg-d) - 200px); bottom: calc(var(--seg-b) + 8px); }
 /* la hoja de pestañas: un panel flotante sobre el lado derecho; un toque fuera lo cierra (apaisado.js) */
 body.apaisado .hoja { top: 0; bottom: 0; left: auto; right: 0; width: min(420px, 62%); max-height: none; z-index: 20;
   border-radius: 12px 0 0 12px; border-top: 0; border-left: 1px solid #3a332a; box-shadow: -8px 0 24px rgba(0, 0, 0, .5); background: rgba(20, 17, 14, .94); }
@@ -1024,12 +1035,15 @@ body.duelo-activo .hudbot { display: none !important; }
 
 /* el HUD nunca tapa un token: el fondo deja pasar los toques (pointer-events: none) y solo los botones los reciben */
 body.apaisado .abajo > *, body.apaisado .filapista { pointer-events: none; }
-body.apaisado .abajo button { pointer-events: auto; }
+body.apaisado .abajo button, body.apaisado #plegardesp { pointer-events: auto; }
 body.apaisado .abajo > * { transition: opacity .15s; }
 /* mientras arrastras o haces zoom en el mapa, el HUD se desvanece y no recibe toques */
 /* (la confirmación del duelo .du-etq no se apaga nunca: es una decisión pendiente) */
-body.apaisado.hud-quieto .abajo > *, body.apaisado.hud-quieto .menubtn { opacity: .4; }
-body.apaisado.hud-quieto .abajo button, body.apaisado.hud-quieto .menubtn { pointer-events: none !important; }
+body.apaisado.hud-quieto .abajo > *, body.apaisado.hud-quieto #plegardesp, body.apaisado.hud-quieto .menubtn { opacity: .4; }
+body.apaisado.hud-quieto .abajo button, body.apaisado.hud-quieto #plegardesp, body.apaisado.hud-quieto .menubtn { pointer-events: none !important; }
+/* durante el despliegue la lista de agentes por colocar ocupa la derecha: la caja de dados se aparta */
+body.apaisado:has(.acciones.especial) .dicedock.s1 { left: calc(50% - 90px); width: min(440px, calc(100% - 240px)); }
+body.apaisado.desp-plegada:has(.acciones.especial) .dicedock.s1 { left: calc(50% - 20px); width: min(440px, calc(100% - 100px)); }
 /* duelo: botones en fila (menos alto) y sin chips de tarjetas de estado debajo */
 body.duelo-activo .scards { display: none; }
 body.apaisado .du-botones { flex-direction: row; align-items: center; }

@@ -183,3 +183,19 @@ export function modelosPara(ops, team) {
   }
   return picks;
 }
+
+/* ---------- equipos recomendados ---------- */
+// Los 3 equipos recomendados de un comando (`recomendados` en su archivo), con la misma forma que un equipo guardado
+// (src/game/equiposGuardados.js): se les añade el id del comando y `base` (su propio id). Copias nuevas en cada llamada,
+// para que quien las modifique no toque los datos. [] si el comando no existe.
+export function recomendadosDe(id) {
+  const c = comandoPorId(id);
+  if (!c) return [];
+  return (c.recomendados || []).map(r => ({
+    ...r, comando: c.id, base: r.id, creado: 0,
+    agentes: [...r.agentes], armas: { ...(r.armas || {}) },
+    faccion: Object.fromEntries(Object.entries(r.faccion || {}).map(([i, e]) => [i, { ...e }])),
+    equipo: [...(r.equipo || [])], granadas: { ...(r.granadas || { esp: 1, exp: 1 }) },
+    tacticas: [...(r.tacticas || [])], saurios: r.saurios ? [...r.saurios] : [null, null],
+  }));
+}

@@ -64,4 +64,19 @@ export default {
     { nombre: "Asalto", desc: "Avanzar hasta la zona de control enemiga y envenenarlo todo.",
       agentes: ["campeon", "luchador", "combatiente", "portaicono", "bombardero", "conjuraplagas"] },
   ],
+  // Equipos recomendados (pantalla de formación): 3 por comando, completos y con la forma de un equipo guardado
+  // (src/game/equiposGuardados.js): agentes en orden, elecciones de facción por índice de agente, equipo, granadas
+  // (cuántas de las 2 especiales son de humo y de las 2 explosivas son frag) y tácticas. `recomendadosDe(id)`
+  // (index.js) les añade el comando; tests/unit/equipos-guardados.test.js comprueba que todos cumplen las reglas.
+  recomendados: [
+    { id: "recomendado:mp-equilibrado", nombre: "Equilibrado", desc: "Un poco de todo: fuego pesado, psíquica y combate.",
+      agentes: ["campeon", "bombardero", "luchador", "tiradorPesado", "conjuraplagas", "combatiente"],
+      faccion: {}, equipo: ["granadasPlaga", "municionPlaga", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
+    { id: "recomendado:mp-asalto", nombre: "Asalto", desc: "Avanzar hasta la zona de control enemiga y envenenarlo todo.",
+      agentes: ["campeon", "luchador", "combatiente", "portaicono", "bombardero", "conjuraplagas"],
+      faccion: {}, equipo: ["campanas", "ventilacion", "granadasExplosivas"], granadas: { esp: 1, exp: 2 }, tacticas: [] },
+    { id: "recomendado:mp-fuego-y-plaga", nombre: "Fuego y plaga", desc: "Aguantar con el Portaicono y soltar granadas, fuego pesado y psíquica desde el centro.",
+      agentes: ["campeon", "portaicono", "tiradorPesado", "bombardero", "conjuraplagas", "combatiente"],
+      faccion: {}, equipo: ["granadasPlaga", "campanas", "granadasEspeciales", "granadasExplosivas"], granadas: { esp: 2, exp: 1 }, tacticas: [] },
+  ],
 };

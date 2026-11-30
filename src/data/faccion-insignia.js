@@ -1,0 +1,16 @@
+/**
+ * El modelo "insignia" de cada comando para su retrato en el carrusel de facciones (src/view3d/retratos.js,
+ * retratoDeFaccion): UN solo modelo ligero y reconocible por comando, para no bajar el equipo entero antes de elegirlo.
+ * Solo el NOMBRE del modelo tal como aparece en el catálogo de Steam (src/data/tts-teams.js, donde están los enlaces):
+ * { [id del comando]: "nombre del modelo" }. Sin enlaces ni imágenes; los archivos que baja el navegador son los mismos
+ * que usará la partida. Saurios: el Skink, para evitar la textura de 68 MB de otros modelos.
+ */
+export const FACCION_INSIGNIA = {
+  "3352828814": "Visionary",                 // Garra Némesis
+  "3348897103": "Sorcerer of Destiny",       // Aquelarre Disforme (versión clásica)
+  "2272196183": "Intercessor Sergeant",      // Ángeles de la Muerte
+  "3272457903": "Skink",                     // Saurios de Lustria
+  "3466172522": "Plague Marine Champion",    // Marines de Plaga
+  "3348911404": "Kommando Boss Nob",         // Orkomandos
+  "3464059773": "Ironhorn",                  // Expoliagores Impíos
+};
