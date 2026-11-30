@@ -40,7 +40,7 @@ function html() {
     (view3D ? "" : boton("vistareset", M.encuadrar, false, orig("vistareset") && orig("vistareset").hidden ? " disabled" : "").replace(/ title="[^"]*"/, ""));
   const steam = visible(orig("loadtts")) && orig("loadtts").textContent.trim() ? boton("loadtts", esc(orig("loadtts").textContent.trim()), true) : "";
   const partida = boton("undo", "↶ " + M.deshacer, true) + steam + boton("optionsbtn", "⚙ " + M.opciones, true);
-  const dados = [0, 1].map(s => orig("dicedock" + s) ? `<button class="mu-btn mu-dado" data-dado="${s}" data-cierra="1">🎲 ${esc(M.dadosDe(nombreEquipo(s)))}</button>` : "").join("");
+  const dados = orig("dadoflot") ? `<button class="mu-btn mu-dado" data-dado="1" data-cierra="1">🎲 ${M.dados}</button>` : "";
   const sec = (t, c) => `<section><h3>${t}</h3><div class="mu-fila">${c}</div></section>`;
   return `<div class="mu-cab"><b>${M.abrir}</b><button class="mu-x" id="menucerrar" aria-label="${M.cerrar}" title="${M.cerrar}">✕</button></div>` +
     `<div class="mu-cuerpo">${sec(M.secciones, tabs)}${sec(M.vista, vistas)}${sec(M.zoom, zoom)}${sec(M.partida, partida)}${sec(M.dados, dados)}</div>`;
@@ -78,7 +78,7 @@ export function wireMenuUnico() {
     const btn = t || d || o;
     if (!btn || btn.disabled) return;
     if (t) document.querySelector(`.hojatabs [data-tab="${t.dataset.tab}"]`).click();
-    else if (d) { const ic = document.querySelector(`#dicedock${d.dataset.dado} .diceicon`); if (ic) ic.click(); }
+    else if (d) orig("dadoflot").click();
     else orig(o.dataset.orig).click();
     if (btn.dataset.cierra === "1") cerrarMenu(); else setTimeout(renderMenu, 50);
   });

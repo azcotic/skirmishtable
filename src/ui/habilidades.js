@@ -1,25 +1,28 @@
 /**
  * Panel de habilidades (modo horizontal del teléfono, body.apaisado): un panel semitransparente a la derecha del
- * mapa, con tarjetas compactas de lo que el agente seleccionado puede elegir: acciones únicas, armas, habilidades
- * y ardides. No tiene lógica propia: lee los mismos botones de la ficha (panels.js, #opcard) y al confirmar pulsa
- * el original, igual que la barra de acciones (acciones.js); así las reglas de «puede o no» siguen en un solo lugar.
- * Tocar una tarjeta de acción la elige; tocarla otra vez (o «Usar») la ejecuta. Un arma se cambia con un toque.
+ * mapa, con tarjetas compactas de lo que el agente seleccionado puede ACTIVAR: sus acciones únicas (ni las armas, que tienen su
+ * botón Arma, ni las habilidades pasivas, que ya aplican solas). No tiene lógica propia: lee los mismos botones de la ficha
+ * (panels.js, #opcard) y al confirmar pulsa el original, igual que la barra de acciones (acciones.js); así las reglas de
+ * «puede o no» siguen en un solo lugar. Tocar una tarjeta de acción la elige; tocarla otra vez (o «Usar») la ejecuta.
  */
 import { T } from '../i18n/es.js';
 import { state } from '../state.js';
 import { UNICAS } from '../game/unicas.js';
-import { habilidadesDe } from './ardides.js';
 
 const H = T.habilidadesHud;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 let abierto = false, elegida = null, ultimo = "", seccion = null;
-const ICONO = { unicas: "⚡", armas: "⌖", habilidades: "✦", ardides: "♟" };
+const ICONO = { unicas: "⚡" };
 
 const panel = () => document.getElementById("habpanel");
 export const habilidadesAbiertas = () => abierto;
 export function abrirHabilidades() { abierto = true; elegida = null; renderHabilidades(); }
 export function cerrarHabilidades() { abierto = false; elegida = null; renderHabilidades(); }
 export function alternarHabilidades() { abierto ? cerrarHabilidades() : abrirHabilidades(); }
+
+// lo que el agente puede ACTIVAR (sus acciones únicas): ni armas (tienen su botón Arma) ni habilidades pasivas (ya aplican solas).
+// El botón Habilidad del abanico solo existe si hay algo aquí.
+export const activables = () => tarjetas();
 
 // las tarjetas, leídas de la ficha: { k, sec, nombre, pa, desc, estado, no, sel, accion }
 function tarjetas() {
@@ -33,18 +36,7 @@ function tarjetas() {
       fuera.push({ k: "u:" + id, sec: "unicas", nombre: m ? m[1] : b.textContent.trim(), pa: m ? +m[2] : u.pa, desc: no ? "" : t,
         estado: no ? H.noDisponible(t) : u.unaPorPI ? H.unaPorPI : "", no, accion: () => b.click() });
     }
-    for (const r of card.querySelectorAll("input[name=wpn]")) {
-      const l = r.closest("label");
-      fuera.push({ k: "w:" + r.value, sec: "armas", nombre: l.querySelector(".wname").textContent.trim(), desc: l.querySelector(".wstat").textContent.trim(),
-        estado: r.checked ? H.enMano : "", no: r.disabled, sel: r.checked, arma: true, accion: () => r.click() });
-    }
   }
-  for (const h of habilidadesDe(op)) {
-    const tx = T.habilidades[h.id] || {}, gastada = h.usos === "batalla" && (op.habUsadas || []).includes(h.id);
-    fuera.push({ k: "h:" + h.id, sec: "habilidades", nombre: tx.titulo || h.id, desc: "", estado: gastada ? H.usada : h.usos === "batalla" ? H.unaPorBatalla : "", no: gastada, info: true });
-  }
-  const ard = document.getElementById("ardidestiroteo");
-  if (ard) fuera.push({ k: "a:tiroteo", sec: "ardides", nombre: H.ardidesTiroteo, desc: ard.title || "", estado: "", no: false, accion: () => ard.click() });
   return fuera;
 }
 
@@ -55,7 +47,8 @@ export function renderHabilidades() {
   box.hidden = !vis;
   if (!vis) { ultimo = ""; return; }
   const lista = tarjetas();
-  const orden = ["unicas", "armas", "habilidades", "ardides"].filter(sec => lista.some(c => c.sec === sec));
+  if (!lista.length) { abierto = false; box.hidden = true; ultimo = ""; return; }   // sin nada que activar, el panel no tiene sentido
+  const orden = ["unicas"].filter(sec => lista.some(c => c.sec === sec));
   if (!orden.includes(seccion)) seccion = orden.includes("unicas") && lista.some(c => c.sec === "unicas" && !c.no) ? "unicas" : orden[0] || null;
   const tabs = orden.length > 1 ? `<div class="hb-tabs" role="tablist">${orden.map(sec => `<button class="hb-tab" role="tab" data-sec="${sec}" aria-selected="${sec === seccion}">${H[sec]}</button>`).join("")}</div>` : "";
   const cuerpo = [seccion].filter(Boolean).map(sec => {

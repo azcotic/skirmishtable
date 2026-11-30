@@ -9,10 +9,15 @@
  */
 import { state } from '../state.js';
 import { T, pulg } from '../i18n/es.js';
-import { TEAMCOL } from '../config.js';
+import { TEAMCOL, WPN } from '../config.js';
+import { OPS } from '../engine/world.js';
+import { RULES } from '../rules/index.js';
+import { accionesLegales, enZonaDeControl } from '../game/acciones.js';
 import { retrato } from '../view3d/units.js';
-import { aviso } from './dom.js';
-import { renderHabilidades, alternarHabilidades } from './habilidades.js';
+import { aviso, pistaBreve } from './dom.js';
+import { renderHabilidades, alternarHabilidades, activables } from './habilidades.js';
+import { relevancia } from './relevancia.js';
+import { pintarBotonDados } from './dadounico.js';
 
 // [id del botón original, clase extra]
 const DEL_AGENTE = [["mv-reposition", "mov"], ["mv-dash", "mov"], ["mv-charge", "mov"], ["ordbtn", ""],
@@ -28,6 +33,82 @@ export const accionesHooks = { volar: () => false, volando: () => false, porQue:
 const especiales = [];
 let especial = null;
 export const setModoEspecial = m => { especiales.push(m); };
+
+
+/* ---------- abanico del teléfono horizontal (body.apaisado) ----------
+   Abajo a la derecha: el botón principal (la acción más relevante) al lado de «Fin», y el resto en arco encima.
+   Qué botones salen y en qué orden lo decide relevancia.js (función pura); aquí solo se dibujan. Las posiciones
+   son px desde el centro de «Fin»: x hacia la izquierda, y hacia arriba. */
+const FIN = { x: 0, y: 0, w: 56 }, PRINCIPAL = { x: 98, y: 6, w: 72 };
+const ARCO = [[118, 36], [118, 64], [118, 92], [190, 14], [190, 34], [190, 54], [190, 74], [190, 94]];   // [radio, ángulo desde la izquierda]
+const lugar = i => { const [r, a] = ARCO[Math.min(i, ARCO.length - 1)], t = a * Math.PI / 180; return { x: Math.round(r * Math.cos(t)), y: Math.round(r * Math.sin(t)), w: 48 }; };
+let sub = null, subDe = null;   // submenú abierto del abanico: "mover" | "arma" (se cierra al cambiar de agente)
+const attr = s => String(s).replace(/"/g, "&quot;");
+function boton(b, pos, extra = "") {
+  const cls = ["accion", ...(b.cls || []), pos === PRINCIPAL ? "principal" : ""].filter(Boolean).join(" ");
+  return `<button class="${cls}" ${b.attrs || ""} style="--dx:${pos.x};--dy:${pos.y};--w:${pos.w}" data-ico="${attr(b.ico)}" data-corto="${attr(b.corto)}"` +
+    `${b.title ? ` title="${attr(b.title)}" aria-label="${attr(b.title)}"` : ""}${b.estado === "atenuado" ? ' aria-disabled="true"' : ""}${extra}>${b.html || ""}</button>`;
+}
+// un botón reflejo del original de la ficha (mismas clases, título y estado)
+function dePanel(id, estado, extra = {}) {
+  const src = document.getElementById(id);
+  if (!src) return null;
+  const [ico, corto] = T.acciones.corto[id] || ["", ""];
+  return { id, ico, corto, cls: [...src.classList].filter(c => c !== "mini" && c !== "restricted"), attrs: `data-press="${id}"`, title: src.title, estado: src.disabled ? "atenuado" : estado, ...extra };
+}
+function abanico(conAgente) {
+  const piezas = [];   // [botón, posición]
+  const B = T.acciones.abanico;
+  if (!conAgente) {   // sin selección: Fin del PI al lado de la esquina, y lo demás en arco
+    const fin = dePanel("endtp", "ok", { corto: B.fin, cls: ["fin"] });
+    if (fin) piezas.push([fin, FIN]);
+    const resto = DE_LA_PARTIDA.slice(1).map(([id]) => document.getElementById(id) && !document.getElementById(id).hidden ? dePanel(id, "ok") : null).filter(Boolean);
+    resto.forEach((b, i) => piezas.push([b, i === 0 ? PRINCIPAL : lugar(i - 1)]));
+    return piezas;
+  }
+  const s = state.sel;
+  if (subDe !== s.id) { sub = null; subDe = s.id; }
+  const legal = Object.fromEntries(accionesLegales(s, OPS).map(a => [a.accion, a]));
+  if (!document.getElementById("mv-charge")) delete legal.charge;
+  const ord = RULES.orders && document.getElementById("ordbtn") ? { fija: document.getElementById("ordbtn").classList.contains("fijada") } : null;
+  const r = relevancia({
+    listo: !!s.ready, oculto: !!ord && s.order === "conceal", trabado: enZonaDeControl(s, OPS).length > 0, legal,
+    armaDistancia: s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target,
+    nArmas: s.weapons.length, habilidades: activables().length, objetos: 0, orden: ord });
+  const fin = r.fin ? dePanel("endact", "ok", { corto: B.fin, cls: ["fin"] }) : null;
+  if (fin) piezas.push([fin, FIN]);
+  if (sub === "mover" && !r.mover.length) sub = null;
+  if (sub === "arma" && s.weapons.length < 2) sub = null;
+  if (sub) {   // solo las opciones del submenú y una ✕ en el lugar del principal
+    const [ico, corto] = B.volver;
+    piezas.push([{ id: "volver", ico, corto, cls: ["volver"], attrs: 'data-sub-cerrar="1"', title: B.volverTitulo, estado: "ok" }, PRINCIPAL]);
+    const ops = sub === "mover"
+      ? r.mover.map(m => dePanel("mv-" + m.id, m.estado, { cls: ["mov"], attrs: `data-press="mv-${m.id}" data-cierra-sub="1"` })).filter(Boolean)
+      : s.weapons.map(k => ({ id: "w:" + k, ico: WPN[k].type === "R" ? "⌖" : "⚔", corto: WPN[k].name.replace(/ (.*)$/, ""), cls: s.weapon === k ? ["active"] : [], attrs: `data-arma="${attr(k)}" data-cierra-sub="1"`, title: WPN[k].name, estado: "ok" }));
+    ops.forEach((b, i) => piezas.push([b, lugar(i)]));
+    return piezas;
+  }
+  const por = {
+    mover: () => ({ id: "mover", ico: B.mover[0], corto: B.mover[1], cls: ["mov"], attrs: 'data-sub="mover"', title: B.moverTitulo }),
+    cargar: () => dePanel("mv-charge", null, { cls: ["mov"] }),
+    apuntar: () => dePanel("tgtbtn", null), disparar: () => dePanel("shootbtn", null, { cls: ["fuerte"] }), combatir: () => dePanel("fightbtn", null, { cls: ["fuerte"] }),
+    orden: () => {
+      const src = document.getElementById("ordbtn"), o = src.classList.contains("engage") ? "engage" : "conceal";
+      return { ...dePanel("ordbtn", null), ico: T.orden.icono[o], corto: T.ordenColor[o + "Corto"], title: T.ordenColor[o] };
+    },
+    arma: () => ({ id: "arma", ico: B.arma[0], corto: B.arma[1], attrs: 'data-sub="arma"', title: B.armaTitulo }),
+    habilidad: () => ({ id: "habilidad", ico: "✦", corto: T.habilidadesHud.corto, attrs: 'data-habilidades="1"', title: T.habilidadesHud.titulo }),
+  };
+  let i = 0;
+  for (const b of r.botones) {
+    const mk = por[b.id] && por[b.id]();
+    if (!mk) continue;
+    mk.estado = b.estado === "atenuado" || mk.estado === "atenuado" ? "atenuado" : "ok";
+    if (b.id === "mover" && sub === "mover") mk.cls.push("active");
+    piezas.push([mk, b.id === r.principal ? PRINCIPAL : lugar(i++)]);
+  }
+  return piezas;
+}
 
 export function renderAcciones() {
   const bar = document.getElementById("acciones");
@@ -87,15 +168,13 @@ export function renderAcciones() {
   }
   const volar = document.getElementById("volarsel");
   if (volar) { volar.hidden = !(conAgente && accionesHooks.volar()); volar.classList.toggle("activo", accionesHooks.volando()); }
-  // modo horizontal: el botón que abre el panel de habilidades (habilidades.js), con los demás
-  if (conAgente && document.body.classList.contains("apaisado")) {
-    const H = T.habilidadesHud;
-    botones.push(`<button class="accion" data-habilidades="1" data-ico="✦" data-corto="${H.corto}" title="${H.titulo}" aria-label="${H.titulo}">${H.titulo}</button>`);
-  }
-  const html = botones.join("");
+  const apaisado = document.body.classList.contains("apaisado");
+  const html = apaisado ? abanico(conAgente).map(([b, pos]) => boton(b, pos)).join("") : botones.join("");
   bar.classList.toggle("con-agente", conAgente);
+  bar.classList.toggle("abanico", apaisado);
   if (bar._html !== html) { bar.innerHTML = html; bar._html = html; }
   renderHabilidades();
+  pintarBotonDados();
 }
 
 // onQuitar: qué hacer al tocar ✕ (quitar la selección); lo pasa main.js para no crear ciclos.
@@ -107,12 +186,20 @@ export function wireAcciones(onQuitar) {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
     if (b.dataset.habilidades) { alternarHabilidades(); return; }
+    if (b.dataset.sub) { sub = sub === b.dataset.sub ? null : b.dataset.sub; renderAcciones(); return; }
+    if (b.dataset.subCerrar) { sub = null; renderAcciones(); return; }
+    if (b.dataset.arma) {   // cambiar de arma: pulsa el botón de la ficha
+      const r = document.querySelector(`#opcard input[name=wpn][value="${CSS.escape(b.dataset.arma)}"]`);
+      sub = null; if (r) r.click(); else renderAcciones();
+      return;
+    }
+    if (b.dataset.cierraSub) sub = null;
     if (b.dataset.esp && especial) { especial.click(b); return; }
     const noDisponible = b.getAttribute("aria-disabled") === "true";
     // un botón que no se puede usar (o que las reglas restringen) explica por qué, en un aviso
     if (noDisponible || b.classList.contains("restricted")) {
       const razon = accionesHooks.porQue && accionesHooks.porQue(b.dataset.press);
-      if (razon) aviso(razon, false, { siempre: true, ms: 7000, clave: "explica" });
+      if (razon) { if (document.body.classList.contains("apaisado")) pistaBreve(razon, { cerca: true, ms: 4500 }); else aviso(razon, false, { siempre: true, ms: 7000, clave: "explica" }); }
     }
     if (noDisponible) return;
     const src = b.dataset.press && document.getElementById(b.dataset.press);

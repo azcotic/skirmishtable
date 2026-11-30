@@ -15,6 +15,7 @@ import { renderAcciones } from './acciones.js';
 import { cerrarMenu } from './menuunico.js';
 import { renderAll } from './board.js';
 import { alReiniciarGestos } from './gestos.js';
+import { alternarDados } from './dadounico.js';
 
 const ACOSTADO = typeof matchMedia === "function" ? matchMedia("(orientation: landscape) and (max-height: 500px)") : { matches: false, addEventListener() {} };
 const DE_PIE = typeof matchMedia === "function" ? matchMedia("(orientation: portrait) and (max-width: 699px)") : { matches: false, addEventListener() {} };
@@ -45,6 +46,8 @@ export function wireApaisado() {
   aplicarPlegado();
   const pdb = document.getElementById("plegardesp");
   if (pdb) pdb.onclick = () => { plegado.desp = !plegado.desp; aplicarPlegado(); };
+  const dado = document.getElementById("dadoflot");
+  if (dado) dado.onclick = alternarDados;
   // al arrastrar o hacer zoom en el mapa, el HUD se desvanece (y deja pasar los toques) hasta soltar
   const stage = document.querySelector(".stage");
   if (stage) {

@@ -1080,13 +1080,8 @@ body.apaisado .acciones.especial { background: var(--hud-panel-fuerte); }
 body.apaisado .menubtn { color: var(--hud-oro); }
 
 /* ---------- ajustes de la auditoría de UI (solo teléfono; ver docs/DISENO-UI.md) ---------- */
-/* el tablero 2D/3D se encuadra en el área libre: sin las tiras de arriba (marcador) ni la barra de comandos de abajo */
-body.apaisado { --hud-t: 44px; --hud-b: 110px; }   /* 66 de la barra de comandos + 44 de la pista: el mapa no queda debajo */
-body.apaisado .stage svg#board, body.apaisado .stage #board3d { position: absolute; left: 0; right: 0; top: var(--hud-t); width: 100%; height: calc(100% - var(--hud-t) - var(--hud-b)); }
-body.apaisado .viewbar { top: calc(var(--seg-t) + 48px); }
-body.apaisado .viewbar .hint { -webkit-line-clamp: 1; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* el tablero 2D/3D ocupa TODA la pantalla: nada reserva espacio para el HUD, todo flota encima */
 /* la pista: una línea (el motivo corto; el texto completo está en su título y en la ficha) */
-body.apaisado .filapista .hint { -webkit-line-clamp: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 body.apaisado .hudbot button.hbug, body.apaisado .scadd { min-height: 44px; }
 /* diálogos con muesca (cámaras, esquinas redondeadas) */
 dialog.tirada, dialog.ficha { max-width: calc(100vw - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right) + 16px)); max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px)); }
@@ -1100,3 +1095,81 @@ dialog.tirada, dialog.ficha { max-width: calc(100vw - max(24px, env(safe-area-in
   .acciones .accion { overflow-wrap: normal; word-break: normal; hyphens: manual; font-size: 11px; -webkit-line-clamp: 2; }
 }
 @media (prefers-reduced-motion: reduce) { body.apaisado * { transition: none !important; animation: none !important; } }
+
+/* ======================================================================================
+   Abanico de acciones (acciones.js + relevancia.js): abajo a la derecha, botones circulares en arco alrededor del
+   principal, y «Fin» en la esquina. Superpuesto y semitransparente sobre el mapa a pantalla completa: ni bandas ni
+   tiras de texto fijas. Cada botón lleva sus coordenadas en --dx/--dy/--w (px desde el centro de «Fin»).
+   ====================================================================================== */
+body.apaisado .acciones.abanico { position: fixed; left: auto; top: auto; transform: none; right: calc(var(--seg-d) + 8px + 28px); bottom: calc(var(--seg-b) + 8px + 28px);
+  width: 0; height: 0; min-height: 0; max-width: none; padding: 0; overflow: visible; display: block; background: none; border: 0; border-radius: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+body.apaisado .acciones.abanico .accion, body.apaisado .acciones.abanico .accion.orden { position: absolute; right: calc(var(--dx) * 1px - var(--w) * .5px); bottom: calc(var(--dy) * 1px - var(--w) * .5px);
+  width: calc(var(--w) * 1px); height: calc(var(--w) * 1px); border-radius: 50%; border-width: 2px; opacity: .92; animation: abrir .16s ease-out; }
+@keyframes abrir { from { opacity: 0; transform: scale(.6); } }
+body.apaisado .acciones.abanico .accion::before { font-size: calc(var(--w) * .38px); }
+body.apaisado .acciones.abanico .accion::after { font-size: 9px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+body.apaisado .acciones.abanico .accion.principal::after { font-size: 11px; }
+body.apaisado .acciones.abanico .accion.principal { opacity: 1; border-color: var(--hud-oro); box-shadow: var(--hud-orbe), 0 0 14px rgba(255, 209, 92, .45); }
+body.apaisado .acciones.abanico .accion.fin { background: linear-gradient(#ffd15c, #a8741a); border-color: #ffe9b0; color: #1a1408; text-shadow: none; opacity: 1; }
+body.apaisado .acciones.abanico .accion.fin.sugerido { box-shadow: var(--hud-orbe), 0 0 0 3px rgba(255, 255, 255, .6); }
+body.apaisado .acciones.abanico .accion.volver { background: linear-gradient(#3a4658, #121a26); }
+body.apaisado .acciones.abanico .accion[aria-disabled=true] { opacity: .4; }
+body.apaisado:has(.habpanel:not([hidden])) .acciones.abanico { display: none; }
+body.apaisado .acciones.abanico:empty { display: none; }
+/* nada de texto fijo sobre el mapa: la ayuda, la nota de la vista 3D y los botones de «+ tarjeta» no se muestran */
+body.apaisado .filapista .hint, body.apaisado .viewbar, body.apaisado .scadd { display: none !important; }
+/* la pista breve (dom.js, pistaBreve): una línea unos segundos, o el motivo de un botón atenuado junto al abanico */
+.pistabreve { position: fixed; z-index: 40; left: 50%; top: calc(env(safe-area-inset-top) + 42px); transform: translateX(-50%); max-width: min(70vw, 480px);
+  padding: 5px 12px; border-radius: 999px; background: var(--hud-panel-fuerte); border: 1px solid var(--hud-borde); color: #e8e2d8; font-size: 12px; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; text-shadow: var(--hud-texto-sombra); }
+.pistabreve[hidden] { display: none; }
+.pistabreve.cerca { top: auto; left: auto; transform: none; right: calc(env(safe-area-inset-right) + 200px); bottom: calc(env(safe-area-inset-bottom) + 26px); max-width: 44vw; }
+/* abajo a la izquierda: dados (un solo botón), PA, ficha y quitar la selección */
+#dadoflot { display: none; }
+body.apaisado #dadoflot { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 8px; border-radius: 50%;
+  background: linear-gradient(#2c3c52, #0b121c); border: 2px solid var(--side, var(--eq0)); box-shadow: var(--hud-orbe); }
+body.apaisado #dadoflot svg { width: 100%; height: 100%; }
+body.apaisado #dadoflot svg rect { fill: var(--side, var(--eq0)); } body.apaisado #dadoflot svg circle { fill: #0b121c; }
+body.apaisado .filapista, body.apaisado:has(.acciones.especial) .filapista { left: calc(var(--seg-i) + 8px); right: auto; transform: none; bottom: calc(var(--seg-b) + 8px); width: auto; max-width: calc(100% - 330px);
+  background: none; border: 0; padding: 0; gap: 6px; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.apaisado .filapista .pasel { background: var(--hud-panel); border-radius: 22px; }
+/* una sola caja de dados, a la izquierda, con el color del bando que tira (--side) */
+body.apaisado .dicedock, body.apaisado .dicedock.s0, body.apaisado .dicedock.s1,
+body.apaisado:has(.acciones.especial) .dicedock.s1, body.apaisado.desp-plegada:has(.acciones.especial) .dicedock.s1 {
+  left: calc(var(--seg-i) + 8px); right: auto; transform: none; bottom: 60px; width: min(380px, calc(100% - 300px)); align-items: flex-start; }
+/* panel de habilidades: de alto casi completo, a la derecha (el abanico se esconde mientras está abierto) */
+body.apaisado .habpanel:not([hidden]) { top: 8px; bottom: 8px; right: 8px; width: min(42%, 320px); }
+/* marcador de arriba: pequeño, con los puntos de victoria de cada bando (los PM quedan dentro de la hoja de puntuación) */
+body.apaisado .hudbot { top: calc(var(--seg-t) + 4px); }
+body.apaisado .hudbot button.hbug { min-height: 30px; padding: 0 10px; gap: 8px; }
+body.apaisado .hbug .hcp { display: none; }
+body.apaisado .hbug .hvp { font-size: 17px; line-height: 1; }
+body.apaisado .hbug .htp { font-size: 10px; padding-left: 8px; }
+/* duelo: una etiqueta compacta arriba al centro; las tarjetas, solo retrato y nombre */
+body.apaisado .du-etq { left: 50%; transform: translateX(-50%); top: calc(var(--seg-t) + 4px); max-width: 50%; padding: 2px 4px 2px 12px; border-radius: 999px; gap: 6px; }
+body.apaisado .du-lineas { flex-direction: row; gap: 10px; white-space: nowrap; overflow: hidden; }
+body.apaisado .du-lineas span:nth-child(n+3) { display: none; }
+body.apaisado .du-card { max-width: 30%; }
+body.apaisado .du-card .du-barra, body.apaisado .du-card small { display: none; }
+body.apaisado .du-card.def { right: 66px; }
+/* la caja de dados, compacta (los dados miden 22 px: no necesita más) y con los dados en el color del bando que tira */
+body.apaisado .dicemat { padding: 3px 6px 5px; }
+body.apaisado .dmbar { margin-bottom: 3px; gap: 3px; }
+body.apaisado .dmbar .mini { min-height: 30px; padding: 0 6px; }
+body.apaisado .dmplay { height: 76px; }
+body.apaisado .dmslots { height: 38px; margin-top: 4px; }
+body.apaisado .dmsum { margin-top: 3px; font-size: 11px; min-height: 0; }
+body.apaisado .dmfelt::after { display: none; }
+body.apaisado .mdie:not(.crit):not(.hit):not(.miss) { background: var(--side); }
+body.apaisado .mdie:not(.crit):not(.hit):not(.miss) i { background: #0b121c; }
+body.apaisado .dicedock { bottom: 60px; }
+.pistabreve:not(.cerca) { top: calc(env(safe-area-inset-top) + 60px); }
+body.apaisado .dmbar .dmsound, body.apaisado .dmbar .dmtitle { display: none; }
+body.apaisado .dmbar .mini { min-width: 28px; font-size: 12px; }
+body.apaisado .dmbar .dmend { margin-left: 0; }
+body.apaisado .dmsum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.apaisado .dmsum .hint { display: inline; }
+body.apaisado .dmbar { flex-wrap: nowrap; }
+body.apaisado .dmbar .mini { padding: 0 3px; min-width: 26px; }
+body.apaisado .dmbar .dmthrow { padding: 0 8px; }

@@ -64,10 +64,9 @@ export function renderDuelo() {
   if (activo) { try { res = resumen(a, b); } catch (e) { res = null; } }
   document.body.classList.toggle("duelo-activo", !!(activo && res));
   if (!activo || !res) { box.hidden = true; ultimo = ""; return; }
-  const src = res.confirmar && document.getElementById(res.confirmar.id);
   const html = tarjeta(a, "atq") + tarjeta(b, "def") +
     `<div class="du-etq" role="group" aria-label="${esc(res.tipo || "")}"><div class="du-lineas">${res.lineas.map((l, i) => `<span${i === 0 ? ' class="du-l0"' : ""}>${esc(l)}</span>`).join("")}</div>` +
-    `<div class="du-botones">${res.confirmar ? `<button class="du-ok" id="duok"${src && src.disabled ? " disabled" : ""} data-press="${res.confirmar.id}">${esc(res.confirmar.texto)}</button>` : ""}` +
+    `<div class="du-botones">` +
     `<button class="du-x" id="dux" aria-label="${D.cancelar}" title="${D.cancelar}">✕</button></div></div>`;
   box.hidden = false;
   if (html !== ultimo) { box.innerHTML = html; ultimo = html; }
