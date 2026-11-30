@@ -106,9 +106,12 @@ export function buildStatic() {
         const vert = t.h > t.w;
         for (const s of wallSegments(t)) {
           const seg = el("rect", {x:px(s.x), y:px(s.y), width:px(s.w), height:px(s.h),
-            fill: t.hatch ? "#5a5244" : (WALL_FILL[s.z] || "#2b2a26"), "data-tid":t.id}, gStatic);
+            fill: t.acc ? "#a8721f" : t.hatch ? "#5a5244" : (WALL_FILL[s.z] || "#2b2a26"), "data-tid":t.id,
+            ...(t.acc ? {stroke:PUERTA_COL, "stroke-width":1.2, "stroke-dasharray":"3 2"} : {})}, gStatic);
           const tip = document.createElementNS(NS, "title");
-          tip.textContent = t.hatch
+          tip.textContent = t.acc
+            ? T.terreno.puerta(s.z)
+            : t.hatch
             ? T.terreno.escotilla
             : t.noclimb
             ? T.terreno.mampara(s.z)
@@ -157,7 +160,8 @@ function renderFineTerrain() {
     tip(el("path", {d: OVERHEAD.map(r => rp(r)).join(""), fill:"url(#ovhatch)", opacity:0.8}, gStatic),
       T.terreno.pisoSuperior(T.mover.nombre.reposition + (RULES.moves.charge ? "/" + T.mover.nombre.charge : "")));
   const byKZ = new Map();
-  for (const t of TERRAIN) { const key = t.kind + "|" + t.z; if (!byKZ.has(key)) byKZ.set(key, []); byKZ.get(key).push(t); }
+  const puertas = TERRAIN.filter(t => t.acc);   // terreno accesible: se dibuja aparte, encima
+  for (const t of TERRAIN) if (!t.acc) { const key = t.kind + "|" + t.z; if (!byKZ.has(key)) byKZ.set(key, []); byKZ.get(key).push(t); }
   const gShadow = el("g", {opacity:0.16, "clip-path":"url(#boardclip)"}, gStatic);
   for (const [key, list] of byKZ) {        // a smear from the foot to the tip, so thin walls read as height
     const z = +key.split("|")[1], d = list.map(t => rp(t)).join("");
@@ -184,6 +188,13 @@ function renderFineTerrain() {
       ? T.terreno.pesado(z, climbText(z))
       : T.terreno.ligero(z, climbText(z));
     tip(el("path", {d: list.map(t => rp(t)).join(""), fill, stroke: fill, "stroke-width":0.6, "data-kind":kind}, gStatic), text);
+  }
+  if (puertas.length) {
+    const pat2 = el("pattern", {id:"puertahatch", width:6, height:6, patternUnits:"userSpaceOnUse", patternTransform:"rotate(-45)"}, gStatic);
+    el("rect", {width:6, height:6, fill:"#8a5a14"}, pat2);
+    el("line", {x1:0, y1:0, x2:0, y2:6, stroke:"#e0a43a", "stroke-width":2.5}, pat2);
+    for (const t of puertas)
+      tip(el("path", {d: rp(t), fill:"url(#puertahatch)", stroke:PUERTA_COL, "stroke-width":1, "data-kind":"puerta"}, gStatic), T.terreno.puerta(t.z));
   }
   for (const p of MAP.place || []) {        // rubble heights, as on the rect maps
     const tpl = VOLKUS_PIECES.templates[p.k];
@@ -243,6 +254,7 @@ export function rangeRings() {
   return out;
 }
 const BASE_TRAIL = "#e8822e";   // faint orange: the base's path and its outline per increment
+const PUERTA_COL = "#d19a2e";   // ámbar: las puertas (terreno accesible) y el tramo que las cruza
 function renderOps() {
   gOps.innerHTML = "";
   // markers placed from the Ops panel (grenades, mission tokens), under the operatives
@@ -515,7 +527,7 @@ export function renderOverlay(cursor) {
       // the ground the base sweeps (as wide as the base) and a faint base outline at every
       // increment, so it's clear how the base itself gets round terrain and other models
       const swept = el("g", {opacity:0.9}, gOverlay);
-      for (const st of steps) if (!st.climb)
+      for (const st of steps) if (!st.climb && !st.door)
         el("line", {x1:px(st.x1), y1:px(st.y1), x2:px(st.x2), y2:px(st.y2), stroke:BASE_TRAIL,
           "stroke-width":px(2 * R), "stroke-linecap":"round", opacity:0.13}, swept);
       for (const st of steps)
@@ -527,7 +539,15 @@ export function renderOverlay(cursor) {
         inch += st.cost;
         const c = inch <= state.drag.primAllow + 1e-9 || !state.drag.p2 ? colorOf(state.drag.p1.type) : colorOf(state.drag.p2.type);
         if (st.gap) el("line", {x1:px(st.gap[0]), y1:px(st.gap[1]), x2:px(st.x1), y2:px(st.y1), stroke:c, "stroke-width":2}, gOverlay);
-        if (st.climb) { // a climb (over a wall, or onto a floor) or a drop: bold amber rungs + the height paid
+        if (st.door) { // terreno accesible (puerta): cruza directo, con 1″ extra
+          el("line", {x1:px(st.x1), y1:px(st.y1), x2:px(st.x2), y2:px(st.y2), stroke:PUERTA_COL, "stroke-width":3, "stroke-dasharray":"2 4"}, gOverlay);
+          const lx = px((st.x1+st.x2)/2), ly = px(Math.max(st.y1, st.y2)) + 22, ltxt = T.mover.tramoPuerta(st.cost - st.extra, st.cost);
+          el("rect", {x: lx - ltxt.length * 3.85 - 6, y: ly - 13, width: ltxt.length * 7.7 + 12, height: 18, rx: 4,
+            fill:"#fbf6ea", "fill-opacity":0.92, stroke:PUERTA_COL, "stroke-width":1}, gOverlay);
+          el("text", {x: lx, y: ly, "text-anchor":"middle", fill:"#7a4a08",
+            "font-family":"'JetBrains Mono',monospace", "font-size":12, "font-weight":600}, gOverlay).textContent = ltxt;
+          el("circle", {cx:px(st.x2), cy:px(st.y2), r:3.2, fill:"#efe8d8", stroke:PUERTA_COL, "stroke-width":1.5}, gOverlay);
+        } else if (st.climb) { // a climb (over a wall, or onto a floor) or a drop: bold amber rungs + the height paid
           el("line", {x1:px(st.x1), y1:px(st.y1), x2:px(st.x2), y2:px(st.y2),
             stroke: st.kind === "drop" ? "#3f7bb5" : "#b5731f", "stroke-width":3, "stroke-dasharray":"3 3"}, gOverlay);
           // climb label sits below the rungs on a light backing, clear of the move label above

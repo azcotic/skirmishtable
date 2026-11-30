@@ -286,7 +286,7 @@ function landDrag(d) {
   if (d.libre) return aterrizarLibre(d);
   const chained = d.total > d.primAllow + 1e-9 && d.p2;
   const repeat = d.op.used.includes(d.p1.type) || (chained && d.op.used.includes(d.p2.type));
-  const vert = chopIncrements(d.path).filter(st => st.climb);
+  const vert = chopIncrements(d.path).filter(st => st.climb || st.door);
   snapshot();
   registrarMovimiento(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type]);
   d.op.x = d.goal[0]; d.op.y = d.goal[1]; d.op.z = d.goalZ || 0;
@@ -301,7 +301,7 @@ function landDrag(d) {
   d.op.used.push(d.p1.type);
   if (chained) d.op.used.push(d.p2.type);
   const TM = T.mover;
-  const climbNote = vert.length ? TM.incluye(vert.map(st => st.kind === "up"
+  const climbNote = vert.length ? TM.incluye(vert.map(st => st.door ? TM.trepaPuerta(st.cost) : st.kind === "up"
       ? TM.trepaSube(st.climb, st.level.name, st.up)
       : st.kind === "drop" ? TM.trepaBaja(st.climb, st.level.name, st.down)
       : TM.trepaCruza(st.climb, st.up, st.down))) : "";

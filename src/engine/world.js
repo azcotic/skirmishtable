@@ -8,7 +8,7 @@ import { VOLKUS_LAYOUTS } from '../data/volkus-layouts.js';
 import { GALLOWDARK_LAYOUTS } from '../data/gallowdark-layouts.js';
 import { VOLKUS_TERRAIN } from '../data/volkus-ruins.js';
 import { dist, opR } from './geometry.js';
-import { buildClearance, buildLevels, clearAt, composeFine, deriveFineLists, newGrid, rasterizeRects } from './grid.js';
+import { buildClearance, buildLevels, clearAt, composeFine, deriveFineLists, marcarAccesible, newGrid, rasterizeRects } from './grid.js';
 import { buildNav } from './movement.js';
 import { convertVolkusBag, gallowdarkModels3d } from '../import/tts.js';
 
@@ -196,12 +196,14 @@ export function buildWorld(map, roster = DEFAULT_ROSTER) {
   newGrid();
   if (MAP.fine) {                                        // pieces' traced footprints -> grid -> draw lists
     composeFine(MAP.place);
+    for (const r of MAP.puertas || []) marcarAccesible(...r);   // puertas por posición (ver data/volkus-puertas.js)
     ({terrain: TERRAIN, decor: DECOR, overhead: OVERHEAD} = deriveFineLists());
   } else {
     TERRAIN = JSON.parse(JSON.stringify(MAP.terrain));   // fresh copies: no stale caches
     DECOR = JSON.parse(JSON.stringify(MAP.decor || [])); // fire steps: drawn, never block
     OVERHEAD = [];
     rasterizeRects();
+    for (const r of MAP.puertas || []) marcarAccesible(...r);
   }
   buildClearance();
   buildLevels();                                        // upper floors an operative can climb onto
