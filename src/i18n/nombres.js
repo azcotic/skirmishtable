@@ -9,6 +9,13 @@
  * inglés y con variantes ("Rubric Gunner (Warpflamer)", "Tzaangor Horn Blower"…):
  * nombreES() los pasa al nombre oficial y traducirCatalogo() lo aplica al arrancar.
  */
+import garraNemesis from '../data/teams/garra-nemesis.js';
+import aquelarreDisforme from '../data/teams/aquelarre-disforme.js';
+import angelesMuerte from '../data/teams/angeles-muerte.js';
+import sauriosLustria from '../data/teams/saurios-lustria.js';
+import marinesPlaga from '../data/teams/marines-plaga.js';
+import kommandos from '../data/teams/kommandos.js';
+import fellgor from '../data/teams/fellgor.js';
 
 export const COMANDOS = {
   'Angels of Death': 'Ángeles de la Muerte',
@@ -93,46 +100,11 @@ export const AGENTES = {
   'Night Lord Warrior': 'Combatiente',
 };
 
-// Ardides de cada comando (solo los nombres oficiales; su efecto se lee en la ficha del comando).
-// Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-const ARDIDES_GN = {
-  estrategia: ['Venimos a por vosotros', 'La caza negra', 'Avistar la presa', 'Volver a la oscuridad'],
-  tiroteo: ['Vocogrito', 'Muerte al falso emperador', 'Predisposición homicida', 'Luchador rastrero'],
-};
-const ARDIDES_AD = {
-  estrategia: ['Protección etérea', 'El destino es mi arma', 'Hermandad de hechiceros', 'Rebaño salvaje'],
-  tiroteo: ['Todo es polvo', 'Plan caprichoso', 'Cábala psíquica', 'Rebaño mutante'],
-};
-const ARDIDES_AM = {
-  estrategia: ['Doctrina de combate', 'Y no conocerán el miedo', 'Tácticas flexibles', 'Indomitus'],
-  tiroteo: ['Ajustar doctrina', 'Fisiología transhumana', 'Asalto de choque', 'Ira de venganza'],
-};
-const ARDIDES_SL = {
-  estrategia: ['Emboscada en la jungla', 'Furia predadora'],
-  tiroteo: ['Escurridizos', 'Colmillo en la brecha', 'Señor del Espacio y el Tiempo'],
-};
-const ARDIDES_MP = {
-  estrategia: ['Contagio', 'Lentos y mortíferos', 'Nube de moscas', 'Nurgletes'],
-  tiroteo: ['Veneno virulento', 'Final ponzoñoso', 'Robustez enfermiza', 'Maldición de la podredumbre'],
-};
-const ARDIDES_OK = {
-  estrategia: ['¡Dakka! ¡Dakka! ¡Dakka!', '¡Waaagh!', 'Ezkondidoz', '¡Sssshhhh!'],
-  tiroteo: ['¡Machakazloz!', 'Zolo ez un razguño', 'Aztutoz pero brutoz', 'No te parez'],
-};
-const ARDIDES_FG = {
-  estrategia: ['Temperamento violento', 'Emboscada', 'Disparos desgarradores', 'Determinación temeraria'],
-  tiroteo: ['Asalto despiadado', 'Rabia salvaje', 'Furia animal', 'Impulso sangriento'],
-};
-export const ARDIDES = {
-  '3348911404': ARDIDES_OK,   // Orkomandos
-  '3464059773': ARDIDES_FG,   // Expoliagores Impíos (Fellgor Ravagers)
-  '3466172522': ARDIDES_MP,   // Marines de Plaga
-  '3272457903': ARDIDES_SL,   // Saurios de Lustria (comando casero)
-  '2272196183': ARDIDES_AM,   // Ángeles de la Muerte
-  '3352828814': ARDIDES_GN,   // Garra Némesis
-  '3348897103': ARDIDES_AD,   // Aquelarre Disforme
-  '3352921015': ARDIDES_AD,   // Aquelarre Disforme (modelos de Space Marine 2)
-};
+// Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
+// agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor]
+  .map(c => [c.id, c.ardides]));
+ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 
 // variantes con que los mods de Steam nombran a los mismos agentes
 const ALIAS = {

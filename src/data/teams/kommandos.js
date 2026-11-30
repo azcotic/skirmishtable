@@ -18,6 +18,11 @@ export default {
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
   reglasFaccion: ['degolladorez'],
+  // ardides (nombres oficiales en español); qué hace cada uno, con nuestras palabras, en src/i18n/es.js (T.ardidDesc)
+  ardides: {
+    estrategia: ['¡Dakka! ¡Dakka! ¡Dakka!', '¡Waaagh!', 'Ezkondidoz', '¡Sssshhhh!'],
+    tiroteo: ['¡Machakazloz!', 'Zolo ez un razguño', 'Aztutoz pero brutoz', 'No te parez'],
+  },
   armas: {
     // Noble
     piztola:          R("Piztola", 4, 4, 3, 4, ['Range 8"']),

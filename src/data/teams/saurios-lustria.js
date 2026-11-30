@@ -16,6 +16,11 @@ export default {
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
   reglasFaccion: [],
+  // ardides (nombres oficiales en español); qué hace cada uno, con nuestras palabras, en src/i18n/es.js (T.ardidDesc)
+  ardides: {
+    estrategia: ['Emboscada en la jungla', 'Furia predadora'],
+    tiroteo: ['Escurridizos', 'Colmillo en la brecha', 'Señor del Espacio y el Tiempo'],
+  },
   armas: {
     jabalinaEstelar:  R("Jabalina estelar", 4, 3, 3, 4, ['Range 6"', "Limited 1"]),
     espadaCelestita:  M("Espada de celestita", 5, 3, 4, 6, ["Brutal"]),

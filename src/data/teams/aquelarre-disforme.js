@@ -14,6 +14,11 @@ export default {
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
   reglasFaccion: ['dones'],
+  // ardides (nombres oficiales en español); qué hace cada uno, con nuestras palabras, en src/i18n/es.js (T.ardidDesc)
+  ardides: {
+    estrategia: ['Protección etérea', 'El destino es mi arma', 'Hermandad de hechiceros', 'Rebaño salvaje'],
+    tiroteo: ['Todo es polvo', 'Plan caprichoso', 'Cábala psíquica', 'Rebaño mutante'],
+  },
   armas: {
     proyectilCondenacion: R("Proyectil de condenación", 4, 3, 4, 2, ["PSYCHIC", "Devastating 2", "Lethal 5+"]),
     descargaFlujo:        R("Descarga de flujo", 4, 3, 3, 4, ["PSYCHIC", 'Blast 2"', "Rending"]),

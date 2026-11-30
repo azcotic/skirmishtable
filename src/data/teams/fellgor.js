@@ -20,6 +20,11 @@ export default {
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
   reglasFaccion: ['furiaAsesina'],
+  // ardides (nombres oficiales en español); qué hace cada uno, con nuestras palabras, en src/i18n/es.js (T.ardidDesc)
+  ardides: {
+    estrategia: ['Temperamento violento', 'Emboscada', 'Disparos desgarradores', 'Determinación temeraria'],
+    tiroteo: ['Asalto despiadado', 'Rabia salvaje', 'Furia animal', 'Impulso sangriento'],
+  },
   armas: {
     // Cuernoférreo
     pistolaCorrompida: R("Pistola corrompida", 4, 4, 3, 5, ['Range 8"', "Rending"]),

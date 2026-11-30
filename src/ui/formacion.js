@@ -9,7 +9,6 @@
  * pegamento. Las acciones llegan como `data-a` de cada botón (o de cada desplegable, con su valor).
  */
 import { T, pulg, traducirRegla } from '../i18n/es.js';
-import { ARDIDES } from '../i18n/nombres.js';
 import { pesoAgente, puedeAnadir, recomendadosDe } from '../data/teams/index.js';
 import { equipoDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
 import { COSTE_ARDID } from '../game/fases.js';
@@ -258,7 +257,7 @@ function vistaEquipo(b, ui) {
 
 /* ---------- vista: reglas del comando ---------- */
 function vistaReglas(b, ui, ctx) {
-  const c = F.comandoDe(b), R = Q().reglas, ard = ARDIDES[c.id] || {};
+  const c = F.comandoDe(b), R = Q().reglas, ard = c.ardides || {};   // los ardides, en el archivo de cada comando
   const S = F.seccionesHabilidades(c);
   let lista = '', det = `<p class="fm2-nota">${R.toca}</p>`;
   if (ui.rgTab === 'faccion') {

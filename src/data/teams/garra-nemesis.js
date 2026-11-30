@@ -15,6 +15,11 @@ export default {
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
   reglasFaccion: [],
+  // ardides (nombres oficiales en español); qué hace cada uno, con nuestras palabras, en src/i18n/es.js (T.ardidDesc)
+  ardides: {
+    estrategia: ['Venimos a por vosotros', 'La caza negra', 'Avistar la presa', 'Volver a la oscuridad'],
+    tiroteo: ['Vocogrito', 'Muerte al falso emperador', 'Predisposición homicida', 'Luchador rastrero'],
+  },
   armas: {
     pistolaBolter:    R("Pistola bólter", 4, 3, 3, 4, ['Range 8"']),
     pistolaPlasmaN:   R("Pistola de plasma (normal)", 4, 3, 3, 5, ['Range 8"', "Piercing 1"]),
