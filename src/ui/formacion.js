@@ -161,7 +161,7 @@ function panelAgente(b, ui) {
   const a = c.agentes[k], clave = claveCuerpo(c, k), url = urlCuerpo(c, k);
   const perfil = [[M.perfil.mov, pulg(a.move)], [M.perfil.salv, `${a.save}+`], [M.perfil.heridas, a.wounds], [M.perfil.lpa, a.apl]]
     .map(([e, v], n) => `<div class="fm2-stat s${n}"><span>${e}</span><b>${v}</b><i class="ico ico-${['mov', 'salv', 'heridas', 'lpa'][n]}"></i></div>`).join('');
-  const armas = a.armas.map(w => {
+  const armas = F.armasDe(b, i).map(w => {
     const x = c.armas[w];
     return x ? `<button class="fm2-fila-det" data-a="hoja:arma:${w}"><i class="fm2-ic">${ICONO_ARMA[x.type] || ICONO_ARMA.R}</i><span><b>${esc(x.name)}</b><small>${x.type === 'M' ? M.combate : M.distancia}</small></span><em>›</em></button>` : '';
   }).join('');

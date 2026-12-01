@@ -102,11 +102,38 @@ export function porElegir(b) {
   const c = comandoDe(b);
   return eleccionesDe(c.id).flatMap(e => b.agentes.map((k, i) => e.agentes.includes(k) ? { e, i } : null).filter(Boolean));
 }
-export const elegidoDe = (b, x) => (b.faccion[x.i] || {})[x.e.id];
+// Las elecciones de arma (alguna opción trae `equipo`) las hace cada agente por su cuenta; las demás, los del mismo tipo juntos
+const esDeArma = e => e.opciones.some(o => o.equipo);
+// La opción de arma por defecto de un agente: la que lleva exactamente las armas de su ficha (undefined si ninguna coincide)
+export function opcionPorDefecto(e, agente) {
+  if (!esDeArma(e) || !agente) return undefined;
+  const mismas = (x, y) => x.length === y.length && x.every(v => y.includes(v));
+  const o = e.opciones.find(o => o.equipo && mismas(o.equipo, agente.armas));
+  return o ? o.id : undefined;
+}
+export const elegidoDe = (b, x) => (b.faccion[x.i] || {})[x.e.id] || opcionPorDefecto(x.e, comandoDe(b).agentes[b.agentes[x.i]]);
+// Anota las armas por defecto de cada agente en el borrador (así cuentan como elegidas al validar, guardar y jugar)
+export function completarArmas(b) {
+  for (const x of porElegir(b)) {
+    const d = opcionPorDefecto(x.e, comandoDe(b).agentes[b.agentes[x.i]]);
+    if (d && !(b.faccion[x.i] || {})[x.e.id]) b.faccion[x.i] = { ...(b.faccion[x.i] || {}), [x.e.id]: d };
+  }
+  return b;
+}
+// Las armas que lleva el agente i del borrador: las de la opción de arma elegida (o la de su ficha) o, si no, las de su ficha
+export function armasDe(b, i) {
+  const c = comandoDe(b), k = b.agentes[i], a = c.agentes[k];
+  for (const e of eleccionesDe(c.id)) {
+    if (!e.agentes.includes(k) || !esDeArma(e)) continue;
+    const id = (b.faccion[i] || {})[e.id] || opcionPorDefecto(e, a), o = e.opciones.find(x => x.id === id);
+    if (o && o.equipo) return o.equipo;
+  }
+  return a.armas;
+}
 // lo que ya eligieron los demás agentes en esa elección (si es "única", no se repite)
 export const tomadas = (b, x) => porElegir(b).filter(y => y.e === x.e && y.i !== x.i).map(y => elegidoDe(b, y)).filter(Boolean);
-// los que eligen junto con x: él solo si la elección es "única"; si no, todos los del mismo tipo
-export const mismos = (b, x) => x.e.unica ? [x] : porElegir(b).filter(y => y.e === x.e && b.agentes[y.i] === b.agentes[x.i]);
+// los que eligen junto con x: él solo si la elección es "única" o de arma; si no, todos los del mismo tipo
+export const mismos = (b, x) => x.e.unica || esDeArma(x.e) ? [x] : porElegir(b).filter(y => y.e === x.e && b.agentes[y.i] === b.agentes[x.i]);
 // Los grupos que se muestran, una tarjeta por grupo: { e, miembros: [{e, i}...] }
 export function gruposDeElecciones(b) {
   const grupos = [], vistos = new Set();
@@ -164,6 +191,7 @@ export function repartirB(b, familia, n) {
 // { ok, errores, agentes: {ok, errores, usadas, max}, pestanas: { agentes, habilidades } (true = falta algo) }
 export function estado(b, ctx = {}) {
   const c = comandoDe(b);
+  completarArmas(b);
   const ag = validarComando(c, b.agentes);
   const v = validarEquipo({ ...b, nombre: b.nombre || 'x' }, ctx);
   const faltaHab = v.errores.some(([t]) => ['falta', 'opcion', 'opcionRepetida', 'tacticas', 'saurios'].includes(t));
@@ -175,6 +203,7 @@ export function nombreSugerido(b, personalizado = 'Personalizado') {
 }
 // Los datos para guardarEquipo (sin id ni creado)
 export function datosParaGuardar(b, nombre) {
+  completarArmas(b);
   return { nombre, comando: b.comando, base: typeof b.origen === 'string' && b.origen.startsWith('recomendado:') ? b.origen : undefined,
     agentes: [...b.agentes], armas: { ...b.armas }, faccion: copia(b.faccion), equipo: [...b.equipo], granadas: { ...b.granadas },
     tacticas: [...b.tacticas], saurios: [...b.saurios] };
@@ -182,6 +211,7 @@ export function datosParaGuardar(b, nombre) {
 // Copia el borrador a la `eleccion` de inicio.js para el bando s
 export function aplicarAEleccion(b, eleccion, s, etiqueta) {
   const c = comandoDe(b);
+  completarArmas(b);
   eleccion.comando[s] = b.comando;
   eleccion.plantilla[s] = [...b.agentes];
   eleccion.config[s] = etiqueta || b.nombre || '';
