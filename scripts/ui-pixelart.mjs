@@ -443,6 +443,100 @@ function alas() {
   return c;
 }
 
+
+/* ---------- efectos de combate (tiras de 6 cuadros de 48 x 48): corte, disparo y veneno ---------- */
+const FX_N = 6, FX_T = 48;
+const PAL_FILO = ['#ffffff', '#e8f6ff', '#9ad4f0', '#5a8fb0', '#2a4a60'];
+const PAL_FUEGO = ['#fffbe0', '#ffe27a', '#ff9a3a', '#c2501c', '#5a2410'];
+const PAL_HUMO = ['#9aa09a', '#6e7670', '#4a514e', '#2e3433', '#1a1f1f'];
+const PAL_VENENO = ['#e6ffb0', '#a6e04a', '#6fb02a', '#3f7a1a', '#22420e'];
+function tira(dibujar) {
+  const c = lienzo(FX_T * FX_N, FX_T);
+  for (let f = 0; f < FX_N; f++) { const cuadro = lienzo(FX_T, FX_T); dibujar(cuadro, f, azar(100 + f)); copiaPx(c, cuadro, f * FX_T, 0); }
+  return c;
+}
+// Corte: un tajo en arco de la esquina superior izquierda a la inferior derecha; crece y luego se desvanece desde el origen
+function fxCorte() {
+  return tira((c, f, r) => {
+    const t = Math.min(1, (f + 1) / 3.2), cola = f < 3 ? 0 : (f - 2) * .3, N = 22;
+    for (let i = 0; i < N; i++) {
+      const s0 = i / N, s1 = (i + 1) / N;
+      if (s1 > t || s0 < cola) continue;
+      const p = s => [6 + 36 * s, 8 + 32 * s + 7 * Math.sin(Math.PI * s)], [x0, y0] = p(s0), [x1, y1] = p(s1);
+      const ancho = 5 * (1 - Math.pow(Math.abs(2 * ((s0 + s1) / 2) - 1), 1.6)) + .7;
+      capsula(c, x0, y0, x1, y1, ancho, ancho, PAL_FILO, r, { luz: .9 });
+    }
+    if (f >= 2 && f <= 4) for (let k = 0; k < 6; k++) c.pon(Math.round(26 + r() * 16), Math.round(24 + r() * 16), PAL_FILO[r() < .5 ? 0 : 2]);   // chispas
+  });
+}
+// Disparo: estallido de rayos con núcleo amarillo que se apaga en humo
+function fxDisparo() {
+  return tira((c, f, r) => {
+    const R = [7, 13, 19, 21, 17, 12][f], pal = f >= 4 ? PAL_HUMO : PAL_FUEGO, cx = 24, cy = 24;
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4 + (f % 2) * .2, largo = R * (k % 2 ? .62 : 1);
+      capsula(c, cx, cy, cx + Math.cos(a) * largo, cy + Math.sin(a) * largo, 3.2, .6, pal, r, { luz: .45 });
+    }
+    elipse(c, cx, cy, Math.max(2, R * .42), Math.max(2, R * .42), pal, r, -.3, -.4);
+    if (f <= 3) elipse(c, cx, cy, Math.max(1, R * .2), Math.max(1, R * .2), ['#ffffff', '#fffbe0'], r, 0, 0, false);
+  });
+}
+// Veneno: bocanadas verdes que suben y se disuelven
+function fxVeneno() {
+  return tira((c, f, r) => {
+    const puffs = [[14, 32, 7], [26, 33, 8], [36, 30, 6], [20, 24, 6], [31, 22, 5]];
+    puffs.forEach(([x, y, rr], i) => {
+      const s = Math.max(0, f - i * .25), dy = -s * 5.5, k = 1 + s * .08, desv = f >= 4 ? .45 : 0;
+      if (f === 5 && i % 2) return;
+      elipse(c, x + Math.sin(s * 1.7 + i) * 2, y + dy, rr * k, rr * k * .9, PAL_VENENO.map((col, j) => (j >= 3 && desv ? PAL_VENENO[Math.min(4, j + 1)] : col)), r, -.4, -.6);
+    });
+  });
+}
+
+const PAL_PLASMA = ['#ffffff', '#c4f6ff', '#4fc3f7', '#1e6fb0', '#0c2f5a'];
+const PAL_LASER = ['#ffffff', '#ffd6d6', '#ff5a5a', '#b01e1e', '#4a0c0c'];
+function anillo(c, cx, cy, R, grosor, pal, r) {
+  const n = Math.max(12, Math.round(R * 2.4));
+  for (let i = 0; i < n; i++) { const a0 = i / n * 2 * Math.PI, a1 = (i + 1.4) / n * 2 * Math.PI; capsula(c, cx + Math.cos(a0) * R, cy + Math.sin(a0) * R, cx + Math.cos(a1) * R, cy + Math.sin(a1) * R, grosor, grosor, pal, r, { luz: .6 }); }
+}
+// Plasma: esfera azul blanca que crece y suelta un anillo de energía
+function fxPlasma() {
+  return tira((c, f, r) => {
+    const R = [4, 8, 12, 14, 10, 5][f];
+    if (f >= 2 && f <= 4) anillo(c, 24, 24, 12 + (f - 2) * 4, 1.4, PAL_PLASMA, r);
+    elipse(c, 24, 24, R, R, PAL_PLASMA, r, -.3, -.4);
+    if (f <= 3) elipse(c, 24, 24, Math.max(1, R * .45), Math.max(1, R * .45), ['#ffffff', '#c4f6ff'], r, 0, 0, false);
+    for (let k = 0; k < 5; k++) if (f >= 1 && f <= 4) c.pon(Math.round(8 + r() * 32), Math.round(8 + r() * 32), PAL_PLASMA[r() < .5 ? 0 : 2]);
+  });
+}
+// Láser: un rayo rojo que llega desde arriba a la izquierda y estalla en el blanco
+function fxLaser() {
+  return tira((c, f, r) => {
+    const t = Math.min(1, (f + 1) / 2.4), ap = f >= 4 ? .5 : 1;
+    if (f <= 4) capsula(c, 2, 2, 2 + 22 * t, 2 + 22 * t, 2.4 * ap, 1.2 * ap, PAL_LASER, r, { luz: .9 });
+    if (f >= 2) { const R = [0, 0, 5, 10, 8, 4][f]; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; capsula(c, 24, 24, 24 + Math.cos(a) * R, 24 + Math.sin(a) * R, 1.8, .5, PAL_LASER, r, { luz: .6 }); } elipse(c, 24, 24, Math.max(1.5, R * .35), Math.max(1.5, R * .35), PAL_LASER, r, 0, 0, false); }
+  });
+}
+// Llamas: lenguas de fuego que suben y vacilan
+function fxLlamas() {
+  return tira((c, f, r) => {
+    for (let i = 0; i < 5; i++) {
+      const x = 8 + i * 8, alto = [10, 16, 20, 18, 12, 6][f] * (1 - Math.abs(i - 2) * .18) + Math.sin((f + i) * 1.9) * 2, pal = f >= 5 ? PAL_HUMO : PAL_FUEGO;
+      elipse(c, x + Math.sin((f * 1.3) + i) * 1.5, 42 - alto * .55, 5 - Math.abs(i - 2) * .6, alto * .6, pal, r, -.2, -.8);
+      if (f < 5) elipse(c, x, 43 - alto * .35, 2.2, alto * .3, ['#fffbe0', '#ffe27a'], r, 0, 0, false);
+    }
+  });
+}
+// Impacto contundente: onda de choque y estrellas
+function fxImpacto() {
+  return tira((c, f, r) => {
+    const R = [4, 9, 14, 18, 21, 22][f], g = [3, 3, 2.4, 1.8, 1.2, .8][f];
+    anillo(c, 24, 24, R, g, PAL_FILO.map((_, i) => PAL_FUEGO[i]), r);
+    if (f <= 3) for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + .3, d = R * .7; capsula(c, 24 + Math.cos(a) * d * .4, 24 + Math.sin(a) * d * .4, 24 + Math.cos(a) * d, 24 + Math.sin(a) * d, 2, .5, PAL_FUEGO, r, { luz: .5 }); }
+    if (f <= 2) elipse(c, 24, 24, 5 - f, 5 - f, ['#ffffff', '#fffbe0', '#ffe27a'], r, 0, 0, false);
+  });
+}
+
 // (los emblemas de equipo están en scripts/emblemas.mjs)
 
 fs.mkdirSync(SALIDA, { recursive: true });
@@ -453,6 +547,13 @@ escribir('pedestal.png', pedestal(false));
 escribir('pedestal-sel.png', pedestal(true));
 escribir('calavera.png', calaveraHD(26));
 escribir('calavera-s.png', calaveraHD(16));
+escribir('fx-corte.png', fxCorte());
+escribir('fx-disparo.png', fxDisparo());
+escribir('fx-veneno.png', fxVeneno());
+escribir('fx-plasma.png', fxPlasma());
+escribir('fx-laser.png', fxLaser());
+escribir('fx-llamas.png', fxLlamas());
+escribir('fx-impacto.png', fxImpacto());
 escribir('alas.png', alas());
 escribir('emblema.png', emblema());
 escribir('boton.png', boton(false));

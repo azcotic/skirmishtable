@@ -42,6 +42,7 @@ import { vista } from './vista.js';
 import { RULES, fmtIn, moveSpec } from '../rules/index.js';
 import { mayControl, online } from '../net/sync.js';
 import { showRoll } from './dicetray.js';
+import { escenaCombate, nombreColor } from './combate.js';
 import { fairNote, rollFor } from '../net/roll.js';
 import { renderMinis } from './minis.js';
 import { G, T, pulg } from '../i18n/es.js';
@@ -394,6 +395,7 @@ export async function doShoot() {
       const resto = r.aura ? { n: 0, c: 0 } : bloquear(r.atkN, r.atkC, r.dfn.norm, r.dfn.crit, w.dmgN, w.dmgC);
       await ventanaArdides('recibirDano', { a, b, w, r, normales: resto.n, criticos: resto.c });
     }
+    const vidaAntes = [a.wounds, b.wounds];   // para la escena de combate
     showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
     showRoll(r.dfn.dice, effSave(b), b.team, T.disparo.tiradaDef(b.name, r.dfn.cover));
     b.wounds = Math.max(0, b.wounds - r.dmg);
@@ -413,7 +415,10 @@ export async function doShoot() {
       if (a.wounds === 0) { a.alive = false; line += T.heridas.incapacitado; }
     }
     line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die);     // Devastadora con distancia, Aturdidora
-    logLine(line + fairNote(n), r.dmg > 0, true);   // también en un aviso en pantalla
+    const escena = escenaCombate({ tipo: "shoot", a, b, atq: { dice: r.atk.dice, hit: r.hit }, def: { dice: r.dfn.dice, hit: effSave(b) }, antes: vidaAntes, armas: [r.w.name, null],
+      veneno: [false, line.includes(T.disparo.terrotoxinas(b.name)) || line.includes(T.plaga.ficha(b.name))],
+      resumen: T.escenaCombate.dispara(nombreColor(a), nombreColor(b), r.dmg) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : isInjured(b) ? T.escenaCombate.lesionado(nombreColor(b)) : "") });
+    logLine(line + fairNote(n), r.dmg > 0, !escena);   // también en un aviso en pantalla (si no hay escena de combate)
     rolled(n, done);
     if (secundarios.length) await disparosSecundarios(a, what, secundarios);
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
@@ -525,6 +530,7 @@ export function doFight(opts = {}) {
       cerrarCombate(est, die);     // lo que ocurre al terminar de luchar (Mordisco)
       r = { wa: est.wa, wb: est.wb, hitA: est.hitA, hitB: est.hitB, ra: est.ra, rb: est.rb, a: est.vida[0], b: est.vida[1], pasos: est.pasos };
     }
+    const vidaAntes = [a.wounds, b.wounds];   // para la escena de combate
     showRoll(r.ra.dice, r.hitA, a.team, T.combate.tiradaAtq(a.name));
     showRoll(r.rb.dice, r.hitB, b.team, T.combate.tiradaDef(b.name));
     Object.assign(a, r.a); Object.assign(b, r.b);
@@ -547,7 +553,10 @@ export function doFight(opts = {}) {
     line += textoPasos(r.pasos, a, b) + textoPasosK(r.pasos, a, b);   // Mordisco, Semilla de renacimiento y Ez lo mejor ke zabez hazer?
     line += textoPasosFellgor(r.pasos, a, b);   // Furia asesina y Cazacabezas
     sincronizarFuria(a); sincronizarFuria(b);
-    logLine(line + fairNote(n), true, true);
+    const escena = escenaCombate({ tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
+      veneno: [envenenados.includes(a), envenenados.includes(b)],
+      resumen: T.escenaCombate.combate(nombreColor(a), nombreColor(b), a.wounds, b.wounds) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : "") + (!a.alive ? T.escenaCombate.incapacitado(nombreColor(a)) : "") });
+    logLine(line + fairNote(n), true, !escena);
     rolled(n, done);
     if (!b.alive) alIncapacitar(a, b);
     if (!a.alive) alIncapacitar(b, a);

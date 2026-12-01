@@ -1934,6 +1934,17 @@ export const T = {
     restoLog: n => `${n} ${n === 1 ? 'agente desplegado' : 'agentes desplegados'} al azar en su ${G.zonaDescenso.es}.`,
   },
 
+  // Escena de combate a pantalla completa (src/ui/combate.js)
+  escenaCombate: {
+    titulo: { shoot: 'Disparo', fight: 'Combate' },
+    tiradaAtaque: n => `Tirada de ataque de ${n}`, tiradaDefensa: n => `Tirada de salvación de ${n}`, tiradaCombate: n => `Tirada de ${n}`,
+    cuenta: (c, o) => `${c} ${c === 1 ? 'crítico' : 'críticos'} · ${o} ${o === 1 ? 'éxito' : 'éxitos'}`,
+    continuar: 'Continuar',
+    dispara: (a, b, d) => `${a} dispara a ${b}: ${d === 0 ? 'sin daño' : `${d} de daño`}.`,
+    combate: (a, b, ha, hb) => `${a} combate contra ${b}: quedan ${ha} H y ${hb} H.`,
+    incapacitado: n => ` ${n} queda incapacitado.`, lesionado: n => ` ${n} queda lesionado.`,
+  },
+
   // Colocar los objetos del equipo (escaleras, barricadas, depósitos…) antes de desplegar a los agentes (src/ui/despliegue.js)
   objetos: {
     empieza: equipo => `<b>Objetos del equipo.</b> Antes de desplegar a los agentes, los jugadores se alternan para colocar sus objetos en la mesa, empezando por ${equipo}.`,
@@ -2008,6 +2019,7 @@ export const T = {
     orientacion: { label: 'Orientación del teléfono', help: 'Automático: como siempre (el mapa va vertical con el teléfono de pie). Vertical: el mapa siempre vertical. Horizontal: con el teléfono acostado, el tablero ocupa todo el alto y las acciones van en una columna a la derecha.',
       auto: 'Automático', vertical: 'Vertical', horizontal: 'Horizontal',
       avisoGirar: 'Elegiste el modo horizontal: gira el teléfono para usarlo. Mientras tanto, el juego sigue con el diseño de siempre.' },
+    escenaCombate: { label: 'Escena de combate', help: 'Sí: al resolverse un disparo o un combate, una pantalla muestra a los dos agentes, sus heridas y los dados. No: solo el aviso de texto de siempre.', si: 'Sí', no: 'No' },
     objetivosColocables: { label: 'Objetivos colocables', help: 'No: solo valen los objetivos fijos del mapa (lo normal). Sí: en el panel de operaciones aparece un botón para colocar objetivos extra en la mesa, que cuentan igual que los del mapa.',
       no: 'No (fijos del mapa)', si: 'Sí' },
     activaciones: { label: 'Activaciones', help: 'Alternas: como en las reglas, cada jugador activa un agente y termina su activación antes de que el otro active uno. Libres: puedes mover cualquier agente en cualquier momento (mesa de medir).',
