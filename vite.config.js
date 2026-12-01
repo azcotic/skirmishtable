@@ -12,7 +12,9 @@ export default defineConfig({
   // dominios que no conoce; estos son los de los túneles habituales
   // (el archivo de encuadres lo escribe la pantalla #/encuadres: que no recargue la página mientras se edita)
   server: { watch: { ignored: ['**/src/data/retrato-encuadres.js'] }, allowedHosts: ['.devtunnels.ms', '.trycloudflare.com', '.ngrok-free.app', '.ngrok.app', '.loca.lt'] },
-  build: { target: 'es2020', outDir: 'dist', cssCodeSplit: false, modulePreload: false, assetsInlineLimit: 100000000 },
+  // inlineDynamicImports: todo en un solo archivo aunque haya import() (un trozo aparte daba 404 en el sitio publicado)
+  build: { target: 'es2020', outDir: 'dist', cssCodeSplit: false, modulePreload: false, assetsInlineLimit: 100000000,
+    rollupOptions: { output: { inlineDynamicImports: true } } },
   // Pocos workers a propósito: las pruebas pesadas (rutas, IA, mapas) son de CPU/memoria; con un worker por núcleo
   // se pelean entre sí y todo tarda 2-5 veces más (y salta el timeout). VITEST_MAX_WORKERS lo cambia.
   test: {
