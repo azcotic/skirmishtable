@@ -24,7 +24,7 @@ import { cancelMarker, placeMarkerAt } from './ops.js';
 import { openOpMenu } from './opmenu.js';
 import { effMove } from '../engine/dice.js';
 import { tieneEfecto } from '../data/teams/index.js';
-import { cargarOculto, puede } from '../game/acciones.js';
+import { alMover, cargarOculto, puede, vetosRetroceder } from '../game/acciones.js';
 import { accionesHooks } from './acciones.js';
 import { ganchos } from './saurios-plan.js';
 import { guardianTrasCarga } from './saurios-combate.js';
@@ -33,10 +33,11 @@ import { alReiniciarGestos } from './gestos.js';
 /* ---------- Recolocación libre (Formaciones Eterna y Acechadora de los Saurios de Lustria) ----------
  * state.recolocar = { id, max, lejos }: el agente se arrastra hasta max pulgadas, sin gastar PA ni contar como
  * acción, y si lejos, debe quedar a más de esas pulgadas de los enemigos. Se gasta al soltarlo; Esc la omite. */
-ganchos.recolocar = ({ op, max, lejos }) => {
-  state.recolocar = { id: op.id, max, lejos };
+// valida(aqui, op) -> código de motivo | null; alTerminar(): al soltarlo o cancelar; texto y log: los de quien lo pide
+ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null }) => {
+  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log };
   state.sel = op; state.target = null;
-  hint(T.saurios.pista(op.name, max, lejos));
+  hint(texto || T.saurios.pista(op.name, max, lejos));
   renderAll();
 };
 function planLibre(d, gx, gy, gl) {
@@ -54,18 +55,22 @@ function planLibre(d, gx, gy, gl) {
   d.why = placeBlocked(end[0], end[1], op.id, d.goalLayer) ? "occupied"
     : d.foes.length ? "libreEnZona"
     : rc.lejos && OPS.some(o => o.alive && o.team !== op.team && o.deployed !== false && opGap(aqui, o) <= rc.lejos + 1e-9) ? "libreCerca"
-    : null;
+    : rc.valida ? rc.valida(aqui, op) : null;
   d.valid = !d.why;
   renderOverlay();
 }
 function aterrizarLibre(d) {
   snapshot();
   d.op.x = d.goal[0]; d.op.y = d.goal[1]; d.op.z = d.goalZ || 0;
+  const rc = state.recolocar;
   state.recolocar = null;
-  logLine(T.saurios.recoloca(d.op.name, d.total));
+  logLine(rc && rc.log ? rc.log(d.op.name, d.total) : T.saurios.recoloca(d.op.name, d.total));
   hint(HINT0);
   renderAll();
+  if (rc && rc.alTerminar) rc.alTerminar();
 }
+// Se acaba la recolocación sin hacerla (otra selección o Esc): quien la pidió sigue donde estaba
+function cancelarRecolocar() { const rc = state.recolocar; state.recolocar = null; if (rc && rc.alTerminar) rc.alTerminar(); }
 
 /* ---------- Vuelo inmaterial (don de Tzeentch) ----------
  * Una vez por punto de inflexión, al Reposicionarse o Cargar, el agente puede volar: en vez de
@@ -147,7 +152,7 @@ const measuring = () => T.mover.medida(RULES.increment);
 // pointerdown on a token: arm a drag (it activates once the pointer moves a little)
 export function armDrag(op, ev, from3d = false) {
   if (!op || !op.alive || state.mode === "ruler" || state.mode === "target" || despliegueActivo()) return false;
-  if (state.recolocar && state.recolocar.id !== op.id) state.recolocar = null;
+  if (state.recolocar && state.recolocar.id !== op.id) cancelarRecolocar();
   state.drag = {op, sx: op.x, sy: op.y, cx0: ev.clientX, cy0: ev.clientY, pid: ev.pointerId, from3d,
                 goal: null, path: null, total: 0, valid: false, active: false};
   return true;
@@ -161,7 +166,7 @@ export function armDrag(op, ev, from3d = false) {
 function plansFor(op, type = state.moveType) {
   const M = RULES.moves, used = t => op.used.includes(t);
   // reaccionando, no mueve más de 2″ (Reglas breves)
-  const phase = (type, spec) => ({type, allow: op.reaccion ? Math.min(2, spec.allow(op)) : spec.allow(op), climb: spec.climb});
+  const phase = (type, spec) => ({type, allow: op.reaccion ? Math.min(2, spec.allow(op)) : type === "charge" && op.gratisCargar ? Math.min(3, spec.allow(op)) : spec.allow(op), climb: spec.climb});   // Predisposición homicida: el Cargar libre, 3″ como mucho
   const prim = phase("reposition", M.primary), sec = phase("dash", M.secondary);
   const plan = (p1, p2) => {
     const cap = p1.allow + (p2 ? p2.allow : 0);
@@ -185,7 +190,7 @@ function plansFor(op, type = state.moveType) {
 }
 
 // A Charge can't share an activation with another move (and isn't repeated).
-const mayCharge = op => !!RULES.moves.charge && !["reposition", "dash", "charge"].some(t => op.used.includes(t));
+const mayCharge = op => !!RULES.moves.charge && (!!op.gratisCargar || !["reposition", "dash", "charge"].some(t => op.used.includes(t)));
 
 // Which layer a drag at (gx, gy) is aiming for: `hint` when the view knows (the 3D table
 // picks the surface under the pointer: an upper floor or the table), else the layer the
@@ -284,6 +289,8 @@ function landDrag(d) {
     renderAll(); return;
   }
   if (d.libre) return aterrizarLibre(d);
+  if (d.p1.type === "fallBack" && vetosRetroceder.some(f => f(d.op))) { renderAll(); return; }   // Cepo de cadena: no se gastan PA
+  const primera = !d.op.used.length;   // ¿es la primera acción de su activación?
   const chained = d.total > d.primAllow + 1e-9 && d.p2;
   const repeat = d.op.used.includes(d.p1.type) || (chained && d.op.used.includes(d.p2.type));
   const vert = chopIncrements(d.path).filter(st => st.climb || st.door);
@@ -295,8 +302,8 @@ function landDrag(d) {
     d.op.order = "engage";
     logLine(T.orden.pasaATrabarse(d.op.name));
   }
-  const libre = d.p1.type === "dash" && d.op.gratisCorrer && !chained;   // Plan caprichoso
-  if (libre) delete d.op.gratisCorrer; else d.op.ap -= d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA
+  const libre = (d.p1.type === "dash" && d.op.gratisCorrer && !chained) || (d.p1.type === "charge" && d.op.gratisCargar && !chained);   // Plan caprichoso, Predisposición homicida
+  if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA
   if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
   d.op.used.push(d.p1.type);
   if (chained) d.op.used.push(d.p2.type);
@@ -327,6 +334,7 @@ function landDrag(d) {
     hint(TM.ambosUsados(d.op.name));
   }
   renderAll();
+  for (const f of alMover) f(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type], primera);   // Venimos a por vosotros
   if (charged) guardianTrasCarga(d.op);      // Guardián inquebrantable (Saurios de Lustria): reacción de un amigo cercano
 }
 
@@ -449,6 +457,6 @@ export function wireInput() {
     opMenuAt(OPS.find(o => o.id === gEl.getAttribute("data-oid")), ev);
   });
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") { state.recolocar = null; cancelMarker(); cancelMode(); renderAll(); }
+    if (ev.key === "Escape") { cancelarRecolocar(); cancelMarker(); cancelMode(); renderAll(); }
   });
 }

@@ -60,6 +60,10 @@ const sinDon = k => (k || "").split("~")[0];
 export const ajustesCoste = [];
 // Reglas que impiden una acción por completo (p. ej. Berserker): (op, accion) => código de motivo | null
 export const vetoAccion = [];
+// Ganchos al terminar un movimiento (Venimos a por vosotros): (op, tipos, eraLaPrimeraAccion) => void
+export const alMover = [];
+// Reglas que impiden Retroceder justo al empezar (Cepo de cadena): (op) => true si lo impide (no se gastan PA)
+export const vetosRetroceder = [];
 // Reglas que dejan Cargar estando en la zona de control de un enemigo: (op) => true
 export const cargarTrabado = [];
 // Reglas que dejan Cargar con orden de ocultarse (Degolladorez de los Orkomandos), y entonces la orden se conserva: (op) => true
@@ -106,6 +110,8 @@ export function puede(op, accion, ops) {
   for (const f of vetoAccion) { const m = f(op, accion); if (m) return no(m); }
   // Plan caprichoso: una acción libre de Correr, aunque otra acción lo impidiera (no en zona de control)
   if (accion === "dash" && op.gratisCorrer && enZonaDeControl(op, ops).length === 0) return { ok: true };
+  // Predisposición homicida: un Cargar libre, aunque otra acción lo impidiera
+  if (accion === "charge" && op.gratisCargar) return { ok: true };
   if (accionesVetadas.some(f => f(op, accion))) return no("vetada");
   const libreD = accion === "shoot" && op.gratisDisparar;   // ¡Dakka a toda mecha!: un Disparar gratis
   if (!libreD && yaHecha(op, accion)) return no("yaHecha");

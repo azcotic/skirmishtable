@@ -25,6 +25,9 @@ export const d6 = () => 1 + Math.floor(Math.random()*6);
 // src/ui/ardides.js): f(arma, atacante, rival, "disparo" | "combate") -> arma (una copia si cambia)
 export const ajustesArma = [];
 export const armaPara = (w, a, b, modo) => ajustesArma.reduce((x, f) => f(x, a, b, modo) || x, w);
+// Reglas por las que un atacante no puede repetir sus dados de ataque que sacaron 1 (Piel desollada de la Garra Némesis):
+// (atacante, rival) => true
+export const sinRepetirUnos = [];
 
 // Una regla de arma de la lista: true si está sin número, su número si lo tiene, o null.
 // "Piercing" no coincide con "Piercing Crits 1" ni "Seek" con "Seek Light".
@@ -57,18 +60,20 @@ export function clasificarAtaque(dice, hit, rules) {
 
 // n dados de ataque, con las repeticiones del arma (Implacable: todos los fallos; Incesante:
 // todos los de un mismo resultado fallado, el más repetido; Equilibrada: un fallo).
-export function rollAttack(n, hit, rules, die = d6, op = null) {
+export function rollAttack(n, hit, rules, die = d6, op = null, rival = null) {
   const cd = critDesde(rules);
   const exito = v => v !== 1 && (v >= cd || v >= hit);
+  const noUnos = !!(op && rival && sinRepetirUnos.some(f => f(op, rival)));   // un 1 no se repite
+  const repetible = v => !exito(v) && !(noUnos && v === 1);
   let dice = Array.from({length: n}, () => die());
   const rerolled = [], notes = [];
   // Sabotear destino: los dados que saquen 6 se repiten (una sola vez)
   if (op && repiteSeises.some(f => f(op)) && dice.includes(6)) { dice = dice.map(v => v === 6 ? die() : v); notes.push("sabotaje"); }
   if (regla(rules, "Relentless")) {
-    dice = dice.map((v, i) => { if (exito(v)) return v; rerolled.push(i); return die(); });
+    dice = dice.map((v, i) => { if (!repetible(v)) return v; rerolled.push(i); return die(); });
     if (rerolled.length) notes.push("relentless");
   } else if (regla(rules, "Ceaseless")) {
-    const fails = dice.filter(v => !exito(v));
+    const fails = dice.filter(repetible);
     if (fails.length) {
       const counts = {}; fails.forEach(v => counts[v] = (counts[v] || 0) + 1);
       const pick = +Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
@@ -76,7 +81,7 @@ export function rollAttack(n, hit, rules, die = d6, op = null) {
       notes.push("ceaseless");
     }
   } else if (regla(rules, "Balanced")) {
-    const i = dice.findIndex(v => !exito(v));
+    const i = dice.findIndex(repetible);
     if (i >= 0) { dice[i] = die(); rerolled.push(i); notes.push("balanced"); }
   }
   const c = clasificarAtaque(dice, hit, rules);
@@ -200,7 +205,7 @@ export function shootRoll(what, a, b, die = d6) {
   const w = WPN[what.w] && armaPara(WPN[what.w], a, b, "disparo");
   if (!w || w.type !== "R" || !a.weapons.includes(what.w)) return null;
   const hit = effHit(a, w);
-  const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a);
+  const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b);
   // un blanco secundario (Área / Ráfaga: what.sec): Sobrecalentamiento ya se tiró en el principal
   return resolverDisparo(what, w, hit, atk, b, die, null, what.sec ? false : null);
 }
@@ -322,7 +327,7 @@ export function iniciarCombate(what, a, b, die = d6) {
   const hitA = effHit(a, wa), hitB = effHit(b, wb);
   // Certera x: x dados guardados como éxitos normales sin tirarlos (acc)
   const acc = [wa, wb].map(w => Math.min(numero(w.rules, "Accurate"), w.atk));
-  const ra = rollAttack(wa.atk - acc[0], hitA, wa.rules, die, a), rb = rollAttack(wb.atk - acc[1], hitB, wb.rules, die, b);
+  const ra = rollAttack(wa.atk - acc[0], hitA, wa.rules, die, a, b), rb = rollAttack(wb.atk - acc[1], hitB, wb.rules, die, b, a);
   const rg = [rasgos(a), rasgos(b)], conFuria = (o, r) => r.furia ? { furia: !!o.furia, furiaGolpes: o.furiaGolpes || 0 } : {};
   return { wa, wb, hitA, hitB, ra, rb, acc, ops: [a, b], rasgos: rg, usado: {}, oponenteUsado: [!b.ready, !a.ready],
     vida: [{ wounds: a.wounds, alive: a.alive, ...(a.semillaUsada ? { semillaUsada: true } : {}), ...conFuria(a, rg[0]) },

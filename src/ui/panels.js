@@ -23,6 +23,8 @@ import { conectarFellgor, filosGiratorios, recordarOrden, registrarDisparo, sinU
 import { caeAlTerminar, claveDe, esFellgor, ganarFuria, golpeCircular, rejuvenecimiento, sincronizarFuria } from '../game/fellgor.js';
 import { alcanzaHumo, chequeoAturdimiento, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
+import { alIncapacitar, armaConAvistar, conectarNemesis, usarAvistar } from './nemesis.js';
+import { lpaBloqueado, unosFijos } from '../game/nemesis.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
 import { UNICAS, objetivosUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
 import { elegirOpcion } from './tirada.js';
@@ -121,7 +123,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
-conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarKommandos(tray, logLine); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine);                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarKommandos(tray, logLine); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -193,7 +195,7 @@ function revisarFinal() {
   if (online()) return Promise.resolve();
   if (revisionFinal) return revisionFinal;
   revisionFinal = (async () => {
-    for (const op of OPS) if (!op.alive && op.deployed !== false && esPlaga(op) && !op.finalOfrecido) {
+    for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor) && !op.finalOfrecido) {
       op.finalOfrecido = true;
       await ventanaArdides('incapacitado', { op });
     }
@@ -268,12 +270,13 @@ function explicar(texto) {
 function razonNoDisparar() {
   const a = state.sel;
   if (!a) return null;
-  const w = WPN[a.weapon];
+  let w = WPN[a.weapon];
   if (w.type !== "R") return T.disparo.armaDeCombate;
   if (!state.target) return T.disparo.eligeBlanco;
   const no = cannotShoot(selEye());
   if (no) return T.disparo.noPuedeLog(a.name, noShootWhy(no));
   const shot = state.lastShot;
+  if (shot) w = armaConAvistar(a, w, shot);   // Avistar la presa
   if (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot))) return T.disparo.noValido(state.target.name, shot ? shotWhy(shot) : T.disparo.sinBlanco);
   if (!blancoValidoCon(w, shot)) return T.disparo.fueraDeAlcance(state.target.name, w.name, alcanceArma(w), shot.range);
   if (agotada(a, a.weapon)) return T.disparo.agotada(w.name);
@@ -306,12 +309,13 @@ accionesHooks.porQue = id => {
 };
 export async function doShoot() {
   if (!state.sel || !state.target) return;
-  const w = WPN[state.sel.weapon];
+  let w = WPN[state.sel.weapon];
   if (w.type !== "R") { explicar(T.disparo.armaDeCombate); return; }
   const no = cannotShoot(selEye());
   if (no) { explicar(T.disparo.noPuedeLog(state.sel.name, noShootWhy(no))); return; }
   refreshSight();                        // judge it as things stand now, not when targeted
   const shot = state.lastShot;
+  if (shot) w = usarAvistar(state.sel, w, shot);   // Avistar la presa: Alcance 6″ y Buscadora si así el blanco es válido
   if (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot))) {
     explicar(T.disparo.noValido(state.target.name, shot ? shotWhy(shot) : T.disparo.sinBlanco));
     renderAll(); return;
@@ -353,8 +357,8 @@ export async function doShoot() {
       // fuera de línea: se puede usar Repetición de mando en el ataque y en la defensa
       let w = armaPara(WPN[what.w], a, b, "disparo");
       const hit = effHit(a, w), cd = critDesde(w.rules);
-      const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a);
-      const exitoAtk = v => v !== 1 && (v >= cd || v >= hit), fijos = new Set();
+      const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b);
+      const exitoAtk = v => v !== 1 && (v >= cd || v >= hit), fijos = unosFijos(a, b, atk.dice);   // Piel desollada: los 1 no se repiten
       if ((await usarDestino([{ team: a.team, nombre: a.name, dados: atk.dice, exito: exitoAtk, fijos }])).length)
         Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
       const ctxAtk = T.repeticion.ctxAtaque(atk.crit, w.dmgC, atk.norm, w.dmgN, b.name, effSave(b), !!what.cover);
@@ -366,7 +370,7 @@ export async function doShoot() {
       if (sig.length && !esDeLaIA(b.team))
         what.sigilo = await elegirSigilosos({ quien: b.name, atacante: a.name, ids: sig, ataque: { crit: atk.crit, norm: atk.norm + certera(what, w) } });
       if (habilidadDisponible(b, "danoNormal") && !esDeLaIA(b.team)) what.aura = false;   // la ventana decide
-      await ventanaArdides('antesDefensa', { a, b, w, what });     // Sello del Caos (Expoliagores Impíos)
+      await ventanaArdides('antesDefensa', { a, b, w, what, atk, hit, die });     // Sello del Caos (Expoliagores Impíos)
       if (what.sello) w = sinUnaPenetracion(w);
       r = resolverDisparo(what, w, hit, atk, b, die);
       // lo que sacó el atacante y cuánto cambiaría el daño si la repetición sale bien
@@ -398,7 +402,7 @@ export async function doShoot() {
     a.disparadas = [...(a.disparadas || []), what.w.split("~")[0]];   // Astartes: armas psíquicas ya usadas
     a.usos = { ...(a.usos || {}), [what.w]: ((a.usos || {})[what.w] || 0) + 1 };   // Limitada
     let line = T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
-    if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; }
+    if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; alIncapacitar(a, b); }
     else if (isInjured(b)) line += T.heridas.lesionado;
     if (r.selfDmg) {                     // Sobrecalentamiento: el tirador se daña
       a.wounds = Math.max(0, a.wounds - r.selfDmg);
@@ -462,7 +466,7 @@ export function doFight(opts = {}) {
         est.pools[k].crit = roll.crit; est.pools[k].norm = roll.norm + (est.acc[k] || 0);
       };
       // El destino es mi arma: antes de repetir, sobre los dados de cualquiera de los dos
-      const fijosC = [new Set(), new Set()];
+      const fijosC = lados.map(([k, op, roll]) => unosFijos(op, k === 0 ? b : a, roll.dice));   // Piel desollada: los 1 no se repiten
       // Escudos decorativos: tras tirar el rival, antes de repetir
       for (const [k, angel] of [[0, a], [1, b]]) await ventanaArdides('trasAtaqueCombate', { angel, k, a, b, est, lados, fijos: fijosC, reclasificar });
       const grupos = lados.map(([k, op, roll, hit, w]) => ({ team: op.team, nombre: op.name, dados: roll.dice,
@@ -479,7 +483,7 @@ export function doFight(opts = {}) {
         if (aplicarSellos(op, roll.dice, hit, w.rules)) reclasificar(k, roll, hit, w);   // Sellos de pureza
         if (await ventanaCombateFellgor(op, k, roll, hit, w, die)) reclasificar(k, roll, hit, w);   // Temperamento violento, Emboscada, Marcas sangrantes
       }
-      await ventanaArdides('combatir', { a, b, est });      // Asalto de choque
+      await ventanaArdides('combatir', { a, b, est, die });      // Asalto de choque
       await filosGiratorios(est, a, b);                      // Filos giratorios (Flujogrey)
       const quedan = k => est.pools[k].crit + est.pools[k].norm > 0;
       est.fin = !quedan(0) && !quedan(1);
@@ -542,7 +546,9 @@ export function doFight(opts = {}) {
     sincronizarFuria(a); sincronizarFuria(b);
     logLine(line + fairNote(n), true, true);
     rolled(n, done);
-    await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
+    if (!b.alive) alIncapacitar(a, b);
+    if (!a.alive) alIncapacitar(b, a);
+    await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga) y Predisposición homicida (Garra Némesis)
     await trasLucha(a, b, { gratis });   // Barrido del martillo, Ejemplo depredador
     await salvaje(a, gratis);             // Salvaje (Triturador)
     terminar();
@@ -703,7 +709,7 @@ export function renderCard() {
     <div class="btnrow">${moveButtons(repoUsed, dashUsed, chargeUsed)}</div>
     <div class="btnrow">
       <button id="tgtbtn" class="${state.mode==='target'?'active':''}">${T.ficha.apuntarBoton}</button>
-      <button id="shootbtn" ${(!state.target || !state.lastShot || !(SHOT_KINDS[state.lastShot.kind].valid || buscadoraAplica(WPN[state.sel.weapon], state.lastShot)) || cannotShoot(selEye()) || WPN[state.sel.weapon].type!=="R") ? "disabled" : ""}>${T.ficha.disparar}</button>
+      <button id="shootbtn" ${(!state.target || !state.lastShot || !(SHOT_KINDS[state.lastShot.kind].valid || buscadoraAplica(armaConAvistar(state.sel, WPN[state.sel.weapon], state.lastShot), state.lastShot)) || cannotShoot(selEye()) || WPN[state.sel.weapon].type!=="R") ? "disabled" : ""}>${T.ficha.disparar}</button>
       <button id="fightbtn" ${meleeFoes.length ? "" : "disabled"}>${T.ficha.combatir}</button>
     </div>${filaUnicas(state.sel)}`;
   c.querySelectorAll("[data-unica]").forEach(b => { b.onclick = () => usarUnica(state.sel, b.dataset.unica); });
@@ -1023,7 +1029,7 @@ async function usarUnica(op, id) {
     return;
   }
   if (UNICAS[id].apoyo) {        // Apoyo (Orkomandos): +1 LPA hasta el final de su siguiente activación
-    const ok = darApoyo(t, noParezActivo(t));
+    const ok = darApoyo(t, noParezActivo(t) || lpaBloqueado(t));   // Inhibidores de comunicaciones (Garra Némesis)
     gastar();
     logLine(T.unicas.log[id](op.name, t.name) + (ok ? "" : T.kommandos.apoyoNada));
     renderAll();
@@ -1044,6 +1050,7 @@ async function usarUnica(op, id) {
     gastar();
     if (t.incitado) logLine(T.fellgor.incitarYa(t.name));
     else if (ignoraAturdir.some(f => f(t))) logLine(T.fellgor.incitarIgnora(t.name));
+    else if (lpaBloqueado(t)) logLine(T.nemesis.inhibido(t.name));
     else { t.incitado = true; t.apl += 1; if (t.ready) t.ap += 1; logLine(T.fellgor.incitarLog(op.name, t.name)); }
     renderAll();
     return;
@@ -1100,7 +1107,7 @@ function terminarActivacion(op) {
   ultimoBando = op.team;
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
-  quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar;
+  quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar; delete op.gratisCargar;
   if (!op.reaccion) quitarApoyo(op);   // Apoyo de los Orkomandos: acaba al terminar su siguiente activación
   if (op.aplBase) { op.apl = op.aplBase; delete op.aplBase; }   // Autómata hechizado
   snapshot();

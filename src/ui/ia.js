@@ -11,7 +11,9 @@ import { TEAMNAME, WPN } from '../config.js';
 import { OPS } from '../engine/world.js';
 import { state } from '../state.js';
 import { decidirActivacion } from '../ai/facil.js';
-import { doFight, doShoot, endActivation, refreshSight, snapshot } from './panels.js';
+import { doFight, doShoot, endActivation, refreshSight, snapshot, ventanaArdides } from './panels.js';
+import { vocogritoBloquea } from '../game/nemesis.js';
+import { online } from '../net/sync.js';
 import { moverA } from './input.js';
 import { iniciarReaccion, pasar, reaccionables, ventanaReaccion } from './reaccion.js';
 import { mejorDisparo } from '../ai/facil.js';
@@ -103,7 +105,12 @@ export async function jugarTurnoIA() {
     }
     hint(T.ia.pensando);
     await esperar(80);                       // deja que la pista se pinte antes de pensar
-    const plan = decidirActivacion(bando);
+    let plan = decidirActivacion(bando);
+    // el rival humano puede responder al inicio de su activación (Vocogrito de la Garra Némesis)
+    if (plan && !online()) {
+      await ventanaArdides('inicioActivacion', { op: plan.op });
+      if (vocogritoBloquea(plan.op)) plan = decidirActivacion(bando, Math.random, [plan.op.id]);
+    }
     if (!plan) return;
     const op = plan.op, texto = explicar(plan);
     state.sel = op; state.target = null;

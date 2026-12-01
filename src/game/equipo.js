@@ -28,7 +28,7 @@ const FACCION = {
   '3466172522': [{ id: 'campanas' }, { id: 'granadasPlaga' }, { id: 'municionPlaga' }, { id: 'ventilacion' }],   // Marines de Plaga
   '3348911404': [{ id: 'rebanadoraz' }, { id: 'dinamita' }, { id: 'arpon' }, { id: 'culata' }],   // Orkomandos
   '3464059773': [{ id: 'adornos' }, { id: 'marcas' }, { id: 'selloCaos' }, { id: 'pintura' }],   // Expoliagores Impíos
-  '3352828814': [{ id: 'pielDesollada', pendiente: true }, { id: 'cepoCadena', pendiente: true }, { id: 'trofeoAtroz', pendiente: true }, { id: 'inhibidores', pendiente: true }],   // Garra Némesis (aún sin efecto)
+  '3352828814': [{ id: 'pielDesollada' }, { id: 'cepoCadena' }, { id: 'trofeoAtroz' }, { id: 'inhibidores' }],   // Garra Némesis
   '2272196183': [{ id: 'sellos' }, { id: 'relicarios' }, { id: 'escudos' }, { id: 'auspex' }],                              // Ángeles de la Muerte
 };
 

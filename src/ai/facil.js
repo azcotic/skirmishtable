@@ -269,10 +269,10 @@ export function corredoresDe(team) {
   const n = Math.min(porGanar.length + 1, Math.ceil(vivos.length / 2));
   return new Set(libres.sort((a, b) => cerca(a) - cerca(b)).slice(0, n).map(o => o.id));
 }
-export function decidirActivacion(team, rng = Math.random) {
+export function decidirActivacion(team, rng = Math.random, excluir = []) {
   let mejor = null;
   const corredores = corredoresDe(team);
-  for (const op of OPS.filter(o => o.alive && o.team === team && o.ready))
+  for (const op of OPS.filter(o => o.alive && o.team === team && o.ready && !excluir.includes(o.id)))
     for (const p of planesDe(op, rng, { corredor: corredores.has(op.id) })) if (!mejor || p.puntos > mejor.puntos) mejor = p;
   return mejor;
 }

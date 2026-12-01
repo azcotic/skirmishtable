@@ -10,6 +10,7 @@
 import { T } from '../i18n/es.js';
 import { TEAMNAME } from '../config.js';
 import { KINDS, OPS } from '../engine/world.js';
+import { vocogritoBloquea } from '../game/nemesis.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { turnoDeActivacion } from '../game/acciones.js';
 import { options } from './options.js';
@@ -39,6 +40,7 @@ export const bandoEnTurno = () => {
 // Por qué `op` no puede actuar ahora (texto para la pista), o null si puede.
 export function porQueNoActua(op) {
   if (!op || !op.alive) return null;
+  if (op.ready && vocogritoBloquea(op)) return T.nemesis.vocoBloqueado(`${op.id} ${queEs(op)}`);   // Vocogrito (Garra Némesis)
   if (esDeLaIA(op.team) && !control.jugando) return T.ia.esDeLaIA;      // contra la computadora
   if (!alternasObligatorias() || despliegueActivo() || !op.ready) return null;
   const g = enGrupo();

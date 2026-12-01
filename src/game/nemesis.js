@@ -1,5 +1,6 @@
 /**
- * Reglas de la Garra Némesis (sin DOM). Textos en src/i18n/es.js (T.reglasFaccion, T.ardidDesc, T.equipo).
+ * Reglas de la Garra Némesis (sin DOM). Textos en src/i18n/es.js (T.reglasFaccion, T.ardidDesc, T.equipo, T.nemesis);
+ * las ventanas y los ganchos de la partida (disparadores, movimiento) están en src/ui/nemesis.js.
  *
  * Ataviados de medianoche (regla de facción), con nuestras palabras: cuando un enemigo dispara a un agente de la Garra
  * Némesis, este cuenta como ofuscado si se cumplen las dos cosas:
@@ -7,21 +8,43 @@
  *  - está a 1″ o menos de terreno pesado que no esté por debajo de él, o parte de su peana está bajo terreno aventajado.
  * Simplificaciones: el terreno pesado se busca en el suelo (los muros y el terreno pesado de la mesa); "bajo terreno
  * aventajado" = en el suelo, debajo de un piso superior.
+ *
+ * Equipo de facción (tray.equipoFaccion[bando]):
+ *  - Piel desollada: un enemigo a 2″ o menos de un agente de la Garra Némesis no repite sus dados de ataque que sacaron 1.
+ *  - Trofeo atroz: una vez por batalla, el agente que incapacita a un enemigo a 2″ o menos gana la ficha (op.trofeo);
+ *    los enemigos a 2″ o menos que lo ven restan 1 al Ataque de sus armas.
+ *  - Inhibidores de comunicaciones: un enemigo a 3″ o menos de un agente de la Garra Némesis no puede aumentar su LPA.
+ *  - Cepo de cadena: al Retroceder un enemigo que está en la zona de control de un agente de la Garra Némesis (y no hay
+ *    más enemigos en ella), tira 2D6 (1D6 si tiene más Heridas); con algún 4+ no puede Retroceder. Una vez por PI.
+ *    Supuesto: si la tirada falla, el cepo no se gasta.
  */
 import { ofuscado } from '../engine/shots.js';
+import { ajustesArma, critDesde, d6, sinRepetirUnos } from '../engine/dice.js';
 import { canSee } from '../engine/sight.js';
 import { opGap, opR } from '../engine/geometry.js';
 import { C_HEAVY, C_WALL, G, GRES, LEVELS, floorAt } from '../engine/grid.js';
 import { KINDS, OPS } from '../engine/world.js';
+import { CTRL } from '../config.js';
 
 export const COMANDO_GN = '3352828814';
+const COMANDO_ANGELES = '2272196183';
 export const esGarraNemesis = op => !!(op && KINDS[op.kind] && KINDS[op.kind].comando === COMANDO_GN);
+// IMPERIUM y ADEPTUS ASTARTES: de los comandos de la app, solo los Ángeles de la Muerte
+export const esImperium = op => !!(op && KINDS[op.kind] && KINDS[op.kind].comando === COMANDO_ANGELES);
 
+// la mesa de la partida (para leer el equipo de cada bando y el punto de inflexión)
+let tray = null;
+export const conectarReglasNemesis = t => { tray = t; };
+export const equipoGN = (s, id) => !!(tray && tray.equipoFaccion && (tray.equipoFaccion[s] || []).includes(id));
+const cerca = (a, b, d) => opGap(a, b) <= d + 1e-9;
+const vivo = o => !!o && o.alive && o.deployed !== false;
+
+/* ---------- Ataviados de medianoche ---------- */
 // ¿Hay terreno pesado (o muro) a 1″ o menos del borde de su peana? Solo en el suelo: lo de un piso de arriba está "por
 // encima", y lo que pisa un agente en un piso superior está por debajo de él.
-export function cercaDeTerrenoPesado(op) {
+export function cercaDeTerrenoPesado(op, rango = 1) {
   if (!G || (op.z || 0) > 0) return false;
-  const alcance = opR(op) + 1, r = Math.ceil(alcance / GRES) + 1, ci = Math.floor(op.x / GRES), cj = Math.floor(op.y / GRES);
+  const alcance = opR(op) + rango, r = Math.ceil(alcance / GRES) + 1, ci = Math.floor(op.x / GRES), cj = Math.floor(op.y / GRES);
   for (let j = Math.max(0, cj - r); j <= Math.min(G.ny - 1, cj + r); j++)
     for (let i = Math.max(0, ci - r); i <= Math.min(G.nx - 1, ci + r); i++) {
       const c = G.cls[j * G.nx + i];
@@ -44,3 +67,66 @@ export function ataviados(op, distancia) {
   return cercaDeTerrenoPesado(op) || bajoAventajado(op);
 }
 ofuscado.push((ojo, blanco, gap) => ataviados(blanco, gap));
+
+/* ---------- repeticiones de dados de ataque ---------- */
+// Piel desollada: (atacante, rival) => true si el atacante no puede repetir sus dados que sacaron 1
+sinRepetirUnos.push((atacante, rival) => esGarraNemesis(rival) && equipoGN(rival.team, 'pielDesollada') && cerca(atacante, rival, 2));
+// Los índices de dados que no se pueden repetir por esa regla
+export const unosFijos = (op, rival, dice) =>
+  new Set(sinRepetirUnos.some(f => f(op, rival)) ? dice.map((v, i) => v === 1 ? i : -1).filter(i => i >= 0) : []);
+// Repite todos los dados fallados (los de `fijos` no); devuelve cuántos repitió. Es lo que hace la regla de arma Implacable.
+export function repetirFallos(dice, hit, rules, die, fijos = new Set()) {
+  const cd = critDesde(rules);
+  let n = 0;
+  for (let i = 0; i < dice.length; i++) {
+    const v = dice[i];
+    if (fijos.has(i) || (v !== 1 && (v >= cd || v >= hit))) continue;
+    dice[i] = die(); n++;
+  }
+  return n;
+}
+// Los dados fallados que se pueden repetir: [{ i, v }]
+export const fallos = (dice, hit, rules, fijos = new Set()) => {
+  const cd = critDesde(rules);
+  return dice.map((v, i) => ({ i, v })).filter(({ i, v }) => !fijos.has(i) && !(v !== 1 && (v >= cd || v >= hit)));
+};
+
+/* ---------- Vocogrito ---------- */
+// Cuántas activaciones lleva el bando (la suma de las de sus agentes): el Vocogrito dura hasta que active a otro agente
+export const activacionesDe = team => OPS.filter(o => o.team === team).reduce((a, o) => a + (o.activaciones || 0), 0);
+// ¿Tiene `op` un Vocogrito encima? No puede activarse hasta que su bando active a otro agente (en este mismo PI)
+export const vocogritoBloquea = op => !!tray && !!op && !!op.vocogrito && op.vocogrito.tp === tray.tp && op.vocogrito.n === activacionesDe(op.team);
+
+/* ---------- Trofeo atroz ---------- */
+// Al incapacitar `killer` a `victim`: ¿gana la ficha? (una vez por batalla y bando) true si la gana
+export function ganaTrofeo(killer, victim) {
+  if (!tray || !esGarraNemesis(killer) || !killer.alive || killer.trofeo || !equipoGN(killer.team, 'trofeoAtroz')) return false;
+  if (tray.trofeoUsado && tray.trofeoUsado[killer.team]) return false;
+  if (!cerca(killer, victim, 2)) return false;
+  killer.trofeo = true;
+  tray.trofeoUsado = tray.trofeoUsado || [false, false];
+  tray.trofeoUsado[killer.team] = true;
+  return true;
+}
+// -1 al Ataque de las armas de un enemigo a 2″ o menos de un agente con la ficha, si ese agente es visible para él
+ajustesArma.push((w, a, b) => {
+  if (!w || !a || !b || !b.trofeo || !esGarraNemesis(b) || !cerca(a, b, 2) || !canSee(a, b)) return w;
+  return { ...w, atk: Math.max(1, w.atk - 1) };
+});
+
+/* ---------- Inhibidores de comunicaciones ---------- */
+// ¿Está `op` a 3″ o menos de un agente de la Garra Némesis con los inhibidores? Entonces no puede aumentar su LPA.
+export const lpaBloqueado = op => !!tray && !!op && OPS.some(g => vivo(g) && g.team !== op.team && esGarraNemesis(g) && equipoGN(g.team, 'inhibidores') && cerca(g, op, 3));
+
+/* ---------- Cepo de cadena ---------- */
+// `op` (enemigo) va a Retroceder: devuelve null si el cepo no se puede usar, o { g, dados, ok } con lo que salió
+export function cepoDeCadena(op, die = d6) {
+  if (!tray || !vivo(op)) return null;
+  const g = OPS.find(o => vivo(o) && o.team !== op.team && esGarraNemesis(o) && equipoGN(o.team, 'cepoCadena') && cerca(o, op, CTRL)
+    && !OPS.some(x => vivo(x) && x.team === op.team && x.id !== op.id && cerca(o, x, CTRL)));
+  if (!g || (tray.cepoTP && tray.cepoTP[g.team] === tray.tp)) return null;
+  const dados = op.maxW > g.maxW ? [die()] : [die(), die()];
+  const ok = dados.some(v => v >= 4);
+  if (ok) { tray.cepoTP = tray.cepoTP || [null, null]; tray.cepoTP[g.team] = tray.tp; }
+  return { g, dados, ok };
+}

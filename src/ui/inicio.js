@@ -36,6 +36,7 @@ import { agenteDeMuestra, comandoPorId, eleccionesDe, modelosPara, pesoAgente, p
   validarComando } from '../data/teams/index.js';
 import { abrirFicha } from './ficha.js';
 import { ARDID, DOCTRINAS, idoloAncestrales, dadosGuardados, doctrina, elegirDoctrina, elegirFlexible, guardarDestino, guerraDoctrinas, quitarDestino, tacticasDeBando } from './ardides.js';
+import { ARDID_GN, pedirOscuridad } from './nemesis.js';
 import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
 import { ventanaInicioPI } from './sacerdotes-sl.js';
 import { d6 } from '../engine/dice.js';
@@ -671,6 +672,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     usados.push(n); tray.cp[lado] -= coste;
     tray.costeArdid = { ...(tray.costeArdid || {}), [lado + n]: coste };
     if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
+    if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
     if (n === ARDID_P.nurgletes) usarNurgletes(lado).then(() => { renderAll(); render(); });
     if (n === ARDID.doctrina) { elegirDoctrina(lado, "devastadora"); if (guerraDoctrinas(lado, "devastadora")) logLine(T.doctrinas.guerra(TEAMNAME[lado])); }
     logLine(T.estrategia.logArdid(TEAMNAME[lado], n));

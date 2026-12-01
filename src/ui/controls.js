@@ -52,7 +52,7 @@ export function loadMap(keyOrMap) {
   restartRecording();             // a new table is a new game to record
   Object.assign(tray, {tp:1, cp:[PM_INICIALES, PM_INICIALES], vp:[0,0], ini:null, ardides:[[],[]]});
   tray.marcadores = [];
-  for (const k of ['humos', 'nubes', 'nurglete', 'luz', 'tambores', 'tamboresUsado', 'estrellasUsado']) delete tray[k];   // Sacerdotes y Tambores de los Saurios
+  for (const k of ['humos', 'nubes', 'nurglete', 'luz', 'tambores', 'tamboresUsado', 'estrellasUsado', 'trofeoUsado', 'cepoTP']) delete tray[k];   // Sacerdotes y Tambores de los Saurios
   cancelMode();
   buildStatic();
   renderAll();
@@ -151,7 +151,7 @@ export function wireControls() {
     puntuarObjetivos(tray.tp);    // 1 PV por objetivo controlado al terminar el PI
     if (tray.tp >= 4) { logLine(T.partida.finBatalla); control.alFinBatalla("pi"); return; }
     tray.tp += 1; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
-    OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.gratisDisparar; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
+    OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.gratisDisparar; delete o.gratisCargar; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
     reiniciarArpon(OPS);          // Arpón de los Orkomandos: una vez por punto de inflexión
     if ((tray.marcadores || []).some(m => m.tipo === 'nube')) logLine(T.plaga.nubeSeVa);   // Nube de moscas: se retira al empezar la siguiente fase de estrategia
     if ((tray.marcadores || []).some(m => m.tipo === 'humo')) logLine(T.granadas.humoDura);
