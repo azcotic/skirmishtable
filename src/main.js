@@ -4,6 +4,7 @@
  */
 import { abrirEditorPuertas } from './ui/editorpuertas.js';
 import './styles.css';
+import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)
 import * as world from './engine/world.js';
 import * as grid from './engine/grid.js';
 import * as movement from './engine/movement.js';

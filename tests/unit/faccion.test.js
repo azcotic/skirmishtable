@@ -9,9 +9,9 @@ registrarComandos();
 const conOpcion = (kind, don) => { const op = mkOp('A1', 0, 'x', kind, 1, 1); op.opciones = { dones: don }; return aplicarOpciones(op); };
 
 describe('elecciones de facción', () => {
-  it('el Aquelarre Disforme declara sus dones; la Garra Némesis, ninguna elección', () => {
+  it('el Aquelarre Disforme declara sus dones; la Garra Némesis, sus opciones de arma', () => {
     expect(eleccionesDe('3348897103').map(e => e.id)).toEqual(['dones', 'armasTirador', 'armasCampeon', 'armasTzaangor']);
-    expect(eleccionesDe('3352828814')).toEqual([]);
+    expect(eleccionesDe('3352828814').map(e => e.id)).toEqual(['armasVisionario', 'armasTirador', 'armasPesado', 'armasCombatiente']);
   });
   it('Caminante temporal: +1″; Hinchazón disforme: +1 al daño normal en combate', () => {
     expect(conOpcion('ad.hechiceroDestino', 'caminante').move).toBe(7);

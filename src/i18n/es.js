@@ -663,6 +663,8 @@ export const T = {
   // Reglas de facción (pestaña Facción de Reglas del comando), con nuestras palabras: id -> [nombre, explicación].
   // Cada comando dice cuáles tiene en src/data/teams/<comando>.js (reglasFaccion).
   reglasFaccion: {
+    astartesGN: ["Astartes", "En su activación, cada agente de la Garra Némesis puede Disparar dos veces o Combatir dos veces. Si dispara dos veces, al menos uno de los disparos tiene que ser con una pistola bólter, un bólter o una pistola bólter con mirilla. Puede reaccionar con cualquier orden."],
+    ataviados: ["Ataviados de medianoche", "Cuando un enemigo dispara a un agente de la Garra Némesis, este cuenta como ofuscado si está a más de 8″ de todos los enemigos que lo ven, y además está a 1″ o menos de terreno pesado que no tenga debajo, o tiene parte de la peana bajo terreno aventajado."],
     veneno: ["Veneno", "Algunas armas de este comando tienen la regla Veneno. Si un ataque con ellas hace daño, el agente atacado (salvo un Marine de Plaga amigo) recibe una ficha de Veneno, si no tenía ya una. Cada vez que se activa un agente con una de tus fichas de Veneno, sufre 1 de daño."],
     asquerosamente: ["Asquerosamente resistentes", "Cuando un dado de ataque le haría 3 o más de daño a un Marine de Plaga amigo, tira 1D6: con 4 o más, ese daño baja en 1."],
     degolladorez: ["Degolladorez", "Los Orkomandos (salvo el Garrapato Bomba) pueden hacer la acción Cargar aunque tengan orden de ocultarse, y conservan esa orden después."],
@@ -888,6 +890,14 @@ export const T = {
   // Qué hace cada ardid, con nuestras palabras (por su nombre oficial: src/i18n/nombres.js).
   // Los que no están aquí se muestran sin descripción.
   ardidDesc: {
+    "Venimos a por vosotros": "Cuando activas a un agente de la Garra Némesis, si su primera acción es Cargar, al terminar ese movimiento puedes hacerle 1D3 de daño a un enemigo en su zona de control. (Aún no tiene efecto en la app.)",
+    "La caza negra": "Cuando un agente de la Garra Némesis dispara, combate o contraataca contra un enemigo que ya estaba herido al empezar la acción, puedes repetir uno de sus dados de ataque. (Aún no tiene efecto en la app.)",
+    "Avistar la presa": "Cuando un agente de la Garra Némesis dispara, puedes hacer que hasta el final de esa acción sus armas a distancia tengan Alcance 6″ y Buscadora. (Aún no tiene efecto en la app.)",
+    "Volver a la oscuridad": "Un agente de la Garra Némesis hace al momento un Retroceder o un Reposicionarse gratis, de 4″ como mucho. Tiene que terminar con terreno pesado en su zona de control o con parte de la peana bajo terreno aventajado, y no puede acabar más cerca de los enemigos de lo que estaba. (Aún no tiene efecto en la app.)",
+    "Vocogrito": "Cuando tu oponente va a activar a un enemigo que ve a un agente de la Garra Némesis, tira 1D6: si sacas más que el LPA de ese enemigo, no puede activarlo ahora. Si no, recuperas los PM y no puedes volver a usarlo en este punto de inflexión. No sirve si no le quedan otros agentes por activar. (Aún no tiene efecto en la app.)",
+    "Muerte al falso emperador": "Después de tirar los dados de ataque de un agente de la Garra Némesis contra un enemigo IMPERIUM, sus armas tienen Incesante hasta el final de esa secuencia; si además es ADEPTUS ASTARTES, Implacable en su lugar. (Aún no tiene efecto en la app.)",
+    "Predisposición homicida": "Después de que un agente de la Garra Némesis incapacite a un enemigo en su zona de control, puede hacer al momento un Cargar (de 3″ como mucho) o un Correr gratis, aunque algo le impidiera hacerlo. (Aún no tiene efecto en la app.)",
+    "Luchador rastrero": "Cuando un agente de la Garra Némesis contraataca, al empezar a resolver los dados puedes resolver uno de sus éxitos antes de tiempo; si lo haces, no resuelves ningún otro éxito en esa secuencia. (Aún no tiene efecto en la app.)",
     'Protección etérea': 'Si disparan a uno de tus agentes, las armas con Penetración 1 tienen en su lugar Penetración en críticos 1.',
     'El destino es mi arma': 'Tira 2D6 y guárdalos. En el tiroteo de este PI, puedes poner uno en lugar de un dado de ataque recién tirado (tuyo o del rival), uno por secuencia; no se puede repetir. Si sumaban menos de 9, al usar uno se descarta el otro.',
     'Hermandad de hechiceros': 'Las armas psíquicas de tus Hechiceros tienen Equilibrada, o Incesante si hay otro Hechicero amigo a 9″ o menos.',
@@ -1438,6 +1448,7 @@ export const T = {
     nombre: {
       balas: 'Balas hechizadas', faucesdaemonicas: 'Armas faucesdaemónicas', tunicas: 'Túnicas arcanas', pergaminos: 'Pergaminos de hechicería',
       rebanadoraz: 'Rebanadoraz', dinamita: 'Dinamita', arpon: 'Arpón', culata: 'Culata plegable',
+      pielDesollada: 'Piel desollada', cepoCadena: 'Cepo de cadena', trofeoAtroz: 'Trofeo atroz', inhibidores: 'Inhibidores de comunicaciones',
       campanas: 'Campanas de la plaga', granadasPlaga: 'Granadas de plaga', municionPlaga: 'Munición de plaga', ventilacion: 'Ventilación de veneno',
       adornos: 'Adornos de bronce', marcas: 'Marcas sangrantes', selloCaos: 'Sello del Caos', pintura: 'Pintura de guerra',
       sellos: 'Sellos de pureza', relicarios: 'Relicarios del capítulo', escudos: 'Escudos decorativos', auspex: 'Auspex',
@@ -1455,6 +1466,10 @@ export const T = {
       dinamita: 'Una vez por batalla, un Orkomando tuyo (no Garrapato Bomba ni Grot) puede usar la Dinamita: arma a distancia de 5 ataques, 4+, 4/5, Alcance 4″, Área 1″, Pesada (solo Reposicionarse) y Saturación. La app la ofrece como arma de esos agentes y la bloquea cuando tu comando ya la usó.',
       arpon: 'Una vez por punto de inflexión, un Orkomando tuyo (no Garrapato Bomba ni Grot) puede usar el Arpón: arma a distancia de 4 ataques, 4+, 4/5, Alcance 8″, Aturdidora y Letal 5+.',
       culata: 'La Piztola kalambrazo y la Piztola de tus Orkomandos pierden la regla de arma Alcance.',
+      pielDesollada: 'Cuando un enemigo dispara, combate o contraataca contra un agente de la Garra Némesis que está a 2″ o menos de él, no puede repetir los dados de ataque que saquen 1.',
+      cepoCadena: 'Cuando un enemigo va a Retroceder desde la zona de control de un agente de la Garra Némesis (y no hay más enemigos en esa zona), tira 2D6, o 1D6 si el enemigo tiene más Heridas que tu agente: con algún 4+, no puede Retroceder en esta activación o reacción (no gasta PA). Una vez por punto de inflexión.',
+      trofeoAtroz: 'Una vez por batalla, cuando un agente de la Garra Némesis incapacita a un enemigo a 2″ o menos, gana una ficha de Trofeo atroz. Los enemigos a 2″ o menos que vean a un agente con esa ficha restan 1 al Ataque de sus armas.',
+      inhibidores: 'Los enemigos a 3″ o menos de un agente de la Garra Némesis no pueden aumentar su LPA (lo que ya estaba aumentado se queda igual).',
       campanas: 'Tus Marines de Plaga ignoran los cambios a sus atributos y a los de sus armas por estar lesionados.',
       granadasPlaga: 'Tus Marines de Plaga tienen la granada de plaga (arma a distancia: 4 ataques, 4+, 2/4, Alcance 6″, Área 2″, Saturación, Severa, Veneno). El comando solo puede usarla 2 veces en la batalla; el Bombardero no gasta esos usos, impacta con +1 y la tiene Tóxica.',
       municionPlaga: 'Los bólteres y pistolas bólter de tus Marines de Plaga tienen Severa y Veneno.',
@@ -1488,7 +1503,7 @@ export const T = {
   // Elecciones de facción (src/data/teams: `elecciones`): pantallas de inicio y ficha.
   // Las opciones se resumen con nuestras palabras, por su id.
   faccion: {
-    titulo: { veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
+    titulo: { veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasVisionario: 'Elige su equipo', armasPesado: 'Elige su arma pesada', armasCombatiente: 'Elige sus armas', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
       armasSargentoAsalto: 'Elige sus armas', armasSargento: 'Elige sus armas', armasTiradorIntercesor: 'Elige su rifle bólter', armasCombatienteIntercesor: 'Elige su arma' },
     tituloGenerico: 'Regla de facción: elige',
     sub: (n, i, total, unica, cuantos = 1) => `Para ${cuantos > 1 ? `los ${cuantos} ${n}` : n}${total > 1 ? ` (${i} de ${total})` : ''}.${unica && total > 1 ? ' Cada opción solo puede elegirla un agente.' : ''}`,

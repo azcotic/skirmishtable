@@ -83,7 +83,8 @@ function habilidadesDe(c, k) {
   const a = c.agentes[k], FD = T.fichaDatos, out = [];
   (FD.reglasAgente[c.id + ':' + k] || []).forEach((r, n) => out.push({ id: `r${n}`, tipo: 'pasiva', nombre: r[0], desc: r[1], pendiente: !!r[2] }));
   for (const u of a.unicas || []) { const t = T.unicas[u]; if (t) out.push({ id: `u:${u}`, tipo: 'accion', nombre: t.nombre, desc: t.desc }); }
-  if (a.astartes) out.push({ id: 'astartes', tipo: 'pasiva', nombre: FD.astartes, desc: c.astartesBolter ? FD.astartesBolterDesc : FD.astartesDesc });
+  const propia = (c.reglasFaccion || []).find(id => id.startsWith('astartes') && T.reglasFaccion[id]);
+  if (a.astartes) out.push({ id: 'astartes', tipo: 'pasiva', nombre: FD.astartes, desc: propia ? T.reglasFaccion[propia][1] : c.astartesBolter ? FD.astartesBolterDesc : FD.astartesDesc });
   return out;
 }
 // Los grupos de elecciones de facción en los que está el agente i del borrador
@@ -262,7 +263,7 @@ function vistaReglas(b, ui, ctx) {
   let lista = '', det = `<p class="fm2-nota">${R.toca}</p>`;
   if (ui.rgTab === 'faccion') {
     const items = (c.reglasFaccion || []).filter(id => T.reglasFaccion[id]).map(id => ({ id: `rf-${id}`, nombre: T.reglasFaccion[id][0], desc: T.reglasFaccion[id][1] }));
-    if (Object.values(c.agentes).some(a => a.astartes)) items.push({ id: 'astartes', nombre: T.fichaDatos.astartes, desc: c.astartesBolter ? T.fichaDatos.astartesBolterDesc : T.fichaDatos.astartesDesc });
+    if (Object.values(c.agentes).some(a => a.astartes) && !(c.reglasFaccion || []).some(id => id.startsWith('astartes'))) items.push({ id: 'astartes', nombre: T.fichaDatos.astartes, desc: c.astartesBolter ? T.fichaDatos.astartesBolterDesc : T.fichaDatos.astartesDesc });
     if (S.tacticas) items.push({ id: 'tacticas', nombre: T.formacion.habilidades.tacticas, elegir: true });
     if (S.plan) items.push({ id: 'plan', nombre: T.formacion.habilidades.plan, elegir: true });
     lista = items.map(x => `<button class="fm2-fila-det${ui.rgSel === x.id ? ' sel' : ''}" data-a="rgsel:${x.id}"><span><b>${x.elegir && !hechoFaccion(b, x.id) ? '◆ ' : ''}${esc(x.nombre)}</b></span><em>›</em></button>`).join('') || `<p class="fm2-nota">${R.sinFaccion}</p>`;

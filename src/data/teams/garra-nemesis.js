@@ -14,12 +14,15 @@ export default {
   prefijo: "gn",
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.
-  reglasFaccion: [],
+  reglasFaccion: ['astartesGN', 'ataviados'],
   // ardides (nombres oficiales en español); qué hace cada uno, con nuestras palabras, en src/i18n/es.js (T.ardidDesc)
   ardides: {
     estrategia: ['Venimos a por vosotros', 'La caza negra', 'Avistar la presa', 'Volver a la oscuridad'],
     tiroteo: ['Vocogrito', 'Muerte al falso emperador', 'Predisposición homicida', 'Luchador rastrero'],
   },
+  // Astartes (regla de facción): dos Disparar (al menos uno con pistola bólter, bólter o pistola bólter con mirilla)
+  // o dos Combatir en su activación; reacciona con cualquier orden
+  astartesBolter: true,
   armas: {
     pistolaBolter:    R("Pistola bólter", 4, 3, 3, 4, ['Range 8"']),
     pistolaPlasmaN:   R("Pistola de plasma (normal)", 4, 3, 3, 5, ['Range 8"', "Piercing 1"]),
@@ -49,15 +52,45 @@ export default {
   // apl, move (″), save (+), wounds; armas: claves de arriba (la primera es la que lleva en mano)
   // imagen: retrato del agente en battlekit.killteam.ru (solo el enlace; el navegador la baja de allí; ver src/data/battlekit.js)
   agentes: {
-    visionario:    { nombre: "Visionario", imagen: "https://battlekit.killteam.ru/img/rosters/319.png", lider: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["pistolaBolter", "armaEnergia"] },
-    siembramiedos: { nombre: "Siembramiedos", imagen: "https://battlekit.killteam.ru/img/rosters/320.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["mirillaCorto", "mirillaLargo", "vialTerrotoxinas", "filoContaminado"] },
-    tirador:       { nombre: "Tirador", imagen: "https://battlekit.killteam.ru/img/rosters/325.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["riflePlasmaN", "riflePlasmaS", "pistolaBolter", "punos"] },
-    tiradorPesado: { nombre: "Tirador pesado", imagen: "https://battlekit.killteam.ru/img/rosters/324.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterPesadoC", "bolterPesadoB", "pistolaBolter", "punos"] },
-    aullador:      { nombre: "Aullador", imagen: "https://battlekit.killteam.ru/img/rosters/321.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["garrasRelampago"] },
-    robapieles:    { nombre: "Robapieles", imagen: "https://battlekit.killteam.ru/img/rosters/322.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "archaSierra"] },
-    ventrilokar:   { nombre: "Ventrilokar", imagen: "https://battlekit.killteam.ru/img/rosters/323.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "espadaSierra"] },
-    combatiente:   { nombre: "Combatiente", imagen: "https://battlekit.killteam.ru/img/rosters/326.png", apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "espadaSierra"] },
+    visionario:    { nombre: "Visionario", imagen: "https://battlekit.killteam.ru/img/rosters/319.png", lider: true, astartes: true, apl: 3, move: 6, save: 3, wounds: 15, armas: ["pistolaBolter", "armaEnergia"] },
+    siembramiedos: { nombre: "Siembramiedos", imagen: "https://battlekit.killteam.ru/img/rosters/320.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["mirillaCorto", "mirillaLargo", "vialTerrotoxinas", "filoContaminado"] },
+    tirador:       { nombre: "Tirador", imagen: "https://battlekit.killteam.ru/img/rosters/325.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["riflePlasmaN", "riflePlasmaS", "pistolaBolter", "punos"] },
+    tiradorPesado: { nombre: "Tirador pesado", imagen: "https://battlekit.killteam.ru/img/rosters/324.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterPesadoC", "bolterPesadoB", "pistolaBolter", "punos"] },
+    aullador:      { nombre: "Aullador", imagen: "https://battlekit.killteam.ru/img/rosters/321.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["garrasRelampago"] },
+    robapieles:    { nombre: "Robapieles", imagen: "https://battlekit.killteam.ru/img/rosters/322.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "archaSierra"] },
+    ventrilokar:   { nombre: "Ventrilokar", imagen: "https://battlekit.killteam.ru/img/rosters/323.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "espadaSierra"] },
+    combatiente:   { nombre: "Combatiente", imagen: "https://battlekit.killteam.ru/img/rosters/326.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolter", "espadaSierra"] },
   },
+  // Opciones de arma de la hoja de equipo (equipo: las armas que lleva en lugar de las de su ficha). Los agentes del
+  // mismo tipo eligen juntos (src/game/formacion.js). La primera opción es la de su ficha.
+  elecciones: [{
+    id: "armasVisionario", agentes: ["visionario"],
+    opciones: [
+      { id: "gnPuno",    nombre: "Pistola bólter y puño de energía", equipo: ["pistolaBolter", "punoEnergia"] },
+      { id: "gnMaza",    nombre: "Pistola bólter y maza de energía", equipo: ["pistolaBolter", "mazaEnergia"] },
+      { id: "gnArmaE",   nombre: "Pistola bólter y arma de energía", equipo: ["pistolaBolter", "armaEnergia"] },
+      { id: "gnPlasmaC", nombre: "Pistola de plasma y cuchilla sierra de Nostramo", equipo: ["pistolaPlasmaN", "pistolaPlasmaS", "cuchillaSierra"] },
+    ],
+  }, {
+    id: "armasTirador", agentes: ["tirador"],
+    opciones: [
+      { id: "gnLanzallamas", nombre: "Lanzallamas", equipo: ["lanzallamas", "pistolaBolter", "punos"] },
+      { id: "gnFusion",      nombre: "Rifle de fusión", equipo: ["rifleFusion", "pistolaBolter", "punos"] },
+      { id: "gnPlasma",      nombre: "Rifle de plasma", equipo: ["riflePlasmaN", "riflePlasmaS", "pistolaBolter", "punos"] },
+    ],
+  }, {
+    id: "armasPesado", agentes: ["tiradorPesado"],
+    opciones: [
+      { id: "gnBolterP",  nombre: "Bólter pesado", equipo: ["bolterPesadoC", "bolterPesadoB", "pistolaBolter", "punos"] },
+      { id: "gnMisiles",  nombre: "Lanzamisiles", equipo: ["lanzamisilesF", "lanzamisilesP", "pistolaBolter", "punos"] },
+    ],
+  }, {
+    id: "armasCombatiente", agentes: ["combatiente"],
+    opciones: [
+      { id: "gnEspada", nombre: "Pistola bólter y espada sierra", equipo: ["pistolaBolter", "espadaSierra"] },
+      { id: "gnBolter", nombre: "Bólter y puños", equipo: ["bolter", "punos"] },
+    ],
+  }],
   // composición: 6 agentes, el Visionario y 5 más; cada uno una sola vez salvo el Combatiente
   composicion: {
     selecciones: 6,
@@ -82,12 +115,12 @@ export default {
   recomendados: [
     { id: "recomendado:gn-equilibrado", nombre: "Equilibrado", desc: "Un poco de todo: disparo, combate y control.",
       agentes: ["visionario", "siembramiedos", "tirador", "tiradorPesado", "aullador", "robapieles"],
-      faccion: {}, equipo: ["granadasEspeciales", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
+      faccion: { 0: { armasVisionario: "gnArmaE" }, 2: { armasTirador: "gnPlasma" }, 3: { armasPesado: "gnBolterP" } }, equipo: ["granadasEspeciales", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
     { id: "recomendado:gn-asalto", nombre: "Asalto", desc: "Cargar y despedazar: agentes de combate cuerpo a cuerpo.",
       agentes: ["visionario", "aullador", "robapieles", "ventrilokar", "combatiente", "combatiente"],
-      faccion: {}, equipo: ["granadasEspeciales", "granadasExplosivas"], granadas: { esp: 1, exp: 2 }, tacticas: [] },
+      faccion: { 0: { armasVisionario: "gnPuno" }, 4: { armasCombatiente: "gnEspada" }, 5: { armasCombatiente: "gnEspada" } }, equipo: ["granadasEspeciales", "granadasExplosivas"], granadas: { esp: 1, exp: 2 }, tacticas: [] },
     { id: "recomendado:gn-fuego-de-apoyo", nombre: "Fuego de apoyo", desc: "Disparar desde lejos y cubrirse.",
       agentes: ["visionario", "tirador", "tiradorPesado", "siembramiedos", "combatiente", "ventrilokar"],
-      faccion: {}, equipo: ["granadasEspeciales", "granadasExplosivas"], granadas: { esp: 2, exp: 0 }, tacticas: [] },
+      faccion: { 0: { armasVisionario: "gnPlasmaC" }, 1: { armasTirador: "gnFusion" }, 2: { armasPesado: "gnMisiles" }, 4: { armasCombatiente: "gnBolter" } }, equipo: ["granadasEspeciales", "granadasExplosivas"], granadas: { esp: 2, exp: 0 }, tacticas: [] },
   ],
 };
