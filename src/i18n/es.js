@@ -724,7 +724,7 @@ export const T = {
     progreso: (n, total) => `${n} de ${total} archivos`,
     sinEsperar: 'Empezar sin esperar',
   },
-  herramientas: { retratos: 'Retratos', retratosTitulo: 'Herramienta de encuadres de retratos (solo desarrollo)', puertas: 'Puertas', puertasTitulo: 'Editor de puertas del mapa' },
+  herramientas: { retratos: 'Retratos', retratosTitulo: 'Herramienta de encuadres de retratos', puertas: 'Puertas', puertasTitulo: 'Editor de puertas del mapa' },
   facciones: {
     titulo: 'Elige tu facción', tituloRival: 'Elige la facción rival',
     anterior: 'Facción anterior', siguiente: 'Facción siguiente',
@@ -1397,7 +1397,10 @@ export const T = {
   },
   encuadres: {
     titulo: 'Encuadres de las fichas 2D',
-    botonTitulo: 'Encuadres de las fichas 2D (solo en desarrollo)',
+    botonTitulo: 'Encuadres de las fichas 2D',
+    copiar: 'Copiar encuadres',
+    copiado: 'Encuadres copiados al portapapeles (los del proyecto y los tuyos).',
+    sinPortapapeles: 'No se pudo copiar; revisa el permiso del navegador.',
     cerrar: 'Cerrar',
     ayuda: 'Elige un agente de la lista. Arrastra para girar, usa la rueda (o pellizca) para acercar y arrastra con el botón derecho (o con dos dedos) para mover. Lo que quede dentro del círculo es lo que saldrá en la ficha. Se hace una sola vez por miniatura y se guarda en el archivo del proyecto, listo para commit. Si un agente puede repetirse en el comando (por ejemplo, dos Kroxigor), cada figura tiene su propio encuadre: aparecen como «Kroxigor · 1», «Kroxigor · 2»…',
     equipo: 'Comando',

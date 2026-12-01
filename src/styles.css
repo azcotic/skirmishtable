@@ -1464,6 +1464,9 @@ body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events:
 .fm2-fila-det em { font-style: normal; color: var(--kt-oro); font-size: 18px; }
 .fm2-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 5px; background: rgba(5, 12, 14, .8); border: 1px solid #3f5a5c; }
 .fm2-ic svg { width: 20px; height: 20px; fill: #d9d2c2; } .fm2-ic.hab svg { fill: var(--kt-verde); }
+.fm2-mini-st { flex: none; display: flex; gap: 4px; text-decoration: none; }
+.fm2-mini-st s { text-decoration: none; display: flex; flex-direction: column; align-items: center; min-width: 30px; padding: 1px 3px; border-radius: 4px; border: 1px solid #3f5a5c; background: rgba(5, 14, 16, .8); font: 800 14px/1.1 "Big Shoulders", sans-serif; }
+.fm2-mini-st i { font: 400 8px/1.2 sans-serif; color: var(--kt-texto2); text-transform: uppercase; font-style: normal; }
 .fm2-ic.grande { width: 40px; height: 40px; font-size: 22px; }
 .fm2-elec { margin-bottom: 6px; } .fm2-elec h5 { margin: 4px 0; font-size: 12px; color: #ff9a6a; } .fm2-elec.hecha h5 { color: var(--kt-texto2); }
 .fm2-ops { display: flex; flex-wrap: wrap; gap: 5px; } .fm2-ops.col { flex-direction: column; }

@@ -11,7 +11,7 @@ import { T } from '../i18n/es.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { comandoPorId, puedeAnadir } from '../data/teams/index.js';
 import { plantillaDe } from '../view3d/units.js';
-import { FOV, borrarEncuadre, claveFigura, cargarEncuadresDelArchivo, encuadreAuto, encuadreDeCamara, encuadreGuardado, frenteAuto, guardarEncuadre, ponerCamara,
+import { FOV, encuadresComoTexto, borrarEncuadre, claveFigura, cargarEncuadresDelArchivo, encuadreAuto, encuadreDeCamara, encuadreGuardado, frenteAuto, guardarEncuadre, ponerCamara,
   prepararEscena, texturasListas } from '../view3d/retratos.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -84,6 +84,7 @@ export function abrirEncuadres() {
           <button class="mini" id="encauto">${E.auto}</button>
           <button class="mini" id="encborrar">${E.borrar}</button>
           <button class="mini" id="encsig">${E.siguiente}</button>
+          <button class="mini" id="enccopiar">${E.copiar}</button>
           <span class="enc-ficha" aria-label="${E.vistaFicha}"><canvas id="encmini" width="64" height="64"></canvas></span>
         </div>
         <div class="enc-frente">
@@ -104,6 +105,7 @@ export function abrirEncuadres() {
   $("enccerrar").onclick = cerrarEncuadres;
   $("encequipo").onchange = e => { equipo = e.target.value; pintarLista(); seleccionar(nombres(equipo)[0]); };
   $("encguardar").onclick = guardar;
+  $("enccopiar").onclick = async () => { try { await navigator.clipboard.writeText(encuadresComoTexto()); estado(E.copiado); } catch (e) { estado(E.sinPortapapeles); } };
   $("encauto").onclick = () => { if (escena) { aplicar(encuadreAuto(escena, frente)); estado(E.autoPuesto); } };
   $("enceje").oninput = e => moverEje(+e.target.value);
   $("enceje_x").oninput = e => moverEjeX(+e.target.value);

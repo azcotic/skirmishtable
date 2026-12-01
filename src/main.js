@@ -57,6 +57,7 @@ import { aplicarTextos } from './i18n/aplicar.js';
 import { T } from './i18n/es.js';
 import { traducirCatalogo, traducirArmasDemo } from './i18n/nombres.js';
 import { WPN } from './config.js';
+import { abrirEncuadres, cerrarEncuadres } from './ui/encuadres.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
@@ -89,16 +90,16 @@ onRetrato(() => renderAll());      // un retrato de ficha 2D terminó de generar
 onMinisChange(bases => { if (bases) { renderAll(); renderMinis(); } });   // a model measured: rings, reach and fit follow its base
 
 /* ---------- pantalla de encuadres de las fichas 2D (#/encuadres) ---------- */
-// Solo con el servidor de desarrollo: en el sitio publicado no existe (el archivo de encuadres lo
-// escribe el servidor de Vite, scripts/guardar-encuadres-plugin.js).
-const rutaEncuadres = () => import.meta.env.DEV && /^#\/?encuadres/.test(location.hash);
-const revisarRuta = () => { if (rutaEncuadres()) import('./ui/encuadres.js').then(m => m.abrirEncuadres()); };
-if (import.meta.env.DEV) window.addEventListener('hashchange', () => {
-  if (rutaEncuadres()) revisarRuta(); else import('./ui/encuadres.js').then(m => m.cerrarEncuadres());
+// En desarrollo guarda en el archivo del proyecto (lo escribe el servidor de Vite,
+// scripts/guardar-encuadres-plugin.js); en el sitio publicado, en este navegador, con botón para copiarlos.
+const rutaEncuadres = () => /^#\/?encuadres/.test(location.hash);
+const revisarRuta = () => { if (rutaEncuadres()) abrirEncuadres(); };
+window.addEventListener('hashchange', () => {
+  if (rutaEncuadres()) revisarRuta(); else cerrarEncuadres();
 });
 
-// Un botón pequeño y discreto en la barra superior para abrir la pantalla de encuadres (solo en desarrollo)
-if (import.meta.env.DEV) {
+// Un botón pequeño y discreto en la barra superior para abrir la pantalla de encuadres
+{
   const b = document.createElement('button');
   b.id = 'encuadresbtn'; b.className = 'mini icono'; b.textContent = '▣';
   b.title = T.encuadres.botonTitulo; b.setAttribute('aria-label', T.encuadres.botonTitulo);

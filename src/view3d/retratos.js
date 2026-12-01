@@ -25,6 +25,8 @@ export const TAM = 192;                // px del retrato (se recorta en círculo
 export const TAM_CUERPO = { w: 256, h: 384 };   // px del retrato de cuerpo entero (carrusel de facciones)
 export const FOV = 20;                 // grados; el mismo en el editor, para que se vea igual
 const BD = "skirmishtable.retratos3", TABLA = "retratos";
+const PROD = !(import.meta.env && import.meta.env.DEV);   // sitio publicado: sin servidor que escriba el archivo
+const CLAVE_LS = "kt-encuadres";
 const sesion = {};                     // lo guardado en esta sesión del editor (el archivo se lee al cargar)
 
 const memoria = new Map();             // clave del modelo + encuadre -> dataURL | null (no se pudo)
@@ -40,6 +42,7 @@ const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 
 // copia con que se cargó, que puede estar desactualizada.
 let delArchivo = null;
 export async function cargarEncuadresDelArchivo() {
+  if (PROD) return true;   // en el sitio publicado los encuadres propios viven en este navegador
   try {
     const r = await fetch("/__encuadres", { cache: "no-store" });
     if (!r.ok) return false;
@@ -47,6 +50,17 @@ export async function cargarEncuadresDelArchivo() {
     for (const c of Object.keys(sesion)) delete sesion[c];   // lo que había en memoria ya está en el archivo
     return true;
   } catch (e) { return false; }
+}
+if (PROD) { try { Object.assign(sesion, JSON.parse(localStorage.getItem(CLAVE_LS) || "{}")); } catch (e) {} }
+// Todos los encuadres (los del proyecto y los de este navegador) como texto JSON, para pasarlos al proyecto
+export function encuadresComoTexto() {
+  const r = {};
+  for (const c of new Set([...Object.keys(ENCUADRES), ...Object.keys(sesion)])) {
+    const m = { ...(ENCUADRES[c] || {}) };
+    for (const n of Object.keys(sesion[c] || {})) { if (sesion[c][n]) m[n] = sesion[c][n]; else delete m[n]; }
+    r[c] = m;
+  }
+  return JSON.stringify(r, null, 1);
 }
 // La clave del encuadre de una figura del catálogo: su nombre y, si hay varias con el mismo nombre (dos escaneos
 // del mismo agente), "nombre#2", "nombre#3"… para las siguientes. La primera conserva solo el nombre.
@@ -78,6 +92,7 @@ export function borrarEncuadre(comando, nombre) {
   return enviar(comando, nombre, null);
 }
 async function enviar(comando, nombre, enc) {
+  if (PROD) { try { localStorage.setItem(CLAVE_LS, JSON.stringify(sesion)); return true; } catch (e) { return false; } }
   try {
     const r = await fetch("/__encuadres", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ comando, nombre, enc }) });
     return r.ok;
