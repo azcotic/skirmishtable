@@ -37,7 +37,8 @@ import { KINDS, OPS } from '../engine/world.js';
 import { ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
   veneno } from '../engine/efectos.js';
 import { SHOT_COL, renderAll } from './board.js';
-import { HINT0, aviso, fmtDice, hint, logLine, pedirToqueEnMapa } from './dom.js';
+import { HINT0, aviso, fmtDice, hint, logLine } from './dom.js';
+import { vista } from './vista.js';
 import { RULES, fmtIn, moveSpec } from '../rules/index.js';
 import { mayControl, online } from '../net/sync.js';
 import { showRoll } from './dicetray.js';
@@ -123,7 +124,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
-conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint); conectarKommandos(tray, logLine); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -907,7 +908,7 @@ async function usarUnica(op, id) {
   const p = puedeUnica(op, id, OPS, tray);
   if (!p.ok) { hint(T.unicas.motivo[p.motivo] || ""); return; }
   if (id === "granadaHumo") {        // Granada de humo: se elige dónde con un toque en el mapa (colocarHumo)
-    humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo); pedirToqueEnMapa();
+    humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo); vista.aMapa2D();   // el toque solo se recoge en el mapa 2D
     return;
   }
   if (id === "mayalGiratorio") {     // Mayal giratorio: 1D3+2 a cada agente a 2″ o menos y visible; cuenta como Combatir

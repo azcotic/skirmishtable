@@ -47,7 +47,8 @@ export const ESTRATEGIA_PLAGA = [ARDID_P.contagio, ARDID_P.lentos, ARDID_P.nube,
 export const RADIO_NUBE = 1;
 
 let tray = null, registro = () => {}, redibujar = () => {}, hint = () => {};
-export const conectarPlaga = (t, log, render, pista) => { tray = t; registro = log; if (render) redibujar = render; if (pista) hint = pista; };
+let aMapa2D = () => {};   // pasa a la vista 2D si está la mesa 3D (el toque para colocar solo se recoge en el mapa 2D)
+export const conectarPlaga = (t, log, render, pista, vista2D) => { tray = t; registro = log; if (render) redibujar = render; if (pista) hint = pista; if (vista2D) aMapa2D = vista2D; };
 const activo = (s, n) => !!(tray && tray.ardides && (tray.ardides[s] || []).includes(n));
 const equipo = (s, id) => !!(tray && tray.equipoFaccion && (tray.equipoFaccion[s] || []).includes(id));
 const vivos = s => OPS.filter(o => o.alive && o.deployed !== false && o.team === s);
@@ -132,8 +133,7 @@ export const nubeEnCurso = () => nubePend;
 export function pedirNube(lado, alTerminar) {
   nubePend = lado; alColocar = alTerminar || (() => {});
   state.mode = 'nube'; hint(T.plaga.colocaNube);
-  // el toque solo se recoge en el mapa 2D: si está la mesa 3D, se pasa al mapa (importación diferida: este módulo corre en Node)
-  import('../view3d/table3d.js').then(t => { if (t.view3D) t.setView(false); }).catch(() => {});
+  aMapa2D();
 }
 export function colocarNube(x, y) {
   if (nubePend == null) return false;

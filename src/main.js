@@ -4,6 +4,7 @@
  */
 import { abrirEditorPuertas } from './ui/editorpuertas.js';
 import './styles.css';
+import { vista } from './ui/vista.js';
 import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)
 import * as world from './engine/world.js';
 import * as grid from './engine/grid.js';
@@ -67,6 +68,7 @@ wireHabilidades();
 wireDuelo(cancelarDuelo);
 wireControls();
 table3d.wireViewToggle();
+vista.aMapa2D = () => { if (table3d.view3D) table3d.setView(false); };   // enlace para panels.js y plaga.js (src/ui/vista.js)
 wireThreatPicker(() => renderAll());
 wireMenuUnico();                  // menú único ☰ (modo horizontal)
 wireApaisado();                   // teléfono acostado (opción Orientación = Horizontal): antes del mapa, que revisa su giro

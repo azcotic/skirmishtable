@@ -16,6 +16,10 @@ import { TTS_TEAMS } from '../data/tts-teams.js';
 import { FACCION_INSIGNIA } from '../data/faccion-insignia.js';
 import { nombreES } from '../i18n/nombres.js';
 import { comandoPorId } from '../data/teams/index.js';
+// units.js y models.js se importan aquí aunque ellos importen este archivo: solo se usan dentro de funciones, así que el ciclo es
+// inofensivo; una importación dinámica (import()) no funciona en el build de un solo archivo (queda sin sustituir __VITE_PRELOAD__)
+import { cargarModeloSolo, soltarModeloSolo } from './units.js';
+import { priorizar } from './models.js';
 
 export const TAM = 192;                // px del retrato (se recorta en círculo al dibujarlo)
 export const TAM_CUERPO = { w: 256, h: 384 };   // px del retrato de cuerpo entero (carrusel de facciones)
@@ -306,11 +310,10 @@ export function retratoCuerpo(idComando, m, { forzar = false } = {}) {
     if (enCache) return enCache;
     if (typeof window === "undefined" || !window.THREE || (!forzar && (conexionLenta() || fallos.has(m.clave)))) return null;
     fallos.delete(m.clave);
-    const u = await import("./units.js"), mo = await import("./models.js");
-    const soltar = mo.priorizar(urlsDeModelo(m.modelo));
+    const soltar = priorizar(urlsDeModelo(m.modelo));
     let url = null;
     try {
-      const plantilla = await u.cargarModeloSolo(m.modelo);
+      const plantilla = await cargarModeloSolo(m.modelo);
       if (plantilla) {
         for (let i = 0; i < 100 && !texturasListas(plantilla); i++) await new Promise(r => setTimeout(r, 400));
         if (texturasListas(plantilla)) {
@@ -320,10 +323,10 @@ export function retratoCuerpo(idComando, m, { forzar = false } = {}) {
       }
     } catch (e) { url = null; }
     soltar();
-    u.soltarModeloSolo(m.modelo);
+    soltarModeloSolo(m.modelo);
     if (url) { guardar(k, url); memoria.set(k, url); } else fallos.add(m.clave);
     return url;
-  }).catch(() => null);
+  }).catch(e => { console.warn("SkirmishTable: no se pudo generar la miniatura:", e); return null; });
   cola = hecho.then(() => {}, () => {});
   return hecho;
 }
