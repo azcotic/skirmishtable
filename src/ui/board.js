@@ -272,10 +272,11 @@ function renderOps() {
   for (const m of tray.marcadores || []) {
     const t = TIPOS[m.tipo];
     if (!t || m.tipo === "objetivo" || (m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k))) continue;
-    const nodo = t.forma === "segmento"
-      ? el("line", {x1:px(m.x - Math.cos(m.rot || 0) * m.largo / 2), y1:px(m.y - Math.sin(m.rot || 0) * m.largo / 2),
-          x2:px(m.x + Math.cos(m.rot || 0) * m.largo / 2), y2:px(m.y + Math.sin(m.rot || 0) * m.largo / 2),
-          stroke:t.color, "stroke-width":Math.max(3, px(m.r * 2)), "stroke-linecap":"round", "pointer-events":"none"}, gOps)
+    const seg = t.forma === "segmento" ? {x1:px(m.x - Math.cos(m.rot || 0) * m.largo / 2), y1:px(m.y - Math.sin(m.rot || 0) * m.largo / 2),
+      x2:px(m.x + Math.cos(m.rot || 0) * m.largo / 2), y2:px(m.y + Math.sin(m.rot || 0) * m.largo / 2), "stroke-linecap":"round", "pointer-events":"none"} : null;
+    if (seg) el("line", {...seg, stroke:"#0a1418", "stroke-width":Math.max(9, px(m.r * 2) + 5)}, gOps);   // contorno oscuro: se lee sobre el mapa claro
+    const nodo = seg
+      ? el("line", {...seg, stroke:m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color, "stroke-width":Math.max(5, px(m.r * 2) + 1), "stroke-dasharray":m.tipo === "escalera" ? "6 4" : null}, gOps)
       : el("circle", {cx:px(m.x), cy:px(m.y), r:px(m.r), fill:t.color, opacity:.45, stroke:t.color, "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
     nodo.appendChild(document.createElementNS(NS, "title")).textContent = T.marcadores[m.tipo] || m.tipo;
   }

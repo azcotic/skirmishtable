@@ -298,6 +298,8 @@ function razonNoCombatir() {
 }
 const ACCION_DE = { "mv-reposition": "reposition", "mv-dash": "dash", "mv-charge": "charge", "mv-fallBack": "fallBack" };
 // El motivo por el que el botón de la barra de acciones no se puede usar ahora (o null)
+accionesHooks.movRevertible = () => (ultimoMov && state.sel && ultimoMov.id === state.sel.id && ultimoMov.guardado === guardados ? ultimoMov : null);
+accionesHooks.revertir = () => { const m = accionesHooks.movRevertible(); if (m) deshacerMovimiento(m.tipos[m.tipos.length - 1]); };
 accionesHooks.porQue = id => {
   if (!state.sel) return null;
   if (id === "shootbtn") return razonNoDisparar();

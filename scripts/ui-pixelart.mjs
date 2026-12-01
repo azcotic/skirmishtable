@@ -317,6 +317,132 @@ oooooRoRoooo
 ............`, { o: P.oro1, O: P.oro3 }],
 };
 
+/* ---------- botón de metal: 16 x 16, borde de 4 px (border-image-slice: 4) ---------- */
+function boton(oro) {
+  const N = 16, B = 4, c = lienzo(N, N), r = azar(oro ? 5 : 9);
+  const base = oro ? [P.contorno, '#ffd77a', '#c9a050', '#6a4a1a'] : [P.contorno, '#a8855a', '#6e5636', '#241a10'];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const d = Math.min(x, y, N - 1 - x, N - 1 - y);
+    if (d >= B) continue;
+    if (d === 0 && ((x < 1 || x > N - 2) && (y < 1 || y > N - 2))) continue;   // esquina cortada
+    let col = base[d];
+    const sombra = x > y && (N - 1 - x) < (N - 1 - y) ? false : (N - 1 - y < d + 1 || N - 1 - x < d + 1);
+    if (d === 1 && (y >= N - 2 || x >= N - 2)) col = oro ? '#c9a050' : '#6e5636';     // luz arriba, sombra abajo
+    if (d === 1 && (y < 2 || x < 2) && !oro) col = '#b08f60';
+    if (d >= 2 && r() < .22) col = oro ? '#e9c27a' : P.oxido1;                        // óxido
+    void sombra;
+    c.pon(x, y, col);
+  }
+  // remaches en las esquinas
+  for (const [x, y] of [[2, 2], [N - 3, 2], [2, N - 3], [N - 3, N - 3]]) c.pon(x, y, oro ? '#fff0b8' : P.brillo);
+  return c;
+}
+
+/* ---------- adornos de alta resolución: calavera, alas de plumas y águila de dos cabezas ---------- */
+// Se dibujan con formas (cápsulas y elipses) sombreadas por la luz, en el orden del pintor, con contorno oscuro entre capas.
+const PAL = {
+  acero: ['#d5d9cf', '#a9afa8', '#7d8681', '#59615e', '#3b4343'],     // de la luz a la sombra
+  oro: ['#fff0b8', '#e9c27a', '#c99a45', '#8f6a2a', '#5a3f16'],
+  hueso: ['#f6e6c4', '#e0c291', '#b9966a', '#8a6a44', '#5e4630'],
+};
+const mezcla = (r, k) => (r() < k);
+// elige un tono de la paleta según la luz (0 = claro .. 1 = oscuro), con trama de puntos en los límites
+function tono(pal, luz, r) {
+  const x = Math.max(0, Math.min(.999, luz)) * (pal.length - 1), i = Math.floor(x), f = x - i;
+  return pal[Math.min(pal.length - 1, i + (f > .55 && r() < (f - .45) * 1.6 ? 1 : 0))];
+}
+function capsula(c, ax, ay, bx, by, ra, rb, pal, r, opciones = {}) {
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, nx = -dy / Math.sqrt(L2), ny = dx / Math.sqrt(L2);
+  const R = Math.max(ra, rb) + 2;
+  for (let y = Math.floor(Math.min(ay, by) - R); y <= Math.ceil(Math.max(ay, by) + R); y++)
+    for (let x = Math.floor(Math.min(ax, bx) - R); x <= Math.ceil(Math.max(ax, bx) + R); x++) {
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), px = ax + dx * t, py = ay + dy * t;
+      const d = Math.hypot(x - px, y - py), rad = ra + (rb - ra) * t;
+      if (d > rad + 1) continue;
+      if (d > rad) { c.pon(x, y, P.contorno); continue; }
+      const s = ((x - px) * nx + (y - py) * ny) / Math.max(rad, .5);   // -1 un borde, +1 el otro
+      let luz = .5 + s * (opciones.luz ?? .5) + (opciones.alo ? t * .25 : 0);
+      if (opciones.nervio && Math.abs(s) < .16) luz -= .22;
+      c.pon(x, y, tono(pal, luz + (r() - .5) * .08, r));
+    }
+}
+function elipse(c, cx, cy, rx, ry, pal, r, luzx = -.5, luzy = -.7, contorno = true) {
+  for (let y = Math.floor(cy - ry - 2); y <= Math.ceil(cy + ry + 2); y++) for (let x = Math.floor(cx - rx - 2); x <= Math.ceil(cx + rx + 2); x++) {
+    const u = (x + .5 - cx) / rx, v = (y + .5 - cy) / ry, q = u * u + v * v;
+    if (q > 1) { if (contorno && q <= (1 + 2.2 / Math.min(rx, ry)) ** 2) c.pon(x, y, P.contorno); continue; }
+    c.pon(x, y, tono(pal, .5 + (u * luzx + v * luzy) * .62 + (r() - .5) * .08, r));
+  }
+}
+const rectRedondo = (c, x0, y0, x1, y1, pal, r) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) c.pon(x, y, tono(pal, .35 + (x - x0) / (x1 - x0 + 1) * .4 + (r() - .5) * .08, r)); };
+
+// Calavera de frente: cráneo, pómulos, cuencas, nariz y dientes. `tam` es el alto en píxeles (26 = completa).
+function calaveraHD(tam = 26) {
+  const k = tam / 26, c = lienzo(tam, tam), r = azar(21), X = v => v * k;
+  elipse(c, X(13), X(11), X(11), X(10), PAL.hueso, r);                        // cráneo
+  for (let y = Math.round(X(15)); y <= Math.round(X(23)); y++) for (let x = Math.round(X(6)); x <= Math.round(X(20)); x++) {   // mandíbula
+    const e = Math.abs(x - X(13)) / X(7.5);
+    if (y > X(22) - e * e * X(3)) { if (y <= X(23) + 0) c.pon(x, y, P.contorno); continue; }
+    c.pon(x, y, tono(PAL.hueso, .3 + (x - X(6)) / X(15) * .5 + (r() - .5) * .08, r));
+  }
+  elipse(c, X(8.6), X(12.2), X(3.3), X(3.8), ['#0a0d0d', '#0a0d0d', '#141a1a'], r, 0, 0, false);   // cuencas
+  elipse(c, X(17.4), X(12.2), X(3.3), X(3.8), ['#0a0d0d', '#0a0d0d', '#141a1a'], r, 0, 0, false);
+  for (let i = 0; i < Math.round(X(4)); i++) { const y = Math.round(X(15.5)) + i, w = Math.max(1, Math.round(X(2.2) - i * .5)); for (let x = -w + 1; x < w; x++) c.pon(Math.round(X(13)) + x, y, '#0a0d0d'); }   // nariz
+  const dy0 = Math.round(X(19.2));
+  for (let x = Math.round(X(8)); x <= Math.round(X(18)); x++) { c.pon(x, dy0, PAL.hueso[0]); c.pon(x, dy0 + 1, PAL.hueso[1]); if ((x - Math.round(X(8))) % Math.max(2, Math.round(X(2.5))) === 0) { c.pon(x, dy0, P.contorno); c.pon(x, dy0 + 1, P.contorno); } }
+  c.pon(Math.round(X(6)), Math.round(X(7)), PAL.hueso[3]); c.pon(Math.round(X(7)), Math.round(X(8)), PAL.hueso[3]);   // grieta
+  return c;
+}
+
+// Ala derecha (la raíz a la izquierda): plumas primarias en abanico, cobertoras doradas y hueso del borde de ataque.
+function alaHD(esc = 1) {
+  const W = Math.round(68 * esc), H = Math.round(54 * esc), c = lienzo(W, H), r = azar(31), rx = 2, ry = Math.round(24 * esc), n = Math.max(5, Math.round(12 * esc));
+  const largo = i => (66 - i * (30 / (n - 1)) * (12 / n) * 1.1) * esc, ang = i => (-22 + i * (66 / (n - 1))) * Math.PI / 180;
+  for (let i = n - 1; i >= 0; i--) {                                        // primarias: la de abajo queda detrás
+    const a = ang(i), l = largo(i);
+    capsula(c, rx, ry, rx + Math.cos(a) * l, ry + Math.sin(a) * l, 7.2 * esc, 2.4 * esc, PAL.acero, r, { luz: .55, nervio: true, alo: true });
+  }
+  for (let i = Math.round(n * .8) - 1; i >= 0; i--) {                       // cobertoras: más cortas, con filo dorado
+    const a = ang(i * (n - 1) / Math.max(1, Math.round(n * .8) - 1)), l = (34 - i * 1.6) * esc;
+    capsula(c, rx, ry, rx + Math.cos(a) * l, ry + Math.sin(a) * l, 5.6 * esc, 2 * esc, i < 3 ? PAL.oro : PAL.acero, r, { luz: .55, nervio: i >= 3, alo: true });
+  }
+  const a0 = ang(0), l0 = largo(0) * .9;                                    // hueso del ala
+  capsula(c, rx, ry, rx + Math.cos(a0) * l0, ry + Math.sin(a0) * l0 - 6 * esc, 1.5 * esc, .9 * esc, PAL.oro, r, { luz: .6 });
+  return c;
+}
+// Águila de dos cabezas, de frente: cuerpo, cola, dos cuellos con pico y ojo, y una gema en el pecho.
+function aguilaHD() {
+  const W = 48, H = 54, cx = W / 2, c = lienzo(W, H), r = azar(41);
+  for (let i = 0; i < 5; i++) { const a = (62 + i * 14) * Math.PI / 180; capsula(c, cx, 34, cx + Math.cos(a) * 17, 34 + Math.sin(a) * 17, 3.2, 1.4, PAL.oro, r, { luz: .5, nervio: true }); }   // cola
+  elipse(c, cx, 29, 12, 17, PAL.oro, r);                                    // cuerpo
+  for (let y = 18; y < 42; y += 3) for (let x = cx - 8; x <= cx + 8; x++) { const q = Math.pow((x + .5 - cx) / 9, 2) + Math.pow((y - 28) / 14, 2); if (q < .8 && ((x + y / 3) % 4 === 0)) c.pon(x, y, PAL.oro[3]); }   // plumas del pecho
+  for (const lado of [-1, 1]) {
+    capsula(c, cx + lado * 3, 19, cx + lado * 11, 12, 4.6, 3.6, PAL.oro, r, { luz: .55 });                // cuello
+    elipse(c, cx + lado * 13, 10, 6.4, 6, PAL.oro, r, -.5 * lado, -.7);                                  // cabeza
+    capsula(c, cx + lado * 17, 10, cx + lado * 21.5, 11.5, 3.2, 2, ['#fff0b8', '#e9c27a', '#c99a45'], r, { luz: .5 }); capsula(c, cx + lado * 21, 11.5, cx + lado * 20, 16.5, 2.2, .5, ['#fff0b8', '#e9c27a', '#c99a45'], r, { luz: .5 });   // pico
+    c.pon(Math.round(cx + lado * 13), 9, '#0a0d0d'); c.pon(Math.round(cx + lado * 14), 9, '#fff0b8');   // ojo
+    capsula(c, cx + lado * 11, 5, cx + lado * 13, 2, 1.6, .9, PAL.oro, r, { luz: .5 });                  // cresta
+  }
+  elipse(c, cx, 25, 2.4, 3.2, ['#b8f5cb', '#6fdc96', '#36a165', '#1f6a42'], r, -.5, -.7);                 // gema
+  return c;
+}
+const copiaPx = (c, src, ox, oy, espejo = false) => { for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) { const i = (y * src.w + (espejo ? src.w - 1 - x : x)) * 4; if (src.px[i + 3]) c.pon(ox + x, oy + y, [src.px[i], src.px[i + 1], src.px[i + 2]], src.px[i + 3]); } };
+// Emblema del borde superior: calavera · ala · águila · ala · calavera.
+function emblema() {
+  const A = alaHD(1), E = aguilaHD(), K = calaveraHD(26), W = K.w + 3 + A.w + E.w - 4 + A.w + 3 + K.w, H = 56, c = lienzo(W, H);
+  let x = 0; copiaPx(c, K, x, 14); x += K.w + 3;
+  copiaPx(c, A, x, 2, true); x += A.w - 2;
+  copiaPx(c, E, x, 1); x += E.w - 2;
+  copiaPx(c, A, x, 2); x += A.w + 3;
+  copiaPx(c, K, x, 14);
+  return c;
+}
+// Alas con calavera para diálogos y medallones: calavera central y dos alas más cortas.
+function alas() {
+  const A = alaHD(.55), K = calaveraHD(26), W = A.w * 2 + K.w - 2, H = 32, c = lienzo(W, H);
+  copiaPx(c, A, 0, 1, true); copiaPx(c, A, A.w + K.w - 2, 1); copiaPx(c, K, A.w - 1, 2);
+  return c;
+}
+
 // (los emblemas de equipo están en scripts/emblemas.mjs)
 
 fs.mkdirSync(SALIDA, { recursive: true });
@@ -325,4 +451,10 @@ escribir('marco.png', marco());
 escribir('suelo.png', suelo());
 escribir('pedestal.png', pedestal(false));
 escribir('pedestal-sel.png', pedestal(true));
+escribir('calavera.png', calaveraHD(26));
+escribir('calavera-s.png', calaveraHD(16));
+escribir('alas.png', alas());
+escribir('emblema.png', emblema());
+escribir('boton.png', boton(false));
+escribir('boton-oro.png', boton(true));
 for (const [n, [d, col]] of Object.entries(ICONOS)) escribir(`ic-${n}.png`, icono(d, col));

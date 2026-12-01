@@ -21,6 +21,7 @@ import { mayControl } from '../net/sync.js';
 import { esDeLaIA } from './control.js';
 import { porQueNoActua } from './turno.js';
 import { pintarBotonDados } from './dadounico.js';
+import { isInjured } from '../engine/dice.js';
 
 // [id del botón original, clase extra]
 const DEL_AGENTE = [["mv-reposition", "mov"], ["mv-dash", "mov"], ["mv-charge", "mov"], ["ordbtn", ""],
@@ -30,7 +31,8 @@ const DE_LA_PARTIDA = [["endtp", ""], ["undo", ""], ["rulerbtn", ""], ["ardidest
 
 let alQuitarSeleccion = () => {};
 // 🪽 volar (Vuelo inmaterial): input.js dice si el agente seleccionado puede y si ya lo eligió
-export const accionesHooks = { volar: () => false, volando: () => false, porQue: () => null };
+// movRevertible: el último movimiento del agente seleccionado si aún se puede revertir ({ tipos }) o null; revertir: lo revierte (panels.js)
+export const accionesHooks = { volar: () => false, volando: () => false, porQue: () => null, movRevertible: () => null, revertir: () => {} };
 // un modo que pone sus propios botones (p. ej. el despliegue): { html() -> string|null, click(boton) }
 // modos que ponen sus propios botones (despliegue, reacción): el primero que devuelva html manda
 const especiales = [];
@@ -80,6 +82,16 @@ function abanico(conAgente) {
     listo: !!s.ready, oculto: !!ord && s.order === "conceal", trabado: enZonaDeControl(s, OPS).length > 0, legal,
     armaDistancia: s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target,
     nArmas: s.weapons.length, habilidades: activables().length, objetos: 0, orden: ord });
+  // Si acaba de mover, correr o cargar (y no hizo nada después), ese mismo botón pasa a ser «Revertir»
+  const rev = accionesHooks.movRevertible();
+  const claveRev = rev && rev.tipos.length ? (rev.tipos.includes("charge") ? "cargar" : "mover") : null;
+  if (claveRev) {
+    if (claveRev === "mover") sub = null;
+    if (!r.botones.some(b => b.id === claveRev)) {
+      const i = r.botones.findIndex(b => ["orden", "arma", "habilidad", "objetos"].includes(b.id));
+      r.botones.splice(i < 0 ? r.botones.length : i, 0, { id: claveRev, estado: "ok" });
+    }
+  }
   const fin = r.fin ? dePanel("endact", "ok", { corto: B.fin, cls: ["fin"] }) : null;
   if (fin) piezas.push([fin, FIN]);
   if (sub === "mover" && !r.mover.length) sub = null;
@@ -104,6 +116,8 @@ function abanico(conAgente) {
     arma: () => ({ id: "arma", ico: B.arma[0], corto: B.arma[1], attrs: 'data-sub="arma"', title: B.armaTitulo }),
     habilidad: () => ({ id: "habilidad", ico: "✦", corto: T.habilidadesHud.corto, attrs: 'data-habilidades="1"', title: T.habilidadesHud.titulo }),
   };
+  if (claveRev) por[claveRev] = () => ({ id: "revertir", ico: B.revertir[0], corto: B.revertir[1], cls: ["mov", "revertir"], attrs: 'data-revertir="1"',
+    title: B.revertirTitulo(T.mover.nombre[rev.tipos[rev.tipos.length - 1]] || ""), estado: "ok" });
   let i = 0;
   for (const b of r.botones) {
     const mk = por[b.id] && por[b.id]();
@@ -122,7 +136,7 @@ export function renderAcciones() {
   especial = null;
   for (const m of especiales) { const h = m.html(); if (h != null) { propio = h; especial = m; break; } }
   if (propio != null) {
-    for (const id of ["quitarsel", "fichasel", "volarsel", "minicard"]) { const b = document.getElementById(id); if (b) b.hidden = true; }
+    for (const id of ["quitarsel", "fichasel", "volarsel", "minicard", "fichahud"]) { const b = document.getElementById(id); if (b) b.hidden = true; }
     bar.classList.remove("con-agente");
     bar.classList.remove("abanico");
     bar.classList.add("especial");
@@ -155,6 +169,28 @@ export function renderAcciones() {
       const html = `${cara}<span class="mc-txt"><b>${s.id} · ${s.name.replace(/[<>&"]/g, "")}</b><small>${pulg(s.move)} · ${s.save}+ · ${s.wounds}/${s.maxW} H</small>` +
         `<span class="mc-barra"><i style="width:${Math.max(0, Math.round(100 * s.wounds / s.maxW))}%"></i></span></span>`;
       if (mc._html !== html) { mc.innerHTML = html; mc._html = html; }
+    }
+  }
+  // panel translúcido arriba a la izquierda (teléfono horizontal): retrato, nombre, heridas, perfil y estados del agente seleccionado
+  const fh = document.getElementById("fichahud");
+  if (fh) {
+    const ver = document.body.classList.contains("apaisado") && conAgente;
+    fh.hidden = !ver;
+    if (ver) {
+      const s = state.sel, r = retrato(s), St = T.hud.stat, E = T.acciones.fichaHud, limpio = x => String(x).replace(/[<>&"]/g, "");
+      const cara = r ? `<img class="fh-cara" src="${r}" alt="" style="border-color:${TEAMCOL[s.team]}">` : `<span class="fh-cara fh-letra" style="background:${TEAMCOL[s.team]}">${limpio(s.id)}</span>`;
+      const estados = [];
+      if (isInjured(s)) estados.push(["lesion", E.lesionado]);
+      if (s.venenoPlaga === 0 || s.venenoPlaga === 1) estados.push(["veneno", E.envenenado]);
+      if (s.aturdido) estados.push(["aturdido", E.aturdido]);
+      if (s.order === "engage" || s.order === "conceal") estados.push([s.order, T.ordenColor[s.order + "Corto"]]);
+      if (!s.ready) estados.push(["usado", E.activado]);
+      const pct = Math.max(0, Math.min(100, Math.round(100 * s.wounds / s.maxW)));
+      const html = `<div class="fh-cab">${cara}<div class="fh-nom"><b>${limpio(s.id)} · ${limpio(s.name)}</b><span class="fh-barra"><i class="${pct <= 33 ? "crit" : pct <= 66 ? "dano" : ""}" style="width:${pct}%"></i></span></div>` +
+        `<span class="fh-h"><b>${s.wounds}/${s.maxW}</b><small>H</small></span></div>` +
+        `<div class="fh-stats"><span><small>${St.mov}</small><b>${pulg(s.move)}</b></span><span><small>${St.salv}</small><b>${s.save}+</b></span><span><small>${St.lpa}</small><b>${s.apl}</b></span></div>` +
+        (estados.length ? `<div class="fh-estados">${estados.map(([k, t]) => `<em class="${k}">${limpio(t)}</em>`).join("")}</div>` : "");
+      if (fh._html !== html) { fh.innerHTML = html; fh._html = html; }
     }
   }
   // PA que le quedan al agente seleccionado: círculos llenos = libres, vacíos = gastados
@@ -191,6 +227,7 @@ export function wireAcciones(onQuitar) {
   bar.addEventListener("click", ev => {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
+    if (b.dataset.revertir) { accionesHooks.revertir(); return; }
     if (b.dataset.habilidades) { alternarHabilidades(); return; }
     if (b.dataset.sub) { sub = sub === b.dataset.sub ? null : b.dataset.sub; renderAcciones(); return; }
     if (b.dataset.subCerrar) { sub = null; renderAcciones(); return; }

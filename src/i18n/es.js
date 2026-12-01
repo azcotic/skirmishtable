@@ -172,8 +172,10 @@ export const T = {
     abanico: {
       mover: ['➜', 'Mover'], arma: ['⌖', 'Arma'], volver: ['✕', 'Volver'], fin: 'Fin',
       moverTitulo: 'Mover: elige cómo moverte', armaTitulo: 'Cambiar de arma', volverTitulo: 'Volver a las acciones',
+      revertir: ['⬅︎', 'Revertir'], revertirTitulo: n => `Revertir el movimiento (${n}): el agente vuelve a donde estaba y recupera sus PA`,
       armaActual: 'En mano', dado: ['🎲', 'Dados'], dadoTitulo: 'Dados: abre o cierra la caja de dados del bando en juego',
     },
+    fichaHud: { envenenado: 'Envenenado', aturdido: 'Aturdido', activado: 'Activado', lesionado: 'Lesionado' },
     paTitulo: (libres, lpa) => `Puntos de acción libres en esta activación: ${libres} de ${lpa}. Cada acción gasta 1 (algunas, más).`,
   },
 
@@ -1930,6 +1932,21 @@ export const T = {
     restoAzar: 'Resto al azar',
     restoAzarTitulo: `Coloca al azar, dentro de su ${G.zonaDescenso.es}, a todos los agentes que faltan`,
     restoLog: n => `${n} ${n === 1 ? 'agente desplegado' : 'agentes desplegados'} al azar en su ${G.zonaDescenso.es}.`,
+  },
+
+  // Colocar los objetos del equipo (escaleras, barricadas, depósitos…) antes de desplegar a los agentes (src/ui/despliegue.js)
+  objetos: {
+    empieza: equipo => `<b>Objetos del equipo.</b> Antes de desplegar a los agentes, los jugadores se alternan para colocar sus objetos en la mesa, empezando por ${equipo}.`,
+    toca: (equipo, n, faltan) => `Objetos · turno de ${equipo}: toca el mapa para colocar ${n} (faltan ${faltan}). Usa «Girar» para cambiar su ángulo.`,
+    esperando: equipo => `Objetos · turno de ${equipo}: espera a que coloque un objeto.`,
+    fuera: 'Fuera de la mesa: toca un punto dentro del tablero.',
+    log: (n, equipo) => `<b>${n}</b> colocado por ${equipo}.`,
+    termina: '<b>Objetos colocados.</b> Ahora se despliegan los agentes.',
+    girar: grados => `Girar (${grados}°)`,
+    girarTitulo: 'Cambia el ángulo del próximo objeto en pasos de 45°',
+    elegirTitulo: n => `Colocar ${n} ahora`,
+    restoAzar: 'Resto al azar',
+    restoAzarTitulo: 'Coloca al azar todos los objetos que faltan',
   },
 
   // marcador flotante sobre la mesa y hoja de puntuación (hud.js)

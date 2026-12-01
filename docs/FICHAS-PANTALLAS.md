@@ -11,8 +11,8 @@ de Steam), comparadas con la referencia del usuario.
 - **Este estilo es el de TODA la app** (pedido del usuario el 30-nov: "si me gusta cómo queda la formación lo quiero en
   toda la app"): primero estas pantallas; después se extiende al HUD, menús y paneles de la partida.
 - **Estilo de las referencias del usuario:** paneles oscuros azul-verdosos con marcos de metal oxidado, títulos dorados en
-  mayúsculas, elemento seleccionado con borde dorado y brillo verde. Los marcos e iconos son **nuestros** (CSS/SVG); nada de
-  calaveras, águilas ni arte de GW.
+  mayúsculas, elemento seleccionado con borde dorado y brillo verde. Los marcos, calaveras, alas y águila son **nuestros** (pixel art de `scripts/ui-pixelart.mjs` y CSS); nada de
+  arte de GW ni de terceros.
 - **Nada inventado:** no hay "HP" ni "nivel" en Kill Team. Perfil real: **MOV · SALV · HERIDAS · LPA**. Los textos de
   reglas, con nuestras palabras.
 - **Miniaturas:** las imágenes se sacan del modelo 3D de Steam en el navegador (cuerpo entero, fondo transparente) y se

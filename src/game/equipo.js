@@ -54,3 +54,19 @@ export const separar = (comando, elegidos) => ({
   faccion: elegidos.filter(id => esDeFaccion(comando, id)),
   universal: elegidos.filter(id => !esDeFaccion(comando, id)),
 });
+
+// Objetos del equipo universal que se colocan en la mesa como marcadores, ANTES de desplegar a los agentes:
+// id de la opción -> [tipo de marcador (src/game/marcadores.js), cuántos]. Las minas son PROVISIONALES (confirmar con el libro).
+export const OBJETOS_EQUIPO = {
+  deposito: [['deposito', 1]], alambre: [['alambre', 1]], comunicaciones: [['comunicaciones', 1]], minas: [['mina', 2]],
+  barricadasLigeras: [['barricadaLigera', 2]], barricadaPesada: [['barricadaPesada', 1]], barricadaPortatil: [['barricadaPortatil', 1]],
+  escaleras: [['escalera', 2]],
+};
+export const TIPOS_OBJETO = new Set(Object.values(OBJETOS_EQUIPO).flatMap(l => l.map(([t]) => t)));
+// Lo que le falta colocar a un bando: [{ tipo, faltan }] a partir de sus opciones universales y de los marcadores ya puestos.
+export function objetosPorColocar(universal, marcadores, equipo) {
+  const falta = new Map();
+  for (const id of universal || []) for (const [tipo, n] of OBJETOS_EQUIPO[id] || []) falta.set(tipo, (falta.get(tipo) || 0) + n);
+  for (const m of marcadores || []) if (m.equipo === equipo && falta.has(m.tipo)) falta.set(m.tipo, falta.get(m.tipo) - 1);
+  return [...falta].filter(([, n]) => n > 0).map(([tipo, faltan]) => ({ tipo, faltan }));
+}

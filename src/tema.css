@@ -1,0 +1,188 @@
+/* ===================== Tema único de toda la app (se carga DESPUÉS de styles.css) =====================
+ * Es el estilo de las pantallas de selección de equipo, extendido a la partida, los paneles, menús y diálogos:
+ * acero oxidado y desgastado (marcos de pixel art con remaches), títulos dorados, calaveras y alas de pixel art
+ * propio (scripts/ui-pixelart.mjs). Teléfono, tablet y escritorio comparten estas reglas; los tamaños se adaptan.
+ * Nada de arte de terceros: todo se dibuja en CSS o con los PNG que genera nuestro script. */
+:root {
+  --kt-oro: #e9b54a; --kt-oro-claro: #ffd77a; --kt-verde: #5fe08a; --kt-texto: #e8e4da; --kt-texto2: #9fb3b0;
+  --kt-panel: linear-gradient(180deg, rgba(24, 48, 54, .96), rgba(10, 23, 27, .97));
+  --kt-metal-btn: linear-gradient(#3a2f1e, #221b10);
+  --kt-marco-w: 8px;
+  /* el HUD de la partida (translúcido) usa la misma paleta */
+  --hud-panel: rgba(10, 23, 27, .8); --hud-panel-fuerte: rgba(8, 18, 22, .94); --hud-borde: #7d5733;
+  --hud-oro: #e9b54a; --hud-oro-tenue: #8a6a30; --hud-radio: 4px;
+  --hud-orbe: inset 0 1px 0 rgba(255, 220, 160, .25), inset 0 -3px 6px rgba(0, 0, 0, .55), 0 3px 8px rgba(0, 0, 0, .6);
+}
+body { background: radial-gradient(ellipse at 50% 30%, #15292e 0%, #08110f 80%), #08110f; color: var(--kt-texto); }
+.inicio { background: radial-gradient(ellipse at 50% 35%, #15292e 0%, #08110f 75%), #08110f; color: var(--kt-texto); }
+.hint, .tel-nota, .fm-nota { color: var(--kt-texto2); }
+.teamA, .teamB { text-shadow: 0 1px 0 #000; }
+
+/* ---------- pixel art: imágenes nítidas ---------- */
+.tema-px, .marca-px::before, .titulo-px::before, .titulo-px::after { image-rendering: pixelated; }
+
+/* ---------- marco de acero oxidado: todo panel, hoja y diálogo ---------- */
+.panel, dialog#options, dialog.tirada, dialog.ficha, .hoja, .menupanel, .habpanel, .dicemat, #cardview figure {
+  border: var(--kt-marco-w) solid transparent; border-image: url("./assets/ui/marco.png") 8 round; border-image-width: var(--kt-marco-w);
+  border-radius: 0; background: var(--kt-panel) padding-box; color: var(--kt-texto); image-rendering: pixelated; }
+.panel *, dialog#options *, dialog.tirada *, dialog.ficha *, .hoja *, .menupanel *, .habpanel *, .dicemat * { image-rendering: auto; }
+.panel { padding: 8px 10px; box-shadow: 0 3px 10px rgba(0, 0, 0, .5); }
+.hoja { border-top-width: var(--kt-marco-w); box-shadow: 0 -8px 24px rgba(0, 0, 0, .55); }
+dialog#options, dialog.tirada, dialog.ficha { box-shadow: 0 10px 40px rgba(0, 0, 0, .75); }
+dialog.ficha { padding: 0; }
+dialog#options::backdrop, dialog.tirada::backdrop, dialog.ficha::backdrop { background: rgba(4, 9, 10, .72); }
+.hojaasa::before { background: #7d5733; border-radius: 0; height: 4px; box-shadow: 0 1px 0 #000; }
+
+/* títulos dorados en mayúsculas */
+.panel h2, dialog#options h2, dialog.tirada h2, .mu-cab, .hb-cab, .tel-sec, .fcab .fnom {
+  color: var(--kt-oro); text-shadow: 0 2px 0 #2a1a08; letter-spacing: .06em; }
+.panel h2 { font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.tel-titulo, .pant-marca { color: var(--kt-oro); text-shadow: 0 2px 0 #2a1a08, 0 0 12px rgba(233, 181, 74, .25); }
+.opname { color: var(--kt-oro-claro); text-shadow: 0 2px 0 #2a1a08; }
+
+/* ---------- botones: metal marrón con filete tostado, letras doradas ---------- */
+button { background: var(--kt-metal-btn); color: #ecc98a; border: 1px solid #8a7048; border-radius: 6px; text-shadow: 0 1px 0 #000; }
+button:hover { border-color: #c9a050; color: #ffe0a0; }
+button:focus-visible { outline: 2px solid var(--kt-verde); outline-offset: 1px; }
+button.active, .acciones .accion.active { background: linear-gradient(#ffe08a, #b8892a); color: #1a1408; border-color: #ffd77a; text-shadow: none; box-shadow: 0 0 10px rgba(95, 224, 138, .35); }
+button:disabled:hover { border-color: #8a7048; color: #ecc98a; }
+button.used { color: #8fd6a0; border-color: #3d5a45; background: #16241b; }
+/* pixel art en los botones comunes (no en los redondos ni en los del HUD acostado) */
+.mini, body:not(.apaisado) .acciones .accion, .tel-sec-btn, .btnrow button, .hojatabs button, dialog button, .topbar button {
+  border: 4px solid transparent; border-image: url("./assets/ui/boton.png") 4 round; border-radius: 0; background-clip: padding-box; image-rendering: pixelated; padding: 0 8px; }
+.mini.active, .acciones .accion.active, .hojatabs button[aria-selected=true], .topbar button.active, .accion.sugerido {
+  border-image-source: url("./assets/ui/boton-oro.png"); }
+.hojatabs button { background: #0d1a20; border-color: transparent; color: #8a9a9c; }
+.hojatabs button[aria-selected=true] { background: linear-gradient(#352b1b, #241d12); color: #ecc98a; }
+.acciones .accion.fuerte { border-color: transparent; border-image-source: url("./assets/ui/boton-oro.png"); }
+.acciones .accion.ia { color: #d9bff0; }
+.acciones .accion.sugerido, #endact.sugerido, #endtp.sugerido { background: #1c3a26; color: #d8f0dc; box-shadow: 0 0 10px rgba(95, 224, 138, .5); }
+.topbar button { min-height: 44px; }
+
+/* ---------- barra superior: acero con remaches y la insignia de calavera ---------- */
+.topbar { background: linear-gradient(#1b2a2e, #0d171a); border-bottom: 8px solid transparent; border-image: url("./assets/ui/marco.png") 8 round; border-image-width: 0 0 8px 0;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .5); image-rendering: pixelated; }
+.topbar * { image-rendering: auto; }
+header h1 { color: var(--kt-oro); text-shadow: 0 2px 0 #2a1a08; display: flex; align-items: center; gap: 8px; }
+header h1 span { color: #ecc98a; }
+header h1::before { content: ""; width: 26px; height: 26px; flex: none; background: url("./assets/ui/calavera.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 #000); }
+.viewbar { background: rgba(8, 18, 22, .6); }
+
+/* ---------- HUD de la mesa ---------- */
+.hudtop { background: linear-gradient(rgba(10, 23, 27, .92), rgba(10, 23, 27, .7)); border-bottom: 2px solid #7d5733; }
+.hbug { background: var(--hud-panel-fuerte); border: 2px solid #7d5733; border-radius: 4px; box-shadow: 0 2px 0 #000; }
+.hbug .hvp { color: var(--kt-oro-claro); }
+.diceicon { background: #0d1a20; border-radius: 4px; }
+.dicebadge { background: var(--kt-oro); color: #1a1408; border-radius: 3px; }
+.dmbox { border-color: #5a4a34; border-radius: 4px; background: #1a1410; }
+.dmbox.armed { border-color: var(--kt-oro); }
+.dmfelt, .dmslot { border-radius: 3px; }
+
+/* ---------- partida: HUD acostado (teléfono) con el mismo metal ---------- */
+body.apaisado .menubtn, body.apaisado .acciones:not(.especial) .accion { background: linear-gradient(#3a2f1e, #17120a); border: 2px solid #8a7048; }
+body.apaisado .menubtn[aria-expanded=true] { border-color: var(--kt-oro); color: var(--kt-oro); }
+body.apaisado .acciones:not(.especial) .accion.fuerte { background: linear-gradient(#5a4a22, #1a1408); border-color: var(--kt-oro); }
+body.apaisado .acciones .accion.active { background: linear-gradient(#ffe08a, #b8892a); color: #1a1408; border-color: #ffd77a; }
+body.apaisado .acciones, body.apaisado .filapista, body.apaisado .menupanel, body.apaisado .habpanel:not([hidden]) { border-color: #7d5733; }
+body.apaisado .menupanel, body.apaisado .habpanel:not([hidden]) { border-width: 8px; border-style: solid; border-color: transparent; background: var(--hud-panel-fuerte) padding-box; }
+body.apaisado .menupanel *, body.apaisado .habpanel * { image-rendering: auto; }
+.mu-btn, .hb-card, .hb-tab { background: #0f1e25; border-color: #2c4248; border-radius: 4px; }
+.mu-btn.activo, .mu-btn[aria-selected=true], .hb-tab[aria-selected=true], .hb-card.sel { border-color: #c9a050; background: linear-gradient(90deg, #3d3520, #2a2416); color: #f3e3b6; }
+.hb-card .hb-pa { border-color: var(--kt-oro); }
+
+/* ---------- pantallas de inicio no skineadas aún: tarjetas de modo/mapa, avisos ---------- */
+.tel-card { border: 4px solid transparent; border-image: url("./assets/ui/boton.png") 4 round; border-radius: 0; background: var(--kt-panel) padding-box; image-rendering: pixelated; }
+.tel-card * { image-rendering: auto; }
+.tel-card b { color: #ecc98a; text-shadow: 0 1px 0 #000; }
+.tel-card span { color: var(--kt-texto2); }
+.tel-card.activa { border-image-source: url("./assets/ui/boton-oro.png"); box-shadow: 0 0 14px rgba(95, 224, 138, .4); }
+.tel-pronto { background: #352b1b; color: #ecc98a; border-radius: 3px; }
+.tel-principal { border: 2px solid #8a7048; border-radius: 8px; background: linear-gradient(#352b1b, #221b10); color: #ecc98a; text-shadow: 0 1px 0 #000;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, .15), 0 2px 6px rgba(0, 0, 0, .5); }
+.tel-principal:disabled { background: #1c1a16; color: #6a665c; border-color: #3a3428; }
+.pant-puntos i { border-radius: 0; background: #3a2a1c; } .pant-puntos i.hecho { background: #8a6a30; } .pant-puntos i.ahora { background: var(--kt-oro); border-radius: 0; }
+.tel-cab .tel-titulo::before { content: ""; display: inline-block; vertical-align: -4px; width: 26px; height: 26px; margin-right: 8px; background: url("./assets/ui/calavera.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 #000); }
+
+/* ---------- alas y calavera: adornos de pixel art ---------- */
+/* marca de agua en las pantallas de inicio */
+.inicio::after { content: ""; position: fixed; left: 50%; bottom: 4%; width: min(60vw, 520px); aspect-ratio: 72 / 16; transform: translateX(-50%); pointer-events: none;
+  background: url("./assets/ui/alas.png") center / 100% 100% no-repeat; image-rendering: pixelated; opacity: .09; z-index: 0; }
+.inicio > * { position: relative; z-index: 1; }
+/* cabecera de diálogo: alas con calavera centradas sobre el marco */
+dialog#options, dialog.tirada, dialog.ficha, .hoja { overflow: visible; }
+dialog#options::after, dialog.tirada::after { content: ""; position: absolute; top: -24px; left: 50%; width: 98px; height: 32px; transform: translateX(-50%); pointer-events: none;
+  background: url("./assets/ui/alas.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); }
+dialog.ficha { overflow: hidden; }
+dialog.ficha .fcab { background: linear-gradient(90deg, color-mix(in srgb, var(--eq) 30%, #0d1a20), #0d1a20); border-bottom: 2px solid #7d5733; }
+.tel-cuerpo, .fm2-izq { scrollbar-color: #7d5733 #0b1516; }
+
+/* campos y listas */
+select, input[type=text], input[type=number], #netlink, #sharelink, #replaylink, #minis select, #opsbox select, #opsbox input, .optrow select, .ringpick select {
+  background: #0d1a20; color: var(--kt-texto); border: 1px solid #5a4a34; border-radius: 4px; }
+input[type=range], .optrow input[type=range] { accent-color: var(--kt-oro); }
+.tag { border-radius: 3px; border-color: #5a4a34; color: var(--kt-texto2); }
+.woundbar { background: #0b1516; border: 1px solid #2c4248; border-radius: 2px; } .woundbar i { border-radius: 0; }
+#log p { border-left-color: #7d5733; }
+
+/* ---------- teléfono: marcos más delgados, adornos más chicos ---------- */
+@media (max-width: 719px), (orientation: landscape) and (max-height: 500px) {
+  :root { --kt-marco-w: 8px; }
+  .inicio::after { width: min(70vw, 360px); }
+}
+/* tablet y PC: pixel art a x2 */
+@media (min-width: 900px) and (min-height: 600px) {
+  :root { --kt-marco-w: 16px; }
+  .topbar { border-image-width: 0 0 16px 0; border-bottom-width: 16px; }
+  .panel { padding: 6px 8px; }
+  .mini, body:not(.apaisado) .acciones .accion, .tel-sec-btn, .btnrow button, .hojatabs button, dialog button, .topbar button { border-width: 8px; border-image-width: 8px; padding: 0 4px; }
+  .tel-card { border-width: 8px; border-image-width: 8px; }
+  header h1::before { width: 52px; height: 52px; image-rendering: pixelated; }
+}
+@media (prefers-reduced-motion: reduce) { .tema-px { transition: none; } }
+
+/* ---------- detalles de la referencia: cartelas con calaveras y alas, emblema en el borde, medallón colgante ---------- */
+.panel h2::before, .panel h2::after, dialog h2::before, dialog h2::after, .tel-sec::before, .tel-sec::after { content: ""; flex: none; display: inline-block; width: 16px; height: 16px; vertical-align: -3px;
+  background: url("./assets/ui/calavera-s.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 1px 0 #000); }
+.panel h2::before, .panel h2::after { flex: none; }
+dialog h2 { text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.tel-sec { display: flex; align-items: center; gap: 8px; }
+.tel-sec::after { display: none; }
+/* emblema alado colgando del borde superior (solo donde hay sitio) */
+.topbar { position: relative; }
+@media (min-width: 1100px) { .topbar::after { content: ""; position: absolute; left: 50%; top: -3px; width: 238px; height: 56px; transform: translateX(-50%); pointer-events: none;
+  background: url("./assets/ui/emblema.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .55)); } }
+/* medallón de calavera que cuelga bajo la barra de equipos de la formación y bajo las hojas */
+.fm2-sel, .hoja { position: relative; }
+.fm2-sel::after { content: ""; position: absolute; left: 50%; bottom: -26px; width: 98px; height: 32px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+  background: url("./assets/ui/alas.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); }
+/* pestañas y casillas: borde dorado en lo elegido */
+input[type=checkbox] { accent-color: var(--kt-oro); }
+.colinfo, .main.ancho > .colinfo { background: transparent; }
+
+/* ---------- teléfono horizontal: panel translúcido con los datos del agente seleccionado (arriba a la izquierda) ---------- */
+.fichahud { display: none; }
+body.apaisado .fichahud:not([hidden]) { display: block; position: fixed; z-index: 30; top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left));
+  width: min(250px, 36vw); padding: 6px 8px 7px; border: 2px solid #7d5733; border-radius: 4px; background: var(--hud-panel);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 0 #000, 0 4px 12px rgba(0, 0, 0, .45); pointer-events: none; color: var(--kt-texto); }
+.fh-cab { display: flex; align-items: center; gap: 8px; }
+.fh-cara { flex: none; width: 44px; height: 44px; border-radius: 4px; border: 2px solid #c9a050; background: #13262b; object-fit: cover; object-position: 50% 8%; }
+.fh-letra { display: inline-flex; align-items: center; justify-content: center; color: #14110e; font: 800 15px "Big Shoulders", sans-serif; }
+.fh-nom { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.fh-nom b { font: 800 16px/1 "Big Shoulders", sans-serif; letter-spacing: .03em; text-transform: uppercase; color: var(--kt-oro-claro); text-shadow: 0 1px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fh-barra { display: block; height: 6px; background: #0b1516; border: 1px solid #2c4248; }
+.fh-barra i { display: block; height: 100%; background: #5fe08a; } .fh-barra i.dano { background: #d3a04a; } .fh-barra i.crit { background: #cf4f37; }
+.fh-h { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1; }
+.fh-h b { font: 800 17px "Big Shoulders", sans-serif; color: #fff; } .fh-h small { font-size: 9px; color: var(--kt-texto2); letter-spacing: .08em; }
+.fh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+.fh-stats span { display: flex; flex-direction: column; align-items: center; padding: 1px 0 2px; border: 2px solid #46684a; border-radius: 4px; background: linear-gradient(#24432f, #17301f); line-height: 1.05; }
+.fh-stats span:nth-child(2) { border-color: #6a6440; background: linear-gradient(#423f24, #2c2a17); }
+.fh-stats span:nth-child(3) { border-color: #46607e; background: linear-gradient(#1f3247, #142233); }
+.fh-stats small { font: 600 9px "Big Shoulders", sans-serif; letter-spacing: .06em; color: #cfcdc2; } .fh-stats b { font: 800 15px "Big Shoulders", sans-serif; color: #fff; }
+.fh-estados { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.fh-estados em { font: 700 10px "Big Shoulders", sans-serif; font-style: normal; letter-spacing: .05em; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; border: 1px solid #5a4a34; background: #221b10; color: #ecc98a; }
+.fh-estados em.lesion { border-color: #8a3d32; background: #3a1510; color: #ffb4a4; } .fh-estados em.veneno { border-color: #6f9a2e; background: #1f2c12; color: #c7f08a; }
+.fh-estados em.aturdido { border-color: #8d5fa8; background: #2a1c33; color: #e2c4f5; } .fh-estados em.engage { border-color: #f5922a; color: #ffd9a6; } .fh-estados em.conceal { border-color: #2f7fe0; color: #b9d6ff; }
+.fh-estados em.usado { opacity: .7; }
+
+/* el botón de mover / correr / cargar pasa a «Revertir» tras usarlo: mismo lugar, colores invertidos y la flecha al revés */
+body.apaisado .acciones.abanico .accion.revertir { background: linear-gradient(#ff9a5a, #8a3a12); border-color: #ffd9a6; color: #fff3e0; text-shadow: 0 1px 0 #3a1204; opacity: 1; }
