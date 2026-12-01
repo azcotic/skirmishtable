@@ -25,6 +25,7 @@ import { enZonaDeControl } from './acciones.js';
 import { asterismoActivo } from '../ui/saurios-plan.js';
 import { ESPECIALES, quedan } from './granadas.js';
 import { unicaConFuria } from './fellgor.js';
+import { hayVisionario, objetivosEnvenenables, puntosClarividencia, usadaEsePI } from './nemesis.js';
 
 export const UNICAS = {
   proteccionDestino: { pa: 1, objetivo: 'amigo', alcance: null, duradera: true },
@@ -55,6 +56,12 @@ export const UNICAS = {
   torbellinoCuchillas: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, pendiente: 'movimiento', fellgor: true },
   ataqueContundente: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'acciones', fellgor: true },
   capaOscuridad: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'blancos', fellgor: true },
+  // Garra Némesis (src/game/nemesis.js, src/ui/nemesis.js): premonicion y corazonada gastan puntos de Clarividencia del Visionario;
+  // envenenarObjetivo pone una ficha en un marcador de objetivo; imitacionDesconcertante: un enemigo a 6″ (sin exigir vista)
+  premonicion: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, nemesis: true },
+  corazonada: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, nemesis: true },
+  envenenarObjetivo: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, nemesis: true },
+  imitacionDesconcertante: { pa: 1, objetivo: 'enemigo', alcance: 6, sinVista: true, nemesis: true },
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },
@@ -84,7 +91,7 @@ export function objetivosUnica(op, id, ops, ven) {
     && !(u.excluir || []).some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p))
     && (!u.sinFuria || !o.furia)
     && (!u.solo || u.solo.some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p)))
-    && ven(op, o));
+    && (u.sinVista || ven(op, o)));
 }
 
 // ¿Puede `op` realizar la acción ahora? -> { ok: true } o { ok: false, motivo }
@@ -92,6 +99,12 @@ export function puedeUnica(op, id, ops, tray) {
   const u = UNICAS[id], no = motivo => ({ ok: false, motivo });
   if (!u) return no('desconocida');
   if (u.pendiente) return no(typeof u.pendiente === 'string' ? 'pendiente_' + u.pendiente : 'pendiente');
+  if (id === 'corazonada') {   // saltarse una activación: la gasta el bando, aunque el Visionario ya esté usado
+    if (!op.alive) return no('fuera');
+    if (!hayVisionario(op.team) || puntosClarividencia(op.team) < 1) return no('sinClarividencia');
+    if (usadaEsePI('corazonada', op.team)) return no('yaEsePI');
+    return { ok: true };
+  }
   if (u.noReaccion && op.reaccion) return no('reaccion');
   if (u.noOculto && op.order === 'conceal') return no('ocultarse');
   if (!op.alive || !op.ready) return no('usado');
@@ -109,6 +122,9 @@ export function puedeUnica(op, id, ops, tray) {
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'vitalidadPutrida' && op.vitalidadTP === tray.tp) return no('yaEsePI');
   if (id === 'cuerno' && op.cuernoTP === tray.tp) return no('yaEsePI');
+  if (id === 'premonicion') { if (puntosClarividencia(op.team) < 1) return no('sinClarividencia'); if (op.premonicionTP === tray.tp) return no('yaEsePI'); }
+  if (id === 'envenenarObjetivo' && !objetivosEnvenenables(op).length) return no('sinObjetivosEnvenenar');
+  if (id === 'imitacionDesconcertante' && (op.imitaciones || []).length >= 3) return no('yaUsadaTodas');
   return { ok: true };
 }
 

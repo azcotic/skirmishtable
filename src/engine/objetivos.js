@@ -11,6 +11,11 @@ import { OBJECTIVES, OPS } from './world.js';
 import { CTRL, OBJ_R } from '../config.js';
 import { dist, opR } from './geometry.js';
 
+// Reglas que cambian cómo cuenta un agente para controlar marcadores:
+//  aplExtraObjetivo: (agente) => LPA que se le suma (Portaicono del Ventrilokar); excluidoDeObjetivos: (agente) => true si no cuenta
+//  (Arrancadle la piel del Robapieles)
+export const aplExtraObjetivo = [];
+export const excluidoDeObjetivos = [];
 // ¿Está `op` (en x, y; por defecto donde está) en la zona de control de `obj`?
 export const enRangoDe = (op, obj, x = op.x, y = op.y) => dist(x, y, obj.x, obj.y) - opR(op) - OBJ_R <= CTRL + 1e-9;
 
@@ -20,7 +25,8 @@ export function controlDe(obj, ops = OPS, mover = null) {
   for (const o of ops) {
     if (!o.alive || o.deployed === false) continue;
     const m = mover && mover.id === o.id ? { ...o, ...mover } : o;
-    if (enRangoDe(m, obj, m.x, m.y)) apl[o.team] += m.apl || 0;
+    if (excluidoDeObjetivos.some(f => f(m))) continue;
+    if (enRangoDe(m, obj, m.x, m.y)) apl[o.team] += (m.apl || 0) + aplExtraObjetivo.reduce((s, f) => s + (f(m) || 0), 0);
   }
   return { apl, controla: apl[0] > apl[1] ? 0 : apl[1] > apl[0] ? 1 : null };
 }

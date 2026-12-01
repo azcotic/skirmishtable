@@ -19,11 +19,13 @@
  *    Supuesto: si la tirada falla, el cepo no se gasta.
  */
 import { ofuscado } from '../engine/shots.js';
-import { ajustesArma, critDesde, d6, sinRepetirUnos } from '../engine/dice.js';
+import { ajustesArma, critDesde, d6, isInjured, sinRepetirTodo, sinRepetirUnos } from '../engine/dice.js';
+import { aplExtraObjetivo, controlDe, enRangoDe, excluidoDeObjetivos } from '../engine/objetivos.js';
+import { marcadoresDe } from './marcadores.js';
 import { canSee } from '../engine/sight.js';
 import { opGap, opR } from '../engine/geometry.js';
 import { C_HEAVY, C_WALL, G, GRES, LEVELS, floorAt } from '../engine/grid.js';
-import { KINDS, OPS } from '../engine/world.js';
+import { KINDS, OBJECTIVES, OPS } from '../engine/world.js';
 import { CTRL } from '../config.js';
 
 export const COMANDO_GN = '3352828814';
@@ -32,6 +34,9 @@ export const esGarraNemesis = op => !!(op && KINDS[op.kind] && KINDS[op.kind].co
 // IMPERIUM y ADEPTUS ASTARTES: de los comandos de la app, solo los Ángeles de la Muerte
 export const esImperium = op => !!(op && KINDS[op.kind] && KINDS[op.kind].comando === COMANDO_ANGELES);
 
+// La clave de agente (visionario, aullador...) si es de la Garra Némesis; si no, null
+const claveGN = op => (op && KINDS[op.kind] && KINDS[op.kind].comando === COMANDO_GN) ? KINDS[op.kind].clave : null;
+export const esAgenteGN = (op, clave) => claveGN(op) === clave;
 // la mesa de la partida (para leer el equipo de cada bando y el punto de inflexión)
 let tray = null;
 export const conectarReglasNemesis = t => { tray = t; };
@@ -73,7 +78,8 @@ ofuscado.push((ojo, blanco, gap) => ataviados(blanco, gap));
 sinRepetirUnos.push((atacante, rival) => esGarraNemesis(rival) && equipoGN(rival.team, 'pielDesollada') && cerca(atacante, rival, 2));
 // Los índices de dados que no se pueden repetir por esa regla
 export const unosFijos = (op, rival, dice) =>
-  new Set(sinRepetirUnos.some(f => f(op, rival)) ? dice.map((v, i) => v === 1 ? i : -1).filter(i => i >= 0) : []);
+  new Set(sinRepetirTodo.some(f => f(op, rival)) ? dice.map((v, i) => i)   // Aullador: ninguno se repite
+    : sinRepetirUnos.some(f => f(op, rival)) ? dice.map((v, i) => v === 1 ? i : -1).filter(i => i >= 0) : []);
 // Repite todos los dados fallados (los de `fijos` no); devuelve cuántos repitió. Es lo que hace la regla de arma Implacable.
 export function repetirFallos(dice, hit, rules, die, fijos = new Set()) {
   const cd = critDesde(rules);
@@ -96,6 +102,57 @@ export const fallos = (dice, hit, rules, fijos = new Set()) => {
 export const activacionesDe = team => OPS.filter(o => o.team === team).reduce((a, o) => a + (o.activaciones || 0), 0);
 // ¿Tiene `op` un Vocogrito encima? No puede activarse hasta que su bando active a otro agente (en este mismo PI)
 export const vocogritoBloquea = op => !!tray && !!op && !!op.vocogrito && op.vocogrito.tp === tray.tp && op.vocogrito.n === activacionesDe(op.team);
+
+/* ---------- Habilidades de los agentes ---------- */
+// Aullador: un enemigo a 3″ o menos de un Aullador no puede repetir sus dados de ataque (al disparar, combatir o contraatacar)
+sinRepetirTodo.push(atacante => OPS.some(g => vivo(g) && g.team !== atacante.team && esAgenteGN(g, 'aullador') && cerca(g, atacante, 3)));
+// Portaicono (Ventrilokar): su LPA cuenta 1 más para controlar marcadores
+aplExtraObjetivo.push(op => esAgenteGN(op, 'ventrilokar') ? 1 : 0);
+// Arrancadle la piel (Robapieles): el agente elegido no controla marcadores hasta el siguiente punto de inflexión
+excluidoDeObjetivos.push(op => !!tray && op.sinMarcadoresTP === tray.tp);
+// Letal n+ para un arma: baja el umbral si ya tiene uno más alto, o lo añade
+const conLetal = (w, n) => {
+  const actual = (w.rules || []).find(r => /^Lethal \d\+$/.test(r)), v = actual ? parseInt(actual.slice(7), 10) : 7;
+  if (v <= n) return w;
+  return { ...w, rules: [...(w.rules || []).filter(r => r !== actual), `Lethal ${n}+`] };
+};
+ajustesArma.push((w, a, b, modo) => {
+  if (!w || !a || !b) return w;
+  const melee = modo !== 'disparo';
+  // Apetito por la crueldad (Aullador): contra un enemigo herido, sus garras tienen Letal 4+
+  if (melee && esAgenteGN(a, 'aullador') && b.wounds < b.maxW) w = conLetal(w, 4);
+  // Atormentador cruel (Combatiente): contra un enemigo lesionado o con 7 Heridas o menos, sus armas tienen Letal 5+
+  if (esAgenteGN(a, 'combatiente') && (isInjured(b) || b.maxW <= 7)) w = conLetal(w, 5);
+  // Tirano de los pozos de desollado (Robapieles): al combatir o contraatacar, el daño de 3 o más que recibe baja en 1
+  if (melee && esAgenteGN(b, 'robapieles') && (w.dmgN >= 3 || w.dmgC >= 3)) w = { ...w, dmgN: w.dmgN >= 3 ? w.dmgN - 1 : w.dmgN, dmgC: w.dmgC >= 3 ? w.dmgC - 1 : w.dmgC };
+  return w;
+});
+
+/* ---------- Visionario: puntos de Clarividencia ---------- */
+export const hayVisionario = team => OPS.some(o => vivo(o) && o.team === team && esAgenteGN(o, 'visionario'));
+export const puntosClarividencia = team => (tray && tray.clarividencia && hayVisionario(team) ? tray.clarividencia[team] : 0) || 0;
+// Al preparar cada fase de estrategia: 1D3 puntos para cada bando con un Visionario en pie. Devuelve [[bando, puntos]]
+export function prepararClarividencia(die = d6) {
+  if (!tray) return [];
+  tray.clarividencia = [0, 0]; tray.usoTP = {};
+  const out = [];
+  for (const s of [0, 1]) if (hayVisionario(s)) { const n = Math.ceil(die() / 2); tray.clarividencia[s] = n; out.push([s, n]); }
+  return out;
+}
+export function gastarClarividencia(team) {
+  if (puntosClarividencia(team) < 1) return false;
+  tray.clarividencia[team] -= 1;
+  return true;
+}
+// Las reglas que se pueden usar una vez por punto de inflexión (Corazonada, Portento): ¿ya se usó este PI?
+export const usadaEsePI = (regla, team) => !!tray && !!tray.usoTP && tray.usoTP[regla + team] === tray.tp;
+export function marcarUsadaEsePI(regla, team) { tray.usoTP = tray.usoTP || {}; tray.usoTP[regla + team] = tray.tp; }
+
+/* ---------- Siembramiedos: Envenenar objetivo ---------- */
+export const objetivoEnvenenado = (idObjetivo, team) => !!tray && marcadoresDe('envenenado', tray.marcadores).some(m => m.equipo === team && m.datos && m.datos.objetivo === idObjetivo);
+// Los marcadores de objetivo que `op` controla, sin enemigos disputándolos ni una ficha suya ya puesta
+export const objetivosEnvenenables = op => OBJECTIVES.filter(o => enRangoDe(op, o) && controlDe(o).controla === op.team
+  && !objetivoEnvenenado(o.id, op.team) && !OPS.some(e => vivo(e) && e.team !== op.team && enRangoDe(e, o)));
 
 /* ---------- Trofeo atroz ---------- */
 // Al incapacitar `killer` a `victim`: ¿gana la ficha? (una vez por batalla y bando) true si la gana

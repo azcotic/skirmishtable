@@ -52,7 +52,7 @@ export function loadMap(keyOrMap) {
   restartRecording();             // a new table is a new game to record
   Object.assign(tray, {tp:1, cp:[PM_INICIALES, PM_INICIALES], vp:[0,0], ini:null, ardides:[[],[]]});
   tray.marcadores = [];
-  for (const k of ['humos', 'nubes', 'nurglete', 'luz', 'tambores', 'tamboresUsado', 'estrellasUsado', 'trofeoUsado', 'cepoTP']) delete tray[k];   // Sacerdotes y Tambores de los Saurios
+  for (const k of ['humos', 'nubes', 'nurglete', 'luz', 'tambores', 'tamboresUsado', 'estrellasUsado', 'trofeoUsado', 'cepoTP', 'clarividencia', 'usoTP']) delete tray[k];   // Sacerdotes y Tambores de los Saurios
   cancelMode();
   buildStatic();
   renderAll();

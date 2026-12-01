@@ -28,6 +28,8 @@ export const armaPara = (w, a, b, modo) => ajustesArma.reduce((x, f) => f(x, a, 
 // Reglas por las que un atacante no puede repetir sus dados de ataque que sacaron 1 (Piel desollada de la Garra Némesis):
 // (atacante, rival) => true
 export const sinRepetirUnos = [];
+// Reglas por las que un atacante no puede repetir NINGÚN dado de ataque (Aullador de la Garra Némesis): (atacante, rival) => true
+export const sinRepetirTodo = [];
 
 // Una regla de arma de la lista: true si está sin número, su número si lo tiene, o null.
 // "Piercing" no coincide con "Piercing Crits 1" ni "Seek" con "Seek Light".
@@ -64,7 +66,8 @@ export function rollAttack(n, hit, rules, die = d6, op = null, rival = null) {
   const cd = critDesde(rules);
   const exito = v => v !== 1 && (v >= cd || v >= hit);
   const noUnos = !!(op && rival && sinRepetirUnos.some(f => f(op, rival)));   // un 1 no se repite
-  const repetible = v => !exito(v) && !(noUnos && v === 1);
+  const noTodo = !!(op && sinRepetirTodo.some(f => f(op, rival)));   // ningún dado se repite
+  const repetible = v => !noTodo && !exito(v) && !(noUnos && v === 1);
   let dice = Array.from({length: n}, () => die());
   const rerolled = [], notes = [];
   // Sabotear destino: los dados que saquen 6 se repiten (una sola vez)

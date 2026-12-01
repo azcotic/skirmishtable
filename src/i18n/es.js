@@ -694,6 +694,27 @@ export const T = {
     oscuridadElige: 'Elige el agente que se vuelve a la oscuridad.',
     oscuridadPista: op => `Arrastra a ${op} hasta 4″: tiene que acabar con terreno pesado en su zona de control o bajo terreno aventajado, y no más cerca de ningún enemigo. Esc lo omite.`,
     logOscuridad: (op, d) => `<b>${op}</b> se vuelve a la oscuridad: se mueve ${d}″ gratis (Volver a la oscuridad).`,
+    logClarividencia: (bando, n) => `<b>${bando}</b> gana ${n} ${n === 1 ? 'punto' : 'puntos'} de Clarividencia (se descartan al final del punto de inflexión).`,
+    logPremonicion: (op, quedan) => `<b>${op}</b> gasta 1 punto de Clarividencia y gana 1 PM (Premonición). Quedan ${quedan}.`,
+    logCorazonada: (op, quedan) => `<b>${op}</b> gasta 1 punto de Clarividencia y se salta la activación (Corazonada). Quedan ${quedan}.`,
+    corazonadaTurno: 'Solo cuando te toca activar y nadie está a mitad de una activación.',
+    logPortento: (op, quedan) => `<b>${op}</b> gasta 1 punto de Clarividencia e ignora un daño normal (Portento). Quedan ${quedan}.`,
+    envenenarTexto: 'Elige el marcador de objetivo que envenenas.',
+    sinObjetivosEnvenenar: 'No hay un marcador de objetivo que este agente controle y que se pueda envenenar.',
+    logEnvenenar: (op, o) => `<b>${op}</b> envenena el marcador ${o} (Envenenar objetivo).`,
+    logObjetivoEnvenenado: (op, o, dano, cae) => `<b>${op}</b> disputa el marcador envenenado ${o}: gana una ficha de Terrotoxinas y recibe ${dano} de daño${cae ? ' y queda incapacitado' : ''}.`,
+    arrancadleTexto: op => `${op} incapacitó a un enemigo: elige a otro enemigo cercano al que le arranca la piel (no controla marcadores hasta el siguiente punto de inflexión).`,
+    logArrancadle: (op, e) => `<b>${op}</b> arranca la piel a ${e}: no podrá controlar marcadores hasta el siguiente punto de inflexión (Arrancadle la piel).`,
+    imitaTexto: e => `Elige qué le hace Imitación desconcertante a ${e} (cada opción, una vez por batalla).`,
+    imitaLpa: 'Resta 1 a su LPA hasta el final de su siguiente activación', imitaOrden: 'Cambia su orden', imitaCorrer: 'Hace un Correr gratis a donde tú decidas',
+    logImitaLpa: (op, e) => `<b>${op}</b> confunde a ${e}: su LPA baja 1 hasta el final de su siguiente activación (Imitación desconcertante).`,
+    ocultarse: 'ocultarse', trabarse: 'trabarse',
+    logImitaOrden: (op, e, orden) => `<b>${op}</b> confunde a ${e}: pasa a orden de ${orden} (Imitación desconcertante).`,
+    logImitaCorrer: (op, e) => `<b>${op}</b> confunde a ${e}: lo mueves tú con un Correr gratis (Imitación desconcertante).`,
+    imitaPista: e => `Arrastra a ${e} hasta 3″: es un Correr libre. Esc lo omite.`,
+    logImitaMovio: (e, d) => `<b>${e}</b> corre ${d}″ a donde decidió el rival (Imitación desconcertante).`,
+    tagTrofeo: 'Trofeo atroz', tagSinMarcadores: 'Sin marcadores', tagVoco: 'Paralizado',
+    tagClarividencia: n => `Clarividencia ${n}`,
     inhibido: t => `${t} no puede aumentar su LPA: está a 3″ o menos de unos Inhibidores de comunicaciones.`,
   },
   // pantalla de carga al empezar la partida (si el mapa y las miniaturas aún se están bajando)
@@ -915,6 +936,8 @@ export const T = {
   // Qué hace cada ardid, con nuestras palabras (por su nombre oficial: src/i18n/nombres.js).
   // Los que no están aquí se muestran sin descripción.
   ardidDesc: {
+    "Portento": "Cuando un dado de ataque le inflige daño normal al Visionario, puedes gastar 1 punto de Clarividencia para ignorar ese daño (una vez por punto de inflexión).",
+    "Arrancadle la piel": "Una vez por punto de inflexión, el Robapieles incapacitó a un enemigo en su zona de control: elige a otro enemigo a 6″ o menos de él o del incapacitado y visible, que no podrá controlar marcadores hasta el siguiente punto de inflexión.",
     "Venimos a por vosotros": "Cuando activas a un agente de la Garra Némesis, si su primera acción es Cargar, al terminar ese movimiento puedes hacerle 1D3 de daño a un enemigo en su zona de control.",
     "La caza negra": "Cuando un agente de la Garra Némesis dispara, combate o contraataca contra un enemigo que ya estaba herido al empezar la acción, puedes repetir uno de sus dados de ataque.",
     "Avistar la presa": "Cuando un agente de la Garra Némesis dispara, puedes hacer que hasta el final de esa acción sus armas a distancia tengan Alcance 6″ y Buscadora.",
@@ -1099,7 +1122,7 @@ export const T = {
   marcadores: {
     objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
     mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
-    escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha',
+    escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado',
   },
   granadas: {
     colocaHumo: 'Toca el mapa para colocar el humo: a 6″ o menos y donde este agente pueda verlo.',
@@ -1109,11 +1132,18 @@ export const T = {
   },
   unicas: {
     acc: 'Acción única psíquica',
+    premonicion: { nombre: 'Premonición', desc: 'Psíquica. Gasta 1 punto de Clarividencia para ganar 1 PM. No se puede en la zona de control de un enemigo ni más de una vez por punto de inflexión.' },
+    corazonada: { nombre: 'Corazonada', desc: 'Psíquica. Cuando te toca activar a un agente amigo, gasta 1 punto de Clarividencia para saltarte esa activación (una vez por punto de inflexión).' },
+    envenenarObjetivo: { nombre: 'Envenenar objetivo', desc: 'Elige un marcador de objetivo que controle este agente, sin enemigos en su zona de control y sin una ficha tuya de Terrotoxinas: queda envenenado. La primera vez que un enemigo sin ficha tuya de Terrotoxinas lo disputa, gana esa ficha y recibe 2D3 de daño. No se puede en la zona de control de un enemigo.' },
+    imitacionDesconcertante: { nombre: 'Imitación desconcertante', desc: 'Psíquica. Elige un enemigo a 6″ o menos y una opción (cada una una vez por batalla): resta 1 a su LPA hasta el final de su siguiente activación, cambia su orden, o hace un Correr gratis hacia donde decidas. No se puede en la zona de control de un enemigo.' },
     cuerno: { nombre: 'Cuerno de la manada', desc: 'Suma 1″ al Movimiento de los Tzaangor amigos hasta el siguiente punto de inflexión.' },
     logCuerno: n => `${n} toca el cuerno: los Tzaangor amigos tienen +1″ de Movimiento hasta el siguiente punto de inflexión.`,
     sinObjetivos: 'No hay a quién dirigirla: falta un agente a distancia y visible.',
     motivo: {
       pendiente: 'Aún no está en la app: necesita marcadores en la mesa.',
+      sinClarividencia: 'No quedan puntos de Clarividencia.',
+      sinObjetivosEnvenenar: 'No hay un marcador de objetivo que controle este agente y que se pueda envenenar.',
+      yaUsadaTodas: 'Ya usó las tres opciones en esta batalla.',
       usado: 'Este agente ya terminó su activación.',
       sinPA: 'No le quedan PA.',
       enZonaDeControl: 'No puede hacerla en la zona de control de un enemigo.',
@@ -1671,6 +1701,28 @@ export const T = {
     noImplementada: '(aún sin efecto en la app)',
     // reglas propias de cada ficha, por "<id del comando>:<clave del agente>": [nombre, texto con nuestras palabras, ¿falta implementarla?]
     reglasAgente: {
+      '3352828814:visionario': [
+        ['Clarividencia', 'Psíquica. Al preparar cada fase de estrategia ganas 1D3 puntos de Clarividencia, que descartas al final del punto de inflexión. En la fase de tiroteo puedes gastarlos con Corazonada (una acción única del Visionario, que puedes usar aunque ya haya actuado) y con Portento, una vez cada una por punto de inflexión. Si el Visionario está incapacitado, no ganas ni gastas puntos.'],
+        ['Portento', 'Cuando un dado de ataque le inflige daño normal al Visionario, gasta 1 punto de Clarividencia para ignorar ese daño. La ventana te lo ofrece sola.'],
+      ],
+      '3352828814:siembramiedos': [
+        ['Terrotoxinas', 'Con sus armas Terrotoxinas, si en el paso de resolver dados de ataque haces algún daño con un éxito crítico (también el que sale por Devastadora), el agente atacado gana una de tus fichas de Terrotoxinas, si no tenía ya una.'],
+        ['Veneno de terrotoxinas', 'Cada vez que se activa un agente con una ficha de Terrotoxinas tuya, le haces 1D3 de daño.'],
+      ],
+      '3352828814:aullador': [
+        ['Aullador', 'Cuando un agente enemigo a 3″ o menos de este agente dispara, combate o contraataca, su jugador no puede repetir sus dados de ataque.'],
+        ['Apetito por la crueldad', 'Cuando combate contra un agente enemigo herido, sus garras relámpago tienen la regla de arma Letal 4+.'],
+      ],
+      '3352828814:robapieles': [
+        ['Arrancadle la piel', 'Una vez por punto de inflexión, cuando incapacita a un enemigo en su zona de control, puedes elegir a otro enemigo a 6″ o menos de este agente o del incapacitado y visible: hasta el siguiente punto de inflexión no puede controlar marcadores (ni recoger marcadores ni hacer acciones de misión, que aún no están en la app).'],
+        ['Tirano de los pozos de desollado', 'Cuando combate o contraataca, el daño normal y el crítico de 3 o más que recibe baja en 1.'],
+      ],
+      '3352828814:ventrilokar': [
+        ['Portaicono', 'Para decidir quién controla un marcador, su LPA cuenta como 1 más. No es un cambio a su atributo, así que se acumula con cualquier otro.'],
+      ],
+      '3352828814:combatiente': [
+        ['Atormentador cruel', 'Cuando dispara, combate o contraataca contra un enemigo lesionado o con un atributo Heridas de 7 o menos, sus armas tienen la regla de arma Letal 5+.'],
+      ],
       '3272457903:saurioEscamadura': [
         ['Sangre fría', 'Ignora todos los efectos de estar lesionado: ni empeora Impactar ni baja su Movimiento.'],
         ['Orden primordial', 'Las armas de combate de los Saurios y Kroxigor amigos a 3″ o menos de él tienen Equilibrada (6″ con el Estandarte de guerra).'],

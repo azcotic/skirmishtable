@@ -23,7 +23,7 @@ import { conectarFellgor, filosGiratorios, recordarOrden, registrarDisparo, sinU
 import { caeAlTerminar, claveDe, esFellgor, ganarFuria, golpeCircular, rejuvenecimiento, sincronizarFuria } from '../game/fellgor.js';
 import { alcanzaHumo, chequeoAturdimiento, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
-import { alIncapacitar, armaConAvistar, conectarNemesis, usarAvistar } from './nemesis.js';
+import { alIncapacitar, armaConAvistar, conectarNemesis, corazonada, envenenarObjetivo, etiquetasNemesis, imitacion, premonicion, usarAvistar } from './nemesis.js';
 import { lpaBloqueado, unosFijos } from '../game/nemesis.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
 import { UNICAS, objetivosUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
@@ -48,7 +48,7 @@ import { G, T, pulg } from '../i18n/es.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { peleaEnPuerta } from '../game/puertas.js';
 import { accionesLegales, agotada, alcanceArma, blancoValidoCon, buscadoraAplica, costeAccion, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
-import { alternasObligatorias, conectarTurno, pistaDeTurno, porQueNoActua, puedeActuar, todosUsados } from './turno.js';
+import { alternasObligatorias, bandoEnTurno, conectarTurno, enActivacion, pistaDeTurno, porQueNoActua, puedeActuar, todosUsados } from './turno.js';
 import { control, esDeLaIA } from './control.js';
 
 // Repetición de mando (ardid de tiroteo, 1 PM, sin límite de usos): repetir un dado fallado.
@@ -676,7 +676,7 @@ export function renderCard() {
   c.innerHTML = `
     <div class="opcabeza">${retratoHtml(state.sel)}
     <div class="opname" style="color:${TEAMCOL_LT[state.sel.team]}">${state.sel.id} · ${state.sel.name} ${KINDS[state.sel.kind] && KINDS[state.sel.kind].comando ? (KINDS[state.sel.kind].lider ? `<span class="tag">${T.fichaDatos.lider}</span>` : "") : `<span class="tag">${T.tipos[state.sel.kind] || state.sel.kind}</span>`}
-      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
+      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
     <div class="stats">
       <div><div class="v">${state.sel.apl}</div><div class="k">${T.ficha.stat.lpa}</div></div>
       <div><div class="v">${pulg(RULES.moves.primary.allow(state.sel))}</div><div class="k">${T.ficha.stat.mov}</div></div>
@@ -907,6 +907,25 @@ async function usarUnica(op, id) {
   if (!op || usandoUnica || !mayControl(op)) return;
   const p = puedeUnica(op, id, OPS, tray);
   if (!p.ok) { hint(T.unicas.motivo[p.motivo] || ""); return; }
+  if (id === "premonicion") {        // Premonición (Visionario): 1 punto de Clarividencia por 1 PM
+    snapshot();
+    if (premonicion(op)) { op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id]; }
+    renderAll();
+    return;
+  }
+  if (id === "corazonada") {         // Corazonada (Visionario): saltarse la activación que te toca
+    if (bandoEnTurno() !== op.team || enActivacion()) { hint(T.nemesis.corazonadaTurno); return; }
+    snapshot();
+    if (corazonada(op)) { pasarTurno(op.team); hint(pistaDeTurno() || ""); }
+    renderAll();
+    return;
+  }
+  if (id === "envenenarObjetivo") {  // Envenenar objetivo (Siembramiedos): una ficha en un marcador de objetivo que controla
+    usandoUnica = true;
+    try { snapshot(); if (await envenenarObjetivo(op)) { op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); } } finally { usandoUnica = false; }
+    renderAll();
+    return;
+  }
   if (id === "granadaHumo") {        // Granada de humo: se elige dónde con un toque en el mapa (colocarHumo)
     humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo); vista.aMapa2D();   // el toque solo se recoge en el mapa 2D
     return;
@@ -973,6 +992,12 @@ async function usarUnica(op, id) {
     if (UNICAS[id].granada) op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
   };
   snapshot();
+  if (id === "imitacionDesconcertante") {   // Imitación desconcertante (Ventrilokar): elegir una opción contra el enemigo
+    usandoUnica = true;
+    try { if (await imitacion(op, t)) gastar(); } finally { usandoUnica = false; }
+    renderAll();
+    return;
+  }
   if (id === "ritual") {        // 2D3 heridas recuperadas: dados repartidos como los demás
     const what = { k: "ritual", by: op.id, at: t.id, tp: tray.tp, n: op.activaciones || 0 };
     const why = rollFor(what, (die, done, n) => {

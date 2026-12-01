@@ -15,18 +15,23 @@
  *  - Predisposición homicida: tras incapacitar a un enemigo en su zona de control, un Cargar (hasta 3″) o un Correr gratis.
  *  - Luchador rastrero: al contraatacar, resuelve uno de sus éxitos antes del orden normal y ningún otro (golpea primero con
  *    un solo éxito).
+ * Habilidades de los agentes (más abajo): Clarividencia del Visionario (Premonición, Corazonada y Portento), Envenenar objetivo
+ * del Siembramiedos, Arrancadle la piel del Robapieles e Imitación desconcertante del Ventrilokar. Las pasivas (Aullador, Apetito
+ * por la crueldad, Atormentador cruel, Tirano de los pozos de desollado, Portaicono) están en src/game/nemesis.js.
  * Sin programar todavía: Vocogrito (bloquea una activación del rival) y Volver a la oscuridad (movimiento libre en medio de
  * otra activación): necesitan tocar el orden de activaciones.
  */
 import { T } from '../i18n/es.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { ajustesArma, clasificarAtaque, d6 } from '../engine/dice.js';
-import { danarAgente } from '../engine/efectos.js';
+import { aturdir, danarAgente } from '../engine/efectos.js';
+import { enRangoDe } from '../engine/objetivos.js';
+import { marcadoresDe, nuevoMarcador } from '../game/marcadores.js';
 import { foesNear } from '../engine/engage.js';
 import { opGap, opR } from '../engine/geometry.js';
-import { OPS } from '../engine/world.js';
+import { OBJECTIVES, OPS } from '../engine/world.js';
 import { alMover, alcanceArma, blancoValidoCon, vetosRetroceder } from '../game/acciones.js';
-import { activacionesDe, bajoAventajado, cepoDeCadena, cercaDeTerrenoPesado, conectarReglasNemesis, esGarraNemesis, esImperium, fallos, ganaTrofeo, repetirFallos, unosFijos } from '../game/nemesis.js';
+import { activacionesDe, bajoAventajado, cepoDeCadena, cercaDeTerrenoPesado, conectarReglasNemesis, esAgenteGN, esGarraNemesis, esImperium, fallos, ganaTrofeo, gastarClarividencia, marcarUsadaEsePI, objetivosEnvenenables, puntosClarividencia, repetirFallos, unosFijos, usadaEsePI, vocogritoBloquea } from '../game/nemesis.js';
 import { ven } from './ardides.js';
 import { ganchos } from './saurios-plan.js';
 import { state } from '../state.js';
@@ -223,3 +228,119 @@ vetosRetroceder.push(op => {
   registro(N().logCepo(r.g.name, op.name, r.dados.join(', '), r.ok));
   return r.ok;
 });
+
+/* ---------- Visionario: Clarividencia (puntos que se ganan al preparar cada fase de estrategia, src/game/nemesis.js) ---------- */
+// Premonición (1 PA): 1 punto de Clarividencia por 1 PM. true si se hizo
+export function premonicion(op) {
+  if (!gastarClarividencia(op.team)) return false;
+  tray.cp[op.team] += 1; op.premonicionTP = tray.tp;
+  registro(N().logPremonicion(op.name, puntosClarividencia(op.team)));
+  return true;
+}
+// Corazonada (0 PA): se salta la activación que te toca (quien llama pasa el turno). true si se gastó el punto
+export function corazonada(op) {
+  if (usadaEsePI('corazonada', op.team) || !gastarClarividencia(op.team)) return false;
+  marcarUsadaEsePI('corazonada', op.team);
+  registro(N().logCorazonada(op.name, puntosClarividencia(op.team)));
+  return true;
+}
+// Portento: al recibir un dado de ataque con daño normal, 1 punto para ignorar ese daño (una vez por punto de inflexión)
+registrarDisparador({
+  id: 'portento', ardid: 'Portento', momento: 'recibirDano', gratis: true,
+  quien: ctx => ctx.b ? ctx.b.team : null,
+  condicion: ctx => !!ctx.b && esAgenteGN(ctx.b, 'visionario') && ctx.b.alive && (ctx.normales || 0) > 0 && !!ctx.w && ctx.w.dmgN > 0 && !!ctx.r && ctx.r.dmg > 0
+    && puntosClarividencia(ctx.b.team) >= 1 && !usadaEsePI('portento', ctx.b.team),
+  efecto: ctx => {
+    gastarClarividencia(ctx.b.team); marcarUsadaEsePI('portento', ctx.b.team);
+    ctx.r.dmg = Math.max(0, ctx.r.dmg - ctx.w.dmgN);
+    if (ctx.r.notes) ctx.r.notes.push('portento');
+    registro(N().logPortento(ctx.b.name, puntosClarividencia(ctx.b.team)));
+  },
+});
+
+/* ---------- Siembramiedos: Envenenar objetivo ---------- */
+// Pone un marcador "objetivo envenenado" (tray.marcadores) en un objetivo que el agente controla. true si lo puso
+export async function envenenarObjetivo(op) {
+  const cands = objetivosEnvenenables(op);
+  if (!cands.length) { registro(N().sinObjetivosEnvenenar); return false; }
+  let o = cands[0];
+  if (cands.length > 1) {
+    const id = await elegirOpcion({ titulo: T.unicas.envenenarObjetivo.nombre, quien: op.name, texto: N().envenenarTexto, porDefecto: null,
+      opciones: cands.map(x => ({ id: x.id, etiqueta: x.id })) });
+    o = cands.find(x => x.id === id);
+    if (!o) return false;
+  }
+  const m = nuevoMarcador('envenenado', o.x, o.y, { equipo: op.team, datos: { objetivo: o.id } }, tray.marcadores);
+  if (!m) return false;
+  tray.marcadores = [...(tray.marcadores || []), m];
+  registro(N().logEnvenenar(op.name, o.id));
+  refrescar();
+  return true;
+}
+// Un enemigo sin ficha de Terrotoxinas de ese bando que disputa un objetivo envenenado: gana la ficha y recibe 2D3 de daño
+alMover.push(op => {
+  if (!tray || !op.alive) return;
+  for (const m of marcadoresDe('envenenado', tray.marcadores)) {
+    if (op.team === m.equipo || !m.datos) continue;
+    const o = OBJECTIVES.find(x => x.id === m.datos.objetivo);
+    if (!o || !enRangoDe(op, o) || (op.terrotoxinas && op.terroDe === m.equipo)) continue;
+    op.terrotoxinas = true; op.terroDe = m.equipo;
+    const dano = Math.ceil(d6() / 2) + Math.ceil(d6() / 2);
+    danarAgente(op, dano, d6);
+    registro(N().logObjetivoEnvenenado(op.name, o.id, dano, !op.alive));
+    if (!op.alive) revisar();
+    refrescar();
+  }
+});
+
+/* ---------- Robapieles: Arrancadle la piel ---------- */
+const candidatosArrancadle = (k, victima) => OPS.filter(e => e.alive && e.deployed !== false && e.team !== k.team && e.id !== victima.id
+  && (opGap(e, k) <= 6 + 1e-9 || opGap(e, victima) <= 6 + 1e-9) && ven(k, e));
+registrarDisparador({
+  id: 'arrancadle', ardid: 'Arrancadle la piel', momento: 'incapacitado', gratis: true,
+  quien: ctx => { const k = asesino(ctx.op); return k ? k.team : null; },
+  condicion: ctx => { const k = asesino(ctx.op); return !!k && esAgenteGN(k, 'robapieles') && k.alive && !ctx.op.alive && opGap(k, ctx.op) <= CTRL + 1e-9
+    && k.arrancadleTP !== tray.tp && candidatosArrancadle(k, ctx.op).length > 0; },
+  efecto: async ctx => {
+    const k = asesino(ctx.op), c = candidatosArrancadle(k, ctx.op);
+    let e = c[0];
+    if (c.length > 1) {
+      const id = await elegirOpcion({ titulo: 'Arrancadle la piel', quien: k.name, texto: N().arrancadleTexto(k.name), porDefecto: e.id,
+        opciones: c.map(x => ({ id: x.id, etiqueta: x.name, detalle: `${x.wounds}/${x.maxW}` })) });
+      e = c.find(x => x.id === id) || e;
+    }
+    e.sinMarcadoresTP = tray.tp; k.arrancadleTP = tray.tp;
+    registro(N().logArrancadle(k.name, e.name));
+    refrescar();
+  },
+});
+
+/* ---------- Ventrilokar: Imitación desconcertante ---------- */
+// Contra un enemigo a 6″: una de tres opciones, cada una una vez por batalla. true si se hizo
+export async function imitacion(op, t) {
+  const usadas = op.imitaciones || [];
+  const todas = [['lpa', N().imitaLpa], ['orden', N().imitaOrden], ['correr', N().imitaCorrer]].filter(([i]) => !usadas.includes(i));
+  if (!todas.length) return false;
+  const id = await elegirOpcion({ titulo: T.unicas.imitacionDesconcertante.nombre, quien: op.name, texto: N().imitaTexto(t.name), porDefecto: null,
+    opciones: todas.map(([i, e]) => ({ id: i, etiqueta: e })) });
+  if (!todas.some(([i]) => i === id)) return false;
+  op.imitaciones = [...usadas, id];
+  if (id === 'lpa') { aturdir(t, ['Stun'], 1); registro(N().logImitaLpa(op.name, t.name)); }
+  else if (id === 'orden') { t.order = t.order === 'conceal' ? 'engage' : 'conceal'; registro(N().logImitaOrden(op.name, t.name, t.order === 'conceal' ? N().ocultarse : N().trabarse)); }
+  else {
+    registro(N().logImitaCorrer(op.name, t.name));
+    ganchos.recolocar({ op: t, max: 3, lejos: null, texto: N().imitaPista(t.name), log: (n, d) => N().logImitaMovio(n, d) });   // tú lo mueves
+  }
+  return true;
+}
+
+/* ---------- etiquetas en la tarjeta del agente ---------- */
+export function etiquetasNemesis(op) {
+  const t = N();
+  let h = '';
+  if (op.trofeo) h += ` <span class="tag">${t.tagTrofeo}</span>`;
+  if (tray && op.sinMarcadoresTP === tray.tp) h += ` <span class="tag warn">${t.tagSinMarcadores}</span>`;
+  if (vocogritoBloquea(op)) h += ` <span class="tag warn">${t.tagVoco}</span>`;
+  if (esAgenteGN(op, 'visionario') && op.alive) h += ` <span class="tag">${t.tagClarividencia(puntosClarividencia(op.team))}</span>`;
+  return h;
+}
