@@ -167,9 +167,12 @@ export function valorRomper(op, e, x = op.x, y = op.y) {
 }
 
 // Los planes de un agente, cada uno con sus puntos y razones
-export function planesDe(op, rng = Math.random) {
+// ctx.corredor: este agente tiene el papel de ir a ganar objetivos (decidirActivacion): acercarse vale el triple, teme la
+// mitad el riesgo de avanzar, y disparar quieto o esconderse lejos de los objetivos le vale poco.
+export function planesDe(op, rng = Math.random, ctx = {}) {
   const planes = [];
   if (!op.alive || !op.ready) return planes;
+  const corre = !!ctx.corredor, kA = corre ? 3 : 1, kR = corre ? 0.5 : 1;
   const mapa = (() => { try { return threatMap(op); } catch (e) { return null; } })();
   const comoTrabado = { ...op, order: "engage" };
   const ruido = () => PESOS.azar * (rng() - 0.5);
@@ -193,7 +196,7 @@ export function planesDe(op, rng = Math.random) {
   if (!cerca.length && puede(comoTrabado, "shoot", OPS).ok) {
     const d = mejorDisparo(op, op.x, op.y);
     if (d) planes.push({ op, tipo: "disparar", orden: "engage", pasos: [{ accion: "shoot", blanco: d.blanco, arma: d.arma }],
-      puntos: d.puntos - riesgo(mapa, op.x, op.y).puntos * 0.5 + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r } });
+      puntos: d.puntos * (corre ? 0.4 : 1) - riesgo(mapa, op.x, op.y).puntos * 0.5 + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r } });
   }
 
   // 3. moverse (y disparar si puede), ir a un objetivo o ponerse a cubierto
@@ -201,14 +204,14 @@ export function planesDe(op, rng = Math.random) {
     const vistos = new Set(), meta = objetivoMeta(op);
     let avance = null;   // el mejor "reposicionarse y correr hacia la meta" (uno por agente: correr cuesta pensarlo)
     for (const p of destinos(op, "reposition", vistos)) {
-      const rg = riesgo(mapa, p.x, p.y), vo = valorObjetivos(op, p.x, p.y), obj = vo.obj, ac = valorAcercar(op, meta, p.x, p.y);
+      const rg0 = riesgo(mapa, p.x, p.y), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, p.x, p.y), obj = vo.obj, ac = valorAcercar(op, meta, p.x, p.y) * kA;
       if (meta && !obj && op.apl >= 2 && (!avance || ac > avance.ac)) avance = { p, ac };
       const d = op.apl >= 2 ? mejorDisparo(op, p.x, p.y) : null;
       if (d) planes.push({ op, tipo: "moverYDisparar", orden: "engage",
         pasos: [{ accion: "reposition", x: p.x, y: p.y }, { accion: "shoot", blanco: d.blanco, arma: d.arma }],
-        puntos: d.puntos - rg.puntos + vo.puntos + ac * 0.5 + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r, riesgo: rg, objetivo: obj, obj: vo } });
+        puntos: d.puntos - rg.puntos + vo.puntos + ac * (corre ? 0.8 : 0.5) + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r, riesgo: rg, objetivo: obj, obj: vo } });
       if (obj) planes.push({ op, tipo: "objetivo", orden: "conceal", pasos: [{ accion: "reposition", x: p.x, y: p.y }],
-        puntos: vo.puntos + (vo.sostiene ? PESOS.sostener : 0) - rg.puntos + ruido(), razon: { objetivo: obj, riesgo: rg, obj: vo } });
+        puntos: vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) - rg.puntos + ruido(), razon: { objetivo: obj, riesgo: rg, obj: vo } });
       planes.push({ op, tipo: "cubrirse", orden: "conceal", pasos: [{ accion: "reposition", x: p.x, y: p.y }],
         puntos: PESOS.cubierto + vo.puntos + ac - rg.puntos + ruido(), razon: { riesgo: rg, obj: vo, meta: ac > 0 ? meta : null } });
     }
@@ -216,9 +219,9 @@ export function planesDe(op, rng = Math.random) {
     if (avance) {
       const q = correrHacia(op, meta, avance.p.x, avance.p.y);
       if (q) {
-        const rg = riesgo(mapa, q.x, q.y), vo = valorObjetivos(op, q.x, q.y);
+        const rg0 = riesgo(mapa, q.x, q.y), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, q.x, q.y);
         planes.push({ op, tipo: "avanzar", orden: "conceal", pasos: [{ accion: "reposition", x: avance.p.x, y: avance.p.y }, { accion: "dash", x: q.x, y: q.y }],
-          puntos: PESOS.cubierto * 0.5 + valorAcercar(op, meta, q.x, q.y) + vo.puntos + (vo.sostiene ? PESOS.sostener : 0) - rg.puntos + ruido(),
+          puntos: PESOS.cubierto * 0.5 + valorAcercar(op, meta, q.x, q.y) * kA + vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) - rg.puntos + ruido(),
           razon: { riesgo: rg, obj: vo, meta } });
       }
     }
@@ -250,14 +253,26 @@ export function planesDe(op, rng = Math.random) {
   // (si ya sostiene un objetivo, quedarse oculto dentro de él vale más)
   const sostiene = !!objetivoControladoPor(op);
   planes.push({ op, tipo: "esperar", orden: "conceal", pasos: [],
-    puntos: PESOS.cubierto * 0.5 + (sostiene ? PESOS.sostener : 0) - riesgo(mapa, op.x, op.y).puntos + ruido(), razon: { sostiene } });
+    puntos: PESOS.cubierto * 0.5 + (sostiene ? PESOS.sostener : 0) - (corre && !sostiene ? 3 : 0) - riesgo(mapa, op.x, op.y).puntos + ruido(), razon: { sostiene } });
   return planes;
 }
 
 // La activación que elige la IA para el bando `team`: el mejor plan de sus agentes apostados.
+// Reparto de papeles: si quedan objetivos que su bando no controla, los agentes más cercanos a ellos (hasta la mitad
+// del equipo, uno más que objetivos por ganar) son "corredores" y salen a ganarlos; el resto cubre y dispara.
+export function corredoresDe(team) {
+  const porGanar = OBJECTIVES.length ? controlDeTodos().filter(c => c.controla !== team).map(c => c.obj) : [];
+  if (!porGanar.length) return new Set();
+  const vivos = OPS.filter(o => o.alive && o.team === team && o.deployed !== false);
+  const libres = vivos.filter(o => !objetivoControladoPor(o));   // los que ya sostienen uno, que lo sigan sosteniendo
+  const cerca = o => Math.min(...porGanar.map(ob => dist(o.x, o.y, ob.x, ob.y)));
+  const n = Math.min(porGanar.length + 1, Math.ceil(vivos.length / 2));
+  return new Set(libres.sort((a, b) => cerca(a) - cerca(b)).slice(0, n).map(o => o.id));
+}
 export function decidirActivacion(team, rng = Math.random) {
   let mejor = null;
+  const corredores = corredoresDe(team);
   for (const op of OPS.filter(o => o.alive && o.team === team && o.ready))
-    for (const p of planesDe(op, rng)) if (!mejor || p.puntos > mejor.puntos) mejor = p;
+    for (const p of planesDe(op, rng, { corredor: corredores.has(op.id) })) if (!mejor || p.puntos > mejor.puntos) mejor = p;
   return mejor;
 }
