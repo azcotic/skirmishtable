@@ -8,7 +8,7 @@ import { aplicarCombate, bloquear, cerrarCombate, effSave, certera, clasificarAt
   armaPara, distanciaRegla, isInjured, meleeKey, opcionesCombate, resolverDisparo, rollAttack, shootRoll } from '../engine/dice.js';
 import { elegirCombate, elegirDestino, elegirRepeticion, elegirSigilosos, ofrecerArdides, preguntarHabilidad } from './tirada.js';
 import { activar, candidatos, costeDe, silenciado, silenciar } from '../game/disparadores.js';
-import { conectarHumo } from './unicas.js';
+import { conectarHumo, conectarMarcadores } from './unicas.js';
 import './plaga.js';
 import { conectarPlaga, ventilacionDe } from './plaga.js';
 import './kommandos.js';
@@ -881,6 +881,7 @@ export const reiniciarActivaciones = () => { ultimoBando = null; };
 // Pasar (ventana de reacción): cuenta como si ese bando hubiera activado, le toca al rival
 export const pasarTurno = team => { ultimoBando = team; };
 conectarHumo(() => marcadoresDe('humo', tray.marcadores));
+conectarMarcadores(() => tray.marcadores || []);
 conectarTurno({ tray, ultimo: () => ultimoBando });   // turno.js consulta el marcador sin importar este módulo
 // Mark an operative expended: its activation is over for this turning point.
 // Acciones únicas psíquicas (src/game/unicas.js): una fila de botones en la ficha

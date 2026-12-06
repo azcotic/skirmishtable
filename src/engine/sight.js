@@ -12,6 +12,19 @@ import { RULES } from '../rules/index.js';
 // touches neither blocks a line to it nor gives it cover.
 const INSET = 0.02 + SCAN_SLACK;
 
+// Segmentos de cobertura que no están en la cuadrícula del mapa (barricadas del equipo, marcadores de la mesa):
+// cada función devuelve [{id, x1, y1, x2, y2, hard}]. Dan cobertura como el terreno (ligero, o pesado si `hard`)
+// pero no tapan la vista.
+export const segmentosCobertura = [];
+export const firmaSegmentos = () => segmentosCobertura.flatMap(f => f()).map(s => `${s.id}:${s.x1.toFixed(2)},${s.y1.toFixed(2)},${s.x2.toFixed(2)},${s.y2.toFixed(2)}`).join(";");
+// Punto donde el segmento (ax,ay)-(bx,by) cruza al segmento s, o null
+function cruce(ax, ay, bx, by, s) {
+  const rx = bx - ax, ry = by - ay, qx = s.x2 - s.x1, qy = s.y2 - s.y1, den = rx * qy - ry * qx;
+  if (Math.abs(den) < 1e-12) return null;
+  const t = ((s.x1 - ax) * qy - (s.y1 - ay) * qx) / den, u = ((s.x1 - ax) * ry - (s.y1 - ay) * rx) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [ax + rx * t, ay + ry * t] : null;
+}
+
 export const sightStop = k => { const c = G.cls[k]; return c === C_WALL || c === C_HEAVY; };
 // gridWalk with sightStop, unrolled: proving a target hidden checks hundreds of lines
 export function lineBlocked(x1, y1, x2, y2) {
@@ -50,6 +63,7 @@ export function sightAnalysis(a, b) {
   const aPts = perimeterPts(a, 16, rA - INSET), bPts = perimeterPts(b, 24, rB - INSET);
   const gap = opGap(a, b), half = GRES / 2, nx = G.nx;
   const { cover } = RULES, far = gap > cover.voidWithin, obscure = far && RULES.obscure;
+  const segs = far ? segmentosCobertura.flatMap(f => f()) : [];
   // Visible: any one unblocked line (each walk stops at the first wall). Not visible
   // means nothing else to judge.
   const eyeAt = seeFrom(aPts, bPts);
@@ -80,6 +94,14 @@ export function sightAnalysis(a, b) {
         }
         return false;
       });
+      if (far) for (const s of segs) {
+        const p = cruce(ax, ay, bx, by, s);
+        if (!p) continue;
+        const dB = dist(p[0], p[1], b.x, b.y) - rB;
+        if (dB > cover.range + 1e-9) continue;
+        r.cover = true; if (s.hard) r.hard = true;
+        if (visit) visit("cov", s.id, p[0], p[1], Math.max(0, dB), bx, by);
+      }
       if (!blocked) { r.clear++; if (!r.clearTo) r.clearTo = [bx, by]; }
     }
     return r;
