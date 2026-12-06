@@ -482,7 +482,7 @@ function contenido() {
         if (d.aMano) partes.push(F.dAMano(d.aMano));
         return `<ul class="pant-fin-desglose">${partes.map(p => `<li>${p}</li>`).join("")}</ul>`;
       }
-      return { titulo: F.titulo, sub: r.motivo === "aniquilado" ? F.aniquilado(TEAMNAME[r.ganador]) : F.trasPI(tray.tp),
+      return { titulo: F.titulo, sub: r.motivo === "aniquilado" ? F.aniquilado(tray.tp) : F.trasPI(tray.tp),
         html: `<div class="pant-fin-ganador">${r.ganador === null ? F.empate : F.gana(esc(bando(r.ganador)), esDeLaIA(r.ganador))}</div>` +
           fila(0) + fila(1),
         principal: `<button class="pant-jugar" id="pantnueva">${F.nueva}</button><button class="pant-secundario" id="pantmesa">${F.verMesa}</button>` };
@@ -780,7 +780,7 @@ function empezarYa() {
 export function abrirInicio() {
   const el = pantalla();
   if (!el) return;
-  finMostrado = false;
+  finMostrado = false; sinAgentesAvisado = false;
   pausarRetratos2D(true);   // las fichas de la partida de fondo no bajan nada mientras se elige
   partidaIniciada = false; ultimaEleccion = null;   // el menú principal: la partida anterior se abandona
   try { localStorage.removeItem(KEY_PARTIDA); } catch (e) {}
@@ -799,16 +799,16 @@ export function cerrar() { const el = pantalla(); if (el) el.hidden = true; }
 
 // Al terminar el despliegue: confirmar antes del primer punto de inflexión. Equipo y
 // operaciones aparecen como pasos opcionales (aún no disponibles).
-// Fin de la batalla: tras el último punto de inflexión, o cuando un bando se queda sin agentes.
-let finMostrado = false;
+// Fin de la batalla: al terminar el último punto de inflexión, o el punto de inflexión en que un bando se queda sin agentes
+// (la batalla sigue hasta ese final: se puntúan los objetivos igual). Gana quien tenga más PV, aunque no le queden agentes.
+let finMostrado = false, sinAgentesAvisado = false;
 function resultadoFinal() {
   const enMesa = s => OPS.filter(o => o.team === s && o.deployed !== false);
   const enPie = [0, 1].map(s => enMesa(s).filter(o => o.alive).length);
   const total = [0, 1].map(s => enMesa(s).length);
   const bajas = [0, 1].map(s => enMesa(1 - s).filter(o => !o.alive).length);   // enemigos que incapacitó
-  let ganador, motivo = "pi";
-  if (enPie[0] === 0 || enPie[1] === 0) { motivo = "aniquilado"; ganador = enPie[0] === 0 ? (enPie[1] === 0 ? null : 1) : 0; }
-  else ganador = tray.vp[0] > tray.vp[1] ? 0 : tray.vp[1] > tray.vp[0] ? 1 : null;
+  const motivo = (enPie[0] === 0 || enPie[1] === 0) && tray.tp < 4 ? "aniquilado" : "pi";   // "aniquilado": acabó antes del 4.º PI porque un bando se quedó sin agentes
+  const ganador = tray.vp[0] > tray.vp[1] ? 0 : tray.vp[1] > tray.vp[0] ? 1 : null;
   return { enPie, total, bajas, ganador, motivo };
 }
 export function abrirFin() {
@@ -822,8 +822,12 @@ export function abrirFin() {
 function comprobarFin() {
   if (finMostrado || despliegueActivo() || !OPS.some(o => o.deployed !== false)) return;
 
-  const r = resultadoFinal();
-  if (r.motivo === "aniquilado") { logLine(T.fin.logAniquilado); puntuarKillOp(false); abrirFin(); }
+  // un bando sin agentes NO cierra la batalla al instante: sigue hasta que se pulse «Fin del PI» (controls.js), que puntúa los objetivos
+  if (sinAgentes() && !sinAgentesAvisado) { sinAgentesAvisado = true; logLine(T.fin.logAniquilado); }
+}
+function sinAgentes() {
+  const enMesa = s => OPS.filter(o => o.team === s && o.deployed !== false);
+  return [0, 1].some(s => enMesa(s).length > 0 && !enMesa(s).some(o => o.alive));
 }
 
 export function abrirListo() {
@@ -861,7 +865,7 @@ export function restaurarPantalla(p) {
 export function reiniciarPartida() {
   if (!ultimaEleccion) return abrirInicio();
   Object.assign(eleccion, JSON.parse(JSON.stringify(ultimaEleccion)));
-  finMostrado = false;
+  finMostrado = false; sinAgentesAvisado = false;
   empezar();
   logLine(T.guardado.reiniciada);
 }
@@ -941,6 +945,7 @@ export function wireInicio() {
   // fin de la batalla: los PV de la operación de bajas (con el punto extra tras el 4.º PI)
   control.alFinBatalla = motivo => { puntuarKillOp(motivo === "pi"); abrirFin(); };
   control.alComprobarFin = comprobarFin;
+  control.sinAgentes = sinAgentes;
   // en cada punto de inflexión, la fase de estrategia (los tests la omiten: PM automáticos)
   let omitir = false;
   try { omitir = localStorage.getItem(KEY) === "omitir"; } catch (e) {}

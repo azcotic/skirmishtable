@@ -620,8 +620,8 @@ export const T = {
   fin: {
     titulo: 'Fin de la batalla',
     trasPI: tp => `Terminó el ${G.puntoInflexion.es} ${tp}.`,
-    aniquilado: equipo => `Solo quedan agentes de ${equipo} en la mesa.`,
-    logAniquilado: '<b>Un comando se quedó sin agentes: fin de la batalla.</b>',
+    aniquilado: tp => `Terminó el ${G.puntoInflexion.es} ${tp}: un comando se quedó sin agentes.`,
+    logAniquilado: '<b>Un comando se quedó sin agentes.</b> La batalla termina al final de este punto de inflexión: los objetivos se puntúan igual y gana quien tenga más PV. Pulsa «Fin del PI» cuando termines.',
     gana: (equipo, ia) => ia ? `Gana la computadora (${equipo})` : `Gana ${equipo}`,
     empate: 'Empate',
     computadora: 'computadora',

@@ -149,7 +149,7 @@ export function wireControls() {
     if (playOnly()) return;
     snapshot();
     puntuarObjetivos(tray.tp);    // 1 PV por objetivo controlado al terminar el PI
-    if (tray.tp >= 4) { logLine(T.partida.finBatalla); control.alFinBatalla("pi"); return; }
+    if (tray.tp >= 4 || control.sinAgentes()) { logLine(tray.tp >= 4 ? T.partida.finBatalla : T.fin.aniquilado(tray.tp)); control.alFinBatalla(tray.tp >= 4 ? "pi" : "aniquilado"); return; }
     tray.tp += 1; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
     OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.gratisDisparar; delete o.gratisCargar; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
     reiniciarArpon(OPS);          // Arpón de los Orkomandos: una vez por punto de inflexión

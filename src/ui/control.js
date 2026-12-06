@@ -16,6 +16,7 @@ export const control = {
   alEmpezarTiroteo: () => {},
   alCambiarDespliegue: () => {},
   alComprobarFin: () => {},   // tras cada tirada o baja: ¿un bando se quedó sin agentes? (inicio.js)
+  sinAgentes: () => false,    // ¿un bando se quedó sin agentes? Entonces «Fin del PI» cierra la batalla (inicio.js)
   alFinBatalla: () => {},     // "Fin del PI" tras el último punto de inflexión (inicio.js)
 };
 export const esDeLaIA = team => control.ia !== null && team === control.ia;
