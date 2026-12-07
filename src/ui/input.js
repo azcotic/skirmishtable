@@ -18,7 +18,7 @@ import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
 import { colocarNube } from './plaga.js';
-import { colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot, toggleOrder } from './panels.js';
+import { colocarGancho, colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot, toggleOrder } from './panels.js';
 import { mayControl } from '../net/sync.js';
 import { cancelMarker, placeMarkerAt } from './ops.js';
 import { openOpMenu } from './opmenu.js';
@@ -438,6 +438,7 @@ export function wireInput() {
     const [x, y] = svgPoint(ev);
     if (state.mode === "marker" && placeMarkerAt(x, y)) return;
     if (state.mode === "humo" && colocarHumo(x, y)) return;
+    if (state.mode === "gancho" && colocarGancho(x, y)) return;   // Gancho pa' trepar (Orkomandos)
     if (state.mode === "nube" && colocarNube(x, y)) return;
     if (state.mode === "ruler") {
       if (state.rulerPts.length >= 2) state.rulerPts = [];

@@ -190,10 +190,10 @@ describe('acciones únicas', () => {
     z.order = 'conceal';
     expect(puedeUnica(z, 'dakkaATodaMecha', OPS, tray).motivo).toBe('ocultarse');
   });
-  it('Abrir brecha y Gancho pa\' trepar quedan marcadas como pendientes', () => {
+  it('Abrir brecha y Gancho pa\' trepar ya no están pendientes', () => {
     const r = mkOp('A9', 0, 'r', 'ok.orkoriete', 3, 3); OPS.push(r);
-    expect(puedeUnica(r, 'abrirBrecha', OPS, tray).motivo).toBe('pendiente');
-    expect(puedeUnica(grot, 'ganchoPaTrepar', OPS, tray).motivo).toBe('pendiente');
+    expect(puedeUnica(r, 'abrirBrecha', OPS, tray).motivo).not.toBe('pendiente');
+    expect(puedeUnica(grot, 'ganchoPaTrepar', OPS, tray).motivo).not.toBe('pendiente');
   });
   it('Dakka a toda mecha da un Disparar libre aunque no queden PA', () => {
     const z = mkOp('A9', 0, 'z', 'ok.zueltadakka', 3, 3), foe = mkOp('B2', 1, 'f', 'ad.combatienteRubrica', 8, 3);

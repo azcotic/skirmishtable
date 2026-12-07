@@ -14,7 +14,8 @@ import { conectarPlaga, ventilacionDe } from './plaga.js';
 import './kommandos.js';
 import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
-import { ARMA_EXPLOZIVOZ, DADOS_BUM, debeBum, exitoBum, gastarKachivache, kachivacheLibre } from '../game/kommandos.js';
+import { ARMA_EXPLOZIVOZ, DADOS_BUM, costeBrecha, debeBum, exitoBum, gastarKachivache, kachivacheLibre, puntoBrecha, sitioGancho, terrenoEn } from '../game/kommandos.js';
+import { nuevoMarcador } from '../game/marcadores.js';
 import { conectarLucharK } from './kommandos.js';
 import { esPlaga } from '../game/plaga.js';
 import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
@@ -28,7 +29,7 @@ import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
 import { alIncapacitar, armaConAvistar, conectarNemesis, corazonada, envenenarObjetivo, etiquetasNemesis, imitacion, premonicion, usarAvistar } from './nemesis.js';
 import { lpaBloqueado, unosFijos } from '../game/nemesis.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
-import { UNICAS, objetivosUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
+import { UNICAS, objetivosUnica, paUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
 import { elegirOpcion } from './tirada.js';
 import { aplicarSellos, auspexVale, automataSinHechicero, ven, quitarPrestadas, conectarRegistro, conectarArdides, dadosGuardados, gastarDestino, gastarHabilidad, habilidadDisponible, opcionesSigilosos } from './ardides.js';
 import { acechadora, garraSolar } from './saurios-plan.js';
@@ -929,7 +930,7 @@ function filaUnicas(op) {
   const botones = ids.map(id => {
     const p = puedeUnica(op, id, OPS, tray), tx = T.unicas[id] || T.unicasSL[id];
     const motivo = p.ok ? tx.desc : T.unicas.motivo[p.motivo] || "";
-    return `<button data-unica="${id}" title="${motivo.replace(/"/g, "&quot;")}"${p.ok ? "" : " disabled"}>⚡ ${tx.nombre} ${UNICAS[id].pa} ${G.pa.abrev}</button>`;
+    return `<button data-unica="${id}" title="${motivo.replace(/"/g, "&quot;")}"${p.ok ? "" : " disabled"}>⚡ ${tx.nombre} ${paUnica(op, id)} ${G.pa.abrev}</button>`;
   }).join("");
   return `<div class="btnrow unicas">${botones}</div>`;
 }
@@ -951,6 +952,28 @@ export function colocarHumo(x, y) {
   if (humo) tray.marcadores = [...(tray.marcadores || []), humo];
   humoPend = null; state.mode = null; hint(HINT0);
   logLine(T.unicas.log.granadaHumo(op.name));
+  renderAll();
+  return true;
+}
+let ganchoPend = null;    // Kanijo que está eligiendo dónde lanzar el Gancho pa' trepar
+// Toque en el mapa con el modo "gancho": un punto visible de un elemento de terreno; se redespliega a 1″ o menos de él
+export function colocarGancho(x, y) {
+  const op = ganchoPend && OPS.find(o => o.id === ganchoPend);
+  if (!op) { ganchoPend = null; return false; }
+  const p = puedeUnica(op, "ganchoPaTrepar", OPS, tray);
+  if (!p.ok) { cancelMode(); hint(T.unicas.motivo[p.motivo] || ""); return true; }
+  const t = terrenoEn(x, y);
+  if (!t) { hint(T.kommandos.ganchoSinTerreno); return true; }
+  // visible: la cara del terreno que mira al agente (un punto dentro del muro taparía la línea de visión)
+  const d = Math.hypot(op.x - t.x, op.y - t.y) || 1, cara = { x: t.x + (op.x - t.x) / d * 0.3, y: t.y + (op.y - t.y) / d * 0.3 };
+  if (!ven(op, { ...cara, z: 0, base: 25, team: -1, id: "gancho" })) { hint(T.kommandos.ganchoNoVisible); return true; }
+  const sitio = sitioGancho(op, t.x, t.y);
+  if (!sitio) { hint(T.kommandos.ganchoSinSitio); return true; }
+  snapshot();
+  op.x = sitio.x; op.y = sitio.y; op.z = sitio.z;
+  op.ap -= paUnica(op, "ganchoPaTrepar"); op.used.push("reposition", "unica:ganchoPaTrepar");   // cuenta como Reposicionarse
+  ganchoPend = null; state.mode = null; hint(HINT0);
+  logLine(T.kommandos.logGancho(op.name, sitio.z));
   renderAll();
   return true;
 }
@@ -980,6 +1003,22 @@ async function usarUnica(op, id) {
   }
   if (id === "granadaHumo") {        // Granada de humo: se elige dónde con un toque en el mapa (colocarHumo)
     humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo); vista.aMapa2D();   // el toque solo se recoge en el mapa 2D
+    return;
+  }
+  if (id === "abrirBrecha") {        // Abrir brecha (Orkoriete): marcador de Brecha junto al terreno de su zona de control
+    const pos = puntoBrecha(op);
+    if (!pos) { hint(T.unicas.motivo.sinTerreno); return; }
+    snapshot();
+    const coste = costeBrecha(op);
+    op.ap -= coste; op.used.push("unica:" + id);
+    const m = nuevoMarcador("brecha", pos.x, pos.y, { equipo: op.team, dueno: op.id }, tray.marcadores || []);
+    if (m) tray.marcadores = [...(tray.marcadores || []), m];
+    logLine(T.kommandos.logBrecha(op.name, coste));
+    renderAll();
+    return;
+  }
+  if (id === "ganchoPaTrepar") {     // Gancho pa' trepar (Kanijo): se elige el punto de terreno con un toque en el mapa
+    ganchoPend = op.id; state.mode = "gancho"; hint(T.kommandos.colocaGancho); vista.aMapa2D();
     return;
   }
   if (id === "mayalGiratorio") {     // Mayal giratorio: 1D3+2 a cada agente a 2″ o menos y visible; cuenta como Combatir
@@ -1247,7 +1286,7 @@ export function setIncapacitated(op, down) {
   }
   cancelMode(); refreshSight(); renderAll();
 }
-export function cancelMode() { humoPend = null; state.mode = null; state.drag = null; state.rulerPts = []; hint(HINT0); }
+export function cancelMode() { humoPend = null; ganchoPend = null; state.mode = null; state.drag = null; state.rulerPts = []; hint(HINT0); }
 // Judge the shot at the chosen target from where the selected operative stands.
 export function refreshSight() {
   state.lastShot = state.sel && state.target && state.target.alive

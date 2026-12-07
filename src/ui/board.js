@@ -22,6 +22,7 @@ import { RULES, fmtIn, moveLabel } from '../rules/index.js';
 import { T, pulg } from '../i18n/es.js';
 import { zonaActiva } from './despliegue.js';
 import { refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
+import { sincronizarBrechas } from '../game/kommandos.js';
 import { TIPOS, objetivosDeMapa } from '../game/marcadores.js';
 import { options } from './options.js';
 import { TTS_OPS } from '../data/tts-ops.js';
@@ -637,6 +638,7 @@ function sincronizarObjetivos() {
 export function renderAll(cursor) {
   if (actualizarBandos()) buildStatic();   // verde = aliado, rojo = enemigo, según quién mira (las zonas del mapa cambian de color)
   sincronizarObjetivos();
+  sincronizarBrechas(tray.marcadores);   // Abrir brecha (Orkomandos): terreno accesible junto a cada marcador de Brecha
   refreshSight();               // the chosen target's call, as things stand after this change
   renderObjectives(); renderOps(); renderOverlay(cursor); renderTray(); renderCard(); renderVerdict(); renderHud(); renderLista();
   if (view3D && three) sync3DOps();

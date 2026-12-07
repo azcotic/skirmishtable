@@ -1124,7 +1124,7 @@ export const T = {
   marcadores: {
     objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
     mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
-    escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado',
+    escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado', brecha: 'Brecha',
   },
   granadas: {
     colocaHumo: 'Toca el mapa para colocar el humo: a 6″ o menos y donde este agente pueda verlo.',
@@ -1159,6 +1159,9 @@ export const T = {
       pendiente_movimiento: 'Aún no está en la app: necesita mover atravesando la zona de control de los enemigos.',
       pendiente_acciones: 'Aún no está en la app: encadena una acción libre de Combatir y otra de Disparar en zona de control.',
       pendiente_blancos: 'Aún no está en la app: necesita cambiar quién es un blanco válido.',
+      yaHecha: 'Ya la hizo en esta activación.',
+      sinTerreno: 'No hay ningún elemento de terreno en su zona de control.',
+      ganchoMovido: 'Cuenta como Reposicionarse: no puede si ya se reposicionó, cargó o retrocedió en esta activación.',
     },
     granadaHumo: { nombre: 'Granada de humo',
       desc: 'Granada. Gasta uno de los usos de granadas especiales de tu comando. Coloca un marcador de humo a 6″ o menos, visible para este agente. Quien esté entero dentro de su área de 1″ cuenta como ofuscado frente a agentes a más de 2″, y al revés; al disparar a un enemigo entero dentro, Penetración 2 baja a 1 y Críticos de penetración 2 baja a 1. Dura 1D3 activaciones desde el siguiente punto de inflexión, o hasta el final de ese punto de inflexión.' },
@@ -1185,9 +1188,9 @@ export const T = {
     dakkaATodaMecha: { nombre: '¡Dakka a toda mecha!',
       desc: 'Haz una acción libre de Correr y una acción libre de Disparar, en cualquier orden, con una sola dakkatralladora. No se puede en la zona de control de un enemigo ni con orden de ocultarse. Tras usarla, haz el Correr y el Disparar con sus botones de siempre: no gastan PA.' },
     abrirBrecha: { nombre: 'Abrir brecha',
-      desc: 'Coloca un marcador de Brecha en tu zona de control, lo más cerca posible de un elemento de terreno: sus partes de 1″ de grosor o menos pasan a ser terreno accesible para quien esté a 1″ o menos. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos. (Pendiente: faltan los marcadores en la mesa.)' },
+      desc: 'Coloca un marcador de Brecha en tu zona de control, lo más cerca posible de un elemento de terreno: sus partes de 1″ de grosor o menos a 1″ o menos del marcador pasan a ser terreno accesible (se atraviesan sin trepar, por 1″ más). Si ya se reposicionó o cargó en esta activación, cuesta 1 PA menos. No se puede en la zona de control de un enemigo.' },
     ganchoPaTrepar: { nombre: "Gancho pa' trepar",
-      desc: 'Cuenta como Reposicionarse. Elige un punto visible de un elemento de terreno: el agente se retira y se despliega de nuevo a 1″ o menos en horizontal de ese punto, fuera de las zonas de control enemigas. (Pendiente: falta el despliegue sobre el terreno.)' },
+      desc: 'Cuenta como Reposicionarse. Elige un punto visible de un elemento de terreno: el agente se retira y se despliega de nuevo a 1″ o menos en horizontal de ese punto (arriba del terreno si cabe), fuera de las zonas de control enemigas. Toca el terreno en el mapa. No se puede en la zona de control de un enemigo ni en la misma activación que Cargar o Retroceder.' },
     // Expoliagores Impíos
     tanidoGong: { nombre: 'Tañido de gong',
       desc: 'Hasta el inicio de su siguiente activación (o hasta que quede incapacitado), cuando un agente le dispare, su Salvación mejora 1.' },
@@ -1238,6 +1241,12 @@ export const T = {
     machakazlozElige: 'Elige qué Orkomando hace el Combatir libre.',
     machakazlozBlanco: n => `Elige contra quién combate ${n}.`,
     logMachakazloz: (a, b) => `¡Machakazloz!: ${a} hace un Combatir libre contra ${b}.`,
+    logBrecha: (n, coste) => `${n} abre una brecha: el terreno fino junto al marcador se puede atravesar${coste ? '' : ' (sin gastar PA: lo hizo durante su movimiento)'}.`,
+    colocaGancho: "Gancho pa' trepar: toca un punto de un elemento de terreno que este agente vea; se redespliega a 1″ o menos de él.",
+    ganchoSinTerreno: 'Ahí no hay terreno: toca un muro, una ruina o una plataforma.',
+    ganchoNoVisible: 'Este agente no ve ese punto del terreno.',
+    ganchoSinSitio: 'No cabe a 1″ o menos de ese punto fuera de la zona de control enemiga: prueba con otro.',
+    logGancho: (n, z) => `${n} lanza su gancho y se redespliega${z > 0 ? ` arriba del terreno (${z}″ de altura)` : ' junto al terreno'}.`,
   },
   // Marines de Plaga (src/game/plaga.js)
   plaga: {
@@ -1823,7 +1832,7 @@ export const T = {
         ['Kachivachez táktikoz', 'Una vez por punto de inflexión cada una, un Orkorraso puede hacer la acción Granada de humo y otro la Granada aturdidora sin contar para los límites del equipo (aunque tu comando no tenga granadas).'],
       ],
       '3348911404:orkoriete': [
-        ['Abrir brecha (1 PA)', 'Marcador de Brecha: las partes de terreno de 1″ de grosor o menos pasan a ser accesibles. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos.', 'pendiente'],
+        ['Abrir brecha (1 PA)', 'Marcador de Brecha: las partes de terreno de 1″ de grosor o menos pasan a ser accesibles. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos (en la app: si ya se reposicionó o cargó en esta activación, sin seguir moviendo).'],
       ],
       '3348911404:achicharrador': [
         ['Achicharrador (tromba)', 'Ráfaga 0″: no tiene blancos secundarios, pero cuenta como arma con Ráfaga para las demás reglas (por ejemplo, Fortaleza condensada).'],
@@ -1837,7 +1846,7 @@ export const T = {
       ],
       '3348911404:kanijo': [
         ['Ezkurridizo', 'No puede tener orden de trabarse. Tras cobertura no es blanco válido (con prioridad sobre Buscadora y terreno aventajado), salvo a 2″ o menos.'],
-        ["Gancho pa' trepar (1 PA)", 'Cuenta como Reposicionarse: se redespliega a 1″ en horizontal de un punto visible de un elemento de terreno.', 'pendiente'],
+        ["Gancho pa' trepar (1 PA)", 'Cuenta como Reposicionarse: se redespliega a 1″ en horizontal de un punto visible de un elemento de terreno.'],
       ],
       '3348911404:chikoKobete': [
         ['Lanzakobetez', 'Apuntado: Incesante y Pesada (solo Correr). Móvil: sin esas reglas.'],
