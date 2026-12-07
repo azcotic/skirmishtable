@@ -7,11 +7,10 @@
  * Los modelos 3D vienen del catálogo de Steam (src/data/tts-teams.js, id "2591533422": Grey Knight Kill Team
  * 2021), un escaneo por arma.
  *
- * Efectos (src/ui/ardides.js): Astartes, los ardides Marea de Sombras, de Unidad, de Celeridad y de Escalada,
- * Y no conocerán el miedo y Fisiología transhumana, y el Sello de pureza (el de los Ángeles de la Muerte).
- * Pendiente (ver docs/PENDIENTE.md): Psíquico Colectivo (los PPC y sus poderes), las acciones psíquicas de cada
- * agente, los ardides Solo en la muerte termina el deber y Hojas custodias, el resto del equipo y el máximo de
- * un martillo daemon némesis por comando.
+ * Efectos: Astartes; Psíquico Colectivo (PPC, poderes colectivos y acciones psíquicas: src/game/caballeros.js y
+ * src/ui/caballeros.js); los ardides Mareas, Y no conocerán el miedo y Fisiología transhumana, y el Sello de pureza
+ * (src/ui/ardides.js). Pendiente (ver docs/PENDIENTE.md): Paso disforme, Maestría némesis, los ardides Solo en la
+ * muerte termina el deber y Hojas custodias y la Armadura de plata verdadera. Un solo martillo por comando (max).
  */
 const R = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "R", atk, hit, dmgN, dmgC, rules });
 const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, hit, dmgN, dmgC, rules });
@@ -21,7 +20,7 @@ const NEMESIS = [
   { id: "espada",   nombre: "Espada de fuerza némesis",   arma: "espada" },
   { id: "alfanjes", nombre: "Alfanjes némesis",           arma: "alfanjes" },
   { id: "baston",   nombre: "Bastón de custodia némesis", arma: "baston" },
-  { id: "martillo", nombre: "Martillo daemon némesis",    arma: "martillo" },
+  { id: "martillo", nombre: "Martillo daemon némesis",    arma: "martillo", max: 1 },   // uno por comando
 ];
 
 export default {
@@ -51,7 +50,7 @@ export default {
   // Elección de equipo: el arma némesis de cada agente y el arma pesada del Purgador
   elecciones: [{
     id: "armasNemesis", agentes: ["justicar", "purificador", "interceptor", "prognosticador", "duelista"],
-    opciones: NEMESIS.map(n => ({ id: n.id, nombre: n.nombre, equipo: ["bolterTormenta", n.arma] })),
+    opciones: NEMESIS.map(n => ({ id: n.id, nombre: n.nombre, equipo: ["bolterTormenta", n.arma], ...(n.max ? { max: n.max } : {}) })),
   }, {
     id: "armasPurgador", agentes: ["purgador"],
     opciones: [
@@ -61,12 +60,12 @@ export default {
     ],
   }],
   agentes: {
-    justicar:       { nombre: "Justicar", lider: true, astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 15, armas: ["bolterTormenta", "espada"] },
-    purificador:    { nombre: "Purificador", astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterTormenta", "alfanjes"] },
-    interceptor:    { nombre: "Interceptor", astartes: true, palabras: ["caballeroGris"], apl: 3, move: 7, save: 3, wounds: 14, armas: ["bolterTormenta", "martillo"] },
-    prognosticador: { nombre: "Prognosticador", astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterTormenta", "baston"] },
-    purgador:       { nombre: "Purgador", astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 14, armas: ["psicanon", "punos"] },
-    duelista:       { nombre: "Duelista", astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterTormenta", "espada"] },
+    justicar:       { nombre: "Justicar", unicas: ["resguardo", "manoMartillo", "resurgir", "tortura"], lider: true, astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 15, armas: ["bolterTormenta", "espada"] },
+    purificador:    { nombre: "Purificador", unicas: ["llamaPurificadora", "resguardo", "manoMartillo", "resurgir", "tortura"], astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterTormenta", "alfanjes"] },
+    interceptor:    { nombre: "Interceptor", unicas: ["pasoDisforme", "resguardo", "manoMartillo", "resurgir", "tortura"], astartes: true, palabras: ["caballeroGris"], apl: 3, move: 7, save: 3, wounds: 14, armas: ["bolterTormenta", "martillo"] },
+    prognosticador: { nombre: "Prognosticador", unicas: ["premonicionCG", "resguardo", "manoMartillo", "resurgir", "tortura"], astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterTormenta", "baston"] },
+    purgador:       { nombre: "Purgador", unicas: ["punteriaAstral", "resguardo", "manoMartillo", "resurgir", "tortura"], astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 14, armas: ["psicanon", "punos"] },
+    duelista:       { nombre: "Duelista", unicas: ["maestriaNemesis", "resguardo", "manoMartillo", "resurgir", "tortura"], astartes: true, palabras: ["caballeroGris"], apl: 3, move: 6, save: 3, wounds: 14, armas: ["bolterTormenta", "espada"] },
   },
   // composición: 6 agentes, uno de cada tipo
   composicion: {

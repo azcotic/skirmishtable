@@ -48,6 +48,8 @@ export function validarEquipo(eq, ctx = {}) {
       if (id === undefined) return errores.push(['falta', e.id, i]);
       if (!e.opciones.some(o => o.id === id)) return errores.push(['opcion', e.id, i]);
       if (e.unica && usadas.includes(id)) errores.push(['opcionRepetida', e.id, id]);
+      const o = e.opciones.find(x => x.id === id);
+      if (o && o.max && usadas.filter(x => x === id).length >= o.max) errores.push(['opcionRepetida', e.id, id]);
       usadas.push(id);
     });
     for (const [i, el] of Object.entries(faccion))   // elecciones que el agente no tiene, o que no existen

@@ -170,7 +170,7 @@ function panelAgente(b, ui) {
   const elecc = eleccionesDelAgente(b, i).map(({ g, gi }) => {
     const elegido = F.elegidoGrupo(b, g), ya = g.e.unica ? F.tomadas(b, g.miembros[0]) : [];
     return `<div class="fm2-elec${elegido ? ' hecha' : ''}"><h5>${elegido ? '' : '◆ '}${FA.titulo[g.e.id] || FA.tituloGenerico}${g.miembros.length > 1 ? ` <small>(×${g.miembros.length})</small>` : ''}</h5>
-      <div class="fm2-ops">${g.e.opciones.map(o => `<button class="fm2-op${elegido === o.id ? ' activa' : ''}" data-a="op:${gi}:${o.id}"${ya.includes(o.id) ? ' disabled' : ''} aria-pressed="${elegido === o.id}" title="${esc(FA.desc[o.id] || '')}">${esc(o.nombre)}${o.pendiente ? ' *' : ''}</button>`).join('')}</div></div>`;
+      <div class="fm2-ops">${g.e.opciones.map(o => `<button class="fm2-op${elegido === o.id ? ' activa' : ''}" data-a="op:${gi}:${o.id}"${ya.includes(o.id) || F.agotada(b, g.miembros[0], o) ? ' disabled' : ''} aria-pressed="${elegido === o.id}" title="${esc(FA.desc[o.id] || '')}">${esc(o.nombre)}${o.pendiente ? ' *' : ''}</button>`).join('')}</div></div>`;
   }).join('');
   return `<section class="fm2-panel marco">
     <header class="fm2-cab"><span class="fm2-busto${url ? ' con-imagen' : ''}" data-cuerpo="${clave}"${url ? ` style="background-image:url('${url}')"` : ''}>${a.imagen ? `<img class="fm2-busto-img" alt="" src="${esc(a.imagen)}" onerror="this.remove()">` : ''}</span>
