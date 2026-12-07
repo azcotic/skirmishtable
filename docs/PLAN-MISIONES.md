@@ -109,3 +109,23 @@ solo archivo temático (sector `juego`), solo para las reglas de puntuación. La
 3. Arquetipos de los comandos caseros: Caballeros Grises, Buscar y destruir + Seguridad; Saurios, Seguridad +
    Reconocimiento (se pueden cambiar). Los oficiales, los de sus reglas de equipo.
 4. Se hacen las **etapas 1 a 3 seguidas** y se avisa al terminar; luego las demás.
+
+## 7. Operaciones preliminares del libro básico (añadido el 7-dic-2026)
+
+El libro básico en español trae un pack de misiones más sencillo, ideal para aprender. Se toman de ahí los **términos
+oficiales** (solo términos, nunca texto):
+
+- **Operación de asesinato** (Op. As.) y **nota de asesinato** (del 1 al 5). La app hoy dice «operación de bajas» y
+  «grado»: se renombra en `src/i18n/es.js`. La tabla de umbrales es la misma de `src/game/killop.js`.
+- **Operación crítica** (Op. Crít.), **acción de misión**, marcador de objetivo **asegurado**, **saqueado**, que está
+  **transmitiendo**.
+
+Reglas del pack (con nuestras palabras): solo dos operaciones, la de asesinato y una crítica. Quien tiene la iniciativa
+tira 1D3 para elegir la crítica: 1 Asegurar, 2 Saquear, 3 Transmisión (las mismas tres del mazo 2025). No hay
+operación táctica ni primaria. La batalla dura 4 PI.
+
+Cambios al plan:
+- El paso «Misión» del inicio ofrece dos modos: **Operaciones preliminares** (por defecto, para aprender: la crítica
+  sale con 1D3 y no se elige nada más) y **Operaciones aprobadas 2025** (crítica, táctica y primaria).
+- La etapa 3 deja jugable primero el modo preliminar completo (asesinato + Asegurar / Saquear / Transmisión).
+- El «modo sencillo» de 1 PV por objetivo controlado sigue como opción aparte.
