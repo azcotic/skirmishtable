@@ -12,7 +12,8 @@ import { chopIncrements, frontSteps } from '../engine/movement.js';
 import { LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
 import { alReiniciarGestos } from '../ui/gestos.js';
 import { RULES, fmtIn } from '../rules/index.js';
-import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, rangeRings, shotEye, shotHit } from '../ui/board.js';
+import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, marcasObjetivo, rangeRings, shotEye, shotHit } from '../ui/board.js';
+import { controlDe } from '../engine/objetivos.js';
 import { engagements } from '../engine/engage.js';
 import { placeMarkerAt } from '../ui/ops.js';
 import { TTS_OPS } from '../data/tts-ops.js';
@@ -796,12 +797,7 @@ export function build3DScene() {
     zone.position.set(dz.x + dz.w/2, 0.02, dz.y + dz.h/2);
     g.add(zone);
   }
-  // objectives
-  for (const o of OBJECTIVES) {
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(OBJ_R, OBJ_R, 0.08, 28), mat3d("obj", {color: 0xcbbfa4, roughness: 1}));
-    d.position.set(o.x, 0.04, o.y);
-    g.add(d);
-  }
+  // objectives: drawn with the operatives (marcasMision3D), so a carried one follows its carrier
   // terrain: scanned meshes where we can, extruded rects elsewhere. Pieces are stored
   // in board coords with angle a; raw OBJ vertices rotated by a about y is exactly the
   // TTS placement (the OBJ X-flip and the z-flip cancel into a rotation) — no mirror.
@@ -873,6 +869,64 @@ function rangeMat(hex, opacity) {
   }
   return rangeMats[k];
 }
+// Los objetivos y la misión en la mesa 3D, como en el mapa 2D (board.js, marcasObjetivo de src/ui/misiones.js): el disco
+// del objetivo (con los modelos de TTS, solo si se movió: Células de energía), un aro del color de quien lo controla, el
+// aro dorado si está transmitiendo, las chapitas (asegurado, saqueado, orbe, datos, inerte…), los marcadores de misión
+// sueltos y la guía de territorio de tu táctica. Todo con geometrías y materiales compartidos: nada que liberar.
+const teamHex = s => parseInt(TEAMCOL[s].slice(1), 16);
+const colMarca = f => f === "bando0" ? TEAMCOL[0] : f === "bando1" ? TEAMCOL[1] : f;
+function marcasMision3D(g) {
+  const base = (MAP && MAP.objectives) || [], propios = !hasModels(MAP);
+  for (const o of OBJECTIVES) {
+    const orig = base.find(b => b.id === o.id);
+    if (propios || !orig || Math.hypot(orig.x - o.x, orig.y - o.y) > 0.05) {
+      const mt = mat3d("obj", {color: 0xcbbfa4, roughness: 1});
+      mt.userData.shared = true;
+      const d = new THREE.Mesh(geo(`obj ${OBJ_R}`, () => new THREE.CylinderGeometry(OBJ_R, OBJ_R, 0.08, 28)), mt);
+      d.position.set(o.x, 0.04, o.y); d.receiveShadow = true;
+      g.add(d);
+    }
+    const cd = controlDe(o, OPS), owner = cd.controla === 0 || cd.controla === 1 ? cd.controla : -1;
+    const aro = new THREE.Mesh(torus(OBJ_R + 0.2, owner === -1 ? 0.035 : 0.07, 40), flatMat(owner === -1 ? 0x8a7c60 : teamHex(owner), owner === -1 ? 0.6 : 0.95));
+    aro.rotation.x = Math.PI / 2; aro.position.set(o.x, 0.1, o.y);
+    g.add(aro);
+    const mk = marcasObjetivo.de(o.id);
+    if (!mk) continue;
+    if (mk.transmite) {
+      const t = new THREE.Mesh(torus(OBJ_R + 0.55, 0.08, 40), flatMat(0xe2b23c, 0.9));
+      t.rotation.x = Math.PI / 2; t.position.set(o.x, 0.16, o.y);
+      g.add(t);
+    }
+    const ch = mk.chapas || [];
+    ch.forEach((c, k) => {
+      const s = cachedText(c.glifo, c.color || "#14110e", colMarca(c.fill), 0.95);
+      s.position.set(o.x + (k - (ch.length - 1) / 2) * 1.1, 1.3, o.y);
+      g.add(s);
+    });
+  }
+  for (const k of marcasObjetivo.sueltos()) {   // estandarte, Inteligencia, Recuperación en la mesa: un rombo con su glifo
+    const r = new THREE.Mesh(geo("rombo", () => new THREE.OctahedronGeometry(1, 0)), flatMat(parseInt(colMarca(k.fill).slice(1), 16), 0.95));
+    r.scale.set(0.32, 0.42, 0.32); r.position.set(k.x, 0.45, k.y);
+    g.add(r);
+    const s = cachedText(k.glifo, k.color || "#14110e", colMarca(k.fill), 0.75);
+    s.position.set(k.x, 1.15, k.y);
+    g.add(s);
+  }
+  const gu = marcasObjetivo.guias();   // tu táctica: el territorio rival y la línea de los flancos
+  if (gu) {
+    const z = gu.zona, hex = teamHex(gu.bando);
+    const p = new THREE.Mesh(geo("trailbox", () => new THREE.PlaneGeometry(1, 1)), flatMat(hex, 0.08));
+    p.scale.set(z.w, z.h, 1); p.rotation.x = -Math.PI / 2; p.position.set(z.x + z.w / 2, 0.022, z.y + z.h / 2);
+    g.add(p);
+    if (gu.linea) ribbon(g, gu.linea[0], gu.linea[1], 0.05, gu.linea[2], gu.linea[3], 0.05, 0.08, hex, 0.8);
+  }
+}
+// lo que lleva cada agente (marcadores cargados): id del agente -> [{ i, glifo, fill, color }]
+function cargadosPorAgente() {
+  const out = {};
+  for (const k of marcasObjetivo.cargados()) (out[k.lleva] = out[k.lleva] || []).push(k);
+  return out;
+}
 // The operatives are redrawn from scratch on every render, but out of shared geometries,
 // materials and per-operative miniature clones: a redraw makes plain objects, no GPU work.
 export function sync3DOps() {
@@ -890,6 +944,8 @@ export function sync3DOps() {
     ribbon(g, a.x, a.y, (a.z || 0) + 0.1, b.x, b.y, (b.z || 0) + 0.1, 0.07, ENGAGE_HEX);
     engageRing(g, a.x, a.y, opR(a), a.z); engageRing(g, b.x, b.y, opR(b), b.z);
   }
+  marcasMision3D(g);
+  const lleva = cargadosPorAgente();
   let anim = false, minis = false;
   for (const op of OPS) {
     if (!op.alive) continue;
@@ -964,6 +1020,11 @@ export function sync3DOps() {
     const wl = woundSprite(op);       // "12/15" over every model, as TTS wound counters show
     wl.position.set(op.x, 1.62, op.y);
     og.add(wl);
+    for (const k of lleva[op.id] || []) {   // marcadores que lleva: una chapita sobre su nombre, como en el mapa 2D
+      const s = cachedText(k.glifo, k.color || "#14110e", colMarca(k.fill), 0.85);
+      s.position.set(op.x, 2.9 + k.i * 0.9, op.y);
+      og.add(s);
+    }
   }
   const idle = minis && options.idle === "on";
   IDLE.on.value = idle ? 1 : 0;       // off: they stand in the rest pose
