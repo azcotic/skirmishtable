@@ -59,7 +59,30 @@ export const accionDeOp = id => accionesDeOp(id)[0] || null;
 export const opDeAccion = accion => OP_DE_ACCION[accion] || null;
 export const esMarcador = accion => ACCIONES_MARCADOR.includes(accion);
 const aprobadas = m => !!m && m.modo === 'aprobadas';
-export const tacticaDe = (m, team) => aprobadas(m) && m.tac ? m.tac[team] || null : null;
+// Lo secreto de un bando que el otro no conoce aún (en línea, o lo que «ve» la IA): la táctica, la primaria o el objetivo
+// de Reiniciar están elegidos, pero no se sabe cuáles
+export const OCULTO = '?';
+export const tacticaDe = (m, team) => aprobadas(m) && m.tac && m.tac[team] !== OCULTO ? m.tac[team] || null : null;
+export const tacOculta = (m, team) => !!m && !!m.tac && m.tac[team] === OCULTO;
+// Una copia de la misión sin los secretos de `s` que aún no se revelaron (los cambia por OCULTO): lo que se manda al otro
+// navegador y lo que ve la IA del bando rival. La elección de Reiniciar se oculta solo hasta que el rival elige la suya.
+export function ocultarSecretos(m, s) {
+  if (!m || (s !== 0 && s !== 1)) return m;
+  const c = JSON.parse(JSON.stringify(m));
+  if (c.tac && c.tac[s] && !(c.tacRev || [])[s]) c.tac[s] = OCULTO;
+  if (c.prim && c.prim[s] !== null && c.prim[s] !== undefined && !c.primRev) c.prim[s] = OCULTO;
+  if (c.reinicio && c.reinicio[s] && !c.reinicio[1 - s]) c.reinicio[s] = OCULTO;
+  return c;
+}
+// Lo que llega de otro navegador trae OCULTO en lo secreto de `s` (el propio): se queda con lo que `s` sabe (`local`)
+export function fusionarSecretos(llega, local, s) {
+  if (!llega || (s !== 0 && s !== 1)) return llega;
+  for (const k of ['tac', 'prim', 'reinicio']) if (llega[k] && llega[k][s] === OCULTO) {
+    const v = local && local[k] ? local[k][s] : null;
+    llega[k][s] = v === OCULTO || v === undefined ? null : v;
+  }
+  return llega;
+}
 // las acciones de misión que puede tener un agente de `team` según las operaciones (sin mirar si puede hacerlas ahora)
 export function accionesMision(m, team, conMarcadores = false) {
   if (!m) return [];
@@ -102,6 +125,11 @@ export function enTerritorio(g, team, x, y, r = 0) {
 export function flancoDe(g, x, y, r = 0) {
   const v = aLoAncho(g, x, y), mid = ancho(g) / 2;
   return v + r <= mid + 1e-9 ? 0 : v - r >= mid - 1e-9 ? 1 : null;
+}
+// un punto del territorio de `team`, a `fondo` pulgadas de la línea central y a la fracción `f` (0–1) del ancho (la IA)
+export function puntoTerritorio(g, team, fondo, f = 0.5) {
+  const mid = largo(g) / 2, bajo = (team === 0) === g.bajo0, v = bajo ? mid - fondo : mid + fondo, u = ancho(g) * f;
+  return g.eje === 'x' ? { x: v, y: u } : { x: u, y: v };
 }
 // distancia a los bordes neutrales (los que no son de ningún jugador)
 export const aBordeNeutral = (g, x, y) => { const v = aLoAncho(g, x, y); return Math.min(v, ancho(g) - v); };

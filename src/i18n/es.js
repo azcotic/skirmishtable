@@ -1955,6 +1955,18 @@ export const T = {
       esperar: op => `${op} no tiene nada útil que hacer: se queda oculto y termina su activación.`,
     },
     riesgo: (carga, expuesto) => carga || expuesto ? ` Allí ${carga} ${carga === 1 ? 'enemigo podría' : 'enemigos podrían'} cargarle y ${expuesto} dispararle sin cobertura.` : ' Allí no corre peligro inmediato.',
+    // por qué le sirve a su misión (src/ai/facil.js valorMision); lo de su táctica solo se dice si ya la reveló
+    mision: {
+      accion: ' Allí podrá hacer una acción de misión.',
+      recoger: ' Va por un marcador de misión para recogerlo.',
+      territorio: ' Entra en el territorio rival, como pide su operación táctica.',
+      rastrear: ' Se queda oculto cerca de un enemigo para seguirlo de cerca.',
+      hacia: {
+        accion: ' Se acerca a un objetivo donde puede hacer una acción de misión.',
+        recoger: ' Se acerca a un marcador de misión.',
+        territorio: ' Se acerca al territorio rival.',
+      },
+    },
   },
 
   // PV por controlar objetivos al terminar cada PI (src/ui/ops.js) y su razón en la IA (src/ai/facil.js)

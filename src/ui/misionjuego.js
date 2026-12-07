@@ -237,6 +237,49 @@ export function revelarFlanco(team) {
 // agentes que pueden ser enviado (vivos, no repetidos, no prescindibles)
 export const candidatosEnviado = team => OPS.filter(o => enMesa(o) && o.team === team && !prescindible(o) && !misionActual().enviados[team].includes(o.id));
 
+/* ---------- lo que sabe la IA de la misión (src/ai/facil.js, docs/IA.md «Misiones») ---------- */
+// Solo la crítica, la táctica de su bando y lo que está a la vista: la misión pasa antes por MG.ocultarSecretos, así que la
+// táctica, la primaria y los gambitos secretos del rival le llegan como OCULTO (no los usa nunca).
+// -> { team, tp, geo, revelada, accionables: { idObjetivo: 'crit' | 'tac' }, recoger: [{ x, y }], metas: [{ x, y, peso, op?,
+//    motivo, tac }], territorio: { op?, peso, borde } | null, rastrear, lleva: [ids], bajas: { desbandada, dominar, robar, barrer } }
+// o null si no se juega ninguna operación.
+export function contextoIA(team) {
+  const m0 = misionActual();
+  if (!m0 || (!m0.op && m0.modo !== 'aprobadas')) return null;
+  const m = MG.ocultarSecretos(m0, 1 - team), g = geo(), tac = MG.tacticaDe(m, team), tp = tray.tp, ids = idsObjetivos();
+  const base = { tp: Math.max(2, tp), team, enRango: ids, lleva: [], recogibles: [], blancos: [], score: opsState.score };
+  const accionables = {};
+  for (const [op, de] of [[m.op, 'crit'], [tac, 'tac']]) for (const a of MG.accionesDeOp(op)) {
+    if (a === 'misionEstandarte' || a === 'misionExplorar') continue;
+    if (a === 'misionSaquear' && (MG.pvCritPI(m, opsState.score, team, tp) >= (OPS_CRITICAS.saquear.topePI || 2) || MG.pvCrit(m, opsState.score, team) >= 6)) continue;
+    for (const id of MG.candidatos(m, a, base)) if (!accionables[id]) accionables[id] = de;
+  }
+  const pos = id => OBJECTIVES.find(o => o.id === id);
+  const recoger = [], metas = [];
+  for (const c of m.cargas || []) {
+    if (c.lleva || c.tipo === 'obj') continue;
+    if ((c.tipo === 'intel' && c.dueno === team) || (c.tipo === 'estandarte' && c.dueno !== team)) recoger.push({ x: c.x, y: c.y });
+  }
+  if (m.op === 'celulas') for (const id of ids) { const c = cargaDeObjetivo(id), o = pos(id); if (o && (!c || !c.lleva)) recoger.push({ x: o.x, y: o.y }); }
+  for (const k of recoger) metas.push({ ...k, peso: 1.5, motivo: 'recoger', tac: false });
+  for (const id of Object.keys(accionables)) { const o = pos(id); if (o) metas.push({ x: o.x, y: o.y, peso: 1.4, motivo: 'accion', tac: accionables[id] === 'tac' }); }
+  let territorio = null;
+  const rival = 1 - team;
+  if (tac === 'enviado' && m.enviado[team]) {
+    territorio = { op: m.enviado[team], peso: 5, borde: false };
+    metas.push({ ...MG.puntoTerritorio(g, rival, 4), peso: 3, op: m.enviado[team], motivo: 'territorio', tac: true });
+  } else if (tac === 'estandarte' && !m.estandartePuesto[team]) {
+    territorio = { op: null, peso: 4, borde: true };
+    metas.push({ ...MG.puntoTerritorio(g, rival, 3), peso: 1.2, motivo: 'territorio', tac: true });
+  } else if (tac === 'flanco') {
+    territorio = { op: null, peso: 1.5, borde: false };
+    for (const f of [0.25, 0.75]) metas.push({ ...MG.puntoTerritorio(g, rival, 3, f), peso: 0.9, motivo: 'territorio', tac: true });
+  }
+  return { team, tp, geo: g, revelada: !!m.tacRev[team], accionables, recoger, metas, territorio, rastrear: tac === 'rastrear',
+    lleva: (m.cargas || []).filter(c => c.lleva).map(c => c.lleva),
+    bajas: { desbandada: tac === 'desbandada', dominar: tac === 'dominar', robar: tac === 'robar', barrer: tac === 'barrer' } };
+}
+
 /* ---------- conexión ---------- */
 export function registrarMisionJuego() {
   antesDePintar.push(vigilarBajas);
