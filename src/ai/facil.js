@@ -40,7 +40,8 @@ export const PESOS = {
   azar: 0.6,          // ruido para no ser idéntica cada partida
 };
 
-const ARMAS_DIST = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "R");
+// sin las armas que se disparan a sí mismo (Explosiva* del Garrapato Bomba): la IA no las usa a propósito
+const ARMAS_DIST = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "R" && !(WPN[k].rules || []).includes("Explosive*"));
 const ARMAS_CC = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "M");
 const alcance = w => { const r = (w.rules || []).find(x => x.startsWith("Range ")); return r ? parseFloat(r.slice(6)) : Infinity; };
 

@@ -26,6 +26,7 @@ import { asterismoActivo } from '../ui/saurios-plan.js';
 import { ESPECIALES, quedan } from './granadas.js';
 import { unicaConFuria } from './fellgor.js';
 import { hayVisionario, objetivosEnvenenables, puntosClarividencia, usadaEsePI } from './nemesis.js';
+import { KACHIVACHEZ, esOrkorraso, kachivacheLibre } from './kommandos.js';
 
 export const UNICAS = {
   proteccionDestino: { pa: 1, objetivo: 'amigo', alcance: null, duradera: true },
@@ -70,7 +71,9 @@ export const UNICAS = {
 };
 
 // Las acciones únicas de un agente: las de su ficha y las prestadas por Cábala psíquica
-export const unicasDe = op => [...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0)];
+// Kachivachez táktikoz: el Orkorraso tiene siempre las dos granadas especiales (una vez por punto de inflexión cada una, gratis)
+export const unicasDe = op => [...new Set([...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
+  ...(esOrkorraso(op) ? KACHIVACHEZ : [])])];
 // el alcance de la acción: Maestro del Immaterium suma 3″ a los requisitos de distancia psíquicos
 export function alcanceUnica(op, id) {
   const base = UNICAS[id].alcance;
@@ -117,7 +120,7 @@ export function puedeUnica(op, id, ops, tray) {
     if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
   } else if (enZonaDeControl(op, ops).length) return no('enZonaDeControl');
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
-  if (u.granada && quedan(ops, op.team, id) <= 0) return no('sinGranadas');
+  if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'vitalidadPutrida' && op.vitalidadTP === tray.tp) return no('yaEsePI');

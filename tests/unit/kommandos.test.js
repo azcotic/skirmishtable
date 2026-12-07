@@ -259,8 +259,7 @@ describe('ardides', () => {
     for (const n of [...ARDIDES[ID].estrategia, ...ARDIDES[ID].tiroteo]) expect(T.ardidDesc[n], n).toBeTruthy();
     expect(Object.values(ARDID_K).sort()).toEqual([...ARDIDES[ID].estrategia, ...ARDIDES[ID].tiroteo].sort());
     expect(COSTE_ARDID_KOMMANDOS).toBe(1);
-    expect(PENDIENTES_K).toHaveLength(2);
-    for (const n of PENDIENTES_K) expect(T.ardidDesc[n]).toMatch(/Aún sin efecto/);
+    expect(PENDIENTES_K).toHaveLength(0);   // ¡Sssshhhh! y ¡Machakazloz! ya tienen efecto
   });
   it('¡Dakka!: armas a distancia con Castigadora; ¡Waaagh!: armas de combate con Equilibrada', () => {
     expect(armaPara(WPN['ok.piztola'], orko, e, 'disparo').rules).not.toContain('Punishing');

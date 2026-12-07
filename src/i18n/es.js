@@ -980,8 +980,8 @@ export const T = {
     '¡Dakka! ¡Dakka! ¡Dakka!': 'Las armas a distancia de tus agentes Orkomando tienen Castigadora. (Costo en PM por confirmar.)',
     '¡Waaagh!': 'Las armas de combate de tus agentes Orkomando tienen Equilibrada. (Costo en PM por confirmar.)',
     'Ezkondidoz': 'Cuando un enemigo dispara a un Orkomando tuyo con orden de ocultarse, guardas uno de tus dados de defensa como éxito normal sin tirarlo (además de la salvación por cobertura). En la app se quita el dado más bajo de los tirados. (Costo en PM por confirmar.)',
-    '¡Sssshhhh!': 'Cada Orkomando tuyo que no sea blanco válido para el enemigo, o que tenga orden de ocultarse a más de 6″ de todo enemigo, puede hacer de inmediato un Correr libre. No se puede en el primer punto de inflexión. (Aún sin efecto en la app.)',
-    '¡Machakazloz!': 'Al final de la fase de tiroteo, elige un Orkomando tuyo: hace de inmediato una acción libre de Combatir. (Aún sin efecto en la app.)',
+    '¡Sssshhhh!': 'Cada Orkomando tuyo que no sea blanco válido para el enemigo, o que tenga orden de ocultarse a más de 6″ de todo enemigo, puede hacer de inmediato un Correr libre. No se puede en el primer punto de inflexión. Al usarlo, arrastra a cada uno (Esc lo salta).',
+    '¡Machakazloz!': 'Al final de la fase de tiroteo, elige un Orkomando tuyo: hace de inmediato una acción libre de Combatir. Se ofrece al pulsar «Fin del PI» si algún Orkomando tuyo tiene un enemigo en su zona de control.',
     'Zolo ez un razguño': 'Cuando un dado de ataque inflige daño normal a un Orkomando tuyo (no un Garrapato Bomba ni un Grot), ignora ese daño.',
     'Aztutoz pero brutoz': 'Cuando un Orkomando tuyo con orden de ocultarse combate en una activación en la que Cargó, al resolver el primer dado de ataque, si golpea con un éxito normal, cuenta como crítico.',
     'No te parez': 'Cuando un Orkomando tuyo se activa (o cambia su LPA), hasta el inicio del siguiente punto de inflexión ignora cualquier cambio a su LPA. En la app se ofrece solo al activarse.',
@@ -1225,6 +1225,19 @@ export const T = {
     logNoParez: n => `No te parez: ${n} ignora los cambios a su LPA hasta el siguiente punto de inflexión.`,
     ordenVetada: (n, orden) => orden === 'conceal' ? `${n} no puede tener orden de ocultarse (Eztúpido).` : `${n} no puede tener orden de trabarse (Ezkurridizo).`,
     apoyoNada: ' No surte efecto (ya tiene Apoyo o ignora cambios a su LPA).',
+    quien: 'Orkomandos',
+    bumTirada: n => `¡Bum! de ${n}`,
+    logBum: (n, dados, ok) => ok ? `¡Bum!: ${n} cae sin haber usado sus Explozivoz y saca ${dados}: ¡estallan antes de retirarlo!`
+      : `¡Bum!: ${n} cae sin haber usado sus Explozivoz y saca ${dados}: no estallan.`,
+    bumNadie: n => `Las Explozivoz de ${n} estallan, pero no hay nadie a 1″ o menos.`,
+    ssshhhhPrimero: '¡Sssshhhh! no se puede usar en el primer punto de inflexión.',
+    ssshhhhNadie: '¡Sssshhhh!: ningún Orkomando tuyo puede hacer el Correr libre ahora (todos son blanco válido para el enemigo, están en su zona de control o no tienen orden de ocultarse lejos de él).',
+    logSsshhhh: nombres => `¡Sssshhhh!: pueden hacer un Correr libre ${nombres}.`,
+    ssshhhhPista: (n, max, i, total) => `¡Sssshhhh! (${i} de ${total}): arrastra a ${n} hasta ${max}″ (Correr libre, sin trepar). Esc o tocar otro agente lo salta.`,
+    logSsshhhhCorre: (n, d) => `¡Sssshhhh!: ${n} corre ${d.toFixed(1)}″ sin gastar PA.`,
+    machakazlozElige: 'Elige qué Orkomando hace el Combatir libre.',
+    machakazlozBlanco: n => `Elige contra quién combate ${n}.`,
+    logMachakazloz: (a, b) => `¡Machakazloz!: ${a} hace un Combatir libre contra ${b}.`,
   },
   // Marines de Plaga (src/game/plaga.js)
   plaga: {
@@ -1801,13 +1814,13 @@ export const T = {
         ['¡Manoz a la obra! (1 PA)', 'Apoyo: un Orkomando amigo distinto (no Garrapato Bomba) a 6″ o menos y visible suma 1 a su LPA hasta el final de su siguiente activación.'],
       ],
       '3348911404:garrapatoBomba': [
-        ['Explozivoz: Explosiva*', 'Puede Disparar con esta arma en la zona de control de un enemigo; él mismo es siempre el blanco principal.', 'pendiente'],
-        ['¡Bum!', 'Si queda incapacitado sin haber usado sus explozivoz, tira 1D6 (o 2D6 si quieres): con algún 4+, hace un Disparar libre con ellos antes de retirarlo.', 'pendiente'],
+        ['Explozivoz: Explosiva*', 'Puede Disparar con esta arma aunque esté en la zona de control de un enemigo. No eliges blanco: él mismo es el blanco principal (sin cobertura ni ofuscado) y el Área alcanza a quien esté a 1″ o menos. Elige el arma y toca Disparar.'],
+        ['¡Bum!', 'Si queda incapacitado sin haber usado sus explozivoz, tira 1D6 (o 2D6 si quieres): con algún 4+, hace un Disparar libre con ellos antes de retirarlo. La app tira siempre 2D6.'],
         ['Eztúpido', 'En la fase de tiroteo no puede tener orden de ocultarse y solo puede Cargar, Combatir, Correr, Disparar y Reposicionarse.'],
         ['Prescindible', 'No cuenta para la operación de bajas (al quedar incapacitado ni al contar los agentes iniciales). Sus otros efectos en misiones: pendiente.'],
       ],
       '3348911404:orkorraso': [
-        ['Kachivachez táktikoz', 'Una vez por punto de inflexión cada una, un Orkorraso puede hacer la acción Granada de humo y otro la Granada aturdidora sin contar para los límites del equipo.', 'pendiente'],
+        ['Kachivachez táktikoz', 'Una vez por punto de inflexión cada una, un Orkorraso puede hacer la acción Granada de humo y otro la Granada aturdidora sin contar para los límites del equipo (aunque tu comando no tenga granadas).'],
       ],
       '3348911404:orkoriete': [
         ['Abrir brecha (1 PA)', 'Marcador de Brecha: las partes de terreno de 1″ de grosor o menos pasan a ser accesibles. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos.', 'pendiente'],

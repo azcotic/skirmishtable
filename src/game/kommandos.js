@@ -16,7 +16,7 @@
  *  - Equipo de facción: Rebanadoraz, Dinamita (1 vez por batalla, comando), Arpón (1 vez por punto de inflexión, comando),
  *    Culata plegable (la Piztola y la Piztola kalambrazo pierden Alcance). Se reparten con repartirEquipo().
  */
-import { WPN } from '../config.js';
+import { CTRL, WPN } from '../config.js';
 import { KINDS } from '../engine/world.js';
 import { opGap } from '../engine/geometry.js';
 import { danarVida, regla } from '../engine/dice.js';
@@ -103,4 +103,40 @@ export function repartirEquipo(ops, faccionPorBando = []) {
       if (CULATA[o.weapon]) o.weapon = CULATA[o.weapon];
     }
   }
+}
+
+/* ---------- Garrapato Bomba: Explosiva* y ¡Bum! ---------- */
+// Explosiva*: puede Disparar con el arma aunque esté en la zona de control de un enemigo; no elige blanco: él mismo es el
+// blanco principal (sin cobertura ni ofuscado) y el Área alcanza a los que estén cerca de él.
+export const ARMA_EXPLOZIVOZ = 'ok.explozivoz';
+export const esExplosiva = w => !!w && (w.rules || []).includes('Explosive*');
+// ¡Bum!: incapacitado sin haber usado sus Explozivoz (Limitada 1) -> tira dados; con algún 4+ hace un Disparar libre con ellas
+// (centrado en él) antes de retirarlo. SUPUESTO: se tiran siempre 2D6 (la regla deja elegir 1D6 o 2D6 y la app no ve
+// motivo para tirar menos).
+export const DADOS_BUM = 2;
+export const debeBum = op => esGarrapato(op) && !op.alive && op.deployed !== false && !op.bumHecho
+  && (op.weapons || []).includes(ARMA_EXPLOZIVOZ) && !((op.usos || {})[ARMA_EXPLOZIVOZ] > 0);
+export const exitoBum = dados => (dados || []).some(v => v >= 4);
+
+/* ---------- Kachivachez táktikoz (Orkorraso) ---------- */
+// Una vez por punto de inflexión cada una, un Orkorraso amigo puede hacer la Granada de humo y uno la Granada aturdidora sin
+// gastar las granadas del comando (aunque no las haya elegido). Se apunta en tray.kachivache[bando][granada] = punto de inflexión.
+export const KACHIVACHEZ = ['granadaHumo', 'granadaAturdidora'];
+export const esOrkorraso = op => esOrko(op) && claveDe(op) === 'orkorraso';
+export const kachivacheLibre = (op, id, tray) => esOrkorraso(op) && KACHIVACHEZ.includes(id)
+  && !(tray && tray.kachivache && tray.kachivache[op.team] && tray.kachivache[op.team][id] === tray.tp);
+export function gastarKachivache(op, id, tray) {
+  tray.kachivache = tray.kachivache || [{}, {}];
+  tray.kachivache[op.team] = { ...(tray.kachivache[op.team] || {}), [id]: tray.tp };
+}
+
+/* ---------- ¡Sssshhhh! (ardid de estrategia) ---------- */
+// Los Orkomandos del bando que pueden hacer el Correr libre: los que ningún enemigo tiene como blanco válido, o los que tienen
+// orden de ocultarse y están a más de 6″ de todo enemigo. `esBlancoValido(enemigo, op)` lo presta la interfaz (shots.js).
+export const DISTANCIA_SSSHHHH = 6;
+export function candidatosSsshhhh(ops, bando, esBlancoValido) {
+  const enemigos = ops.filter(o => o.alive && o.deployed !== false && o.team !== bando);
+  return ops.filter(o => o.alive && o.deployed !== false && o.team === bando && esOrko(o) && !enemigos.some(e => opGap(o, e) <= CTRL + 1e-9)
+    && (!enemigos.some(e => esBlancoValido(e, o))
+      || (o.order === 'conceal' && enemigos.every(e => opGap(o, e) > DISTANCIA_SSSHHHH + 1e-9))));
 }

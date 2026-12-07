@@ -6,7 +6,7 @@
  * tiene PM, no usó ya ese ardid en este punto de inflexión y no pidió "No avisar".
  *
  * Momentos: inicioActivacion, antesAtaque, trasAtaque, antesDefensa, recibirDano, combatir,
- * moverCargar, finActivacion.
+ * moverCargar, finActivacion, incapacitado, finTiroteo (al pulsar Fin del PI, ctx = { bando }).
  *
  * El silencio ("No avisar hasta el próximo punto de inflexión") se guarda por bando y por ardid en
  * tray.silencio[bando] y se borra al empezar el siguiente punto de inflexión.
@@ -14,7 +14,7 @@
 import { puedeUsarArdid } from './fases.js';
 
 export const MOMENTOS = ['inicioActivacion', 'antesAtaque', 'trasAtaque', 'antesDefensa', 'trasDefensa', 'recibirDano', 'elegirBlanco',
-  'trasAtaqueCombate', 'combatir', 'moverCargar', 'reaccion', 'finActivacion', 'incapacitado'];
+  'trasAtaqueCombate', 'combatir', 'moverCargar', 'reaccion', 'finActivacion', 'incapacitado', 'finTiroteo'];
 
 // La lista de disparadores: se llena desde src/ui/ardides.js con registrarDisparador.
 // { id, ardid (nombre oficial), momento, quien(ctx) -> bando, condicion(ctx) -> bool,

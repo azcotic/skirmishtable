@@ -14,6 +14,8 @@ import { conectarPlaga, ventilacionDe } from './plaga.js';
 import './kommandos.js';
 import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
+import { ARMA_EXPLOZIVOZ, DADOS_BUM, debeBum, exitoBum, gastarKachivache, kachivacheLibre } from '../game/kommandos.js';
+import { conectarLucharK } from './kommandos.js';
 import { esPlaga } from '../game/plaga.js';
 import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
 import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
@@ -48,7 +50,7 @@ import { renderMinis } from './minis.js';
 import { G, T, pulg } from '../i18n/es.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { peleaEnPuerta } from '../game/puertas.js';
-import { accionesLegales, agotada, alcanceArma, blancoValidoCon, buscadoraAplica, costeAccion, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
+import { accionesLegales, agotada, alcanceArma, blancoValidoCon, buscadoraAplica, costeAccion, esAutoBlanco, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
 import { alternasObligatorias, bandoEnTurno, conectarTurno, enActivacion, pistaDeTurno, porQueNoActua, puedeActuar, todosUsados } from './turno.js';
 import { control, esDeLaIA } from './control.js';
 
@@ -126,6 +128,7 @@ let avisadoOrden = null;
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
 conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
+conectarLucharK(o => doFight(o));   // ¡Machakazloz! (Orkomandos)
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -197,6 +200,7 @@ function revisarFinal() {
   if (online()) return Promise.resolve();
   if (revisionFinal) return revisionFinal;
   revisionFinal = (async () => {
+    for (let sq = OPS.find(debeBum); sq; sq = OPS.find(debeBum)) await bum(sq);   // ¡Bum! (Garrapato Bomba)
     for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor) && !op.finalOfrecido) {
       op.finalOfrecido = true;
       await ventanaArdides('incapacitado', { op });
@@ -206,6 +210,29 @@ function revisarFinal() {
   return revisionFinal;
 }
 const incapacitadosPlaga = () => revisarFinal();
+// ¡Bum! (Garrapato Bomba): incapacitado sin haber usado sus Explozivoz, tira los dados; con algún 4+ las dispara centradas en
+// él antes de retirarlo (solo los blancos del Área: él ya está fuera). Solo fuera de línea, como el resto de revisarFinal.
+function bum(sq) {
+  sq.bumHecho = true;
+  return new Promise(fin => {
+    const what = { k: "bum", by: sq.id, at: sq.id, tp: tray.tp, n: sq.activaciones || 0 };
+    const why = rollFor(what, async (die, done, n) => {
+      const dados = Array.from({ length: DADOS_BUM }, () => die());
+      showRoll(dados, 4, sq.team, T.kommandos.bumTirada(sq.name));
+      const ok = exitoBum(dados);
+      logLine(T.kommandos.logBum(sq.name, dados.join(", "), ok) + fairNote(n), true, true);
+      done();
+      if (ok) {
+        sq.usos = { ...(sq.usos || {}), [ARMA_EXPLOZIVOZ]: 1 };
+        const lista = blancosSecundarios(sq, sq, WPN[ARMA_EXPLOZIVOZ], { save: false });
+        if (lista.length) await disparosSecundarios(sq, { w: ARMA_EXPLOZIVOZ, at: sq.id }, lista, true);
+        else logLine(T.kommandos.bumNadie(sq.name));
+      }
+      renderAll(); fin();
+    });
+    if (why) fin();
+  });
+}
 // Marines de Plaga: Bendición del Abuelo (antes de la ficha nueva) y regla de arma Veneno. Texto para el registro.
 function efectosPlaga(a, b, rules, dmg) {
   let extra = "";
@@ -237,10 +264,11 @@ function efectosDisparo(a, b, r, die = null) {
 }
 // Cada blanco secundario, uno tras otro: su propia tirada (sin decisiones a mitad), sin gastar
 // PA ni usos; Sobrecalentamiento solo se tiró en el principal.
-async function disparosSecundarios(a, what, lista) {
+// caido: el tirador ya está incapacitado (¡Bum! del Garrapato Bomba) y dispara igual
+async function disparosSecundarios(a, what, lista, caido = false) {
   for (const s of lista) {
     const b = OPS.find(o => o.id === s.id);
-    if (!a.alive || !b || !b.alive) continue;
+    if ((!a.alive && !caido) || !b || !b.alive) continue;
     const w2 = { k: "shoot", by: a.id, at: b.id, w: what.w, acc: s.acc, obsc: s.obsc, cover: s.cover, sec: what.at };
     await new Promise(fin => {
       const why = rollFor(w2, (die, done, n) => {
@@ -274,6 +302,11 @@ function razonNoDisparar() {
   if (!a) return null;
   let w = WPN[a.weapon];
   if (w.type !== "R") return T.disparo.armaDeCombate;
+  if (esAutoBlanco(a, w)) {               // Explosiva*: sin blanco que elegir
+    if (agotada(a, a.weapon)) return T.disparo.agotada(w.name);
+    const pa = puede(a, "shoot", OPS);
+    return pa.ok ? null : T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pa.motivo] || pa.motivo);
+  }
   if (!state.target) return T.disparo.eligeBlanco;
   const no = cannotShoot(selEye());
   if (no) return T.disparo.noPuedeLog(a.name, noShootWhy(no));
@@ -312,19 +345,23 @@ accionesHooks.porQue = id => {
   return r && !r.ok && r.motivo !== "yaHecha" ? T.reglas.noPuede(T.reglas.accion[a], T.reglas.motivo[r.motivo] || r.motivo) : null;
 };
 export async function doShoot() {
-  if (!state.sel || !state.target) return;
+  if (!state.sel) return;
   let w = WPN[state.sel.weapon];
+  // Explosiva* (Garrapato Bomba): no se elige blanco; él mismo es el principal, sin cobertura ni ofuscado, aun trabado
+  const auto = !!w && w.type === "R" && esAutoBlanco(state.sel, w);
+  if (auto) state.target = state.sel;
+  if (!state.target) return;
   if (w.type !== "R") { explicar(T.disparo.armaDeCombate); return; }
-  const no = cannotShoot(selEye());
+  const no = auto ? null : cannotShoot(selEye());
   if (no) { explicar(T.disparo.noPuedeLog(state.sel.name, noShootWhy(no))); return; }
-  refreshSight();                        // judge it as things stand now, not when targeted
-  const shot = state.lastShot;
-  if (shot) w = usarAvistar(state.sel, w, shot);   // Avistar la presa: Alcance 6″ y Buscadora si así el blanco es válido
-  if (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot))) {
+  if (!auto) refreshSight();             // judge it as things stand now, not when targeted
+  const shot = auto ? { kind: "clear", accurate: 0, obscured: false, save: false, range: 0 } : state.lastShot;
+  if (shot && !auto) w = usarAvistar(state.sel, w, shot);   // Avistar la presa: Alcance 6″ y Buscadora si así el blanco es válido
+  if (!auto && (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot)))) {
     explicar(T.disparo.noValido(state.target.name, shot ? shotWhy(shot) : T.disparo.sinBlanco));
     renderAll(); return;
   }
-  if (!blancoValidoCon(w, shot)) {        // Alcance x: más lejos que el alcance del arma
+  if (!auto && !blancoValidoCon(w, shot)) {        // Alcance x: más lejos que el alcance del arma
     explicar(T.disparo.fueraDeAlcance(state.target.name, w.name, alcanceArma(w), shot.range)); return;
   }
   if (agotada(state.sel, state.sel.weapon)) { explicar(T.disparo.agotada(w.name)); return; }
@@ -334,7 +371,7 @@ export async function doShoot() {
     explicar(T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pr.motivo])); return;
   }
   // Auspex: al elegir blanco, los enemigos a 8″ o menos no pueden estar ofuscados
-  if (!online()) await ventanaArdides('elegirBlanco', { a: state.sel, b: state.target, shot });
+  if (!online() && !auto) await ventanaArdides('elegirBlanco', { a: state.sel, b: state.target, shot });
   if (!state.sel || !state.target) return;
   // what is rolled for: the shot as this table judges it, fixed before the dice are known
   const what = {k: "shoot", by: state.sel.id, at: state.target.id, w: state.sel.weapon,
@@ -343,6 +380,7 @@ export async function doShoot() {
   const secundarios = blancosSecundarios(state.sel, state.target, w, shot);
   if (secundarios.length) logLine(T.disparo.secundarios(distanciaRegla(w.rules, "Blast") ? "area" : "rafaga",
     secundarios.map(s => OPS.find(o => o.id === s.id).name)));
+  if (auto) state.target = null;          // el blanco era él mismo: no queda apuntado
   // la tirada puede esperar decisiones del jugador: la promesa se cumple al resolverse (la IA la espera)
   let terminar;
   const hecho = new Promise(r => { terminar = r; });
@@ -721,7 +759,7 @@ export function renderCard() {
     <div class="btnrow">${moveButtons(repoUsed, dashUsed, chargeUsed)}</div>
     <div class="btnrow">
       <button id="tgtbtn" class="${state.mode==='target'?'active':''}">${T.ficha.apuntarBoton}</button>
-      <button id="shootbtn" ${(!state.target || !state.lastShot || !(SHOT_KINDS[state.lastShot.kind].valid || buscadoraAplica(armaConAvistar(state.sel, WPN[state.sel.weapon], state.lastShot), state.lastShot)) || cannotShoot(selEye()) || WPN[state.sel.weapon].type!=="R") ? "disabled" : ""}>${T.ficha.disparar}</button>
+      <button id="shootbtn" ${(esAutoBlanco(state.sel) ? !puede(state.sel, "shoot", OPS).ok : !state.target || !state.lastShot || !(SHOT_KINDS[state.lastShot.kind].valid || buscadoraAplica(armaConAvistar(state.sel, WPN[state.sel.weapon], state.lastShot), state.lastShot)) || cannotShoot(selEye()) || WPN[state.sel.weapon].type!=="R") ? "disabled" : ""}>${T.ficha.disparar}</button>
       <button id="fightbtn" ${meleeFoes.length ? "" : "disabled"}>${T.ficha.combatir}</button>
     </div>${filaUnicas(state.sel)}`;
   c.querySelectorAll("[data-unica]").forEach(b => { b.onclick = () => usarUnica(state.sel, b.dataset.unica); });
@@ -905,7 +943,9 @@ export function colocarHumo(x, y) {
   if (!alcanzaHumo(op, x, y)) { hint(T.granadas.humoLejos); return true; }
   if (!ven(op, { x, y, z: 0, base: 25, team: -1, id: "humo" })) { hint(T.granadas.humoNoVisible); return true; }
   snapshot();
-  op.ap -= UNICAS.granadaHumo.pa; op.used.push("unica:granadaHumo"); op.usos = { ...(op.usos || {}), granadaHumo: ((op.usos || {}).granadaHumo || 0) + 1 };
+  op.ap -= UNICAS.granadaHumo.pa; op.used.push("unica:granadaHumo");
+  if (kachivacheLibre(op, "granadaHumo", tray)) gastarKachivache(op, "granadaHumo", tray);   // Kachivachez táktikoz: no gasta las del comando
+  else op.usos = { ...(op.usos || {}), granadaHumo: ((op.usos || {}).granadaHumo || 0) + 1 };
   const id = ((tray.marcadores || []).reduce((m, h) => Math.max(m, h.id), 0)) + 1;
   const humo = nuevoHumo(op, x, y, tray.tp, id);
   if (humo) tray.marcadores = [...(tray.marcadores || []), humo];
@@ -1001,7 +1041,8 @@ async function usarUnica(op, id) {
   if (!t) return;
   const gastar = () => {
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id];
-    if (UNICAS[id].granada) op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
+    if (UNICAS[id].granada && kachivacheLibre(op, id, tray)) gastarKachivache(op, id, tray);   // Kachivachez táktikoz
+    else if (UNICAS[id].granada) op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
   };
   snapshot();
   if (id === "imitacionDesconcertante") {   // Imitación desconcertante (Ventrilokar): elegir una opción contra el enemigo

@@ -11,20 +11,29 @@
  * - ¡Waaagh!: sus armas de combate tienen Equilibrada.
  * - Ezkondidoz: al dispararles con orden de ocultarse, se guarda un dado de defensa como éxito normal sin tirarlo (se
  *   quita el dado más bajo; además de la cobertura).
- * - ¡Ssshhhh! (PENDIENTE: Correr libre fuera de una activación) y ¡Machakazloz! (PENDIENTE: Combatir libre al final de la fase).
+ * - ¡Sssshhhh! (no en el primer punto de inflexión): cada Orkomando que no sea blanco válido para el enemigo, o con orden de
+ *   ocultarse a más de 6″ de todo enemigo, hace un Correr libre (se arrastra uno tras otro con la recolocación libre de
+ *   src/ui/input.js; Esc lo salta). Se pide desde la fase de estrategia (src/ui/inicio.js, pedirSsshhhh).
+ * Garrapato Bomba: Explosiva* (disparoAutoBlanco: él mismo es el blanco principal) y ¡Bum! (src/ui/panels.js, revisarBum).
  * Ardides de tiroteo (src/game/disparadores.js):
  * - Zolo ez un razguño (recibirDano): ignora el daño de un dado de ataque normal contra un Orkomando (no Garrapato Bomba ni Grot).
  * - Aztutoz pero brutoz (combatir): con orden de ocultarse y tras Cargar, el primer éxito normal pasa a crítico.
+ * - ¡Machakazloz! (finTiroteo, al pulsar Fin del PI): un Orkomando con un enemigo en su zona de control hace un Combatir libre.
  * - No te parez (inicioActivacion): hasta el siguiente punto de inflexión ignora cambios a su LPA. SUPUESTO: solo se ofrece
  *   al activarse; no se ofrece al cambiar el LPA a mitad de la activación de otro agente.
  */
 import { ajustesArma, ajustesDefensa, effSave, trasCombate } from '../engine/dice.js';
 import { ignoraAturdir } from '../engine/efectos.js';
-import { sinBlancoEnCobertura } from '../engine/shots.js';
+import { SHOT_KINDS, judgeShot, sinBlancoEnCobertura } from '../engine/shots.js';
+import { CTRL, WPN } from '../config.js';
+import { opGap } from '../engine/geometry.js';
+import { RULES } from '../rules/index.js';
+import { elegirOpcion } from './tirada.js';
+import { ganchos } from './saurios-plan.js';
 import { OPS } from '../engine/world.js';
-import { accionesVetadas, agotadaExtra, cargarOculto, combatirDoble, ordenesVetadas } from '../game/acciones.js';
+import { accionesVetadas, agotadaExtra, cargarOculto, combatirDoble, disparoAutoBlanco, ordenesVetadas } from '../game/acciones.js';
 import { registrarDisparador } from '../game/disparadores.js';
-import { agotadaKommandos, claveDe, esGarrapato, esGrot, esOrko, orkoGrande, orkoNoGarrapato, rajadorTrasCombate } from '../game/kommandos.js';
+import { agotadaKommandos, candidatosSsshhhh, claveDe, esExplosiva, esGarrapato, esGrot, esOrko, orkoGrande, orkoNoGarrapato, rajadorTrasCombate } from '../game/kommandos.js';
 import { T } from '../i18n/es.js';
 
 export const COSTE_ARDID_KOMMANDOS = 1;   // confirmar costo: las cartas no lo muestran
@@ -32,7 +41,7 @@ export const ARDID_K = {
   dakka: '¡Dakka! ¡Dakka! ¡Dakka!', waaagh: '¡Waaagh!', ezkondidoz: 'Ezkondidoz', ssshhhh: '¡Sssshhhh!',
   machakazloz: '¡Machakazloz!', razguno: 'Zolo ez un razguño', aztutoz: 'Aztutoz pero brutoz', noParez: 'No te parez',
 };
-export const PENDIENTES_K = [ARDID_K.ssshhhh, ARDID_K.machakazloz];
+export const PENDIENTES_K = [];
 
 let tray = null, registro = () => {};
 export const conectarKommandos = (t, log) => { tray = t; if (log) registro = log; };
@@ -99,4 +108,57 @@ registrarDisparador({
   quien: ctx => ctx.op.team,
   condicion: ctx => esOrko(ctx.op) && ctx.op.alive && !noParezActivo(ctx.op),
   efecto: ctx => { ctx.op.noParezTP = tray.tp; registro(T.kommandos.logNoParez(ctx.op.name)); },
+});
+
+/* ---------- Garrapato Bomba: Explosiva* ---------- */
+disparoAutoBlanco.push((op, w) => esGarrapato(op) && esExplosiva(w));
+
+/* ---------- ¡Sssshhhh! (estrategia) ---------- */
+// ¿Tiene el enemigo `e` a `o` como blanco válido desde donde está?
+const esBlancoValido = (e, o) => !!SHOT_KINDS[judgeShot({ x: e.x, y: e.y, z: e.z || 0, team: e.team, op: e }, o).kind].valid;
+export const orkosSsshhhh = lado => candidatosSsshhhh(OPS, lado, esBlancoValido);
+// Cada candidato hace un Correr libre (arrastrarlo; Esc o tocar otro agente lo salta), uno tras otro; al acabar, alTerminar()
+export function pedirSsshhhh(lado, alTerminar) {
+  const cands = orkosSsshhhh(lado);
+  if (!cands.length || !ganchos.recolocar) { registro(T.kommandos.ssshhhhNadie); if (alTerminar) alTerminar(); return; }
+  registro(T.kommandos.logSsshhhh(cands.map(o => o.name).join(', ')));
+  const siguiente = i => {
+    if (i >= cands.length) { if (alTerminar) alTerminar(); return; }
+    const op = cands[i];
+    if (!op.alive) { siguiente(i + 1); return; }
+    const max = RULES.moves.secondary.allow(op);
+    ganchos.recolocar({ op, max, lejos: null, alTerminar: () => siguiente(i + 1),
+      texto: T.kommandos.ssshhhhPista(op.name, max, i + 1, cands.length), log: (n, d) => T.kommandos.logSsshhhhCorre(n, d) });
+  };
+  siguiente(0);
+}
+
+/* ---------- ¡Machakazloz! (tiroteo, al final de la fase de tiroteo) ---------- */
+let luchar = null;   // doFight de src/ui/panels.js (lo presta al cargar: así no hay ciclo de módulos)
+export const conectarLucharK = f => { luchar = f; };
+const enemigosEnZona = op => OPS.filter(e => e.alive && e.deployed !== false && e.team !== op.team && opGap(op, e) <= CTRL + 1e-9);
+const orkosMachakazloz = bando => OPS.filter(o => o.alive && o.deployed !== false && o.team === bando && esOrko(o)
+  && (o.weapons || []).some(k => WPN[k] && WPN[k].type === 'M') && enemigosEnZona(o).length);
+registrarDisparador({
+  id: 'machakazloz', ardid: ARDID_K.machakazloz, momento: 'finTiroteo', coste: () => COSTE_ARDID_KOMMANDOS,
+  quien: ctx => ctx.bando,
+  condicion: ctx => !!luchar && orkosMachakazloz(ctx.bando).length > 0,
+  efecto: async ctx => {
+    const cands = orkosMachakazloz(ctx.bando);
+    let op = cands[0];
+    if (cands.length > 1) {
+      const id = await elegirOpcion({ titulo: ARDID_K.machakazloz, quien: T.kommandos.quien, texto: T.kommandos.machakazlozElige, porDefecto: op.id,
+        opciones: cands.map(o => ({ id: o.id, etiqueta: o.name, detalle: `${o.wounds}/${o.maxW}` })) });
+      op = cands.find(o => o.id === id) || op;
+    }
+    const foes = enemigosEnZona(op);
+    let t = foes[0];
+    if (foes.length > 1) {
+      const id = await elegirOpcion({ titulo: ARDID_K.machakazloz, quien: op.name, texto: T.kommandos.machakazlozBlanco(op.name), porDefecto: t.id,
+        opciones: foes.map(e => ({ id: e.id, etiqueta: e.name, detalle: `${e.wounds}/${e.maxW}` })) });
+      t = foes.find(e => e.id === id) || t;
+    }
+    registro(T.kommandos.logMachakazloz(op.name, t.name));
+    await luchar({ by: op.id, at: t.id, gratis: true });
+  },
 });
