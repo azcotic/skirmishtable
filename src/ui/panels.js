@@ -460,7 +460,7 @@ export async function doShoot() {
       resumen: T.escenaCombate.dispara(nombreColor(a), nombreColor(b), r.dmg) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : isInjured(b) ? T.escenaCombate.lesionado(nombreColor(b)) : "") });
     logLine(line + fairNote(n), r.dmg > 0, !escena);   // también en un aviso en pantalla (si no hay escena de combate)
     rolled(n, done);
-    if (secundarios.length) await disparosSecundarios(a, what, secundarios);
+    if (secundarios.length) await disparosSecundarios(a, what, secundarios, auto);   // Explosiva*: el Área estalla aunque él ya cayera
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     // Ardides al terminar el Disparo (Escurridizos): solo fuera de línea

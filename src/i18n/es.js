@@ -984,7 +984,7 @@ export const T = {
     '¡Machakazloz!': 'Al final de la fase de tiroteo, elige un Orkomando tuyo: hace de inmediato una acción libre de Combatir. Se ofrece al pulsar «Fin del PI» si algún Orkomando tuyo tiene un enemigo en su zona de control.',
     'Zolo ez un razguño': 'Cuando un dado de ataque inflige daño normal a un Orkomando tuyo (no un Garrapato Bomba ni un Grot), ignora ese daño.',
     'Aztutoz pero brutoz': 'Cuando un Orkomando tuyo con orden de ocultarse combate en una activación en la que Cargó, al resolver el primer dado de ataque, si golpea con un éxito normal, cuenta como crítico.',
-    'No te parez': 'Cuando un Orkomando tuyo se activa (o cambia su LPA), hasta el inicio del siguiente punto de inflexión ignora cualquier cambio a su LPA. En la app se ofrece solo al activarse.',
+    'No te parez': 'Cuando un Orkomando tuyo se activa (o cambia su LPA), hasta el inicio del siguiente punto de inflexión ignora cualquier cambio a su LPA. En la app se ofrece al activarse y cuando queda aturdido (entonces recupera el LPA que perdió).',
     // Expoliagores Impíos (src/ui/fellgor.js)
     'Temperamento violento': 'Cuando un Expoliagor amigo combate o contraataca, tras tirar los dados de ataque puedes repetirlos todos (no solo algunos). Solo fuera de línea. (Costo en PM por confirmar.)',
     'Emboscada': 'Si al activarse un Expoliagor amigo su orden pasa de ocultarse a trabarse, está emboscado en esa activación: al combatir puedes guardar 1 de tus fallos como éxito normal en lugar de descartarlo, o 1 de tus éxitos normales como crítico. Un agente con ficha de Furia asesina no puede emboscar. (Sigue la fe de erratas. Costo en PM por confirmar.)',
