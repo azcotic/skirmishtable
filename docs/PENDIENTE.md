@@ -27,7 +27,21 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 - [x] Ardides de tiroteo: salen en una ventana en su momento; el botón manual "Ardides" queda de respaldo.
 - [ ] Ponerse en guardia y acciones psíquicas. Acciones de misión: hechas Asegurar, Saquear y Transmitir; faltan Recoger / Dejar marcador.
 - [x] Misiones, modo preliminar: operación de asesinato + crítica con 1D3 (Asegurar, Saquear, Transmisión), puntuación automática, mazo animado, botón «◎ Misión» y modo sencillo opcional (ver `PLAN-MISIONES.md`).
-- [ ] Misiones, aprobadas 2025: las otras críticas, la táctica y la primaria aún se apuntan a mano (etapas 4 a 8 de `PLAN-MISIONES.md`).
+- [x] Misiones, aprobadas 2025: las 9 críticas, las 12 tácticas y la primaria se puntúan solas (etapas 2 a 7 de `PLAN-MISIONES.md`).
+- [ ] Misiones: nombres en español **por confirmar** con el PDF oficial (no salen en las Reglas breves ni en el compendio de torneos):
+  las 12 operaciones tácticas (Desbandada, Barrer y despejar, Dominación, Plantar estandarte, Mártires, Enviado, Plantar
+  dispositivos, Robar inteligencia, Rastrear al enemigo, Flanco, Recuperación, Explorar movimientos del enemigo), los
+  arquetipos (Buscar y destruir, Seguridad, Infiltración, Reconocimiento) y las acciones nuevas (Mover el orbe, Compilar
+  datos, Enviar datos, Descargar, Reiniciar, Despejar, Plantar estandarte, Plantar dispositivo, Recuperar, Explorar,
+  Recoger marcador, Dejar marcador).
+- [ ] Misiones: arquetipos **por confirmar** en sus reglas de equipo: Aquelarre Disforme (puesto Buscar y destruir +
+  Reconocimiento), Expoliagores Impíos (Buscar y destruir + Infiltración), Círculo Canóptico (Reconocimiento + Seguridad),
+  Garra Némesis (Infiltración + Buscar y destruir).
+- [ ] Misiones: marcas y marcadores de misión en la **mesa 3D** (hoy solo en el mapa 2D); el objetivo cargado sigue al agente
+  en 2D. Células de energía: falta el límite de 6″ al recolocar a quien lleva un objetivo.
+- [ ] Misiones en línea: la táctica y la primaria del rival viajan en el estado (no se muestran hasta revelarse). Para no
+  enviarlas habría que separar el estado secreto de cada asiento y puntuar cada bando en su navegador.
+- [ ] Misiones: cartas de iniciativa (±N y repetir) y el mazo 2026.
 - [ ] Vuelo inmaterial: no impedir atravesar una escotilla abierta.
 - [ ] Apéndice mutante y Cazadores de reliquias: sin efecto hasta tener acciones de misión y marcadores. Flujo temporal y Pergaminos de hechicería también pendientes.
 - [ ] Opciones de arma con límite por comando (por ejemplo, una pistola de llamas disformes en el Aquelarre Disforme).
@@ -94,7 +108,7 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 - [x] En línea: Apoyo (+1 LPA), Correr/Disparar libres (¡Dakka a toda mecha!), disparos de la batalla (Posición oculta), No te parez, ¡Bum! ya tirado, `op.usos` (Limitada, Dinamita, Arpón, granadas), las armas del equipo de facción de los Orkomandos, `tray.equipoFaccion` y `tray.kachivache` viajan en `src/net/protocol.js`.
 - [ ] Tengo un plan, chavalez (Teleko): la app aún no tiene acciones de Colocar marcador, Recoger marcador ni de misión con costo en PA (los marcadores del panel de operaciones se ponen gratis); queda anotada en la ficha.
 - [ ] Fichas de la guía (Explosivos, Dinamita, Arpón): no aportan nada visible por ahora.
-- [ ] Prescindible: solo la operación de bajas; falta su efecto en misiones y condiciones de victoria (la app no las modela con ese detalle).
+- [x] Prescindible: no cuenta para la operación de asesinato ni para las tácticas que miran bajas (Mártires, Dominación, Desbandada, Robar inteligencia, Barrer y despejar), y no puede ser enviado.
 - [ ] En línea siguen fuera: ¡Bum!, la ventana de No te parez al quedar aturdido, ¡Sssshhhh! y ¡Machakazloz! se ofrecen solo fuera de línea o al jugador local (sin ventana para el rival ni para la computadora).
 - Supuestos de esta tanda: ¡Bum! tira siempre 2D6 (la regla deja elegir 1D6 o 2D6); el Área de ¡Bum! no incluye al propio Garrapato (ya está fuera). Brecha: lo accesible vale para todos los agentes, no solo para los que estén a 1″ del marcador; el grosor se mide en horizontal o vertical sobre la rejilla de 0,1″; el marcador se coloca solo en el punto de terreno más cercano a la peana; "durante Cargar o Reposicionarse" se aproxima a "si ya se reposicionó o cargó en esta activación cuesta 1 PA menos" (sin seguir moviendo después); radio del marcador 0,5″ (confirmar). Gancho: no comprueba que desde el sitio nuevo se vea el punto; sobre un bloque de terreno solo se sube si es un piso (nivel) de la mesa. ¡Sssshhhh!: "no ser blanco válido" se mide desde donde está cada enemigo sin mirar el alcance de sus armas; los que están en zona de control enemiga no pueden (Correr no se permite ahí). ¡Machakazloz! se ofrece a cada bando por separado antes de puntuar el punto de inflexión. No te parez al quedar aturdido se pregunta una vez por agente y punto de inflexión.
 - Confirmado con las reglas en español: Garrapato Bomba y Kanijo cuentan como media selección cada uno (marcados con * en la lista); orden de los tres perfiles del Akribillador pezado (oculto, inmóvil, barrido); el arma de puños se llama "Puñoz".

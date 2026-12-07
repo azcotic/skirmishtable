@@ -1,6 +1,41 @@
 # Plan: operaciones crítica y táctica (misiones) con puntuación automática
 
-## Estado (7-dic-2026, rama `feat/misiones`): etapas 1 a 3 en modo preliminar
+## Estado (7-dic-2026, rama `feat/misiones`): etapas 1 a 7 hechas; la 8 en parte
+
+Segunda tanda (etapas 2 a 7):
+- **Operación de asesinato en vivo**: cada nota nueva da 1 PV al momento y se pierde si un agente enemigo vuelve a la mesa
+  (`vigilarAsesinato`, antes de cada pintado); +1 PV a la nota más alta al final del 4.º PI. `notaFin` guarda la nota de
+  cada bando al final de cada PI para el desglose.
+- **Marcadores**: Recoger y Dejar marcador (1 PA) genéricos; `mision.cargas` (Inteligencia, Recuperación, Estandarte y los
+  objetivos de Células de energía) con `lleva`; se sueltan al caer; el objetivo cargado sigue a quien lo lleva
+  (`ajusteObjetivos` en board.js) y lo controla su bando (`controlForzado`).
+- **Papel de los objetivos** (`papelesObjetivos`): el más cercano a la línea central es el central; los demás, del jugador
+  de su lado. Territorio = la mitad de la mesa del lado de su zona de despliegue; flancos = las dos mitades a lo largo.
+- **Tácticas** (12, por arquetipo; `arquetipos` en cada `src/data/teams/*.js`): elegidas en secreto en el paso «Misión»
+  (o como gambito del 1.er PI en línea), con revelación por disparador y puntuación automática con topes.
+- **Primaria**: gambito secreto del 1.er PI; se revela y suma al final.
+- **Críticas medias** (El orbe, Datos, Reclamar propiedad, Células de energía, Descargar datos, Reiniciar) automáticas, con sus
+  gambitos (Reclamar; Reiniciar en secreto).
+- **Gambitos de misión** en la pantalla de ardides (el de la táctica se abre siempre en secreto, para no delatarla).
+- **IA**: táctica por afinidad (`AFINIDAD_IA`), primaria, gambitos y acciones de misión cuando puede.
+- **En línea**: `limpiarMision` limpia todo; `updateProblem` impide tocar la táctica, la primaria y los gambitos del rival.
+- Código: lógica pura en `src/game/misiones.js`; la de la mesa en `src/ui/misionjuego.js`; la vista en `src/ui/misiones.js`.
+
+Supuestos (a revisar con las reglas oficiales):
+- «Objetivo válido» (Rastrear, Explorar) se aproxima con la visibilidad de la app (`sightAnalysis`), en los dos sentidos.
+- Quién incapacitó: `incapacitadoPor` (disparo y combate) o, si falta, el agente seleccionado del otro bando.
+- Los marcadores de misión miden unos 20 mm (radio 0,4″) para el control; el estandarte se planta en el centro del agente.
+- Barrer y despejar: «controlar un objetivo barrido» da 1 PV por objetivo (con el tope de 2 por PI).
+- Mártires y Dominación gastan sus fichas solas al final del PI, las que más PV dan primero, hasta el tope.
+- Enviado: «no perdió heridas en el PI» = tiene al menos las heridas que tenía al elegirlo.
+- Primaria de la IA: la crítica si hay 3 objetivos o más; si no, la de asesinato.
+
+Lo que queda: mesa 3D, cartas de iniciativa, mazo 2026, no enviar los secretos por la red, la IA aún no busca objetivos
+según la crítica (solo actúa si ya está en uno).
+
+---
+
+## Estado anterior (7-dic-2026): etapas 1 a 3 en modo preliminar
 
 Hecho:
 - **Datos y lógica** (`src/data/misiones.js`, `src/game/misiones.js`, sin DOM): mazo 2025 de críticas con su carta de
