@@ -40,6 +40,7 @@ import { ARDID, DOCTRINAS, idoloAncestrales, dadosGuardados, doctrina, elegirDoc
 import { ARDID_GN, pedirOscuridad } from './nemesis.js';
 import { ARDID_K, pedirSsshhhh } from './kommandos.js';
 import { prepararClarividencia } from '../game/nemesis.js';
+import { ppcAlEmpezarPI } from './caballeros.js';
 import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
 import { ventanaInicioPI } from './sacerdotes-sl.js';
 import { d6 } from '../engine/dice.js';
@@ -652,6 +653,7 @@ function fijarIniciativa(s) {
   tray.cp[0] += g[0]; tray.cp[1] += g[1];
   idoloAncestrales(0); idoloAncestrales(1);   // Ídolo de los Ancestrales (Saurios de Lustria)
   for (const [b, n] of prepararClarividencia()) logLine(T.nemesis.logClarividencia(TEAMNAME[b], n));   // Clarividencia (Visionario de la Garra Némesis)
+  for (const l of ppcAlEmpezarPI(b => TEAMNAME[b])) logLine(l);   // Psíquico Colectivo (Caballeros Grises)
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
   ordenArdides = [s, 1 - s];
   renderAll();

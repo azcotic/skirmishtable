@@ -492,6 +492,7 @@ export const T = {
         saturate: 'Saturación: sin salvación por cobertura',
         devastating: `Devastadora: ${v} de daño inmediato`, piercing: `Penetración: ${v} ${v === '1' ? 'dado' : 'dados'} de defensa menos`,
         hot: `Sobrecalentamiento: ${v} de daño al tirador`,
+        resguardo: 'Resguardo hexagrámico: se ignora un dado de ataque', tortura: 'Tortura mental: se repiten los críticos',
       })[k] || s;
     },
     fueraDeAlcance: (n, arma, alc, dist) => `<b>${n}</b> está fuera del alcance de ${arma}: ${pulg(dist)} (Alcance ${pulg(alc)}).`,
@@ -681,7 +682,7 @@ export const T = {
     tormentaElemental: ["Tormenta elemental", "Gambito estratégico: en cada fase de estrategia colocas (o mueves) tu marcador de Tormenta en cualquier punto de la zona de aniquilación; se hace desde la pantalla de ardides. Un agente entero a 6″ o menos en horizontal del marcador está completamente dentro de tu Tormenta, y muchas reglas del comando mejoran ahí. Además, tus Exploradores Lobo pueden Cargar con orden de ocultarse si terminan dentro de tu Tormenta (en la app: si ya están dentro al empezar la carga)."],
     furiaAsesina: ["Furia asesina", "La primera vez que un daño incapacitaría a un Expoliagor, en su lugar queda con 1 herida y recibe una ficha de Furia asesina: los dados de ataque que quedaban se descartan y, si tenía orden de ocultarse, pasa a trabarse. Con la ficha está lesionado, no puede ocultarse, ni recoger marcadores, ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta como 1 para controlar marcadores. Queda incapacitado al terminar su activación o reacción, o si recibe un segundo golpe normal en combate."],
     astartesCG: ["Astartes", "En su activación, cada Caballero Gris puede Disparar dos veces o Combatir dos veces. Si dispara dos veces, al menos uno de los disparos tiene que ser con un arma bólter. Puede reaccionar con orden de trabarse."],
-    psiquicoColectivo: ["Psíquico Colectivo", "Al empezar cada fase de estrategia, el comando pierde los puntos psíquicos colectivos (PPC) que le quedaban y gana tantos como la mitad de sus agentes en la zona de aniquilación (redondeando hacia abajo). Un Caballero Gris puede gastar 1 PPC para usar uno de cuatro poderes (cada uno, una vez por punto de inflexión): Resguardo hexagrámico (un dado de ataque que le haría daño se ignora), Mano de martillo (sus armas de combate ganan Desgarradora e Incesante en esa activación), Resurgir psíquico (un amigo visible a 6″ o menos recupera 1D3+1 heridas) y Tortura mental (quien le dispare o combata con él repite sus críticos). (Aún sin efecto en la app: resuélvelo a mano.)"],
+    psiquicoColectivo: ["Psíquico Colectivo", "Al empezar cada fase de estrategia, el comando pierde los puntos psíquicos colectivos (PPC) que le quedaban y gana tantos como la mitad de sus agentes en la zona de aniquilación (redondeando hacia abajo). Un Caballero Gris puede gastar 1 PPC para usar uno de cuatro poderes (cada uno, una vez por punto de inflexión): Resguardo hexagrámico (un dado de ataque que le haría daño se ignora), Mano de martillo (sus armas de combate ganan Desgarradora e Incesante en esa activación), Resurgir psíquico (un amigo visible a 6″ o menos recupera 1D3+1 heridas) y Tortura mental (quien le dispare o combata con él repite sus críticos). Los poderes y los PPC están en las acciones de cada agente."],
     dones: ["Dones de Tzeentch", "Antes de la batalla, cada Hechicero recibe un Don de Tzeentch distinto, que le da una habilidad propia. Se elige en la formación: toca a un Hechicero y busca la sección Elecciones de su panel."],
   },
   // efectos de la Garra Némesis en la partida (src/ui/nemesis.js)
@@ -1155,6 +1156,24 @@ export const T = {
     auspex: n => `Auspex: hasta el final de su activación, los enemigos a 8″ o menos de ${n} no pueden estar ofuscados.`,
   },
   // ardides de los Caballeros Grises (src/ui/ardides.js)
+  // Psíquico Colectivo de los Caballeros Grises (src/ui/caballeros.js)
+  caballeros: {
+    logPPC: (b, n, pm) => `${b} tiene ${n} ${n === 1 ? 'punto psíquico colectivo' : 'puntos psíquicos colectivos'} (PPC) en este punto de inflexión${pm ? '; Don del Emperador: +1 PM' : ''}.`,
+    tagPPC: n => `${n} PPC`,
+    quedan: n => ` (Quedan ${n} PPC.)`,
+    bendicion: ' (Bendición sanctica: sin gastar PPC.)',
+    punteriaRegla: { 'Lethal 5+': 'Letal 5+', Rending: 'Desgarradora', Saturate: 'Saturación', Severe: 'Severa' },
+    llamaUno: (n, dados, d) => `${n}: ${[].concat(dados).join(', ')} → ${d} de daño.`,
+    log: {
+      resguardo: n => `${n} invoca un Resguardo hexagrámico: hasta el final del punto de inflexión ignora un dado de ataque de cada disparo.`,
+      tortura: n => `${n} usa Tortura mental: hasta el final del punto de inflexión, quien lo ataque repite sus críticos.`,
+      manoMartillo: n => `${n} usa Mano de martillo: sus armas de combate tienen Desgarradora e Incesante en esta activación.`,
+      punteriaAstral: (n, r) => `${n} usa Puntería astral: su arma a distancia gana ${r} en esta activación.`,
+      premonicionCG: (a, b) => `${a} usa Premonición sobre ${b}: cuenta como ofuscado ante disparos desde más de 6″.`,
+      resurgir: (a, b, d, cur) => `${a} usa Resurgir psíquico sobre ${b}: 1D3+1 = ${d + 1}, recupera ${cur} ${cur === 1 ? 'herida' : 'heridas'}.`,
+      llamaPurificadora: n => `${n} lanza una Llama purificadora.`,
+    },
+  },
   ardidesCG: {
     miedo: n => `Y no conocerán el miedo: hasta el final de su activación, ${n} no cuenta como lesionado ni pierde LPA.`,
   },
@@ -1177,6 +1196,25 @@ export const T = {
     chequeo: (n, d, ok) => `${n}: ${d}${ok ? ' (aturdido: 1 LPA menos)' : ' (resiste)'}.`,
   },
   unicas: {
+    // Caballeros Grises (src/ui/caballeros.js): poderes colectivos (0 PA, 1 PPC) y acciones psíquicas (1 PPC además de sus PA)
+    resguardo: { nombre: 'Resguardo hexagrámico',
+      desc: 'Poder colectivo (0 PA, 1 PPC). Hasta el final del punto de inflexión, cuando le disparan, un dado de ataque que le haría daño se ignora. (En combate, aún no.)' },
+    manoMartillo: { nombre: 'Mano de martillo',
+      desc: 'Poder colectivo (0 PA, 1 PPC). Hasta el final de su activación, sus armas de combate tienen Desgarradora e Incesante.' },
+    resurgir: { nombre: 'Resurgir psíquico',
+      desc: 'Poder colectivo (0 PA, 1 PPC). Un Caballero Gris amigo herido, visible y a 6″ o menos, recupera 1D3+1 heridas.' },
+    tortura: { nombre: 'Tortura mental',
+      desc: 'Poder colectivo (0 PA, 1 PPC). Hasta el final del punto de inflexión, quien le dispare o combata con él repite sus éxitos críticos.' },
+    llamaPurificadora: { nombre: 'Llama purificadora',
+      desc: 'Psíquica (1 PPC). Elige un enemigo visible a 6″ o menos: él y los demás enemigos que este agente ve a 2″ o menos de él reciben 5D6 cada uno; cada 4 o 5 hace 1 de daño y cada 6, 1D3.' },
+    premonicionCG: { nombre: 'Premonición',
+      desc: 'Psíquica, de apoyo (1 PPC). Un Caballero Gris amigo visible a 6″ o menos cuenta como ofuscado ante disparos hechos desde más de 6″, hasta el final del punto de inflexión.' },
+    punteriaAstral: { nombre: 'Puntería astral',
+      desc: 'Psíquica (1 PPC). Hasta el final de su activación, su arma a distancia gana la regla que elijas: Letal 5+, Desgarradora, Saturación o Severa.' },
+    pasoDisforme: { nombre: 'Paso disforme',
+      desc: 'Psíquica (0 PA, 1 PPC). Al Reposicionarse o Retroceder puede teletransportarse hasta su Movimiento en horizontal. No al Cargar. (Aún sin efecto en la app.)' },
+    maestriaNemesis: { nombre: 'Maestría némesis',
+      desc: 'Psíquica (0 PA, 1 PPC). Una vez por punto de inflexión, al combatir, resuelve dos éxitos a la vez antes de que el rival resuelva su siguiente dado. (Aún sin efecto en la app.)' },
     acc: 'Acción única psíquica',
     premonicion: { nombre: 'Premonición', desc: 'Psíquica. Gasta 1 punto de Clarividencia para ganar 1 PM. No se puede en la zona de control de un enemigo ni más de una vez por punto de inflexión.' },
     corazonada: { nombre: 'Corazonada', desc: 'Psíquica. Cuando te toca activar a un agente amigo, gasta 1 punto de Clarividencia para saltarte esa activación (una vez por punto de inflexión).' },
@@ -1204,6 +1242,8 @@ export const T = {
       minaColocada: 'Ya colocó su Mina de disrupción (recógela antes para volver a colocarla).',
       sinMina: 'Su Mina de disrupción no está en su zona de control.',
       furia: 'Con una ficha de Furia asesina solo puede hacer el Golpe circular.',
+      pendiente_manual: 'Aún no está en la app: resuélvela a mano.',
+      sinPPC: 'No quedan puntos psíquicos colectivos (PPC).',
       pendiente_movimiento: 'Aún no está en la app: necesita mover atravesando la zona de control de los enemigos.',
       pendiente_acciones: 'Aún no está en la app: encadena una acción libre de Combatir y otra de Disparar en zona de control.',
       pendiente_blancos: 'Aún no está en la app: necesita cambiar quién es un blanco válido.',
@@ -1824,24 +1864,9 @@ export const T = {
     noImplementada: '(aún sin efecto en la app)',
     // reglas propias de cada ficha, por "<id del comando>:<clave del agente>": [nombre, texto con nuestras palabras, ¿falta implementarla?]
     reglasAgente: {
-      // Caballeros Grises (comando casero): sus acciones psíquicas, aún sin efecto (ver Psíquico Colectivo)
+      // Caballeros Grises (comando casero): Canalizar del Justicar; sus acciones psíquicas están en T.unicas
       '2591533422:justicar': [
-        ['Canalizar psíquico colectivo', 'Si está en la zona de aniquilación al empezar la fase de estrategia, el comando gana 1 PPC más.', 'pendiente'],
-      ],
-      '2591533422:purificador': [
-        ['Llama purificadora (1 PA, 1 PPC)', 'Psíquica. Elige un enemigo visible a 6″ o menos y los demás enemigos visibles a 2″ o menos de él. Por cada uno tira 5D6: cada 4 o 5 le hace 1 de daño y cada 6, 1D3.', 'pendiente'],
-      ],
-      '2591533422:interceptor': [
-        ['Paso disforme (0 PA, 1 PPC)', 'Psíquica. Al Reposicionarse o Retroceder, puede teletransportarse: lo quitas y lo colocas a una distancia horizontal no mayor que su Movimiento. No al Cargar.', 'pendiente'],
-      ],
-      '2591533422:prognosticador': [
-        ['Premonición (1 PA, 1 PPC)', 'Psíquica, de apoyo. Un amigo visible a 6″ o menos cuenta como ofuscado ante disparos hechos desde más de 6″, hasta el final del punto de inflexión.', 'pendiente'],
-      ],
-      '2591533422:purgador': [
-        ['Puntería astral (1 PA, 1 PPC)', 'Psíquica. Hasta el final de su activación, su arma a distancia gana a elegir Letal 5+, Desgarradora, Saturación o Severa.', 'pendiente'],
-      ],
-      '2591533422:duelista': [
-        ['Maestría némesis (0 PA, 1 PPC)', 'Psíquica. Una vez por punto de inflexión, al combatir, puede resolver dos éxitos a la vez antes de que el rival resuelva su siguiente dado.', 'pendiente'],
+        ['Canalizar psíquico colectivo', 'Si está en la zona de aniquilación al empezar la fase de estrategia, el comando gana 1 PPC más.'],
       ],
       '3352828814:visionario': [
         ['Clarividencia', 'Psíquica. Al preparar cada fase de estrategia ganas 1D3 puntos de Clarividencia, que descartas al final del punto de inflexión. En la fase de tiroteo puedes gastarlos con Corazonada (una acción única del Visionario, que puedes usar aunque ya haya actuado) y con Portento, una vez cada una por punto de inflexión. Si el Visionario está incapacitado, no ganas ni gastas puntos.'],
