@@ -57,7 +57,7 @@ export function cannotShoot(eye) {
 // (blanco, distancia en pulgadas) => true
 export const camuflaje = [];
 // Reglas que hacen que un blanco cuente como ofuscado aunque el terreno no lo ofusque (p. ej. el humo):
-// (ojo de quien dispara, blanco, distancia en pulgadas) => true
+// (ojo de quien dispara, blanco, distancia en pulgadas, ¿está a cubierto?) => true
 export const ofuscado = [];
 // Reglas que le quitan al blanco la cobertura de terreno ligero (Inmenso): (blanco) => true
 export const sinCoberturaLigera = [];
@@ -74,7 +74,8 @@ export function judgeShot(eye, target) {
   const V = RULES.vantage, up = standing(eye), drop = up.z - standing(target).z;
   const onVantage = !!(V && up.vantage);
   const ligera = !!(s.coverBy && !s.hardCover && sinCoberturaLigera.some(f => f(target)));   // solo terreno ligero: no le sirve
-  const obscured = !!(s.visible && (s.obscBy || ofuscado.some(f => f(eye, target, s.gap)))), inCover = !!(s.visible && ((s.coverBy && !ligera) || camuflaje.some(f => f(target, s.gap))));
+  const inCover = !!(s.visible && ((s.coverBy && !ligera) || camuflaje.some(f => f(target, s.gap))));
+  const obscured = !!(s.visible && (s.obscBy || ofuscado.some(f => f(eye, target, s.gap, inCover))));
   const conceal = !!(RULES.orders && target.order === "conceal");
   // a Concealed target in light cover, seen past from a Vantage Point
   const vantage = inCover && conceal && onVantage && !s.hardCover;

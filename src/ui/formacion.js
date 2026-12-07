@@ -276,7 +276,7 @@ function vistaReglas(b, ui, ctx) {
     lista = nombres.length ? `<p class="fm2-nota">${R.seUsan}</p>` + nombres.map(n => `<button class="fm2-fila-det${ui.rgSel === n ? ' sel' : ''}" data-a="rgsel:${esc(n)}"><span><b>${esc(n)}</b><small>${R.coste(COSTE_ARDID)}</small></span><em>›</em></button>`).join('')
       : `<p class="fm2-nota">${R.sinArdides}</p>`;
     if (nombres.includes(ui.rgSel)) det = `<h3>${esc(ui.rgSel)}</h3><p class="fm2-nota">${ui.rgTab === 'estrategia' ? R.estrategia : R.tiroteo} · ${R.coste(COSTE_ARDID)}</p>
-      <p class="fm2-texto">${esc(T.ardidDesc[ui.rgSel] || R.sinDesc)}</p>`;
+      <p class="fm2-texto">${esc(T.ardidDescDe(ui.rgSel, c.id) || R.sinDesc)}</p>`;
   }
   const pest = [['faccion', R.faccion], ['estrategia', R.estrategia], ['tiroteo', R.tiroteo]]
     .map(([t, nom]) => `<button role="tab" class="fm2-tab${ui.rgTab === t ? ' activa' : ''}" data-a="rgtab:${t}" aria-selected="${ui.rgTab === t}">${nom}</button>`).join('');

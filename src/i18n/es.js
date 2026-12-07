@@ -673,6 +673,8 @@ export const T = {
     asquerosamente: ["Asquerosamente resistentes", "Cuando un dado de ataque le haría 3 o más de daño a un Marine de Plaga amigo, tira 1D6: con 4 o más, ese daño baja en 1."],
     degolladorez: ["Degolladorez", "Los Orkomandos (salvo el Garrapato Bomba) pueden hacer la acción Cargar aunque tengan orden de ocultarse, y conservan esa orden después."],
     furiaAsesina: ["Furia asesina", "La primera vez que un daño incapacitaría a un Expoliagor, en su lugar queda con 1 herida y recibe una ficha de Furia asesina: los dados de ataque que quedaban se descartan y, si tenía orden de ocultarse, pasa a trabarse. Con la ficha está lesionado, no puede ocultarse, ni recoger marcadores, ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta como 1 para controlar marcadores. Queda incapacitado al terminar su activación o reacción, o si recibe un segundo golpe normal en combate."],
+    astartesCG: ["Astartes", "En su activación, cada Caballero Gris puede Disparar dos veces o Combatir dos veces. Si dispara dos veces, al menos uno de los disparos tiene que ser con un arma bólter. Puede reaccionar con orden de trabarse."],
+    psiquicoColectivo: ["Psíquico Colectivo", "Al empezar cada fase de estrategia, el comando pierde los puntos psíquicos colectivos (PPC) que le quedaban y gana tantos como la mitad de sus agentes en la zona de aniquilación (redondeando hacia abajo). Un Caballero Gris puede gastar 1 PPC para usar uno de cuatro poderes (cada uno, una vez por punto de inflexión): Resguardo hexagrámico (un dado de ataque que le haría daño se ignora), Mano de martillo (sus armas de combate ganan Desgarradora e Incesante en esa activación), Resurgir psíquico (un amigo visible a 6″ o menos recupera 1D3+1 heridas) y Tortura mental (quien le dispare o combata con él repite sus críticos). (Aún sin efecto en la app: resuélvelo a mano.)"],
     dones: ["Dones de Tzeentch", "Antes de la batalla, cada Hechicero recibe un Don de Tzeentch distinto, que le da una habilidad propia. Se elige en la formación: toca a un Hechicero y busca la sección Elecciones de su panel."],
   },
   // efectos de la Garra Némesis en la partida (src/ui/nemesis.js)
@@ -744,6 +746,7 @@ export const T = {
       '3466172522': { desc: 'Marines de la Guardia de la Muerte: lentos y resistentes, envenenan todo lo que tocan.', dificultad: 'media', estilo: 'Aguante y veneno' },
       '3348911404': { desc: 'Orkos astutos y muy numerosos: aparecen por todas partes con dinamita y ganas de pelea.', dificultad: 'media', estilo: 'Emboscada y combate' },
       '3464059773': { desc: 'Hombres Bestia del Caos: diez agentes frágiles pero furiosos, que arrasan en combate.', dificultad: 'media', estilo: 'Cuerpo a cuerpo' },
+      '2591533422': { desc: 'Comando casero: seis Caballeros Grises, psíquicos de élite con armas némesis y bólter de tormenta.', dificultad: 'media', estilo: 'Élite y psíquicos' },
     },
   },
   formacion: {
@@ -817,6 +820,7 @@ export const T = {
       '3466172522': 'Marines de la Guardia de la Muerte: lentos, resistentes y envenenan todo lo que tocan.',
       '3464059773': 'Hombres Bestia del Caos: diez agentes frágiles pero furiosos, que no caen a la primera y arrasan en combate.',
       '3272457903': 'Comando casero de los Seraphon: Saurios y Kroxigor al frente, con Eslizones de apoyo.',
+      '2591533422': 'Comando casero de seis Caballeros Grises: pocos agentes, muy resistentes, con bólter de tormenta y armas némesis.',
     },
     comandoAgentes: n => `${n} ${n === 1 ? 'agente' : 'agentes'}`,
     comandoDesc: (id, n) => `${T.inicio.comandoTexto[id] || ''} · ${T.inicio.comandoAgentes(n)}`,
@@ -998,7 +1002,23 @@ export const T = {
     'Sello del Caos': 'Una vez por punto de inflexión, al disparar a un Expoliagor amigo, al empezar los dados de defensa: empeora 1 la x de Penetración (Penetración 1 se ignora) en esa secuencia.',
     'Astuto': 'Al final de la activación de un Portalacras sin ficha de Furia asesina, puedes cambiar su orden.',
     'Señor del Espacio y el Tiempo': 'Cuando un agente enemigo visible a 6″ o menos de un Sacerdote tuyo empieza su activación, su Movimiento baja 2″ hasta el final del punto de inflexión (nunca por debajo de 4″).',
+    // Caballeros Grises (comando casero; src/ui/ardides.js)
+    'Marea de Sombras': 'Tus Caballeros Grises con orden de ocultarse y a cubierto cuentan como ofuscados ante disparos hechos desde más de 6″.',
+    'Marea de Unidad': 'Si un Caballero Gris tuyo está a 3″ o menos de otro que lo ve, el daño de 4 o más que recibe baja en 1 (nunca por debajo de 3). En la app, solo el daño normal.',
+    'Marea de Celeridad': 'Tus Caballeros Grises suman 1″ al Cargar y al Correr.',
+    'Marea de Escalada': 'En su propia activación, las armas de tus Caballeros Grises tienen Equilibrada (no al contraatacar ni al reaccionar).',
+    'Solo en la muerte termina el deber': 'Cuando un Caballero Gris tuyo apostado queda incapacitado, sigue en la mesa hasta el final de tu siguiente activación o del punto de inflexión, y no cuenta como lesionado. (Aún sin efecto en la app: resuélvelo a mano.)',
+    'Hojas custodias': 'Cuando un Caballero Gris tuyo combate o contraataca, una vez en ese combate, un bloqueo suyo puede parar dos éxitos normales (o un crítico). (Aún sin efecto en la app: resuélvelo a mano.)',
   },
+  // Descripción propia de un ardid que otro comando tiene con el mismo nombre y otro efecto: { [id del comando]: { nombre: texto } }
+  ardidDescComando: {
+    '2591533422': {
+      'Y no conocerán el miedo': 'Al activarse un Caballero Gris tuyo lesionado o aturdido: hasta el final de esa activación no cuenta como lesionado y no pierde LPA.',
+      'Fisiología transhumana': 'Cuando disparan a un Caballero Gris tuyo, al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
+    },
+  },
+  // qué hace un ardid para un comando (id del catálogo): su texto propio o el general
+  ardidDescDe: (n, id) => ((T.ardidDescComando[id] || {})[n]) || T.ardidDesc[n],
   // ventana de ardides de tiroteo (src/ui/tirada.js, ofrecerArdides; motor en src/game/disparadores.js)
   ventanaArdid: {
     titulo: 'Ardid de tiroteo disponible',
@@ -1114,6 +1134,10 @@ export const T = {
     sellos: n => `Sellos de pureza: ${n} descarta un fallo y guarda otro como éxito normal.`,
     escudos: n => `Escudos decorativos: los dados del rival que combate con ${n} no pueden guardarse como críticos si son menores que 6.`,
     auspex: n => `Auspex: hasta el final de su activación, los enemigos a 8″ o menos de ${n} no pueden estar ofuscados.`,
+  },
+  // ardides de los Caballeros Grises (src/ui/ardides.js)
+  ardidesCG: {
+    miedo: n => `Y no conocerán el miedo: hasta el final de su activación, ${n} no cuenta como lesionado ni pierde LPA.`,
   },
   // habilidades de ficha del Aquelarre Disforme (src/ui/ardides.js)
   habilidadesAD: {
@@ -1511,6 +1535,7 @@ export const T = {
       pielDesollada: 'Piel desollada', cepoCadena: 'Cepo de cadena', trofeoAtroz: 'Trofeo atroz', inhibidores: 'Inhibidores de comunicaciones',
       campanas: 'Campanas de la plaga', granadasPlaga: 'Granadas de plaga', municionPlaga: 'Munición de plaga', ventilacion: 'Ventilación de veneno',
       adornos: 'Adornos de bronce', marcas: 'Marcas sangrantes', selloCaos: 'Sello del Caos', pintura: 'Pintura de guerra',
+      donEmperador: 'Don del Emperador', bendicionSanctica: 'Bendición sanctica', plataVerdadera: 'Armadura de plata verdadera',
       sellos: 'Sellos de pureza', relicarios: 'Relicarios del capítulo', escudos: 'Escudos decorativos', auspex: 'Auspex',
       puntas: 'Puntas de obsidiana', escudosEstegadon: 'Escudos de piel de estegadón', plumas: 'Plumas incandescentes', idolo: 'Ídolo de los Ancestrales', tambores: 'Tambores de guerra',
       deposito: 'Depósito de munición', alambre: 'Alambre de púas', comunicaciones: 'Aparato de comunicaciones', minas: 'Minas',
@@ -1539,6 +1564,9 @@ export const T = {
       selloCaos: 'Una vez por punto de inflexión, al disparar a un Expoliagor amigo: empeora 1 la x de Penetración en esa secuencia (Penetración 1 se ignora). (Solo fuera de línea.)',
       pintura: 'Tus Expoliagores ignoran la reducción de Movimiento por estar lesionados.',
       sellos: 'Una vez por punto de inflexión, con 2 o más fallos al atacar, descarta uno y guarda otro como éxito normal.',
+      donEmperador: 'En cada fase de estrategia, tira 3D6: por cada 6, ganas 1 PM o 1 PPC (como mucho uno de cada por punto de inflexión).',
+      bendicionSanctica: 'Una vez por batalla, un Caballero Gris tuyo puede usar un poder psíquico colectivo sin gastar PPC.',
+      plataVerdadera: 'En cada fase de estrategia, elige un Caballero Gris tuyo: hasta la siguiente, la Penetración de los ataques contra él baja en 1.',
       relicarios: 'Ira de venganza cuesta 0 PM si el agente tiene orden de trabarse.',
       escudos: 'Una vez por punto de inflexión, al combatir, los dados del rival menores que 6 no pueden guardarse como críticos.',
       auspex: 'Una vez por punto de inflexión, al disparar a un blanco ofuscado a 8″ o menos, deja de estarlo esa activación.',
@@ -1706,6 +1734,25 @@ export const T = {
     noImplementada: '(aún sin efecto en la app)',
     // reglas propias de cada ficha, por "<id del comando>:<clave del agente>": [nombre, texto con nuestras palabras, ¿falta implementarla?]
     reglasAgente: {
+      // Caballeros Grises (comando casero): sus acciones psíquicas, aún sin efecto (ver Psíquico Colectivo)
+      '2591533422:justicar': [
+        ['Canalizar psíquico colectivo', 'Si está en la zona de aniquilación al empezar la fase de estrategia, el comando gana 1 PPC más.', 'pendiente'],
+      ],
+      '2591533422:purificador': [
+        ['Llama purificadora (1 PA, 1 PPC)', 'Psíquica. Elige un enemigo visible a 6″ o menos y los demás enemigos visibles a 2″ o menos de él. Por cada uno tira 5D6: cada 4 o 5 le hace 1 de daño y cada 6, 1D3.', 'pendiente'],
+      ],
+      '2591533422:interceptor': [
+        ['Paso disforme (0 PA, 1 PPC)', 'Psíquica. Al Reposicionarse o Retroceder, puede teletransportarse: lo quitas y lo colocas a una distancia horizontal no mayor que su Movimiento. No al Cargar.', 'pendiente'],
+      ],
+      '2591533422:prognosticador': [
+        ['Premonición (1 PA, 1 PPC)', 'Psíquica, de apoyo. Un amigo visible a 6″ o menos cuenta como ofuscado ante disparos hechos desde más de 6″, hasta el final del punto de inflexión.', 'pendiente'],
+      ],
+      '2591533422:purgador': [
+        ['Puntería astral (1 PA, 1 PPC)', 'Psíquica. Hasta el final de su activación, su arma a distancia gana a elegir Letal 5+, Desgarradora, Saturación o Severa.', 'pendiente'],
+      ],
+      '2591533422:duelista': [
+        ['Maestría némesis (0 PA, 1 PPC)', 'Psíquica. Una vez por punto de inflexión, al combatir, puede resolver dos éxitos a la vez antes de que el rival resuelva su siguiente dado.', 'pendiente'],
+      ],
       '3352828814:visionario': [
         ['Clarividencia', 'Psíquica. Al preparar cada fase de estrategia ganas 1D3 puntos de Clarividencia, que descartas al final del punto de inflexión. En la fase de tiroteo puedes gastarlos con Corazonada (una acción única del Visionario, que puedes usar aunque ya haya actuado) y con Portento, una vez cada una por punto de inflexión. Si el Visionario está incapacitado, no ganas ni gastas puntos.'],
         ['Portento', 'Cuando un dado de ataque le inflige daño normal al Visionario, gasta 1 punto de Clarividencia para ignorar ese daño. La ventana te lo ofrece sola.'],

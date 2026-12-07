@@ -16,6 +16,7 @@ import sauriosLustria from '../data/teams/saurios-lustria.js';
 import marinesPlaga from '../data/teams/marines-plaga.js';
 import kommandos from '../data/teams/kommandos.js';
 import fellgor from '../data/teams/fellgor.js';
+import caballerosGrises from '../data/teams/caballeros-grises.js';
 
 export const COMANDOS = {
   'Angels of Death': 'Ángeles de la Muerte',
@@ -24,6 +25,7 @@ export const COMANDOS = {
   'Plague Marines': 'Marines de Plaga',
   'Ork Kommandos': 'Orkomandos',
   'Seraphon': 'Saurios de Lustria',
+  'Grey Knights': 'Caballeros Grises',
   'Fellgor Ravagers': 'Expoliagores Impíos',
 };
 
@@ -89,6 +91,13 @@ export const AGENTES = {
   'Shaman': 'Chamán',
   'Toxhorn': 'Putrecuerno',
   'Vandal': 'Vándalo',
+  // Caballeros Grises (comando casero, v3.1)
+  'Grey Knight Justicar': 'Justicar',
+  'Grey Knight Purifier': 'Purificador',
+  'Grey Knight Interceptor': 'Interceptor',
+  'Grey Knight Prognosticar': 'Prognosticador',
+  'Grey Knight Purgator': 'Purgador',
+  'Grey Knight Duelist': 'Duelista',
   // Garra Némesis
   'Visionary': 'Visionario',
   'Fearmonger': 'Siembramiedos',
@@ -102,7 +111,7 @@ export const AGENTES = {
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 
@@ -146,6 +155,15 @@ export const ARMAS = {
   'Entropy': 'Entropía',
   'Plague wind': 'Viento de plaga',
   'Corrupted staff': 'Báculo corrompido',
+  // Caballeros Grises
+  'Nemesis force sword': 'Espada de fuerza némesis',
+  'Nemesis daemon hammer': 'Martillo daemon némesis',
+  'Nemesis warding stave': 'Bastón de custodia némesis',
+  'Nemesis falchions': 'Alfanjes némesis',
+  'Storm bolter': 'Bólter de tormenta',
+  'Psycannon': 'Psicañón',
+  'Incinerator': 'Incinerador',
+  'Psilencer': 'Psilenciador',
   // Garra Némesis
   'Bolt pistol': 'Pistola bólter',
   'Boltgun': 'Bólter',

@@ -50,11 +50,28 @@ const MAPEOS = {
     'Skink': [['Skink', 7]],
     'Skink Starpriest': [['Skink Starpriest', 8]],
   }, mezclar: [{ url: STORMVAULT, agentes: { 'Chameleon Skinks with Boltspitters': [['Chameleon Skink', 8]] } }] },
+  // Grey Knight Kill Team 2021: un escaneo por arma (Justicar y combatiente con cada arma némesis, y los tres
+  // artilleros), para los Caballeros Grises (comando casero, v3.1). Los combatientes se reparten entre los
+  // agentes: cada arma némesis le toca a uno, y el nombre lleva el arma para elegir el modelo que la porta.
+  '2591533422': { nombre: 'Grey Knights', agentes: {
+    'Justicar Sword': [['Grey Knight Justicar (Nemesis force sword)', 15]],
+    'Justicar Hammer': [['Grey Knight Justicar (Nemesis daemon hammer)', 15]],
+    'Justicar Stave': [['Grey Knight Justicar (Nemesis warding stave)', 15]],
+    'Justicar Falchions': [['Grey Knight Justicar (Nemesis falchions)', 15]],
+    'Grey Knight Warrior Falchions': [['Grey Knight Purifier (Nemesis falchions)', 14], ['Grey Knight Duelist (Nemesis falchions)', 14]],
+    'Grey Knight Warrior Sword': [['Grey Knight Duelist (Nemesis force sword)', 14], ['Grey Knight Purifier (Nemesis force sword)', 14]],
+    'Grey Knight Warrior Hammer': [['Grey Knight Interceptor (Nemesis daemon hammer)', 14], ['Grey Knight Purifier (Nemesis daemon hammer)', 14]],
+    'Grey Knight Warrior Stave': [['Grey Knight Prognosticar (Nemesis warding stave)', 14], ['Grey Knight Interceptor (Nemesis warding stave)', 14]],
+    'Grey Knight Gunner Psycannon': [['Grey Knight Purgator (Psycannon)', 14]],
+    'Grey Knight Gunner Incinerator': [['Grey Knight Purgator (Incinerator)', 14]],
+    'Grey Knight Gunner Psilencer': [['Grey Knight Purgator (Psilencer)', 14]],
+  } },
 };
 TEAMS.push(...Object.keys(MAPEOS));
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
-const cdn = u => u ? u.replace(/^https?:\/\/[^/]*steamusercontent[^/]*\//, `https://${CDN}/`) : null;   // other hosts kept
+// other hosts kept; imgur over https (a page served over https can't fetch http links)
+const cdn = u => u ? u.replace(/^https?:\/\/[^/]*steamusercontent[^/]*\//, `https://${CDN}/`).replace(/^http:\/\/i\.imgur\.com\//, 'https://i.imgur.com/') : null;
 const CACHE = new URL('../cache/teams/', import.meta.url);
 mkdirSync(CACHE, { recursive: true });
 

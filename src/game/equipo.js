@@ -29,6 +29,7 @@ const FACCION = {
   '3348911404': [{ id: 'rebanadoraz' }, { id: 'dinamita' }, { id: 'arpon' }, { id: 'culata' }],   // Orkomandos
   '3464059773': [{ id: 'adornos' }, { id: 'marcas' }, { id: 'selloCaos' }, { id: 'pintura' }],   // Expoliagores Impíos
   '3352828814': [{ id: 'pielDesollada' }, { id: 'cepoCadena' }, { id: 'trofeoAtroz' }, { id: 'inhibidores' }],   // Garra Némesis
+  '2591533422': [{ id: 'donEmperador', pendiente: true }, { id: 'bendicionSanctica', pendiente: true }, { id: 'plataVerdadera', pendiente: true }, { id: 'sellos' }],   // Caballeros Grises
   '2272196183': [{ id: 'sellos' }, { id: 'relicarios' }, { id: 'escudos' }, { id: 'auspex' }],                              // Ángeles de la Muerte
 };
 
