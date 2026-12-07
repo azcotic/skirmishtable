@@ -104,6 +104,20 @@ export const UNICAS = {
   misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
   misionSaquear: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
   misionTransmitir: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionOrbe: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionCompilar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionEnviar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionDescargar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionReiniciar: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  // las de la operación táctica de cada bando (solo las tiene quien la juega)
+  misionDespejar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionEstandarte: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionDispositivo: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionRecuperar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionExplorar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  // Recoger y Dejar marcador: cualquier agente, cuando hay algo que recoger o lleva algo
+  misionRecoger: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionDejar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
 };
 
 // Reglas que impiden acciones únicas (Depredador instintivo del Lobo Fenrisiano; Mina de disrupción ya colocada):
@@ -127,7 +141,9 @@ export function alcanceUnica(op, id) {
 }
 
 // Lo que cuesta ahora en PA (Abrir brecha: 1 menos durante un movimiento)
-export const paUnica = (op, id) => id === 'abrirBrecha' ? costeBrecha(op) : UNICAS[id].pa;
+// PA que añaden otras reglas (Recoger un objetivo con Células de energía): (agente, id) => PA extra
+export const paExtraUnica = [];
+export const paUnica = (op, id) => (id === 'abrirBrecha' ? costeBrecha(op) : UNICAS[id].pa) + paExtraUnica.reduce((a, f) => a + (f(op, id) || 0), 0);
 
 // Otra forma de llegar al objetivo, sin alcance ni vista (la matriz del Círculo Canóptico): (agente, objetivo, id) => true
 export const alternativasUnica = [];

@@ -16,6 +16,7 @@ const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, h
 export default {
   id: "3464059773",                 // id del mod en el catálogo de Steam (src/data/tts-teams.js)
   nombre: "Expoliagores Impíos",
+  arquetipos: ["Buscar y destruir", "Infiltración"],   // arquetipos de operación táctica: por confirmar en sus reglas de equipo
   prefijo: "fg",
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.

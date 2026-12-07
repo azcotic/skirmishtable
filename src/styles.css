@@ -513,6 +513,7 @@ dialog.tirada .tctx p { margin: 3px 0; font-size: 13px; color: #e8e2d8; }
   background: #3a1714; border: 2px solid #c0392b; color: #ffd8d2; }
 .tdado.exito { background: #1f2c22; border-color: #4f7f5a; color: #cfe8d4; opacity: .7; }
 .tno, .topc { display: block; width: 100%; min-height: 48px; margin-top: 8px; border-radius: 10px; text-align: left; padding: 8px 12px; }
+.topc small { display: block; margin-top: 2px; opacity: .8; }
 .topc.golpe { border-color: #c0392b; } .topc.bloqueo { border-color: #5b7f99; }
 .tlado { padding: 8px 10px; margin: 6px 0; border-radius: 10px; border: 1px solid #2c4248; }
 .tlado.turno { border-color: #e0672f; background: #2a1f17; }
@@ -566,7 +567,7 @@ dialog.tirada .tnota { font-size: 10px; color: #8b8072; }
 .main:not(.hoja-abierta) .hoja { display: none; }
 /* con la hoja abierta en el teléfono, el tablero se encoge y el marcador de PV subía sobre los botones de arriba: se oculta
    (la hoja «Misión» ya muestra los PV de cada bando) */
-@media (max-width: 1023px) { .main.hoja-abierta .hudbot { visibility: hidden; } }
+@media (max-width: 1023px) { .main.hoja-abierta .hudbot, .main.hoja-abierta .diceicon { visibility: hidden; } }
 /* la agarradera: arrastrarla agranda o cierra la hoja (sidepanel.js) */
 .hojaasa { position: relative; display: flex; justify-content: flex-end; padding: 4px 6px 0; min-height: 32px;
   touch-action: none; cursor: grab; }

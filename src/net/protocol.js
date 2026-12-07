@@ -74,6 +74,14 @@ export function updateProblem(prev, next, seat) {
     const ma = a.mision || {}, mb = b.mision || {};
     if (ma.op && mb.op !== ma.op) return "the Crit Op is already decided";
     if ((mb.modo || "preliminar") !== (ma.modo || "preliminar") || !!mb.sencillo !== !!ma.sencillo) return "only the host sets the mission";
+    // la táctica, la primaria y los gambitos de misión de cada bando solo los elige su jugador (y una vez elegidos no cambian)
+    const suyo = (k, s) => JSON.stringify((mb[k] || [])[s] ?? null) !== JSON.stringify((ma[k] || [])[s] ?? null);
+    for (const k of ["tac", "prim"]) {
+      // (volver a null es una partida nueva)
+      if (suyo(k, other) && (mb[k] || [])[other] != null) return "the other side's ops belong to the other player";
+      if ((ma[k] || [])[seat] != null && (mb[k] || [])[seat] != null && suyo(k, seat)) return "a secret op is already chosen";
+    }
+    for (const k of ["enviado", "reclamo", "reinicio"]) if ((mb[k] || [])[other] != null && suyo(k, other)) return "the other side's gambits belong to the other player";
     const decidida = !ma.op && !!mb.op;
     if (b.set !== a.set && !decidida || b.crit !== a.crit && !decidida) return "only the host sets the season and Crit Op";
     const mineOnly = k => JSON.stringify((b[k] || [])[other]) !== JSON.stringify((a[k] || [])[other]);

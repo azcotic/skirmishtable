@@ -33,6 +33,12 @@ test.each([
   ['transmision', { transmite: ['A', 'B'] }, 2, ctl(1, null, 0), [0, 2]],            // cuenta quién controla al final
   ['transmision', { transmite: ['A', 'C'] }, 4, ctl(0, null, 0), [2, 0]],
   ['saquear', { saqueado: ['A'] }, 2, ctl(0, 0, 0), [0, 0]],                         // Saquear puntúa al momento
+  ['orbe', { orbe: 'B' }, 2, ctl(0, 0, 1), [1, 1]],                                  // 1 por objetivo controlado sin el orbe
+  ['reiniciar', { inerte: ['A'] }, 3, ctl(0, 0, 1), [1, 1]],                         // los inertes no cuentan
+  ['descargar', { descargado: ['C'] }, 3, ctl(0, null, 1), [1, 0]],                  // ni los descargados
+  ['datos', { compilados: [2, 1] }, 2, ctl(null, null, null), [1, 0]],               // más compilaciones en el PI 2 o 3
+  ['datos', { compilados: [2, 1] }, 4, ctl(null, null, null), [0, 0]],
+  ['reclamar', { reclamo: [{ obj: 'A', tipo: 'controlar' }, { obj: 'C', tipo: 'sinRival' }] }, 2, ctl(0, 0, null), [2, 1]],
 ])('%s al final del PI: %j, PI %i', (op, marcas, tp, control, pv) => {
   expect(puntuarFinPI({ ...misionNueva(), op, ...marcas }, tp, control).pv).toEqual(pv);
 });

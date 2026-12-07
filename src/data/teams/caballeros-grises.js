@@ -25,6 +25,7 @@ const NEMESIS = [
 export default {
   id: "2591533422",        // id en el catálogo (src/data/tts-teams.js): Grey Knight Kill Team 2021
   nombre: "Caballeros Grises",
+  arquetipos: ["Buscar y destruir", "Seguridad"],   // arquetipos de operación táctica: casero: decisión del usuario (docs/PLAN-MISIONES.md §6)
   prefijo: "cg",
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion)
   reglasFaccion: ['astartesCG', 'psiquicoColectivo'],

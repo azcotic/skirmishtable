@@ -816,7 +816,7 @@ export function renderCard() {
       <button id="fightbtn" ${meleeFoes.length ? "" : "disabled"}>${T.ficha.combatir}</button>
     </div>${filaUnicas(state.sel)}`;
   c.querySelectorAll("[data-unica]").forEach(b => { b.onclick = () => usarUnica(state.sel, b.dataset.unica); });
-  c.querySelectorAll("[data-mision]").forEach(b => { b.onclick = () => { if (mayControl(state.sel) && usarAccionMision(state.sel, b.dataset.mision)) renderAll(); }; });
+  c.querySelectorAll("[data-mision]").forEach(b => { b.onclick = () => { if (mayControl(state.sel)) usarAccionMision(state.sel, b.dataset.mision); }; });
   if (RULES.orders) c.querySelector("#ordbtn").onclick = () => toggleOrder(state.sel.id);
   c.querySelector("#endact").onclick = () => endActivation(state.sel);
   c.querySelectorAll("input[name=wpn]").forEach(r => r.onchange = () => { state.sel.weapon = r.value; refreshSight(); renderAll(); });

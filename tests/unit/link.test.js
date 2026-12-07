@@ -5,6 +5,7 @@ import * as world from '../../src/engine/world.js';
 import { SOFT_MAX, decodeGame, encodeGame, packGame, unpackGame } from '../../src/net/link.js';
 import { cleanDiceTrays, cleanMinis, cleanMission, cleanOps, cleanTray } from '../../src/net/protocol.js';
 import { TTS_OPS } from '../../src/data/tts-ops.js';
+import { misionNueva } from '../../src/game/misiones.js';
 
 beforeAll(() => world.initMaps());
 
@@ -32,7 +33,7 @@ function midGame(key = "v1") {
       notes: [[{ h: "Initiative", m: "+1", s: "this turning point", by: null }],
               [{ h: "Strategic ploy", m: "Hold fast", s: "until end of TP 3", by: 0 }]],
       noteEdit: "any",
-      mision: { modo: "preliminar", op: "asegurar", tirada: 1, quien: 0, sencillo: false, asegurado: { "OBJ-A": 1 },
+      mision: { ...misionNueva(), modo: "preliminar", op: "asegurar", tirada: 1, quien: 0, sencillo: false, asegurado: { "OBJ-A": 1 },
         transmite: [], saqueado: [], pv: [[0, 1, 2, 0], [0, 0, 1, 0]], ases: null } } };
 }
 const link = code => "https://jfreal.github.io/skirmishtable/#game=" + code;

@@ -58,7 +58,7 @@ function boton(b, pos, extra = "") {
 function dePanel(id, estado, extra = {}) {
   const src = document.getElementById(id);
   if (!src) return null;
-  const [ico, corto] = T.acciones.corto[id] || ["", ""];
+  const [ico, corto] = T.acciones.corto[id] || (id.startsWith("misionbtn-") ? T.acciones.corto.misionbtn : null) || ["", ""];
   return { id, ico, corto, cls: [...src.classList].filter(c => c !== "mini" && c !== "restricted"), attrs: `data-press="${id}"`, title: src.title, estado: src.disabled ? "atenuado" : estado, ...extra };
 }
 function abanico(conAgente) {
@@ -127,8 +127,8 @@ function abanico(conAgente) {
     piezas.push([mk, b.id === r.principal ? PRINCIPAL : lugar(i++)]);
   }
   // la acción de misión (Asegurar, Saquear, Transmitir), en oro, cuando se puede hacer
-  const mis = document.getElementById("misionbtn");
-  if (mis) piezas.push([dePanel("misionbtn", "ok", { ico: "◎", corto: mis.textContent.replace(/^◎\s*/, "").split(" · ")[0], cls: ["mision"] }), lugar(i++)]);
+  for (const mis of document.querySelectorAll("[id^=misionbtn-]"))
+    piezas.push([dePanel(mis.id, "ok", { ico: "◎", corto: mis.textContent.replace(/^◎\s*/, "").split(" · ")[0], cls: ["mision"] }), lugar(i++)]);
   return piezas;
 }
 
@@ -150,11 +150,13 @@ export function renderAcciones() {
   const conAgente = !!(state.sel && state.sel.alive);
   // trabado no puede correr: en su lugar, Retroceder (si la ficha lo muestra)
   const lista = conAgente ? DEL_AGENTE.map(([id, x]) => id === "mv-dash" && document.getElementById("mv-fallBack") ? ["mv-fallBack", "mov"] : [id, x]) : DE_LA_PARTIDA;
+  // las acciones de misión que se pueden hacer ahora (una por botón, en oro), antes de «Terminar activación»
+  if (conAgente) lista.splice(lista.length - 1, 0, ...[...document.querySelectorAll("[id^=misionbtn-]")].map(b => [b.id, "mision"]));
   const botones = lista.map(([id, extra]) => {
     const src = document.getElementById(id);
     if (!src) return "";
     const cls = ["accion", extra, ...[...src.classList].filter(c => c !== "mini")].filter(Boolean).join(" ");
-    let [ico, corto] = T.acciones.corto[id] || ["", ""];   // el modo horizontal los muestra como círculos con glifo
+    let [ico, corto] = T.acciones.corto[id] || (id.startsWith("misionbtn-") ? T.acciones.corto.misionbtn : null) || ["", ""];   // el modo horizontal los muestra como círculos con glifo
     // el botón de Orden es propio y dice la orden vigente, con su color (naranja = trabarse, azul = ocultarse)
     if (id === "ordbtn" && document.body.classList.contains("apaisado")) { const o = src.classList.contains("engage") ? "engage" : "conceal"; ico = T.orden.icono[o]; corto = T.ordenColor[o + "Corto"]; }
     return `<button class="${cls}" data-press="${id}" data-ico="${ico}" data-corto="${corto}"${src.title ? ` title="${src.title.replace(/"/g, "&quot;")}"` : ""}${id === "ordbtn" && document.body.classList.contains("apaisado") ? ` aria-label="${(T.ordenColor[(src.classList.contains("engage") ? "engage" : "conceal")] || "").replace(/"/g, "&quot;")}"` : ""}` +

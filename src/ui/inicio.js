@@ -50,7 +50,7 @@ import { ventanaInicioPI } from './sacerdotes-sl.js';
 import { d6 } from '../engine/dice.js';
 import { showRoll } from './dicetray.js';
 import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
-import { revelarCritica } from './misiones.js';
+import { elegirTacticaSecreta, faltanGambitos, gambitosIA, gambitosMisionHTML, revelarCritica, tacticaIA, usarGambitoMision } from './misiones.js';
 import { pausarRetratos2D, setPick } from '../view3d/units.js';
 import { precarga, precargar, precargarMapa } from '../view3d/models.js';
 import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
@@ -433,7 +433,12 @@ function contenido() {
       return { titulo: M.pasoTitulo, sub: M.pasoSub, html:
         opcion("preliminar", M.preliminar, M.preliminarDesc, { activa: e.modo === "preliminar", extra: `<span class="pant-pronto">${M.recomendado}</span>` }) +
         opcion("aprobadas", M.aprobadas, M.aprobadasDesc, { activa: e.modo === "aprobadas" }) +
-        `<div class="pant-grupo">${opcion("sencillo", (e.sencillo ? "☑ " : "☐ ") + M.sencillo, M.sencilloDesc, { activa: e.sencillo })}</div>`,
+        `<div class="pant-grupo">${opcion("sencillo", (e.sencillo ? "☑ " : "☐ ") + M.sencillo, M.sencilloDesc, { activa: e.sencillo })}</div>` +
+        // operaciones aprobadas: cada bando elige su táctica en secreto (en línea, cada uno en su 1.er PI)
+        (e.modo === "aprobadas" && eleccion.modo !== "linea" ? `<div class="pant-grupo"><h3>${M.tacPaso}</h3><p class="pant-nota">${M.tacPasoNota}</p>` +
+          [0, 1].map(s => eleccion.modo === "ia" && s === 1
+            ? opcion("tacia", esc(M.tacDe(nombreComando(eleccion.comando[s]))), M.tacIA, { deshabilitada: true })
+            : opcion("tac:" + s, esc(M.tacDe(nombreComando(eleccion.comando[s]))), (e.tac || [])[s] ? M.tacElegida : M.tacToca, { activa: !!(e.tac || [])[s] })).join("") + "</div>" : ""),
         principal: `<button class="pant-jugar" id="pantmisionok">${M.continuar}</button>` };
     }
     case "resumen": return { titulo: I.resumenTitulo, sub: "", html:
@@ -513,9 +518,10 @@ function contenido() {
       const ultimo = paso === "ardidesB";
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
+      const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
       return { titulo: `${E.titulo(tray.tp)} · ${E.ardidesTitulo}`,
-        sub: mio ? E.ardidesSub(esc(bando(lado)), tray.cp[lado]) : E.esperaArdides(esc(TEAMNAME[lado])), html: notaPlan(lado) + gambitoNodosHTML(lado, mio) + html,
-        principal: mio ? `<button class="pant-jugar" id="pantardidesok"${faltaLanzar ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : ultimo ? E.aTiroteo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" };
+        sub: mio ? E.ardidesSub(esc(bando(lado)), tray.cp[lado]) : E.esperaArdides(esc(TEAMNAME[lado])), html: notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + html,
+        principal: mio ? `<button class="pant-jugar" id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo ? E.aTiroteo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" };
     }
     case "fin": {
       const F = T.fin, r = resultadoFinal();
@@ -528,8 +534,8 @@ function contenido() {
         const partes = [F.dCritica(d.op ? T.mision.ops[d.op].nombre : "—", d.critica), F.dBajas(d.nota)];
         if (d.bono) partes.push(F.dBono(d.bono));
         if (d.asesinato - d.nota - d.bono > 0) partes.push(F.dAMano(d.asesinato - d.nota - d.bono));
-        if (d.tactica) partes.push(F.dTactica(d.tactica));
-        if (d.primaria) partes.push(F.dPrimaria(d.primaria));
+        if (d.tactica || d.tac) partes.push(F.dTactica(d.tac ? T.mision.ops[d.tac].nombre : "—", d.tactica));
+        if (d.primCol !== null && d.primCol !== undefined) partes.push(F.dPrimaria(d.primaria, T.mision.colNombre[d.primCol]));
         if (d.sencillo) partes.push(F.dObjetivos(d.objetivos, d.porPI));
         return `<ul class="pant-fin-desglose">${partes.map(p => `<li>${p}</li>`).join("")}</ul>`;
       }
@@ -644,7 +650,12 @@ function elegir(v) {
     case "despliegue": eleccion.despliegue = v; return ir("mision");
     case "mision": {
       const e = eleccion.mision || (eleccion.mision = { modo: "preliminar", sencillo: false });
-      if (v === "sencillo") e.sencillo = !e.sencillo; else e.modo = v;
+      if (v.startsWith("tac:")) {   // la táctica de un bando, en secreto («Pásale el teléfono a…»)
+        const s = +v.slice(4);
+        return elegirTacticaSecreta(s, id => { e.tac = e.tac || [null, null]; e.tac[s] = id; }, eleccion.comando[s],
+          { pasar: eleccion.modo !== "ia", nombre: nombreComando(eleccion.comando[s]) }).then(() => render());
+      }
+      if (v === "sencillo") e.sencillo = !e.sencillo; else if (v === "preliminar" || v === "aprobadas") e.modo = v;
       return render();
     }
     case "iniciativa":
@@ -681,6 +692,11 @@ function elegir(v) {
         if (!mayControl({ team: lado })) return;
         snapshot(); cerrar();
         return gambitoNodos(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
+      if (v.startsWith("mis:")) {           // gambitos de la misión (operaciones aprobadas), en secreto
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        return usarGambitoMision(lado, v).then(() => { renderAll(); render(); });
       }
       if (v.startsWith("flex:")) {          // Tácticas flexibles: la nueva secundaria
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
@@ -726,6 +742,7 @@ function fijarIniciativa(s) {
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
   ordenArdides = [s, 1 - s];
   if (tray.tp === 1) revelarCritica(s);   // la operación crítica: 1D3 de quien tiene la iniciativa (o carta del mazo 2025)
+  if (control.ia !== null) gambitosIA(control.ia);   // la computadora: su primaria y los gambitos de su misión
   renderAll();
   irArdides("ardidesA");
 }
@@ -865,7 +882,8 @@ function empezarYa() {
     const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);
     if (c) for (const [i, w] of Object.entries((eleccion.armas || [])[s] || {})) if (ops[i] && c.armas[w]) ops[i].weapon = `${c.prefijo}.${w}`;
   }   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
-  reiniciarPuntos((eleccion.mision || {}).modo, (eleccion.mision || {}).sencillo);   // hoja de PV en blanco y la misión elegida
+  const em = eleccion.mision || {}, tacs = [0, 1].map(s => (em.tac || [])[s] || (control.ia === s ? tacticaIA(s, eleccion.comando[s]) : null));
+  reiniciarPuntos(em.modo, em.sencillo, tacs);   // hoja de PV en blanco y la misión elegida
   // cada agente con el modelo 3D que le corresponde
   for (const s of [0, 1]) {
     const picks = modelosPara(OPS.filter(o => o.team === s), teamOf(s));

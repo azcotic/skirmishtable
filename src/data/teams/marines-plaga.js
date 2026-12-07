@@ -13,6 +13,7 @@ const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, h
 export default {
   id: "3466172522",                 // id del mod en el catálogo de Steam (src/data/tts-teams.js)
   nombre: "Marines de Plaga",
+  arquetipos: ["Seguridad", "Buscar y destruir"],   // arquetipos de operación táctica: oficial
   prefijo: "mp",
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.

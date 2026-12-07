@@ -12,9 +12,8 @@ import { OPS } from '../engine/world.js';
 import { state } from '../state.js';
 import { decidirActivacion } from '../ai/facil.js';
 import { doFight, doShoot, endActivation, refreshSight, snapshot, tray, ventanaArdides } from './panels.js';
-import { accionDeOp } from '../game/misiones.js';
 import { puedeUnica } from '../game/unicas.js';
-import { hacerAccionMision, misionActual } from './ops.js';
+import { accionesDe, hacerAccionMision } from './misionjuego.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
 import { online } from '../net/sync.js';
 import { moverA } from './input.js';
@@ -145,13 +144,15 @@ export async function jugarTurnoIA() {
         await esperar(control.pausa);
       }
     }
-    // la acción de misión de la operación crítica (Asegurar, Saquear, Transmitir): si al terminar sus pasos controla un
-    // objetivo y puede hacerla, la hace (heurística sencilla: siempre vale la pena)
-    const accion = op.alive && op.ready ? accionDeOp(misionActual().op) : null;
-    if (accion && puedeUnica(op, accion, OPS, tray).ok) {
+    // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda
+    // mientras le queden PA (heurística sencilla: siempre valen la pena; nunca deja lo que lleva)
+    for (let n = 0; n < 3 && op.alive && op.ready; n++) {
+      const accion = accionesDe(op).find(id => id !== "misionDejar" && puedeUnica(op, id, OPS, tray).ok);
+      if (!accion) break;
       state.sel = op; renderAll();
       await esperar(control.pausa / 2);
-      if (hacerAccionMision(op, accion)) { renderAll(); await esperar(control.pausa / 2); }
+      if (!(await hacerAccionMision(op, accion))) break;
+      renderAll(); await esperar(control.pausa / 2);
     }
     if (op.alive && op.ready) endActivation(op);
   } catch (e) {                // un error en su jugada: se avisa y se detiene (el botón "Jugar su turno" lo reintenta)

@@ -15,6 +15,7 @@ import { engagements } from '../engine/engage.js';
 import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
 import { coneShadows, sightCone, visibilityPolygon } from '../engine/sight.js';
 import { BH, BW, DECOR, DROPZONES, MAP, OBJECTIVES, OPS, OVERHEAD, TERRAIN } from '../engine/world.js';
+import { controlDe } from '../engine/objetivos.js';
 import { pump } from '../net/sync.js';
 import { NS, el, lienzo, svg, derecho } from './dom.js';
 import { transformRaiz } from './vista2d.js';
@@ -32,7 +33,7 @@ export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across
 import { sync3DOps, sync3DOverlay, three, view3D } from '../view3d/table3d.js';
 import { retrato } from '../view3d/units.js';
 
-let gStatic, gObj, gOps, gOverlay, gTags;
+let gStatic, gObj, gOps, gOverlay, gTags, gMis;
 // how climbing this terrain is priced under the current ruleset
 function climbText(z) {
   const M = RULES.moves, can = [["reposition", M.primary], ["dash", M.secondary], ["charge", M.charge]]
@@ -148,6 +149,7 @@ export function buildStatic() {
   gOverlay = el("g", {"pointer-events":"none"});
   gOps = el("g", {});
   gTags = el("g", {"pointer-events":"none"});   // shot tags, above the tokens
+  gMis = el("g", {"pointer-events":"none", class:"mis-capa"});   // marcadores de misión sueltos y cargados (src/ui/misiones.js)
 }
 // Fine maps: the terrain grid drawn as merged cell rectangles, one SVG path per kind
 // and height so thousands of footprint cells stay a handful of DOM nodes.
@@ -210,12 +212,8 @@ function renderFineTerrain() {
 function renderObjectives() {
   gObj.innerHTML = "";
   for (const o of OBJECTIVES) {
-    const contest = [0, 0];
-    for (const op of OPS) {
-      if (!op.alive) continue;
-      if (dist(op.x, op.y, o.x, o.y) - opR(op) - OBJ_R <= CTRL + 1e-9) contest[op.team] += op.apl;
-    }
-    const owner = contest[0] > contest[1] ? 0 : contest[1] > contest[0] ? 1 : -1;
+    const cd = controlDe(o, OPS), contest = cd.apl;   // el mismo control que puntúa (con los objetivos cargados)
+    const owner = cd.controla === 0 || cd.controla === 1 ? cd.controla : -1;
     el("circle", {cx:px(o.x), cy:px(o.y), r:px(OBJ_R), fill:"#cbbfa4", stroke:"#8a7c60", "stroke-width":2}, gObj);
     el("circle", {cx:px(o.x), cy:px(o.y), r:px(OBJ_R)+4, fill:"none",
       stroke: owner===-1 ? "#8a7c60" : TEAMCOL[owner], "stroke-width": owner===-1?1:3,
@@ -223,8 +221,8 @@ function renderObjectives() {
     el("text", {x:px(o.x), y:px(o.y)+4, "text-anchor":"middle", fill:"#5a5040",
       "font-family":"'JetBrains Mono',monospace", "font-size":10, "font-weight":600}, gObj)
       .textContent = owner===-1 ? "—" : T.terreno.objetivo(contest[owner]);
-    // marcas de la operación crítica (src/ui/misiones.js): asegurado (bandera del bando), transmitiendo (anillo dorado
-    // que late) y saqueado en este PI (sello gris)
+    // marcas de las operaciones (src/ui/misiones.js): transmitiendo (anillo dorado que late) y chapitas (asegurado,
+    // saqueado, orbe, datos, inerte, descargado, dispositivos, mártires, barrido / despejado)
     const mk = marcasObjetivo.de(o.id);
     if (!mk) continue;
     const cx = px(o.x), cy = px(o.y), R = px(OBJ_R);
@@ -235,13 +233,45 @@ function renderObjectives() {
       g.appendChild(document.createElementNS(NS, "title")).textContent = titulo;
     };
     if (mk.transmite) el("circle", {cx, cy, r: R + 10, fill: "none", stroke: "#e2b23c", "stroke-width": 3, "stroke-dasharray": "5 4", class: "obj-transmite", "pointer-events": "none"}, gObj);
-    if (mk.asegurado !== null) chapa(-14, TEAMCOL[mk.asegurado], "⚑", T.mision.marca.asegurado);
-    if (mk.transmite) chapa(mk.asegurado !== null ? 14 : 0, "#e2b23c", "≋", T.mision.marca.transmite);
-    if (mk.saqueado) chapa(14, "#8a8170", "✕", T.mision.marca.saqueado, "#f5e9d8");
+    const ch = mk.chapas || [];   // chapitas en fila sobre el objetivo: asegurado, transmitiendo, saqueado, orbe, datos…
+    ch.forEach((c, k) => chapa((k - (ch.length - 1) / 2) * 24, c.fill === 'bando0' ? TEAMCOL[0] : c.fill === 'bando1' ? TEAMCOL[1] : c.fill, c.glifo, c.titulo, c.color));
+  }
+  pintarMarcadoresMision();
+}
+// marcadores de misión en la mesa (estandarte, Inteligencia, Recuperación) y lo que lleva cada agente
+function pintarMarcadoresMision() {
+  if (!gMis) return;
+  gMis.innerHTML = "";
+  if (gMis.parentNode && gMis.parentNode.lastChild !== gMis) gMis.parentNode.appendChild(gMis);   // encima de las fichas
+  const col = f => f === 'bando0' ? TEAMCOL[0] : f === 'bando1' ? TEAMCOL[1] : f;
+  const gu = marcasObjetivo.guias();   // tu táctica: el territorio rival y la línea de los flancos
+  if (gu) {
+    const z = gu.zona;
+    const r = el("rect", {x: px(z.x), y: px(z.y), width: px(z.w), height: px(z.h), fill: TEAMCOL[gu.bando], "fill-opacity": 0.07,
+      stroke: TEAMCOL[gu.bando], "stroke-width": 2, "stroke-dasharray": "10 8", "stroke-opacity": 0.55, class: "mis-territorio"}, gMis);
+    r.appendChild(document.createElementNS(NS, "title")).textContent = gu.texto;
+    if (gu.linea) el("line", {x1: px(gu.linea[0]), y1: px(gu.linea[1]), x2: px(gu.linea[2]), y2: px(gu.linea[3]), stroke: TEAMCOL[gu.bando],
+      "stroke-width": 3, "stroke-dasharray": "4 6", "stroke-opacity": 0.8, class: "mis-flanco"}, gMis);
+  }
+  for (const k of marcasObjetivo.sueltos()) {
+    const g = el("g", {class: "mis-suelto"}, gMis), x = px(k.x), y = px(k.y), r = 10;
+    el("polygon", {points: `${x},${y - r} ${x + r},${y} ${x},${y + r} ${x - r},${y}`, fill: col(k.fill), stroke: "#14110e", "stroke-width": 1.5}, g);
+    el("text", {x, y: y + 4, "text-anchor": "middle", fill: k.color || "#14110e", "font-size": 11, "font-weight": 800}, g).textContent = k.glifo;
+    g.appendChild(document.createElementNS(NS, "title")).textContent = k.titulo;
+  }
+  for (const k of marcasObjetivo.cargados()) {
+    const o = OPS.find(p => p.id === k.lleva);
+    if (!o || !o.alive) continue;
+    const R = px(opR(o)), x = px(o.x) - R * 0.8, y = px(o.y) - R * 0.8 - k.i * 14;
+    const g = el("g", {class: "mis-cargado"}, gMis);
+    el("rect", {x: x - 8, y: y - 8, width: 16, height: 16, rx: 3, fill: col(k.fill), stroke: "#14110e", "stroke-width": 1.5}, g);
+    el("text", {x, y: y + 4, "text-anchor": "middle", fill: k.color || "#14110e", "font-size": 11, "font-weight": 800}, g).textContent = k.glifo;
+    g.appendChild(document.createElementNS(NS, "title")).textContent = k.titulo;
   }
 }
 // quién pone marcas en los objetivos (src/ui/misiones.js): (idObjetivo) => { asegurado, transmite, saqueado } | null
-export const marcasObjetivo = { de: () => null };
+// sueltos(): [{ x, y, glifo, fill, titulo }] y cargados(): [{ lleva: id del agente, i, glifo, fill, titulo }]
+export const marcasObjetivo = { de: () => null, sueltos: () => [], cargados: () => [], guias: () => null };
 // la chapita del número: círculo = aliado, rombo = enemigo (no depende del color); con `texto` lleva el número del agente
 function chapaBando(g, x, y, op, fill, texto) {
   const o = op.ready ? 1 : 0.55, ali = !esquemaTelefono() || esAliado(op.team);
@@ -666,9 +696,12 @@ export function renderTray() {
 }
 // Con la opción de objetivos colocables, los marcadores de tipo 'objetivo' se suman a los del mapa; sin ella,
 // solo valen los del mapa. Se mantiene OBJECTIVES (motor) en su sitio, sin tocar el motor.
+// (lista de objetivos) => lista ajustada (src/ui/misionjuego.js)
+export const ajusteObjetivos = [];
 function sincronizarObjetivos() {
   const base = (MAP && MAP.objectives) || [];
-  const quiero = options.objetivosColocables === 'si' ? objetivosDeMapa(base, tray.marcadores) : JSON.parse(JSON.stringify(base));
+  let quiero = options.objetivosColocables === 'si' ? objetivosDeMapa(base, tray.marcadores) : JSON.parse(JSON.stringify(base));
+  for (const f of ajusteObjetivos) quiero = f(quiero);   // objetivos cargados (Células de energía): van con quien los lleva
   if (JSON.stringify(quiero) !== JSON.stringify(OBJECTIVES)) OBJECTIVES.splice(0, OBJECTIVES.length, ...quiero);
 }
 // lo que se revisa antes de cada pintado (la misión: notas de asesinato, bajas, marcadores cargados; src/ui/ops.js)

@@ -13,6 +13,7 @@ const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, h
 export default {
   id: "3592724257",                 // id del mod en el catálogo de Steam (src/data/tts-teams.js)
   nombre: "Círculo Canóptico",
+  arquetipos: ["Reconocimiento", "Seguridad"],   // arquetipos de operación táctica: por confirmar en sus reglas de equipo
   prefijo: "cc",
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion)
   reglasFaccion: ['matrizNodos'],
