@@ -969,7 +969,7 @@ export const T = {
     'Y no conocerán el miedo': 'Tus agentes lesionados no empeoran sus atributos ni los de sus armas.',
     'Tácticas flexibles': 'Cambia tu táctica de capítulo secundaria hasta el final del punto de inflexión. (Aún no tiene efecto en la app: faltan las tácticas de capítulo.)',
     'Ajustar doctrina': 'Durante la activación de un Ángel de la Muerte amigo, antes o después de una acción: si usaste Doctrina de combate este punto de inflexión, cambias la doctrina elegida.',
-    'Fisiología transhumana': 'Cuando disparan a un agente tuyo (un Ángel de la Muerte, o un Explorador Lobo que no sea el Lobo Fenrisiano), al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
+    'Fisiología transhumana': 'Cuando disparan a un Ángel de la Muerte amigo, al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
     'Asalto de choque': 'Cuando un Ángel de la Muerte amigo combate en una activación en la que Cargó, al empezar a resolver los dados de ataque: su arma de combate tiene Choque y el primer golpe de la secuencia hace 1 de daño más (hasta 7).',
     'Ira de venganza': 'Cuando un Ángel de la Muerte amigo reacciona: hace una acción de 1 PA más, gratis, distinta de la primera.',
     'Plan caprichoso': 'Al terminar la activación de un Hechicero amigo: hace una acción libre de Correr (aunque otra acción lo impidiera), o le cambias la orden.',
@@ -1028,6 +1028,9 @@ export const T = {
   },
   // Descripción propia de un ardid que otro comando tiene con el mismo nombre y otro efecto: { [id del comando]: { nombre: texto } }
   ardidDescComando: {
+    '3604255424': {
+      'Fisiología transhumana': 'Cuando disparan a un Explorador Lobo tuyo (no el Lobo Fenrisiano), al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
+    },
     '2591533422': {
       'Y no conocerán el miedo': 'Al activarse un Caballero Gris tuyo lesionado o aturdido: hasta el final de esa activación no cuenta como lesionado y no pierde LPA.',
       'Fisiología transhumana': 'Cuando disparan a un Caballero Gris tuyo, al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
