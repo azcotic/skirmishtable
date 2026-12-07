@@ -18,7 +18,7 @@ import { placeMarkerAt } from '../ui/ops.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { esTactil, hint } from '../ui/dom.js';
 import { T } from '../i18n/es.js';
-import { armDrag, clickOp, opMenuAt, setBoardPicker, tocarDestino } from '../ui/input.js';
+import { armDrag, clickOp, omitirRecolocar, opMenuAt, setBoardPicker, tocarDestino } from '../ui/input.js';
 import { colocarEn, despliegueActivo } from '../ui/despliegue.js';
 import { closeOpMenu } from '../ui/opmenu.js';
 import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
@@ -667,6 +667,7 @@ function init3D() {
     if (!t || ev.pointerId !== t.pid || (state.mode !== "target" && !t.dedo)) return;
     if (Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 10 || performance.now() - t.t > 700) return;   // fue un giro de cámara, no un toque
     if (t.suelo) { const p = view3D && three && groundPick(ev); if (p) tocarDestino(p[0], p[1], p[2]); return; }
+    if (t.dedo) omitirRecolocar(t.id);   // movimiento libre pendiente: tocar otro agente lo omite
     clickOp(t.id, true);
   });
   window.addEventListener("pointercancel", () => { tapFicha = null; });

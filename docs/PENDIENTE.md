@@ -172,4 +172,10 @@ Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes ga
 - [x] Muros (preguntas y respuestas del equipo): la matriz no se mide a través de un muro (dos nodos con un muro entre ellos no
   se unen) y un nodo no se mueve atravesándolo. Solo en Gallowdark (terreno 'wall' con noclimb, sin escotillas). SUPUESTO: las
   escotillas no cortan la matriz.
-- [ ] La computadora no usa los ardides ni mueve los nodos.
+- [x] La computadora: coloca y mueve sus nodos (cada uno hacia un objetivo distinto), usa Hiperescudos y Amplificación
+  transdinámica (guarda 1 PM), Esclavo para el sacrificio y Estallido de escudos (si el golpe lo incapacita o le sobran PM),
+  Reanimar y Escabullirse incesantemente. No usa Repulsión, Drenaalmas, Animar nodos ni Respuesta nodal.
+- [x] En línea: Control canóptico (y el Rebaño mutante) transmiten el grupo y lo que el constructo recupera.
+- [x] Movimientos libres (Reanimar y los de otros comandos) con toques en 2D y 3D; tocar otro agente los omite.
+- [x] Probado en el navegador (7-dic-2026): Manipulador, Esclavo, Reanimar con su Correr, Repulsión, Respuesta nodal, Centinela
+  armado y la computadora con el Círculo.

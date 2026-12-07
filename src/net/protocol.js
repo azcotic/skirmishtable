@@ -145,6 +145,12 @@ const armasDe = (o, l) => {
 // and a cleaned name. Null when nothing usable arrived.
 const OP_ID = /^[AB][1-9]\d?$/;
 export const opTeam = id => typeof id === "string" && OP_ID.test(id) ? (id[0] === "A" ? 0 : 1) : null;
+// Control canóptico (src/game/canoptico.js): { de: id del Geomante, prev: { ready, ap, apl, used } }
+function controlCC(c) {
+  if (!c || typeof c !== "object" || typeof c.de !== "string" || !/^[A-Z]\d{1,2}$/.test(c.de) || !c.prev || typeof c.prev !== "object") return undefined;
+  const n = v => Number.isInteger(v) ? Math.max(0, Math.min(9, v)) : 0;
+  return { de: c.de, prev: { ready: !!c.prev.ready, ap: n(c.prev.ap), apl: n(c.prev.apl), used: Array.isArray(c.prev.used) ? c.prev.used.filter(u => ACTS.includes(u)).slice(0, 12) : [] } };
+}
 export function cleanOps(incoming, local) {
   if (!Array.isArray(incoming)) return null;
   const byId = new Map(local.map(l => [l.id, l])), seen = new Set(), out = [];
@@ -189,6 +195,9 @@ export function cleanOps(incoming, local) {
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
       ataudTP: Number.isInteger(o.ataudTP) ? o.ataudTP : undefined, reanimadoTP: Number.isInteger(o.reanimadoTP) ? o.reanimadoTP : undefined,
+      // dos agentes que actúan a la vez (Rebaño mutante, Control canóptico) y lo que el constructo recupera al acabar su acción libre
+      grupo: typeof o.grupo === "string" && /^[a-zA-Z0-9-]{1,16}$/.test(o.grupo) ? o.grupo : undefined,
+      controlCanoptico: controlCC(o.controlCanoptico),
       apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) + (o.lpaMatriz ? 1 : 0) - (o.reanimarAPL ? 1 : 0) : l.apl,
       disparadas: Array.isArray(o.disparadas) ? o.disparadas.filter(k => typeof k === "string" && Object.hasOwn(WPN, k)).slice(0, 8) : [],
       base: BASE_SIZES.includes(o.base) ? o.base : undefined,

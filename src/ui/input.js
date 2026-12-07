@@ -73,6 +73,8 @@ function aterrizarLibre(d) {
   if (rc && rc.alTerminar) rc.alTerminar();
 }
 // Se acaba la recolocación sin hacerla (otra selección o Esc): quien la pidió sigue donde estaba
+// Con el dedo no hay Esc: tocar otro agente omite el movimiento libre pendiente (mapa 2D y mesa 3D)
+export function omitirRecolocar(oid) { if (state.recolocar && state.recolocar.id !== oid) { cancelarRecolocar(); state.drag = null; } }
 function cancelarRecolocar() { const rc = state.recolocar; state.recolocar = null; if (rc && rc.alTerminar) rc.alTerminar(); }
 
 /* ---------- Vuelo inmaterial (don de Tzeentch) ----------
@@ -551,7 +553,7 @@ export function wireInput() {
     const oid = ev.target.closest && ev.target.closest("[data-oid]") ? ev.target.closest("[data-oid]").getAttribute("data-oid") : null;
     if (!oid && despliegueActivo() && colocarEn(x, y)) return;   // despliegue: tocar la zona coloca un agente
     if (!oid && ev.pointerType === "touch" && tocarDestino(x, y)) return;   // táctil: tocar el destino del movimiento
-    if (oid && ev.pointerType === "touch" && state.recolocar && state.recolocar.id !== oid) { cancelarRecolocar(); state.drag = null; }   // táctil: tocar otro agente omite el movimiento libre
+    if (oid && ev.pointerType === "touch") omitirRecolocar(oid);   // táctil: tocar otro agente omite el movimiento libre
     if (oid) clickOp(oid);
   });
   // right-click (or long-press) a token: its menu (opmenu.js)

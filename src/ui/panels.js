@@ -114,6 +114,12 @@ async function usarDestino(grupos) {
 // ventanas). Muestra juntos los que se pueden usar, aplica los activados (−1 PM, usado este punto
 // de inflexión) y guarda el silencio. Devuelve los disparadores que se activaron.
 export async function ventanaArdides(momento, ctx) {
+  // la computadora: usa sola los ardides que saben decidir (d.ia), sin ventana
+  for (const { d, bando } of candidatos(tray, momento, ctx).filter(({ d, bando }) => esDeLaIA(bando) && d.ia && d.ia(ctx))) {
+    if (!activar(tray, bando, d.ardid, !!d.gratis, costeDe(d, ctx))) continue;
+    logLine(d.gratis ? T.ventanaArdid.logEquipo(TEAMNAME[bando], d.ardid) : T.ventanaArdid.log(TEAMNAME[bando], d.ardid, costeDe(d, ctx)));
+    await d.efecto(ctx);
+  }
   const c = candidatos(tray, momento, ctx).filter(({ bando }) => !esDeLaIA(bando) && mayControl({ team: bando }));
   if (!c.length) return [];
   const { activar: si, silenciar: no } = await ofrecerArdides({ pm: tray.cp,

@@ -42,7 +42,7 @@ import { ARDID_K, pedirSsshhhh } from './kommandos.js';
 import { prepararClarividencia } from '../game/nemesis.js';
 import { bandoConPlata, elegirPlata, plataElegida, ppcAlEmpezarPI } from './caballeros.js';
 import { ARDID_C, animarNodos, colocarNodosSolos, costeAnimar, escabullirse, escabullirseSolo, faltanNodos, gambitoNodos, gastarAnimar, juegaCC,
-  prepararNodosDespiertos, puedeEscabullirse, respuestaNodal } from './canoptico.js';
+  prepararNodosDespiertos, puedeEscabullirse, respuestaNodal, estrategiaIA } from './canoptico.js';
 import { esCC } from '../game/canoptico.js';
 import { pasarTurno } from './panels.js';
 import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
@@ -769,7 +769,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) escabullirseSolo(s);   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));

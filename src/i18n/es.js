@@ -1414,6 +1414,7 @@ export const T = {
     encima: 'Ahí ya hay otro nodo.', atraviesaMuro: 'Un nodo no puede atravesar un muro.', demasiadoLejos: max => `Está a más de ${pulg(max)}.`,
     logColoca: n => `Nodo de obeliscos ${n} colocado.`,
     logMueve: d => `Un nodo de obeliscos se mueve ${pulg(d)}.`,
+    logIAArdid: (b, n, c) => `${b} usa el ardid ${n} (−${c} PM).`,
     logSolos: b => `Los nodos de obeliscos del bando ${b} se colocan solos en su territorio.`,
     logAnimar: 'Animar nodos de obeliscos: los nodos cambian de posición; ahora activa el rival.',
     logDespiertos: n => `Nodos de obeliscos despiertos: ${n} ${n === 1 ? 'uso' : 'usos'} de Animar nodos de obeliscos sin coste.`,

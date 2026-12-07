@@ -28,7 +28,7 @@
  */
 import { ajustesArma, repiteDefensaValor } from '../engine/dice.js';
 import { aplExtraObjetivo, controlForzado } from '../engine/objetivos.js';
-import { BH, BW, DROPZONES, KINDS, OPS } from '../engine/world.js';
+import { BH, BW, DROPZONES, KINDS, OBJECTIVES, OPS } from '../engine/world.js';
 import { distanciaAZona } from '../engine/deploy.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { aturdir, danarAgente } from '../engine/efectos.js';
@@ -46,7 +46,8 @@ import * as C from '../game/canoptico.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
 import { state } from '../state.js';
-import { TEAMNAME, WPN } from '../config.js';
+import { OBJ_R, TEAMNAME, WPN } from '../config.js';
+import { esDeLaIA } from './control.js';
 
 export const COSTE_ARDID_CC = 1;   // confirmar costo: las cartas no lo muestran
 export const ARDID_C = {
@@ -122,6 +123,7 @@ registrarDisparador({
   id: 'estallido', ardid: ARDID_C.estallido, momento: 'recibirDano', coste: () => COSTE_ARDID_CC,
   quien: ctx => ctx.b.team,
   condicion: ctx => protegido(ctx.a, ctx.b) && (ctx.normales || 0) > 0 && ctx.w.dmgN > 0 && ctx.r.dmg > 0,
+  ia: ctx => ctx.r.dmg >= ctx.b.wounds || tray.cp[ctx.b.team] >= 2,   // la computadora: si lo salva, o si le sobran PM
   efecto: ctx => {
     ctx.r.dmg = Math.max(0, ctx.r.dmg - ctx.w.dmgN); ctx.r.notes.push('estallido');
     registro(T.canoptico.logEstallido(ctx.b.name));
@@ -427,8 +429,13 @@ registrarDisparador({
   id: 'esclavo', ardid: ARDID_C.esclavo, momento: 'elegirBlanco', coste: () => COSTE_ARDID_CC,
   quien: ctx => ctx.b.team,
   condicion: ctx => C.esGeomante(ctx.b) && !!ctx.a && ctx.a.team !== ctx.b.team && sustitutos(ctx.b).length > 0 && (ctx.combate || !conAreaORafaga(ctx.a)),
+  ia: () => true,   // la computadora siempre protege a su Geomante
   efecto: async ctx => {
     const lista = sustitutos(ctx.b);
+    if (esDeLaIA(ctx.b.team)) {   // el constructo con más heridas
+      ctx.sustituto = [...lista].sort((x, y) => y.wounds - x.wounds)[0];
+      registro(CN().logEsclavo(ctx.sustituto.name, ctx.b.name)); return;
+    }
     const id = await elegirOpcion({ titulo: ARDID_C.esclavo, quien: TEAMNAME[ctx.b.team], texto: CN().esclavoTexto(ctx.b.name), porDefecto: lista[0].id,
       opciones: lista.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}`, detalle: `${o.wounds}/${o.maxW} H` })) });
     ctx.sustituto = lista.find(o => o.id === id) || lista[0];
@@ -504,4 +511,46 @@ export async function respuestaNodal(s, coste = COSTE_ARDID_CC) {
   tray.ardides[s] = [...usados.filter(n => n !== quitar), nuevo];
   registro(quitar ? CN().logRespuestaCambia(quitar, nuevo) : CN().logRespuestaUsa(nuevo));
   return true;
+}
+
+/* ---------- La computadora con el Círculo Canóptico ---------- */
+// Gambito de los nodos: cada nodo va hasta 3″ hacia un marcador de objetivo (uno por nodo, los pares más cercanos primero), sin atravesar
+// muros ni chocar con otros nodos. Si ya está a 1″ o menos del suyo, se queda.
+export function moverNodosSolos(s) {
+  if (!juegaCC(s) || !tray || tray.tp <= 1) return 0;
+  tray.nodosMovidos = tray.nodosMovidos && tray.nodosMovidos.tp === tray.tp ? tray.nodosMovidos : { tp: tray.tp, ids: [] };
+  // reparto: primero el par nodo-objetivo más cercano de todos, luego el siguiente, sin repetir ninguno
+  const pares = nodosDeBando(s).flatMap(m => OBJECTIVES.map(o => ({ m, o, d: dist(m.x, m.y, o.x, o.y) }))).sort((a, b) => a.d - b.d);
+  const conNodo = new Set(), conObj = new Set(), reparto = [];
+  for (const q of pares) if (!conNodo.has(q.m.id) && !conObj.has(q.o)) { conNodo.add(q.m.id); conObj.add(q.o); reparto.push(q); }
+  let n = 0;
+  for (const { m, o: obj } of reparto) {
+    if (tray.nodosMovidos.ids.includes(m.id)) continue;
+    const d = dist(m.x, m.y, obj.x, obj.y), falta = d - m.r - OBJ_R - 0.5;   // acabar a medio dedo de su borde
+    if (falta <= 0.25) continue;
+    for (let k = Math.min(C.MOVER_GAMBITO, falta); k > 0.25; k -= 0.5) {
+      const x = m.x + (obj.x - m.x) * k / d, y = m.y + (obj.y - m.y) * k / d;
+      if (!enMesa(x, y, m.r) || choca(x, y, m.r, m.id) || C.muroEntre(m, { x, y })) continue;
+      tray.marcadores = tray.marcadores.map(q => q.id === m.id ? { ...q, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 } : q);
+      tray.nodosMovidos.ids.push(m.id);
+      registro(CN().logMueve(+k.toFixed(1)));
+      n++;
+      break;
+    }
+  }
+  if (n) redibujar();
+  return n;
+}
+// Fase de estrategia de la computadora: mueve los nodos y usa Hiperescudos (1 PM) y, si aún tiene 2 PM, Amplificación
+// transdinámica, guardando al menos 1 PM para Esclavo para el sacrificio o Estallido de escudos.
+export function estrategiaIA(s) {
+  if (!juegaCC(s) || !tray || !esDeLaIA(s)) return;
+  moverNodosSolos(s);
+  tray.ardides = tray.ardides || [[], []];
+  for (const [n, minimo] of [[ARDID_C.hiper, COSTE_ARDID_CC], [ARDID_C.ampl, COSTE_ARDID_CC + 1]]) {
+    if (tray.ardides[s].includes(n) || tray.cp[s] < minimo) continue;
+    tray.cp[s] -= COSTE_ARDID_CC;
+    tray.ardides[s] = [...tray.ardides[s], n];
+    registro(CN().logIAArdid(TEAMNAME[s], n, COSTE_ARDID_CC));
+  }
 }
