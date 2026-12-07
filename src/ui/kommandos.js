@@ -19,11 +19,12 @@
  * - Zolo ez un razguño (recibirDano): ignora el daño de un dado de ataque normal contra un Orkomando (no Garrapato Bomba ni Grot).
  * - Aztutoz pero brutoz (combatir): con orden de ocultarse y tras Cargar, el primer éxito normal pasa a crítico.
  * - ¡Machakazloz! (finTiroteo, al pulsar Fin del PI): un Orkomando con un enemigo en su zona de control hace un Combatir libre.
- * - No te parez (inicioActivacion): hasta el siguiente punto de inflexión ignora cambios a su LPA. SUPUESTO: solo se ofrece
- *   al activarse; no se ofrece al cambiar el LPA a mitad de la activación de otro agente.
+ * - No te parez (inicioActivacion y cambioLPA): hasta el siguiente punto de inflexión ignora cambios a su LPA. Se ofrece al
+ *   activarse y, fuera de línea, cuando un Orkomando queda aturdido (tras la tirada que lo aturde: entonces se deshace la
+ *   bajada de LPA). SUPUESTO: solo se pregunta una vez por agente y punto de inflexión al bajarle el LPA.
  */
 import { ajustesArma, ajustesDefensa, effSave, trasCombate } from '../engine/dice.js';
-import { ignoraAturdir } from '../engine/efectos.js';
+import { ignoraAturdir, quitarAturdido } from '../engine/efectos.js';
 import { SHOT_KINDS, judgeShot, sinBlancoEnCobertura } from '../engine/shots.js';
 import { CTRL, WPN } from '../config.js';
 import { opGap } from '../engine/geometry.js';
@@ -109,6 +110,24 @@ registrarDisparador({
   condicion: ctx => esOrko(ctx.op) && ctx.op.alive && !noParezActivo(ctx.op),
   efecto: ctx => { ctx.op.noParezTP = tray.tp; registro(T.kommandos.logNoParez(ctx.op.name)); },
 });
+// Al bajarle el LPA (aturdido) a mitad de otra activación: lo ignora, así que recupera el LPA que tenía
+registrarDisparador({
+  id: 'noParezLPA', ardid: ARDID_K.noParez, momento: 'cambioLPA', coste: () => COSTE_ARDID_KOMMANDOS,
+  quien: ctx => ctx.op.team,
+  condicion: ctx => esOrko(ctx.op) && ctx.op.alive && !!ctx.op.aturdido && !noParezActivo(ctx.op),
+  efecto: ctx => {
+    const op = ctx.op;
+    op.noParezTP = tray.tp;
+    if (quitarAturdido(op) && op.ready && !(op.used || []).length) op.ap = op.apl;   // aún no activó: recupera ese PA
+    registro(T.kommandos.logNoParez(op.name));
+  },
+});
+// Los Orkomandos aturdidos a los que aún no se les ofreció No te parez en este punto de inflexión (los marca como ofrecidos)
+export function aturdidosNoParez() {
+  const out = OPS.filter(o => o.alive && esOrko(o) && o.aturdido && !noParezActivo(o) && o.noParezPreg !== (tray && tray.tp));
+  for (const o of out) o.noParezPreg = tray.tp;
+  return out;
+}
 
 /* ---------- Garrapato Bomba: Explosiva* ---------- */
 disparoAutoBlanco.push((op, w) => esGarrapato(op) && esExplosiva(w));
