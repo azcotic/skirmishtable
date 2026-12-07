@@ -27,7 +27,7 @@
  * incesantemente, Centinela armado, Control de nodo de obeliscos.
  */
 import { ajustesArma, repiteDefensaValor } from '../engine/dice.js';
-import { aplExtraObjetivo, controlForzado } from '../engine/objetivos.js';
+import { aplExtraObjetivo, controlForzado, enRangoMision } from '../engine/objetivos.js';
 import { BH, BW, DROPZONES, KINDS, OBJECTIVES, OPS } from '../engine/world.js';
 import { distanciaAZona } from '../engine/deploy.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
@@ -46,7 +46,7 @@ import * as C from '../game/canoptico.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
 import { state } from '../state.js';
-import { OBJ_R, TEAMNAME, WPN } from '../config.js';
+import { CTRL, OBJ_R, TEAMNAME, WPN } from '../config.js';
 import { esDeLaIA } from './control.js';
 
 export const COSTE_ARDID_CC = 1;   // confirmar costo: las cartas no lo muestran
@@ -554,3 +554,10 @@ export function estrategiaIA(s) {
     registro(CN().logIAArdid(TEAMNAME[s], n, COSTE_ARDID_CC));
   }
 }
+
+/* ---------- Control de nodo de obeliscos (Geomante) ---------- */
+// En las acciones de misión que piden controlar un marcador, el Geomante puede medir desde uno de sus nodos: cuenta como si tuviera
+// el objetivo en su zona de control cuando está a 1″ o menos del borde de un nodo (el objetivo lo tiene que controlar su bando).
+// Las de la app (Asegurar, Saquear, Transmitir) lo piden todas; Recoger marcador y Recuperar, que quedan fuera, aún no existen.
+// Operar portillo con una escotilla junto a un nodo: aún no hay esa acción.
+enRangoMision.push((op, obj) => C.esGeomante(op) && nodosDeBando(op.team).some(n => dist(n.x, n.y, obj.x, obj.y) - n.r - OBJ_R <= CTRL + 1e-9));

@@ -180,8 +180,9 @@ Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes ga
   Geomante comparten activación; una acción de 1 PA y 2″ como mucho), Brecha molecular (su siguiente movimiento va en línea
   recta), Reanimar (se usa solo, en disparos; luego Correr libre), Escabullirse incesantemente (gambito desde el 2.º PI) y
   Centinela armado.
-- [ ] Control de nodo de obeliscos: la app aún no tiene acciones de misión ni Operar portillo; cuando existan, medir el control
-  desde un nodo.
+- [x] Control de nodo de obeliscos: el Geomante puede hacer Asegurar, Saquear y Transmitir en un objetivo que su bando controla y
+  que está a 1″ o menos de uno de sus nodos (gancho enRangoMision de src/engine/objetivos.js, usado en src/ui/ops.js).
+- [ ] Control de nodo de obeliscos con Operar portillo (escotilla a 1″ o menos de un nodo): cuando exista esa acción.
 - [x] Confirmado por el usuario (7-dic-2026): distancia entre nodos de borde a borde; "en la matriz" = la peana la toca;
   "interpuesta" = la línea de centro a centro la cruza; marcador de 1″; ardides de 1 PM.
 - [x] Muros (preguntas y respuestas del equipo): la matriz no se mide a través de un muro (dos nodos con un muro entre ellos no

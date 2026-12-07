@@ -10,7 +10,7 @@
 import { T } from '../i18n/es.js';
 import { CTRL, TEAMNAME } from '../config.js';
 import { OPS, OBJECTIVES, BW, BH, DROPZONES } from '../engine/world.js';
-import { controlDeTodos, controlForzado, enRangoDe, controlDe } from '../engine/objetivos.js';
+import { controlDeTodos, controlForzado, enRangoDe, enRangoMision, controlDe } from '../engine/objetivos.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { sightAnalysis } from '../engine/sight.js';
 import { enZonaDeControl } from '../game/acciones.js';
@@ -64,7 +64,8 @@ function controlCargado(obj) {
 
 /* ---------- contexto de una acción ---------- */
 // los objetivos que `op` tiene en su zona de control y que su bando controla (ids)
-export const objetivosControlados = op => OBJECTIVES.filter(o => enRangoDe(op, o) && controlDe(o, OPS).controla === op.team).map(o => o.id);
+// (o que alguna regla le deja medir desde otro sitio: Control de nodo de obeliscos del Geomante, src/ui/canoptico.js)
+export const objetivosControlados = op => OBJECTIVES.filter(o => (enRangoDe(op, o) || enRangoMision.some(f => f(op, o))) && controlDe(o, OPS).controla === op.team).map(o => o.id);
 export function ctxDe(op, accion = null) {
   const m = misionActual(), g = geo(), t = op.team, enRango = objetivosControlados(op);
   const recogibles = [];
