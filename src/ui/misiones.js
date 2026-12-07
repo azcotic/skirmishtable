@@ -10,7 +10,7 @@ import { G, T } from '../i18n/es.js';
 import { TEAMCOL_LT, TEAMNAME } from '../config.js';
 import { AFINIDAD_IA, ID_ARQUETIPO, OPS_CRITICAS, OPS_TACTICAS, TOPE_OP, MAZO_2025, tacticasDe } from '../data/misiones.js';
 import { TTS_OPS } from '../data/tts-ops.js';
-import { gambitosPendientes, pvCrit, pvCritPI, pvTac, pvTacPI, topePIDe } from '../game/misiones.js';
+import { OCULTO, gambitosPendientes, pvCrit, pvCritPI, pvTac, pvTacPI, topePIDe } from '../game/misiones.js';
 import { UNICAS, paUnica, puedeUnica } from '../game/unicas.js';
 import { OPS, OBJECTIVES } from '../engine/world.js';
 import { controlDeTodos } from '../engine/objetivos.js';
@@ -163,7 +163,7 @@ const consejo = tx => tx.consejo ? `<p class="ms-consejo">${esc(tx.consejo)}</p>
 function htmlTactica(m, fila) {
   if (m.modo !== "aprobadas") return "";
   const bloques = [0, 1].map(s => {
-    const id = m.tac[s], ve = veoTactica(s);
+    const id = m.tac[s], ve = veoTactica(s) && id !== OCULTO;   // en línea, la del rival llega oculta hasta que la revela
     const cab = `<b style="color:${TEAMCOL_LT[s]}">${esc(nombreBando(s))}</b>`;
     if (!id) return `<div class="ms-tac">${cab} <span class="ms-secreto">${M.tacSinElegir}</span></div>`;
     if (!ve) return `<div class="ms-tac">${cab} <span class="ms-secreto" aria-label="${M.secreta}">?</span> <small>${M.secretaHasta}</small>
@@ -178,7 +178,7 @@ function htmlTactica(m, fila) {
   const prim = [0, 1].map(s => {
     const p = m.prim[s], cab = `<b style="color:${TEAMCOL_LT[s]}">${esc(nombreBando(s))}</b>`;
     if (p === null) return `<li>${cab} ${tray.tp <= 1 ? M.primPend : M.primSin}</li>`;
-    return `<li>${cab} ${veoPrimaria(s) ? `★ ${M.colNombre[p]}${m.primRev ? ` · +${desglosePV(s).primaria} ${G.pv.abrev}` : ` · ${M.alFinal}`}` : `<span class="ms-secreto">?</span> <small>${M.secretaHasta}</small>`}</li>`;
+    return `<li>${cab} ${veoPrimaria(s) && p !== OCULTO ? `★ ${M.colNombre[p]}${m.primRev ? ` · +${desglosePV(s).primaria} ${G.pv.abrev}` : ` · ${M.alFinal}`}` : `<span class="ms-secreto">?</span> <small>${M.secretaHasta}</small>`}</li>`;
   }).join("");
   return `<section class="ms-op"><h3><span class="ms-et">${M.tactica}</span> ${M.tacticaTitulo}</h3><p>${esc(M.tacticaDesc)}</p>${bloques}</section>
     <section class="ms-op"><h3><span class="ms-et">★</span> ${M.primaria}</h3><p>${esc(M.primariaDesc)}</p><ul class="ms-pv">${prim}</ul></section>`;

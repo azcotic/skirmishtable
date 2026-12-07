@@ -124,13 +124,13 @@ function vigilarBajas() {
   for (const o of OPS) {
     if (o.deployed === false) continue;
     if (o.alive) { if (m.bajas.includes(o.id)) { MG.alVolver(m, o.id); cambio = true; } continue; }
-    if (m.bajas.includes(o.id)) continue;
+    if (!MG.bajaPendiente(m, o.id)) continue;   // (en línea, lo de una táctica que aquí no se conoce lo cuenta su dueño)
     const k = o.incapacitadoPor ? opPorId(o.incapacitadoPor) : (state.sel && state.sel.team !== o.team ? state.sel : null);
     const ev = { id: o.id, team: o.team, maxW: o.maxW || 0, prescindible: prescindible(o), x: o.x, y: o.y,
       disputados: OBJECTIVES.filter(ob => enRangoDe(o, ob)).map(ob => ob.id),
       asesino: k ? { id: k.id, team: k.team } : null,
       asesinoCercaZona: !!k && MG.aZona(g, o.team, k.x, k.y, opR(k)) <= 6 + 1e-9 };
-    const antes = [...m.tacRev], soltadas = MG.cargasDe(m, o.id).length;
+    const antes = [...m.tacRev], soltadas = m.bajas.includes(o.id) ? 0 : MG.cargasDe(m, o.id).length;
     const r = MG.alBaja(m, ev);
     cambio = true;
     if (soltadas) logLine(M().logSuelta(o.name, soltadas));
@@ -162,17 +162,40 @@ function ctxFinPI() {
     llevaIntel: s => (m.cargas || []).some(c => c.tipo === 'intel' && c.dueno === s && c.lleva && enMesa(opPorId(c.lleva)) && opPorId(c.lleva).team === s) };
 }
 // Devuelve los PV de la táctica que ganó cada bando al final de este PI
+// (en línea, la táctica del rival que aún no se reveló no se conoce aquí: la puntúa su navegador al recibir la jugada,
+// ponerAlDia; finPI y finTac dicen qué falta)
 export function puntuarTacticasFinPI(tp) {
   const m = misionActual(), ganados = [0, 0];
+  m.finPI = Math.max(m.finPI | 0, tp);
   if (m.modo !== 'aprobadas') return ganados;
   const ctx = ctxFinPI(), r = MG.puntuarTacFinPI(m, tp, ctx);
-  for (const s of [0, 1]) if (r.pv[s] > 0) {
-    const v = MG.sumarTac(m, opsState.score, s, tp, r.pv[s]);
-    MG.consumirTac(m, s, v, ctx);
-    ganados[s] += v;
-    logLine(M().logFinPI(TEAMNAME[s], M().ops[m.tac[s]].nombre, v, M().logTac), v > 0);
+  if (!m.finTac) m.finTac = [0, 0];
+  for (const s of [0, 1]) {
+    if (!MG.tacOculta(m, s)) m.finTac[s] = tp;
+    if (r.pv[s] > 0) ganados[s] += sumarTacFin(m, s, tp, r.pv[s], ctx);
   }
   return ganados;
+}
+function sumarTacFin(m, s, tp, n, ctx) {
+  const v = MG.sumarTac(m, opsState.score, s, tp, n);
+  MG.consumirTac(m, s, v, ctx);
+  logLine(M().logFinPI(TEAMNAME[s], M().ops[m.tac[s]].nombre, v, M().logTac), v > 0);
+  return v;
+}
+// Antes de cada pintado: lo que el otro navegador no pudo hacer por no conocer un secreto de este (en línea) — la táctica
+// propia al final del PI que terminó allí, y el objetivo inerte de Reiniciar cuando ya se conocen las dos elecciones
+function ponerAlDia() {
+  const m = misionActual();
+  if (!OPS.length || state.replay || m.modo !== 'aprobadas') return;
+  if (MG.resolverReinicio(m, idsObjetivos())) logLine(M().logInerte(m.inerte.map(nombreObjetivo).join(', ')), true);
+  const tp = m.finPI | 0;
+  if (!m.finTac) m.finTac = [0, 0];
+  for (const s of [0, 1]) {
+    if (tp < 1 || (m.finTac[s] | 0) >= tp || MG.tacOculta(m, s)) continue;
+    m.finTac[s] = tp;
+    const ctx = ctxFinPI(), r = MG.puntuarTacFinPI(m, tp, ctx, s);
+    if (r.pv[s] > 0) sumarTacFin(m, s, tp, r.pv[s], ctx);
+  }
 }
 // Final de la batalla: marcadores cargados, y se revelan la táctica y la primaria de cada bando
 export function puntuarFinBatallaMision() {
@@ -185,7 +208,7 @@ export function puntuarFinBatallaMision() {
   }
   if (m.modo === 'aprobadas') {
     m.primRev = true; m.tacRev = [!!m.tac[0], !!m.tac[1]];
-    for (const s of [0, 1]) if (m.prim[s] !== null) logLine(M().logPrimaria(TEAMNAME[s], M().colNombre[m.prim[s]]), true);
+    for (const s of [0, 1]) if (m.prim[s] !== null && m.prim[s] !== MG.OCULTO) logLine(M().logPrimaria(TEAMNAME[s], M().colNombre[m.prim[s]]), true);
   }
 }
 
@@ -224,7 +247,7 @@ export function fijarReinicio(team, obj) {
   snapshot();
   if (!MG.elegirReinicio(m, team, obj, idsObjetivos())) return false;
   logLine(M().logReinicioElegido(TEAMNAME[team]));
-  if (m.reinicio[0] && m.reinicio[1]) logLine(M().logInerte(m.inerte.map(nombreObjetivo).join(', ')), true);
+  if ((m.inerte || []).length) logLine(M().logInerte(m.inerte.map(nombreObjetivo).join(', ')), true);
   cambiado(); return true;
 }
 export function revelarFlanco(team) {
@@ -282,7 +305,7 @@ export function contextoIA(team) {
 
 /* ---------- conexión ---------- */
 export function registrarMisionJuego() {
-  antesDePintar.push(vigilarBajas);
+  antesDePintar.push(vigilarBajas, ponerAlDia);
   ajusteObjetivos.push(ajustarObjetivos);
   controlForzado.push(obj => controlCargado(obj));
   unicasExtra.push(op => accionesDe(op));

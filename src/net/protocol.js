@@ -6,7 +6,7 @@
 
 import { BASE_SIZES, WPN } from "../config.js";
 import { limpiar as limpiarMarcadores } from "../game/marcadores.js";
-import { limpiarMision } from "../game/misiones.js";
+import { OCULTO, limpiarMision, ocultarSecretos } from "../game/misiones.js";
 import { ARMA_ARPON, ARMA_DINAMITA, ARMA_REBANADORA, COMANDO as COMANDO_ORKOS, KACHIVACHEZ } from "../game/kommandos.js";
 import { DEFAULT_ROSTER, KINDS, MAX_SIDE, ajustarAgente, mkOp, opName } from "../engine/world.js";
 
@@ -74,14 +74,18 @@ export function updateProblem(prev, next, seat) {
     const ma = a.mision || {}, mb = b.mision || {};
     if (ma.op && mb.op !== ma.op) return "the Crit Op is already decided";
     if ((mb.modo || "preliminar") !== (ma.modo || "preliminar") || !!mb.sencillo !== !!ma.sencillo) return "only the host sets the mission";
-    // la táctica, la primaria y los gambitos de misión de cada bando solo los elige su jugador (y una vez elegidos no cambian)
-    const suyo = (k, s) => JSON.stringify((mb[k] || [])[s] ?? null) !== JSON.stringify((ma[k] || [])[s] ?? null);
+    // la táctica, la primaria y los gambitos de misión de cada bando solo los elige su jugador (y una vez elegidos no cambian).
+    // Lo secreto viaja como OCULTO hasta que se revela (sync.js): el OCULTO del otro bando es «lo que ya tiene», y pasar de
+    // OCULTO al valor real es revelarlo.
+    const val = (x, k, s) => (x[k] || [])[s] ?? null;
+    const suyo = (k, s) => JSON.stringify(val(mb, k, s)) !== JSON.stringify(val(ma, k, s));
     for (const k of ["tac", "prim"]) {
       // (volver a null es una partida nueva)
-      if (suyo(k, other) && (mb[k] || [])[other] != null) return "the other side's ops belong to the other player";
-      if ((ma[k] || [])[seat] != null && (mb[k] || [])[seat] != null && suyo(k, seat)) return "a secret op is already chosen";
+      if (suyo(k, other) && val(mb, k, other) != null && val(mb, k, other) !== OCULTO) return "the other side's ops belong to the other player";
+      if (val(ma, k, seat) != null && val(mb, k, seat) != null && val(ma, k, seat) !== OCULTO && val(mb, k, seat) !== OCULTO && suyo(k, seat))
+        return "a secret op is already chosen";
     }
-    for (const k of ["enviado", "reclamo", "reinicio"]) if ((mb[k] || [])[other] != null && suyo(k, other)) return "the other side's gambits belong to the other player";
+    for (const k of ["enviado", "reclamo", "reinicio"]) if (val(mb, k, other) != null && val(mb, k, other) !== OCULTO && suyo(k, other)) return "the other side's gambits belong to the other player";
     const decidida = !ma.op && !!mb.op;
     if (b.set !== a.set && !decidida || b.crit !== a.crit && !decidida) return "only the host sets the season and Crit Op";
     const mineOnly = k => JSON.stringify((b[k] || [])[other]) !== JSON.stringify((a[k] || [])[other]);
@@ -126,6 +130,12 @@ export function cleanMission(m, catalog) {
            primary: pair(m && m.primary, 3), score, pvObj, ...(markers.length ? { markers } : {}),
            mision: limpiarMision(m && m.mision),   // la operación crítica, sus marcas y PV automáticos (src/game/misiones.js)
            notes: [0, 1].map(i => cleanNotes(m && m.notes && m.notes[i])), noteEdit: m && m.noteEdit === "any" ? "any" : "own" };
+}
+// What a player's browser sends: its own side's secret Tac Op, Primary and Reboot pick as OCULTO until they're revealed
+// (src/game/misiones.js ocultarSecretos). The other browser never gets them early; the sender keeps the real ones.
+export function hideSecrets(g, seat) {
+  if (!g || !g.mission || !g.mission.mision || (seat !== 0 && seat !== 1)) return g;
+  return { ...g, mission: { ...g.mission, mision: ocultarSecretos(g.mission.mision, seat) } };
 }
 // A side's status cards: up to 12, each three short lines of the players' own text.
 const NOTE_LEN = { h: 30, m: 24, s: 90 };

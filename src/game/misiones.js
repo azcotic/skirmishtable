@@ -42,6 +42,9 @@ export const misionNueva = (modo = 'preliminar', sencillo = false) => ({
   // operaciones aprobadas: táctica y primaria de cada bando
   tac: [null, null], tacRev: [false, false], pvTac: cero4(), prim: [null, null], primRev: false,
   papel: {}, bajas: [], cargas: [], sig: 0,
+  // en línea: las bajas ya contadas para la táctica de cada bando, el último PI que terminó y el último en que se puntuó la
+  // táctica de cada bando (si el otro navegador no la conocía, la puntúa el de su dueño al recibir la jugada)
+  bajasTac: listas(), finPI: 0, finTac: [0, 0],
   // críticas: El orbe, Datos (Compilar en este PI, compilaciones por bando), Descargar, Reiniciar (inertes y lo elegido
   // en el gambito), Reclamar propiedad (lo reclamado en este PI y los ya usados)
   orbe: null, datos: {}, compilado: [], compilados: [0, 0], descargado: [], inerte: [], reinicio: [null, null],
@@ -335,10 +338,16 @@ export function reclamar(m, team, obj, tipo) {
 export function elegirReinicio(m, team, obj, ids) {
   if (m.op !== 'reiniciar' || !ids.includes(obj)) return false;
   m.reinicio[team] = obj;
-  if (m.reinicio[0] && m.reinicio[1]) {
-    m.inerte = m.reinicio[0] === m.reinicio[1] ? [m.reinicio[0]] : ids.filter(id => !m.reinicio.includes(id)).slice(0, 1);
-  }
+  resolverReinicio(m, ids);
   return true;
+}
+// Con las dos elecciones conocidas (en línea, la del rival llega OCULTO hasta que los dos eligieron), queda el inerte.
+// Devuelve true si se resolvió ahora.
+export function resolverReinicio(m, ids) {
+  const [a, b] = m.reinicio || [];
+  if (m.op !== 'reiniciar' || !a || !b || a === OCULTO || b === OCULTO || (m.inerte || []).length) return false;
+  m.inerte = a === b ? [a] : ids.filter(id => !m.reinicio.includes(id)).slice(0, 1);
+  return m.inerte.length > 0;
 }
 // los gambitos que le faltan a `team` en este PI (ids: 'primaria', 'enviado', 'reclamar', 'reiniciar')
 export function gambitosPendientes(m, team, tp) {
@@ -355,27 +364,47 @@ export function gambitosPendientes(m, team, tp) {
 // ev: { id, team (de la víctima), maxW, prescindible, x, y, disputados: ids de objetivos que disputaba,
 //       asesino: { id, team } | null, asesinoCercaZona: el asesino está a 6″ o menos de la zona de despliegue rival }
 // Solo una vez por agente. Suelta lo que llevaba. Devuelve { tac: [PV ×2] (Desbandada), revela: [bool ×2] }.
+// En línea, la táctica de un bando que aún no se reveló no la conoce el otro navegador (OCULTO): lo de esa táctica lo cuenta
+// el navegador de su dueño al recibir la jugada (bajasTac[s]: las bajas ya contadas para la táctica de s).
 export function alBaja(m, ev) {
   const r = { tac: [0, 0], revela: [false, false] };
-  if (!m || m.bajas.includes(ev.id)) return r;
-  m.bajas = [...m.bajas, ev.id];
-  soltarCargas(m, ev.id, ev.x, ev.y);
-  if (!aprobadas(m) || ev.prescindible) return r;   // Prescindible: no cuenta para las operaciones
-  const v = ev.team, k = 1 - v, dis = ev.disputados || [], mata = ev.asesino && ev.asesino.team === k ? ev.asesino : null;
-  if (tacticaDe(m, v) === 'martires' && dis.length && !m.martirOps.includes(ev.id)) {   // una ficha de Mártir por agente
-    m.martirOps = [...m.martirOps, ev.id];
-    for (const o of dis) { const f = m.martir[o] || [0, 0]; f[v]++; m.martir = { ...m.martir, [o]: f }; }
-    r.revela[v] = true;
+  if (!m) return r;
+  if (!m.bajasTac) m.bajasTac = [m.bajas.slice(), m.bajas.slice()];   // misión de antes: lo ya contado, contado
+  if (!m.bajas.includes(ev.id)) {
+    m.bajas = [...m.bajas, ev.id];
+    soltarCargas(m, ev.id, ev.x, ev.y);
   }
-  if (tacticaDe(m, k) === 'robar') { nuevaCarga(m, { tipo: 'intel', dueno: k, x: ev.x, y: ev.y }); r.revela[k] = true; }
-  if (tacticaDe(m, k) === 'barrer' && dis.length) { m.barrido[k] = [...new Set([...m.barrido[k], ...dis])]; r.revela[k] = true; }
-  if (mata && tacticaDe(m, k) === 'dominar') { m.domina = { ...m.domina, [mata.id]: (m.domina[mata.id] | 0) + (ev.maxW >= 13 ? 2 : 1) }; r.revela[k] = true; }
-  if (mata && tacticaDe(m, k) === 'desbandada' && ev.asesinoCercaZona) r.tac[k] = ev.maxW >= 12 ? 2 : 1;
+  if (!aprobadas(m)) return r;
+  const v = ev.team, k = 1 - v, dis = ev.disputados || [], mata = ev.asesino && ev.asesino.team === k ? ev.asesino : null;
+  for (const s of [v, k]) {
+    if (tacOculta(m, s) || m.bajasTac[s].includes(ev.id)) continue;
+    m.bajasTac[s] = [...m.bajasTac[s], ev.id];
+    if (ev.prescindible) continue;   // Prescindible: no cuenta para las operaciones
+    if (s === v) {
+      if (tacticaDe(m, v) === 'martires' && dis.length && !m.martirOps.includes(ev.id)) {   // una ficha de Mártir por agente
+        m.martirOps = [...m.martirOps, ev.id];
+        for (const o of dis) { const f = m.martir[o] || [0, 0]; f[v]++; m.martir = { ...m.martir, [o]: f }; }
+        r.revela[v] = true;
+      }
+      continue;
+    }
+    if (tacticaDe(m, k) === 'robar') { nuevaCarga(m, { tipo: 'intel', dueno: k, x: ev.x, y: ev.y }); r.revela[k] = true; }
+    if (tacticaDe(m, k) === 'barrer' && dis.length) { m.barrido[k] = [...new Set([...m.barrido[k], ...dis])]; r.revela[k] = true; }
+    if (mata && tacticaDe(m, k) === 'dominar') { m.domina = { ...m.domina, [mata.id]: (m.domina[mata.id] | 0) + (ev.maxW >= 13 ? 2 : 1) }; r.revela[k] = true; }
+    if (mata && tacticaDe(m, k) === 'desbandada' && ev.asesinoCercaZona) r.tac[k] = ev.maxW >= 12 ? 2 : 1;
+  }
   for (const s of [0, 1]) if (r.revela[s]) m.tacRev[s] = true;
   return r;
 }
+// ¿Falta contar la baja `id` (para la crítica o para alguna táctica que este navegador conoce)?
+export const bajaPendiente = (m, id) => !!m && (!m.bajas.includes(id)
+  || (aprobadas(m) && !!m.bajasTac && [0, 1].some(s => !tacOculta(m, s) && !m.bajasTac[s].includes(id))));
 // un agente vuelve a la mesa: se puede volver a contar si cae otra vez (Mártires no: solo la primera vez)
-export function alVolver(m, id) { if (m && m.bajas.includes(id)) m.bajas = m.bajas.filter(x => x !== id); }
+export function alVolver(m, id) {
+  if (!m) return;
+  if (m.bajas.includes(id)) m.bajas = m.bajas.filter(x => x !== id);
+  if (m.bajasTac) m.bajasTac = m.bajasTac.map(l => l.includes(id) ? l.filter(x => x !== id) : l);
+}
 
 /* ---------- final de cada PI ---------- */
 // La crítica: los PV de cada bando (antes de los topes) y cuántos objetivos cuentan.
@@ -424,11 +453,12 @@ export function puntuarFinPI(m, tp, control) {
 //   territorio rival; rastreados(team): cuántos enemigos sigue; visibleParaBando(team, opId); estandarte(team):
 //   { enTerritorio, controla, disputaRival } del estandarte en la mesa o null; llevaIntel(team): algún amigo lleva
 //   Inteligencia.  -> { pv: [n, n], detalle: [texto-clave ×2] }
-export function puntuarTacFinPI(m, tp, ctx) {
+// `solo`: solo ese bando (el navegador del dueño de una táctica que el otro no conocía al terminar el PI).
+export function puntuarTacFinPI(m, tp, ctx, solo = null) {
   const pv = [0, 0];
   if (!aprobadas(m) || tp < 2) return { pv };
   const ctl = ctx.control || [];
-  for (const s of [0, 1]) {
+  for (const s of solo === 0 || solo === 1 ? [solo] : [0, 1]) {
     const k = 1 - s;
     switch (tacticaDe(m, s)) {
       case 'dominar':
@@ -561,9 +591,9 @@ export function limpiarMision(x) {
   const nota = v => Number.isInteger(v) && v >= 0 && v <= 5 ? v : null;
   m.notaFin = [0, 1].map(s => [0, 1, 2, 3].map(i => nota(x.notaFin && x.notaFin[s] && x.notaFin[s][i])));
   m.notaVista = [0, 1].map(s => nota(x.notaVista && x.notaVista[s]) || 0);
-  m.tac = dos(x.tac, v => typeof v === 'string' && Object.hasOwn(OPS_TACTICAS, v) ? v : null);
+  m.tac = dos(x.tac, v => v === OCULTO || (typeof v === 'string' && Object.hasOwn(OPS_TACTICAS, v)) ? v : null);
   m.tacRev = dos(x.tacRev, v => !!v);
-  m.prim = dos(x.prim, v => [0, 1, 2].includes(v) ? v : null);
+  m.prim = dos(x.prim, v => [0, 1, 2, OCULTO].includes(v) ? v : null);
   m.primRev = !!x.primRev;
   m.papel = mapa(x.papel, v => v === 'centro' || v === 0 || v === 1 ? v : 'centro');
   m.bajas = lista(x.bajas, 60);
@@ -575,7 +605,9 @@ export function limpiarMision(x) {
   m.datos = mapa(x.datos, v => ent(v, 9));
   m.compilado = lista(x.compilado); m.compilados = dos(x.compilados, v => ent(v, 30));
   m.descargado = lista(x.descargado); m.inerte = lista(x.inerte, 3);
-  m.reinicio = dos(x.reinicio, v => okId(v) ? v : null);
+  m.reinicio = dos(x.reinicio, v => v === OCULTO || okId(v) ? v : null);
+  m.bajasTac = Array.isArray(x.bajasTac) ? dos(x.bajasTac, l => lista(l, 60)) : [m.bajas.slice(), m.bajas.slice()];   // partidas de antes: ya contadas
+  m.finPI = ent(x.finPI, 4); m.finTac = dos(x.finTac, v => ent(v, 4));
   m.reclamo = dos(x.reclamo, v => v && okId(v.obj) && ['controlar', 'sinRival'].includes(v.tipo) ? { obj: v.obj, tipo: v.tipo } : null);
   m.reclamados = dos(x.reclamados, l => lista(l));
   m.dispositivo = dos(x.dispositivo, l => lista(l)); m.buscado = dos(x.buscado, l => lista(l)); m.vigilado = dos(x.vigilado, l => lista(l, 30));

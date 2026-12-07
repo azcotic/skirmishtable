@@ -26,7 +26,7 @@ import { prescindibleCC } from '../game/canoptico.js';
 // Prescindible (Garrapato Bomba) y Constructo prescindible (Combatiente Macrocito del Círculo Canóptico)
 export const prescindible = o => garrapato(o) || prescindibleCC(o);
 import { controlDeTodos } from '../engine/objetivos.js';
-import { COL_ASES, alNuevoPI, asesinatoPorPI, decidirOp, misionNueva, prepararOp, puntuarFinPI, pvAsesinato, pvCrit, pvPrimaria, pvTac, sumarCrit } from '../game/misiones.js';
+import { COL_ASES, OCULTO, alNuevoPI, asesinatoPorPI, decidirOp, misionNueva, prepararOp, puntuarFinPI, pvAsesinato, pvCrit, pvPrimaria, pvTac, sumarCrit } from '../game/misiones.js';
 import { papelesActuales, puntuarFinBatallaMision, puntuarTacticasFinPI, registrarMisionJuego } from './misionjuego.js';
 import { MAZO_2025, OPS_CRITICAS } from '../data/misiones.js';
 import { faltanParaGrado, gradoDeBajas } from '../game/killop.js';
@@ -71,6 +71,7 @@ export function scoreTotal(side) {
 // la operación primaria que ya suma: la del gambito, al final de la batalla; la apuntada a mano en el panel, siempre
 export function primariaQueCuenta(side) {
   const m = misionActual(), g = m.prim ? m.prim[side] : null;
+  if (g === OCULTO) return null;   // en línea: la del rival aún no llegó
   if (g !== null && g !== undefined) return m.primRev ? g : null;
   return opsState.primary[side];
 }
@@ -81,7 +82,7 @@ export function desglosePV(side) {
   const [nota, bono] = (m.ases && m.ases[side]) || [OPS.length ? gradoActual(side) : 0, 0];
   const critica = pvCrit(m, opsState.score, side), tactica = pvTac(m, opsState.score, side), asesinato = sum(COL_ASES) + nota + bono;
   const p = primariaQueCuenta(side), primaria = pvPrimaria(p, [critica, tactica, asesinato]);
-  return { porPI, objetivos: suma(porPI), critica, tactica, asesinato, nota, bono, primaria, primCol: p, op: m.op, tac: m.tac ? m.tac[side] : null, sencillo: !!m.sencillo };
+  return { porPI, objetivos: suma(porPI), critica, tactica, asesinato, nota, bono, primaria, primCol: p, op: m.op, tac: m.tac && m.tac[side] !== OCULTO ? m.tac[side] : null, sencillo: !!m.sencillo };
 }
 export const pvObjetivos = side => ((opsState.pvObj && opsState.pvObj[side]) || []).reduce((a, v) => a + (v | 0), 0);
 export const currentSet = () => TTS_OPS.sets[opsState.set] || TTS_OPS.sets[0];
