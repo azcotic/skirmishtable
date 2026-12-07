@@ -7,8 +7,10 @@
  *    territorio en el primer punto de inflexión y se mueven hasta 3″ cada uno en los siguientes (gambito estratégico).
  *  - Matriz: dos nodos a 6″ o menos (en horizontal) se unen con una franja de 20 mm de ancho; los nodos y esas franjas son la
  *    matriz. SUPUESTOS: la distancia entre nodos se mide de borde a borde; un agente está "en la matriz" si su peana la toca;
- *    la matriz está "interpuesta" si la línea de centro a centro entre dos agentes cruza la franja o un nodo. Los muros
- *    (combate cerrado) aún no cortan la matriz.
+ *    la matriz está "interpuesta" si la línea de centro a centro entre dos agentes cruza la franja o un nodo.
+ *  - Muros (combate cerrado, preguntas y respuestas del equipo): no se mide la matriz a través de un muro, así que dos nodos
+ *    con un muro entre ellos no se unen (la matriz no se dobla); y un nodo no puede moverse atravesando un muro. En la app,
+ *    "muro" es el terreno 'wall' de Gallowdark (noclimb), sin contar las escotillas; las ruinas de Volkus no lo son.
  *  - Un agente del Círculo en la matriz: Certera 1 en las armas de su ficha y +1 LPA (hasta 3).
  *  - Los nodos controlan los marcadores de objetivo a 1″ o menos sin enemigos que los disputen; si nodos de los dos bandos
  *    llegan al mismo marcador, ningún nodo lo controla.
@@ -16,7 +18,7 @@
  *    operación de bajas.
  */
 import { dist, opR } from '../engine/geometry.js';
-import { KINDS } from '../engine/world.js';
+import { KINDS, TERRAIN } from '../engine/world.js';
 import { OBJ_R } from '../config.js';
 import { marcadoresDe } from './marcadores.js';
 
@@ -51,6 +53,22 @@ const cruza = (a, b, c, d) => {   // ¿se cortan los segmentos ab y cd?
 const distSegs = (a, b, c, d) => cruza(a, b, c, d) ? 0 : Math.min(distSeg(a.x, a.y, c.x, c.y, d.x, d.y), distSeg(b.x, b.y, c.x, c.y, d.x, d.y),
   distSeg(c.x, c.y, a.x, a.y, b.x, b.y), distSeg(d.x, d.y, a.x, a.y, b.x, b.y));
 
+/* ---------- muros (combate cerrado) ---------- */
+const esMuro = t => t.kind === 'wall' && t.noclimb && !t.hatch;
+// ¿corta el segmento ab el rectángulo r? (Liang-Barsky)
+function cortaRect(ax, ay, bx, by, r) {
+  let t0 = 0, t1 = 1;
+  const dx = bx - ax, dy = by - ay;
+  for (const [p, q] of [[-dx, ax - r.x], [dx, r.x + r.w - ax], [-dy, ay - r.y], [dy, r.y + r.h - ay]]) {
+    if (Math.abs(p) < 1e-12) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return t0 <= t1;
+}
+// ¿Hay un muro entre los puntos a y b?
+export const muroEntre = (a, b, terreno = TERRAIN) => (terreno || []).some(t => esMuro(t) && cortaRect(a.x, a.y, b.x, b.y, t));
+
 /* ---------- nodos y matriz ---------- */
 // Los nodos de un bando: sus marcadores 'nodo' y, con el Manipulador de matriz activo, su Geomante como cuarto nodo
 export function nodosDe(lista, equipo, ops = [], manipulador = null) {
@@ -66,7 +84,7 @@ export function enlaces(nodos) {
   const out = [];
   for (let i = 0; i < nodos.length; i++) for (let j = i + 1; j < nodos.length; j++) {
     const a = nodos[i], b = nodos[j];
-    if (dist(a.x, a.y, b.x, b.y) - a.r - b.r <= ALCANCE_NODOS + 1e-9) out.push([a, b]);
+    if (dist(a.x, a.y, b.x, b.y) - a.r - b.r <= ALCANCE_NODOS + 1e-9 && !muroEntre(a, b)) out.push([a, b]);
   }
   return out;
 }

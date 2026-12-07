@@ -212,7 +212,8 @@ export async function gambitoNodos(s) {
 async function moverNodoA(m, max, redondear = false) {
   const r = m.r, medida = (x, y) => { const d = dist(m.x, m.y, x, y); return redondear ? Math.round(d) : d; };
   const p = await esperarToque(CN().mueveNodo(max), (x, y) =>
-    !enMesa(x, y, r) ? CN().fueraMesa : medida(x, y) > max + 1e-9 ? CN().demasiadoLejos(max) : choca(x, y, r, m.id) ? CN().encima : null);
+    !enMesa(x, y, r) ? CN().fueraMesa : medida(x, y) > max + 1e-9 ? CN().demasiadoLejos(max) : choca(x, y, r, m.id) ? CN().encima
+      : C.muroEntre(m, { x, y }) ? CN().atraviesaMuro : null);
   if (!p) return null;
   const d = medida(p.x, p.y);
   tray.marcadores = tray.marcadores.map(x => x.id === m.id ? { ...x, x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 } : x);

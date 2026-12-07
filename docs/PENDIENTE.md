@@ -162,6 +162,9 @@ Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes ga
 - [ ] Pendientes: Repulsión criptogravítica (cobrar 1″ al entrar en la matriz), Respuesta nodal, Esclavo para el sacrificio,
   Manipulador de matriz, Control canóptico, Brecha molecular, Reanimar, Escabullirse incesantemente, Centinela armado y Control
   de nodo de obeliscos.
-- [ ] Supuestos a confirmar: distancia entre nodos de borde a borde; "en la matriz" = la peana la toca; "interpuesta" = la línea
-  de centro a centro la cruza; los muros aún no cortan la matriz; tamaño del marcador (1″); coste de los ardides (1 PM).
+- [x] Confirmado por el usuario (7-dic-2026): distancia entre nodos de borde a borde; "en la matriz" = la peana la toca;
+  "interpuesta" = la línea de centro a centro la cruza; marcador de 1″; ardides de 1 PM.
+- [x] Muros (preguntas y respuestas del equipo): la matriz no se mide a través de un muro (dos nodos con un muro entre ellos no
+  se unen) y un nodo no se mueve atravesándolo. Solo en Gallowdark (terreno 'wall' con noclimb, sin escotillas). SUPUESTO: las
+  escotillas no cortan la matriz.
 - [ ] La computadora no usa los ardides ni mueve los nodos.
