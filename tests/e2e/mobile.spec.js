@@ -1,4 +1,4 @@
-// Touch on a phone: a finger drag on a token moves it on the 3D table (and on the 2D map),
+// Touch on a phone: no se arrastra; se elige la ficha, se toca el destino y un segundo toque confirma el movimiento (3D y 2D),
 // with real touch input (CDP touch events, which the browser turns into pointer events
 // and touch events, exactly as on a phone, including pan/scroll handling).
 import { test, expect, devices } from '@playwright/test';
@@ -29,6 +29,13 @@ async function fingerDrag(page, a, b) {
   await touch('touchEnd');
   return during;
 }
+// un toque (sin mover el dedo)
+async function tap(page, p) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(150);
+}
 const opAt = (page, id) => kz(page, id => { const o = skirmishtable.world.OPS.find(o => o.id === id); return [+o.x.toFixed(1), +o.y.toFixed(1)]; }, id);
 
 // the operative landed where the finger let go (or the nearest spot its base fits)
@@ -46,27 +53,28 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test('a finger drags an operative on the 3D table', async ({ page }) => {
+test('con el dedo no se arrastra: se toca el destino y se confirma con un segundo toque (3D)', async ({ page }) => {
   await place(page, 'A2', 10, 12);
   await page.locator('#board3d canvas').scrollIntoViewIfNeeded();
   const a = await kz(page, () => skirmishtable.table3d.boardToScreen(10, 12, 0.7));
-  const b = await kz(page, () => skirmishtable.table3d.boardToScreen(13, 12, 0));
-  const scrollBefore = await kz(page, () => scrollY);
-  const during = await fingerDrag(page, a, b);
-  expect(during && during.active).toBe(true);
-  expect(during.total).toBeGreaterThanOrEqual(3);
-  await expectNear(page, 'A2', 13, 12);
-  expect(await kz(page, () => scrollY)).toBe(scrollBefore);   // the page didn't scroll instead
+  await fingerDrag(page, a, { x: a.x + 60, y: a.y });   // un arrastre sobre la ficha no la mueve
+  expect(await opAt(page, 'A2')).toEqual([10, 12]);
+  await place(page, 'A2', 10, 12);
+  const b = await kz(page, () => skirmishtable.table3d.boardToScreen(14, 12, 0));
+  await tap(page, b);   // vista previa de la ruta
+  expect(await kz(page, () => { const d = skirmishtable.state.drag; return d && d.toque && d.valid; })).toBe(true);
+  expect(await opAt(page, 'A2')).toEqual([10, 12]);
+  await tap(page, await kz(page, () => skirmishtable.table3d.boardToScreen(14, 12, 0)));   // confirma (el diseño pudo moverse con el aviso)
+  await expectNear(page, 'A2', 14, 12);
 });
 
-test('a fingertip slightly off the token still grabs it', async ({ page }) => {
+test('un toque algo fuera de la ficha la elige', async ({ page }) => {
   await place(page, 'A2', 10, 12);
+  await kz(page, () => { skirmishtable.state.sel = null; skirmishtable.renderAll(); });
   await page.locator('#board3d canvas').scrollIntoViewIfNeeded();
   const a = await kz(page, () => skirmishtable.table3d.boardToScreen(10, 12, 0.35));
-  const b = await kz(page, () => skirmishtable.table3d.boardToScreen(13, 12, 0));
-  const during = await fingerDrag(page, { x: a.x + 14, y: a.y + 10 }, b);
-  expect(during && during.active).toBe(true);
-  await expectNear(page, 'A2', 13, 12);
+  await tap(page, { x: a.x + 14, y: a.y + 10 });
+  expect(await kz(page, () => skirmishtable.state.sel && skirmishtable.state.sel.id)).toBe('A2');
 });
 
 test('a finger on empty table orbits instead of moving anything', async ({ page }) => {
@@ -80,7 +88,7 @@ test('a finger on empty table orbits instead of moving anything', async ({ page 
   expect(await opAt(page, 'A2')).toEqual([10, 12]);
 });
 
-test('a finger drags an operative on the 2D map', async ({ page }) => {
+test('con el dedo se toca el destino y se confirma con un segundo toque (mapa 2D)', async ({ page }) => {
   await page.locator('#view2d').tap();
   await place(page, 'A2', 10, 12);
   await page.locator('#board').scrollIntoViewIfNeeded();
@@ -88,9 +96,11 @@ test('a finger drags an operative on the 2D map', async ({ page }) => {
     const p = new DOMPoint(x * 32, y * 32).matrixTransform(document.getElementById('raiz').getScreenCTM());   // en vertical el mapa gira
     return { x: p.x, y: p.y };
   }, [x, y]);
-  const during = await fingerDrag(page, await pt(10, 12), await pt(13, 12));
-  expect(during && during.active).toBe(true);
-  await expectNear(page, 'A2', 13, 12);
+  const dest = await pt(14, 12);
+  await tap(page, dest);
+  expect(await kz(page, () => { const d = skirmishtable.state.drag; return d && d.toque && d.valid; })).toBe(true);
+  await tap(page, dest);
+  await expectNear(page, 'A2', 14, 12);
 });
 
 // The 3D toolbar wraps on a phone: Load from Steam (the only way to get the models on the

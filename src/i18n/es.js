@@ -231,6 +231,7 @@ export const T = {
   },
 
   ayuda: {
+    inicioToque: 'Toca un agente para seleccionarlo, elige Mover o Correr en la barra y toca el destino en la mesa; toca de nuevo el mismo punto para confirmar. La app busca la ruta rodeando o trepando el terreno y calcula su costo según las reglas.',
     inicio: 'Arrastra un agente para moverlo: la app busca la ruta rodeando o trepando el terreno y calcula su costo según las reglas. Toca un agente para seleccionarlo.',
   },
 
@@ -245,6 +246,7 @@ export const T = {
     descargarSteam: 'Descargar de Steam',
     descargarSteamMb: mb => `Descargar de Steam (${mb} MB)`,
     descargarSteamTitulo: 'Descarga a este navegador los escaneos y texturas exactos de Tabletop Simulator desde el CDN de Steam Workshop. Solo baja lo del mapa en pantalla y lo que ya está en este navegador no se vuelve a descargar. Este sitio no los aloja.',
+    nota3dToque: 'Toca un agente y luego el destino para moverlo (un segundo toque confirma) · arrastra la mesa para girarla, pellizca para acercar · la regla está en el mapa 2D.',
     nota3d: 'Arrastra un agente para moverlo · arrastra la mesa para girarla, usa la rueda para acercar y WASD para desplazarte · la regla está en el mapa 2D.',
     sinModelos: mb => `Terreno en bloques: este sitio no aloja los modelos de TTS. Descarga solo lo de este mapa directamente de Steam (${mb} MB que faltan, una sola vez).`,
     cargando: (pct, mb) => `Descargando los modelos y texturas de TTS… ${pct} % de ${mb} MB`,
@@ -427,6 +429,10 @@ export const T = {
       (shift ? ' Mantén Mayús para trepar a un piso superior.' : ''),
     deOtro: n => `${n} es del otro jugador.`,
     cancelado: 'Movimiento cancelado.',
+    // Con el dedo no se arrastra: se elige Mover o Correr en la barra y se toca el destino (src/ui/input.js, tocarDestino)
+    tocaDestino: (n, tipo, medida) => `${n}: ${T.mover.nombre[tipo] ?? tipo}, ruta ${medida}. Toca de nuevo el destino para confirmar, o toca otro punto para cambiarlo.`,
+    tocaNoLlega: motivo => `No puedes terminar ahí${motivo ? ': ' + motivo : ''}. Toca otro punto.`,
+    tocaElige: 'Elige Mover o Correr en la barra y toca el destino en la mesa.',
     deshecho: accion => `${accion} deshecho: el agente vuelve a donde estaba y recupera el PA.`,
     noDeshacer: accion => `Solo se puede deshacer ${accion} si fue lo último que hizo el agente (sin otra acción después).`,
     yaUsado: accion => `Ya usaste ${accion} en esta activación: arrastrar de nuevo lo repetiría (lo deciden los jugadores).`,
