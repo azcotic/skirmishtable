@@ -17,6 +17,7 @@ import { ataudPendiente, brechaMolecular, conectarCanoptico, controlCanoptico, c
   trasCombateCC, trasDisparoCC, unicaConObjetivo, usarManipulador } from './canoptico.js';
 import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
+import { conectarCaballeros, etiquetasCG, usarUnicaCG } from './caballeros.js';
 import { conectarLobos, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
 import { ARMA_EXPLOZIVOZ, DADOS_BUM, costeBrecha, debeBum, exitoBum, gastarKachivache, kachivacheLibre, puntoBrecha, sitioGancho, terrenoEn } from '../game/kommandos.js';
 import { nuevoMarcador } from '../game/marcadores.js';
@@ -133,7 +134,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
-conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarLobos(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), aMapa2D: () => vista.aMapa2D(), snapshot: () => snapshot() }); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarCaballeros(tray, { snapshot: () => snapshot(), hint: m => hint(m) }); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarLobos(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), aMapa2D: () => vista.aMapa2D(), snapshot: () => snapshot() }); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
 conectarLucharK(o => doFight(o));   // ¡Machakazloz! (Orkomandos)
 conectarCanoptico(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D());   // Círculo Canóptico
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
@@ -767,7 +768,7 @@ export function renderCard() {
   c.innerHTML = `
     <div class="opcabeza">${retratoHtml(state.sel)}
     <div class="opname" style="color:${TEAMCOL_LT[state.sel.team]}">${state.sel.id} · ${state.sel.name} ${KINDS[state.sel.kind] && KINDS[state.sel.kind].comando ? (KINDS[state.sel.kind].lider ? `<span class="tag">${T.fichaDatos.lider}</span>` : "") : `<span class="tag">${T.tipos[state.sel.kind] || state.sel.kind}</span>`}
-      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
+      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
     <div class="stats">
       <div><div class="v">${state.sel.apl}</div><div class="k">${T.ficha.stat.lpa}</div></div>
       <div><div class="v">${pulg(RULES.moves.primary.allow(state.sel))}</div><div class="k">${T.ficha.stat.mov}</div></div>
@@ -1111,6 +1112,11 @@ async function usarUnica(op, id) {
       rolled(n, done);
     });
     if (why) hint(why);
+    return;
+  }
+  if (UNICAS[id].cg) {               // Caballeros Grises: poderes colectivos y acciones psíquicas (gastan PPC)
+    usandoUnica = true;
+    try { await usarUnicaCG(op, id, { rollFor, fairNote, rolled, renderAll, logLine, revisarFinal }); } finally { usandoUnica = false; }
     return;
   }
   if (UNICAS[id].lobos) {            // Exploradores Lobo: Bálsamos curativos, Sentidos de cazador, Llamar a la tormenta, Mina

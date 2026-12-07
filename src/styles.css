@@ -1737,7 +1737,8 @@ body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events:
   filter: invert(74%) sepia(48%) saturate(560%) hue-rotate(356deg) brightness(.95) drop-shadow(0 2px 0 #000); }
 .fc-cab .fc-emb { width: 48px; height: 48px; }
 /* selector rápido: retratos redondos de cada equipo */
-.fc-minis { display: flex; justify-content: center; gap: 8px; padding: 2px 0; }
+.fc-minis { display: flex; justify-content: safe center; gap: 8px; padding: 2px 4px; overflow-x: auto; scrollbar-width: none; }   /* con muchos comandos se desplaza: no corta los extremos */
+.fc-minis::-webkit-scrollbar { display: none; }
 .fc-mini { position: relative; flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; overflow: hidden; border: 2px solid #3a4a4a;
   background: #0b1516; filter: brightness(.6) saturate(.7); transition: filter .2s, border-color .2s; }
 .fc-mini .fc-emb { position: absolute; inset: 4px; width: auto; height: auto; }

@@ -72,6 +72,17 @@ export const UNICAS = {
   llamarTormenta: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
   colocarMina: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
   recogerMina: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
+  // Caballeros Grises (src/game/caballeros.js, src/ui/caballeros.js): los cuatro poderes colectivos (0 PA, 1 PPC, una vez por
+  // punto de inflexión en el comando) y las acciones psíquicas de los agentes (1 PPC además de sus PA)
+  resguardo: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, cg: true },
+  manoMartillo: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, cg: true },
+  resurgir: { pa: 0, objetivo: 'amigo', alcance: 6, herido: true, cg: true },
+  tortura: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, cg: true },
+  llamaPurificadora: { pa: 1, objetivo: 'enemigo', alcance: 6, cg: true },
+  premonicionCG: { pa: 1, objetivo: 'amigo', alcance: 6, cg: true },
+  punteriaAstral: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, cg: true },
+  pasoDisforme: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'manual', cg: true },
+  maestriaNemesis: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'manual', cg: true },
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },

@@ -132,6 +132,8 @@ export function armasDe(b, i) {
 }
 // lo que ya eligieron los demás agentes en esa elección (si es "única", no se repite)
 export const tomadas = (b, x) => porElegir(b).filter(y => y.e === x.e && y.i !== x.i).map(y => elegidoDe(b, y)).filter(Boolean);
+// una opción con `max` (p. ej. el martillo daemon némesis: uno por comando) ya elegida esas veces por los demás
+export const agotada = (b, x, o) => !!o.max && tomadas(b, x).filter(id => id === o.id).length >= o.max;
 // los que eligen junto con x: él solo si la elección es "única" o de arma; si no, todos los del mismo tipo
 export const mismos = (b, x) => x.e.unica || esDeArma(x.e) ? [x] : porElegir(b).filter(y => y.e === x.e && b.agentes[y.i] === b.agentes[x.i]);
 // Los grupos que se muestran, una tarjeta por grupo: { e, miembros: [{e, i}...] }
@@ -152,7 +154,9 @@ export const agotadas = (b, x) => { const ya = tomadas(b, x);
   return x.e.opciones.filter(o => (x.e.unica && ya.includes(o.id)) || (o.max && ya.filter(id => id === o.id).length >= o.max)).map(o => o.id); };
 export function elegirOpcion(b, grupo, id) {
   if (!grupo.e.opciones.some(o => o.id === id)) return false;
-  if (grupo.miembros.some(x => agotadas(b, x).includes(id))) return false;
+  if (grupo.e.unica && grupo.miembros.some(x => tomadas(b, x).includes(id))) return false;
+  const o = grupo.e.opciones.find(x => x.id === id);
+  if (grupo.miembros.some(x => agotada(b, x, o))) return false;
   for (const x of grupo.miembros) b.faccion[x.i] = { ...(b.faccion[x.i] || {}), [grupo.e.id]: id };
   personalizar(b);
   return true;

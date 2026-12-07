@@ -72,6 +72,8 @@ export function rollAttack(n, hit, rules, die = d6, op = null, rival = null) {
   const rerolled = [], notes = [];
   // Sabotear destino: los dados que saquen 6 se repiten (una sola vez)
   if (op && repiteSeises.some(f => f(op)) && dice.includes(6)) { dice = dice.map(v => v === 6 ? die() : v); notes.push("sabotaje"); }
+  // Tortura mental: los críticos se repiten (una sola vez, antes de las repeticiones del arma)
+  if (op && rival && repiteCriticos.some(f => f(op, rival)) && dice.some(v => v !== 1 && v >= cd)) { dice = dice.map(v => v !== 1 && v >= cd ? die() : v); notes.push("tortura"); }
   if (regla(rules, "Relentless")) {
     dice = dice.map((v, i) => { if (!repetible(v)) return v; rerolled.push(i); return die(); });
     if (rerolled.length) notes.push("relentless");
@@ -151,6 +153,8 @@ export const repiteSeises = [];
 export const reduceNormal = [];
 export const bajaNormal = (b, dmg) => dmg >= 3 ? reduceNormal.reduce((s, f) => s + (f(b, dmg) || 0), 0) : 0;
 export const repiteDefensa = [];
+// Reglas que obligan al atacante a repetir sus éxitos críticos (Tortura mental): (atacante, rival) => true
+export const repiteCriticos = [];
 // Reglas que repiten los dados de defensa de UN mismo resultado (Hiperescudos del Círculo Canóptico):
 // (defensor, dados, salvación, what) => el resultado que se repite, o null
 export const repiteDefensaValor = [];

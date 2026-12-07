@@ -40,6 +40,7 @@ import { ARDID, DOCTRINAS, idoloAncestrales, dadosGuardados, doctrina, elegirDoc
 import { ARDID_GN, pedirOscuridad } from './nemesis.js';
 import { ARDID_K, pedirSsshhhh } from './kommandos.js';
 import { prepararClarividencia } from '../game/nemesis.js';
+import { ppcAlEmpezarPI } from './caballeros.js';
 import { ARDID_C, animarNodos, colocarNodosSolos, costeAnimar, escabullirse, escabullirseSolo, faltanNodos, gambitoNodos, gastarAnimar, juegaCC,
   prepararNodosDespiertos, puedeEscabullirse, respuestaNodal } from './canoptico.js';
 import { esCC } from '../game/canoptico.js';
@@ -194,6 +195,8 @@ function renderNuevo(el) {
   if (/^tfaccion/.test(paso)) {
     const t = tfac[+paso.slice(-1)], lista = facciones();
     cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx);
+    const mini = el.querySelector(".fc-mini.ahora");   // la tira de comandos se desplaza: el elegido, siempre a la vista
+    if (mini) mini.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 }
 function accionNuevo(btn) {
@@ -677,6 +680,7 @@ function fijarIniciativa(s) {
   tray.cp[0] += g[0]; tray.cp[1] += g[1];
   idoloAncestrales(0); idoloAncestrales(1);   // Ídolo de los Ancestrales (Saurios de Lustria)
   for (const [b, n] of prepararClarividencia()) logLine(T.nemesis.logClarividencia(TEAMNAME[b], n));   // Clarividencia (Visionario de la Garra Némesis)
+  for (const l of ppcAlEmpezarPI(b => TEAMNAME[b])) logLine(l);   // Psíquico Colectivo (Caballeros Grises)
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
   ordenArdides = [s, 1 - s];
   renderAll();
