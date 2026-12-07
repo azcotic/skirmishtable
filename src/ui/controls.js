@@ -29,7 +29,8 @@ import { RULES, RULESETS, fmtIn, setRuleset } from '../rules/index.js';
 import { mayControl, mayPlay, maySetUp, pump, requestUndo } from '../net/sync.js';
 import { restartRecording } from '../net/replayer.js';
 import { equipoNuevoPI, finUltimoDeber } from './ardides.js';
-import { puntuarObjetivos } from './ops.js';
+import { misionNuevoPI, puntuarFinDePI } from './ops.js';
+import { avisoFinPI, revelarSiFalta } from './misiones.js';
 import { inicioPuntoDeInflexion } from './saurios-plan.js';
 
 // online, only the host sets up the table and only the two players act
@@ -149,7 +150,7 @@ export function wireControls() {
     if (playOnly()) return;
     for (const bando of [0, 1]) await ventanaArdides('finTiroteo', { bando });   // al final de la fase de tiroteo (¡Machakazloz!)
     snapshot();
-    puntuarObjetivos(tray.tp);    // 1 PV por objetivo controlado al terminar el PI
+    const ganados = puntuarFinDePI(tray.tp);   // la operación crítica (y el modo sencillo) al terminar el PI
     if (tray.tp >= 4 || control.sinAgentes()) { logLine(tray.tp >= 4 ? T.partida.finBatalla : T.fin.aniquilado(tray.tp)); control.alFinBatalla(tray.tp >= 4 ? "pi" : "aniquilado"); return; }
     finUltimoDeber();             // Solo en la muerte termina el deber (Caballeros Grises)
     tray.tp += 1; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
@@ -158,6 +159,9 @@ export function wireControls() {
     if ((tray.marcadores || []).some(m => m.tipo === 'nube')) logLine(T.plaga.nubeSeVa);   // Nube de moscas: se retira al empezar la siguiente fase de estrategia
     if ((tray.marcadores || []).some(m => m.tipo === 'humo')) logLine(T.granadas.humoDura);
     tray.marcadores = marcadoresAlNuevoPI(tray.marcadores, () => 1 + Math.floor(Math.random() * 3));   // humo: 1D3 de activaciones; nube: se retira; el resto no cambia
+    misionNuevoPI();              // los objetivos dejan de transmitir y se pueden volver a saquear
+    avisoFinPI(tray.tp - 1, ganados);
+    revelarSiFalta();             // la operación crítica, si aún no salió (p. ej. sin la fase de estrategia)
     logLine(T.partida.nuevoPI(tray.tp));
     equipoNuevoPI();              // Plumas incandescentes (Saurios de Lustria)
     await inicioPuntoDeInflexion({ esIA: esDeLaIA, controla: team => mayControl({ team }) });   // Gran Plan: Asterismos y Lector de estrellas

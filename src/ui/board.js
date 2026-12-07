@@ -222,8 +222,25 @@ function renderObjectives() {
     el("text", {x:px(o.x), y:px(o.y)+4, "text-anchor":"middle", fill:"#5a5040",
       "font-family":"'JetBrains Mono',monospace", "font-size":10, "font-weight":600}, gObj)
       .textContent = owner===-1 ? "—" : T.terreno.objetivo(contest[owner]);
+    // marcas de la operación crítica (src/ui/misiones.js): asegurado (bandera del bando), transmitiendo (anillo dorado
+    // que late) y saqueado en este PI (sello gris)
+    const mk = marcasObjetivo.de(o.id);
+    if (!mk) continue;
+    const cx = px(o.x), cy = px(o.y), R = px(OBJ_R);
+    const chapa = (dx, fill, glifo, titulo, color = "#14110e") => {
+      const g = el("g", {class: "obj-marca", "pointer-events": "none"}, gObj);
+      el("circle", {cx: cx + dx, cy: cy - R - 2, r: 11, fill, stroke: "#14110e", "stroke-width": 1.5}, g);
+      el("text", {x: cx + dx, y: cy - R + 3, "text-anchor": "middle", fill: color, "font-size": 13, "font-weight": 800}, g).textContent = glifo;
+      g.appendChild(document.createElementNS(NS, "title")).textContent = titulo;
+    };
+    if (mk.transmite) el("circle", {cx, cy, r: R + 10, fill: "none", stroke: "#e2b23c", "stroke-width": 3, "stroke-dasharray": "5 4", class: "obj-transmite", "pointer-events": "none"}, gObj);
+    if (mk.asegurado !== null) chapa(-14, TEAMCOL[mk.asegurado], "⚑", T.mision.marca.asegurado);
+    if (mk.transmite) chapa(mk.asegurado !== null ? 14 : 0, "#e2b23c", "≋", T.mision.marca.transmite);
+    if (mk.saqueado) chapa(14, "#8a8170", "✕", T.mision.marca.saqueado, "#f5e9d8");
   }
 }
+// quién pone marcas en los objetivos (src/ui/misiones.js): (idObjetivo) => { asegurado, transmite, saqueado } | null
+export const marcasObjetivo = { de: () => null };
 // la chapita del número: círculo = aliado, rombo = enemigo (no depende del color); con `texto` lleva el número del agente
 function chapaBando(g, x, y, op, fill, texto) {
   const o = op.ready ? 1 : 0.55, ali = !esquemaTelefono() || esAliado(op.team);

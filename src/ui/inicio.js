@@ -46,6 +46,7 @@ import { ventanaInicioPI } from './sacerdotes-sl.js';
 import { d6 } from '../engine/dice.js';
 import { showRoll } from './dicetray.js';
 import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
+import { revelarCritica } from './misiones.js';
 import { pausarRetratos2D, setPick } from '../view3d/units.js';
 import { precarga, precargar, precargarMapa } from '../view3d/models.js';
 import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
@@ -64,12 +65,12 @@ export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (sr
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
 const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos
 const COMANDO_SAURIOS = "3272457903";
-const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "resumen"];
+const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
 // plantilla: los agentes elegidos de cada bando (claves); config: el nombre de la configuración
 // faccion: por bando, lo elegido en las elecciones de facción de su comando (src/data/teams):
 // { [índice del agente en la plantilla]: { [id de la elección]: id de la opción } }
-const eleccion = { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null };
+const eleccion = { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } };
 // Lo que falta o hay que elegir en un bando: una entrada por agente y elección que le toca
 function porElegir(s) {
   if (!eleccion.plantilla[s]) return [];
@@ -129,7 +130,7 @@ function trasConfig(s) {
  * Con ?inicio=antiguo se usa el flujo de siempre (pantallas de más abajo). */
 const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antiguo/.test(location.search));
 let flujo = false;
-const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "resumen"];
+const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "mision", "resumen"];
 const PASOS_NUEVOS = /^t(modo|faccion|formacion|aviso|carga)\d?$/;
 const tmodo = { modo: "ia", mapa: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
 const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
@@ -414,6 +415,14 @@ function contenido() {
     case "despliegue": return { titulo: I.despliegueTitulo, sub: I.despliegueSub, html:
       opcion("turnos", I.turnos, I.turnosDesc, { activa: eleccion.despliegue === "turnos" }) +
       opcion("azar", I.azar, I.azarDesc, { activa: eleccion.despliegue === "azar" }) };
+    case "mision": {   // operaciones preliminares (1D3 al empezar) u operaciones aprobadas 2025; y el modo sencillo aparte
+      const M = T.mision, e = eleccion.mision || (eleccion.mision = { modo: "preliminar", sencillo: false });
+      return { titulo: M.pasoTitulo, sub: M.pasoSub, html:
+        opcion("preliminar", M.preliminar, M.preliminarDesc, { activa: e.modo === "preliminar", extra: `<span class="pant-pronto">${M.recomendado}</span>` }) +
+        opcion("aprobadas", M.aprobadas, M.aprobadasDesc, { activa: e.modo === "aprobadas" }) +
+        `<div class="pant-grupo">${opcion("sencillo", (e.sencillo ? "☑ " : "☐ ") + M.sencillo, M.sencilloDesc, { activa: e.sencillo })}</div>`,
+        principal: `<button class="pant-jugar" id="pantmisionok">${M.continuar}</button>` };
+    }
     case "resumen": return { titulo: I.resumenTitulo, sub: "", html:
       `<dl class="pant-resumen">` +
       `<dt>${I.rModo}</dt><dd>${eleccion.modo === "linea" ? I.linea : eleccion.modo === "ia" ? I.contraIA : I.solo}</dd>` +
@@ -424,7 +433,8 @@ function contenido() {
         return z && z[0] && z[1] ? `<dt>${T.saurios.resumenPlan(s)}</dt><dd>${esc(T.saurios.asterismo[z[0]].nombre)}</dd><dt>${T.saurios.resumenFormacion(s)}</dt><dd>${esc(T.saurios.formacion[z[1]].nombre)}</dd>` : ""; }).join("") +
       [0, 1].map(s => { const c = comandoPorId(eleccion.comando[s]), t = eleccion.tacticas[s];
         return c && c.tacticas && t[0] && t[1] ? `<dt>${T.tacticas.resumen(s)}</dt><dd>${esc(c.tacticas.find(x => x.id === t[0]).nombre)} · ${esc(c.tacticas.find(x => x.id === t[1]).nombre)}</dd>` : ""; }).join("") +
-      `<dt>${I.rDespliegue}</dt><dd>${eleccion.despliegue === "azar" ? I.azar : I.turnos}</dd></dl>`,
+      `<dt>${I.rDespliegue}</dt><dd>${eleccion.despliegue === "azar" ? I.azar : I.turnos}</dd>` +
+      `<dt>${T.mision.resumen}</dt><dd>${T.mision.resumenValor((eleccion.mision || {}).modo, (eleccion.mision || {}).sencillo)}</dd></dl>`,
       principal: `<button class="pant-jugar" id="pantjugar">${I.jugar}</button>` };
     case "listo": return { titulo: I.listoTitulo, sub: I.listoSub, html:
       `<p class="pant-nota">${I.opcionales}</p>` +
@@ -500,11 +510,14 @@ function contenido() {
         `<span class="pant-fin-nombre">${esc(bando(s))}${esDeLaIA(s) ? ` <small>${F.computadora}</small>` : ""}</span>` +
         `<b>${tray.vp[s]} ${G.pv.abrev}</b><span>${F.enPie(r.enPie[s], r.total[s])} · ${F.bajas(r.bajas[s])} · ${T.operaciones.gradoCorto(gradoActual(s))}</span>` +
         desglose(desglosePV(s)) + `</div>`;
-      // de dónde salen sus PV: objetivos (por PI), bajas, bono por el grado más alto y lo anotado a mano
+      // de dónde salen sus PV: operación crítica, táctica (a mano), asesinato (nota y extra), primaria y modo sencillo
       function desglose(d) {
-        const partes = [F.dObjetivos(d.objetivos, d.porPI), F.dBajas(d.bajas)];
+        const partes = [F.dCritica(d.op ? T.mision.ops[d.op].nombre : "—", d.critica), F.dBajas(d.nota)];
         if (d.bono) partes.push(F.dBono(d.bono));
-        if (d.aMano) partes.push(F.dAMano(d.aMano));
+        if (d.asesinato - d.nota - d.bono > 0) partes.push(F.dAMano(d.asesinato - d.nota - d.bono));
+        if (d.tactica) partes.push(F.dTactica(d.tactica));
+        if (d.primaria) partes.push(F.dPrimaria(d.primaria));
+        if (d.sencillo) partes.push(F.dObjetivos(d.objetivos, d.porPI));
         return `<ul class="pant-fin-desglose">${partes.map(p => `<li>${p}</li>`).join("")}</ul>`;
       }
       return { titulo: F.titulo, sub: r.motivo === "aniquilado" ? F.aniquilado(tray.tp) : F.trasPI(tray.tp),
@@ -615,7 +628,12 @@ function elegir(v) {
       else if (v.startsWith("ver:")) { abrirFicha(agenteDeMuestra(s, c.id, v.slice(4))); return; }
       return render();
     }
-    case "despliegue": eleccion.despliegue = v; return ir("resumen");
+    case "despliegue": eleccion.despliegue = v; return ir("mision");
+    case "mision": {
+      const e = eleccion.mision || (eleccion.mision = { modo: "preliminar", sencillo: false });
+      if (v === "sencillo") e.sencillo = !e.sencillo; else e.modo = v;
+      return render();
+    }
     case "iniciativa":
       if (v === "tirar") {
         tirada = { dados: [tirarD6(), tirarD6()] };
@@ -682,6 +700,7 @@ function fijarIniciativa(s) {
   ppcAlEmpezarPI(b => TEAMNAME[b], logLine, b => mayControl({ team: b }) && !esDeLaIA(b), () => { renderAll(); render(); });   // Psíquico Colectivo (Caballeros Grises)
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
   ordenArdides = [s, 1 - s];
+  if (tray.tp === 1) revelarCritica(s);   // la operación crítica: 1D3 de quien tiene la iniciativa (o carta del mazo 2025)
   renderAll();
   irArdides("ardidesA");
 }
@@ -805,7 +824,7 @@ function empezarYa() {
     const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);
     if (c) for (const [i, w] of Object.entries((eleccion.armas || [])[s] || {})) if (ops[i] && c.armas[w]) ops[i].weapon = `${c.prefijo}.${w}`;
   }   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
-  reiniciarPuntos();                 // hoja de PV en blanco (grado de bajas incluido)
+  reiniciarPuntos((eleccion.mision || {}).modo, (eleccion.mision || {}).sencillo);   // hoja de PV en blanco y la misión elegida
   // cada agente con el modelo 3D que le corresponde
   for (const s of [0, 1]) {
     const picks = modelosPara(OPS.filter(o => o.team === s), teamOf(s));
@@ -825,7 +844,7 @@ export function abrirInicio() {
   pausarRetratos2D(true);   // las fichas de la partida de fondo no bajan nada mientras se elige
   partidaIniciada = false; ultimaEleccion = null;   // el menú principal: la partida anterior se abandona
   try { localStorage.removeItem(KEY_PARTIDA); } catch (e) {}
-  Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null });
+  Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } });
   flujo = nuevoFlujo();
   paso = flujo ? "tmodo" : "modo"; pila.length = 0;
   if (flujo) {
@@ -936,6 +955,7 @@ export function wireInicio() {
     }
     if (b.id === "pantgranadas") { const s = +paso.slice(-1); return ir(s === 0 ? "comando1" : "despliegue"); }
     if (b.id === "pantjugar") return empezar();
+    if (b.id === "pantmisionok") return ir("resumen");
     if (b.id === "pantmesa") return cerrar();
     if (b.id === "pantnueva") return abrirInicio();
     if (b.id === "pantlistoarmar") {               // comando armado a mano

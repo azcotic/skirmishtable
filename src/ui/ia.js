@@ -11,7 +11,10 @@ import { TEAMNAME, WPN } from '../config.js';
 import { OPS } from '../engine/world.js';
 import { state } from '../state.js';
 import { decidirActivacion } from '../ai/facil.js';
-import { doFight, doShoot, endActivation, refreshSight, snapshot, ventanaArdides } from './panels.js';
+import { doFight, doShoot, endActivation, refreshSight, snapshot, tray, ventanaArdides } from './panels.js';
+import { accionDeOp } from '../game/misiones.js';
+import { puedeUnica } from '../game/unicas.js';
+import { hacerAccionMision, misionActual } from './ops.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
 import { online } from '../net/sync.js';
 import { moverA } from './input.js';
@@ -141,6 +144,14 @@ export async function jugarTurnoIA() {
         await (paso.accion === "shoot" ? doShoot() : doFight());   // espera a que se resuelva (y a tus decisiones)
         await esperar(control.pausa);
       }
+    }
+    // la acción de misión de la operación crítica (Asegurar, Saquear, Transmitir): si al terminar sus pasos controla un
+    // objetivo y puede hacerla, la hace (heurística sencilla: siempre vale la pena)
+    const accion = op.alive && op.ready ? accionDeOp(misionActual().op) : null;
+    if (accion && puedeUnica(op, accion, OPS, tray).ok) {
+      state.sel = op; renderAll();
+      await esperar(control.pausa / 2);
+      if (hacerAccionMision(op, accion)) { renderAll(); await esperar(control.pausa / 2); }
     }
     if (op.alive && op.ready) endActivation(op);
   } catch (e) {                // un error en su jugada: se avisa y se detiene (el botón "Jugar su turno" lo reintenta)

@@ -33,6 +33,7 @@ import { alIncapacitar, armaConAvistar, conectarNemesis, corazonada, envenenarOb
 import { lpaBloqueado, unosFijos } from '../game/nemesis.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
 import { UNICAS, objetivosUnica, paUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
+import { botonMision, usarAccionMision } from './misiones.js';
 import { elegirOpcion } from './tirada.js';
 import { finUltimoDeber, aplicarSellos, auspexVale, automataSinHechicero, ven, quitarPrestadas, conectarRegistro, conectarArdides, dadosGuardados, gastarDestino, gastarHabilidad, habilidadDisponible, opcionesSigilosos, sostenerUltimoDeber } from './ardides.js';
 import { acechadora, garraSolar } from './saurios-plan.js';
@@ -771,6 +772,7 @@ export function renderCard() {
       <button id="fightbtn" ${meleeFoes.length ? "" : "disabled"}>${T.ficha.combatir}</button>
     </div>${filaUnicas(state.sel)}`;
   c.querySelectorAll("[data-unica]").forEach(b => { b.onclick = () => usarUnica(state.sel, b.dataset.unica); });
+  c.querySelectorAll("[data-mision]").forEach(b => { b.onclick = () => { if (mayControl(state.sel) && usarAccionMision(state.sel, b.dataset.mision)) renderAll(); }; });
   if (RULES.orders) c.querySelector("#ordbtn").onclick = () => toggleOrder(state.sel.id);
   c.querySelector("#endact").onclick = () => endActivation(state.sel);
   c.querySelectorAll("input[name=wpn]").forEach(r => r.onchange = () => { state.sel.weapon = r.value; refreshSight(); renderAll(); });
@@ -933,14 +935,15 @@ conectarTurno({ tray, ultimo: () => ultimoBando });   // turno.js consulta el ma
 // Mark an operative expended: its activation is over for this turning point.
 // Acciones únicas psíquicas (src/game/unicas.js): una fila de botones en la ficha
 function filaUnicas(op) {
-  const ids = unicasDe(op).filter(id => UNICAS[id]);
-  if (!ids.length) return "";
+  const mision = botonMision(op);    // la acción de misión de la operación crítica, aparte y solo si se puede (en oro)
+  const ids = unicasDe(op).filter(id => UNICAS[id] && !UNICAS[id].mision);
+  if (!ids.length) return mision ? `<div class="btnrow unicas">${mision}</div>` : "";
   const botones = ids.map(id => {
     const p = puedeUnica(op, id, OPS, tray), tx = T.unicas[id] || T.unicasSL[id];
     const motivo = p.ok ? tx.desc : T.unicas.motivo[p.motivo] || "";
     return `<button data-unica="${id}" title="${motivo.replace(/"/g, "&quot;")}"${p.ok ? "" : " disabled"}>⚡ ${tx.nombre} ${paUnica(op, id)} ${G.pa.abrev}</button>`;
   }).join("");
-  return `<div class="btnrow unicas">${botones}</div>`;
+  return `<div class="btnrow unicas">${mision}${botones}</div>`;
 }
 let humoPend = null;      // agente que está colocando una granada de humo
 // Toque en el mapa con el modo "humo": coloca el marcador si está a 6″ o menos y el agente lo ve

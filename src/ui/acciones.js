@@ -25,7 +25,7 @@ import { isInjured } from '../engine/dice.js';
 
 // [id del botón original, clase extra]
 const DEL_AGENTE = [["mv-reposition", "mov"], ["mv-dash", "mov"], ["mv-charge", "mov"], ["ordbtn", ""],
-  ["tgtbtn", ""], ["shootbtn", "fuerte"], ["fightbtn", "fuerte"], ["endact", ""]];
+  ["tgtbtn", ""], ["shootbtn", "fuerte"], ["fightbtn", "fuerte"], ["misionbtn", "mision"], ["endact", ""]];   // misionbtn: solo si se puede (misiones.js)
 // ("ardidestiroteo": los ardides de tiroteo se eligen y cuestan PM, pero aún no tienen efecto)
 const DE_LA_PARTIDA = [["endtp", ""], ["undo", ""], ["rulerbtn", ""], ["ardidestiroteo", ""], ["iasugerir", "ia"], ["iajugar", "ia"]];
 
@@ -126,6 +126,9 @@ function abanico(conAgente) {
     if (b.id === "mover" && sub === "mover") mk.cls.push("active");
     piezas.push([mk, b.id === r.principal ? PRINCIPAL : lugar(i++)]);
   }
+  // la acción de misión (Asegurar, Saquear, Transmitir), en oro, cuando se puede hacer
+  const mis = document.getElementById("misionbtn");
+  if (mis) piezas.push([dePanel("misionbtn", "ok", { ico: "◎", corto: mis.textContent.replace(/^◎\s*/, "").split(" · ")[0], cls: ["mision"] }), lugar(i++)]);
   return piezas;
 }
 

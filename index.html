@@ -37,6 +37,7 @@
     <button id="vistareset" class="mini icono" hidden data-t-title="vista.reiniciarZoom" data-t-aria="vista.reiniciarZoom">⤢</button>
   </div>
   <button id="loadtts" class="mini" style="display:none" data-t="vista.descargarSteam" data-t-title="vista.descargarSteamTitulo"></button>
+  <button id="misionhud" class="mini misionhud" aria-controls="sidepanel" data-t-title="mision.hudTitulo" data-t-aria="mision.hudTitulo"><span aria-hidden="true">◎</span> <span data-t="mision.hudBoton"></span></button>
   <button id="undoflot" class="mini icono" data-t-title="bandeja.deshacerTitulo" data-t-aria="bandeja.deshacerTitulo">↶</button>
   <button id="optionsbtn" class="mini icono" data-t-title="app.opcionesTitulo" data-t-aria="app.opciones">⚙</button>
   <button id="panelbtn" class="mini" aria-controls="sidepanel" aria-expanded="false" data-t="app.mostrarPanel" data-t-title="app.panelTitulo"></button>
@@ -155,6 +156,11 @@
         <h2 data-t="paneles.reglas"></h2>
         <div class="btnrow" id="rulebtns"></div>
         <div class="hint" id="rulenote"></div>
+      </div>
+
+      <div class="panel" data-tab="mision">
+        <h2 data-t="mision.titulo"></h2>
+        <div id="misionbox" class="misionbox" aria-live="polite"></div>
       </div>
 
       <div class="panel" data-tab="mision">
