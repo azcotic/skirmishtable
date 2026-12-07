@@ -1,6 +1,36 @@
 # Plan: operaciones crítica y táctica (misiones) con puntuación automática
 
-## Estado (7-dic-2026, rama `feat/misiones`): etapas 1 a 7 hechas; la 8 en parte
+## Estado (7-dic-2026, tercera tanda): etapas 1 a 7 completas; de la 8, el secreto en línea
+
+- **IA que juega la misión** (`src/ai/facil.js`, pesos en `docs/IA.md` «Misiones»): `contextoIA(bando)`
+  (`src/ui/misionjuego.js`) le da los objetivos donde su bando puede hacer una acción de la crítica o de su táctica, los
+  marcadores que le conviene recoger, el territorio rival (Enviado, Plantar estandarte, Flanco), Rastrear y los bonos por
+  baja (Desbandada cerca de la zona rival, Dominación, Robar inteligencia, Barrer). Cada agente se acerca a la meta que más
+  vale por cercanía y gana puntos por terminar donde puede actuar con PA libres; `ia.js` hace la acción después. La misión
+  le llega por `ocultarSecretos(m, rival)`: **nunca** lee la táctica, la primaria ni la elección de Reiniciar del humano, y
+  el registro solo explica lo de su táctica si ya la reveló.
+- **Mesa 3D** (`marcasMision3D` en `src/view3d/table3d.js`): las mismas marcas que el mapa 2D (aro del color de quien
+  controla, aro dorado si transmite, chapitas de asegurado, saqueado, orbe, datos, inerte, descargado, dispositivos,
+  mártires, barrido / despejado), los marcadores sueltos (rombo con su glifo), la guía de territorio y lo que lleva cada
+  agente sobre su nombre. El disco del objetivo se dibuja con los agentes, así el cargado sigue a quien lo lleva. Todo con
+  geometrías y materiales compartidos (sprites de texto en caché).
+- **Secreto en línea** (`src/net/sync.js`, `hideSecrets` en `protocol.js`): cada navegador manda su táctica, su primaria y
+  su elección de Reiniciar como `'?'` (`OCULTO`) hasta que se revelan (la de Reiniciar, hasta que el rival elige la suya);
+  al recibir, `fusionarSecretos` recupera las propias (y una copia en `sessionStorage` sobrevive a recargar).
+  `tacticaDe` ignora `OCULTO`, así que el otro navegador no cuenta lo que no conoce: `bajasTac` (bajas contadas por
+  táctica de cada bando), `finPI` / `finTac` (último PI puntuado) y `resolverReinicio` dejan que el navegador del dueño lo
+  cuente al recibir la jugada (`ponerAlDia`, antes de pintar) y lo mande de vuelta una vez (`autoSends`, con tope).
+  `updateProblem` toma el `'?'` del otro bando como «sin cambios» y pasar de `'?'` al valor real como revelarlo.
+  `limpiarMision` acepta `'?'` y migra partidas de antes (las bajas ya contadas, contadas).
+
+Supuestos y huecos de esta tanda:
+- Casi todas las tácticas se revelan con su primer efecto; la única que puntúa al final del PI sin revelarse es Rastrear,
+  que la puntúa el navegador de su dueño al recibir el fin del PI (con las posiciones de ese momento).
+- No se probó con dos navegadores reales (la sala necesita la red); la lógica se comprobó en Node.
+- Los PV de la bandeja (`tray.vp`) pueden tardar una jugada en sumar la primaria del rival al final de la batalla.
+- La IA no usa Explorar movimientos a propósito ni Dejar marcador, y no planea varias activaciones por delante.
+
+## Estado anterior (7-dic-2026, rama `feat/misiones`): etapas 1 a 7 hechas; la 8 en parte
 
 Segunda tanda (etapas 2 a 7):
 - **Operación de asesinato en vivo**: cada nota nueva da 1 PV al momento y se pierde si un agente enemigo vuelve a la mesa
@@ -30,8 +60,8 @@ Supuestos (a revisar con las reglas oficiales):
 - Enviado: «no perdió heridas en el PI» = tiene al menos las heridas que tenía al elegirlo.
 - Primaria de la IA: la crítica si hay 3 objetivos o más; si no, la de asesinato.
 
-Lo que queda: mesa 3D, cartas de iniciativa, mazo 2026, no enviar los secretos por la red, la IA aún no busca objetivos
-según la crítica (solo actúa si ya está en uno).
+Lo que quedaba entonces (mesa 3D, secretos por la red, IA que busca objetivos según la misión) se hizo en la tercera
+tanda (arriba). Sigue pendiente: cartas de iniciativa y mazo 2026.
 
 ---
 

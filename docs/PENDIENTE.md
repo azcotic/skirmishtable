@@ -25,7 +25,7 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 
 - [x] Ardides de estrategia del Aquelarre Disforme: descripción y efecto.
 - [x] Ardides de tiroteo: salen en una ventana en su momento; el botón manual "Ardides" queda de respaldo.
-- [ ] Ponerse en guardia y acciones psíquicas. Acciones de misión: hechas Asegurar, Saquear y Transmitir; faltan Recoger / Dejar marcador.
+- [ ] Ponerse en guardia y acciones psíquicas. Acciones de misión: hechas todas las de las críticas y tácticas, más Recoger / Dejar marcador.
 - [x] Misiones, modo preliminar: operación de asesinato + crítica con 1D3 (Asegurar, Saquear, Transmisión), puntuación automática, mazo animado, botón «◎ Misión» y modo sencillo opcional (ver `PLAN-MISIONES.md`).
 - [x] Misiones, aprobadas 2025: las 9 críticas, las 12 tácticas y la primaria se puntúan solas (etapas 2 a 7 de `PLAN-MISIONES.md`).
 - [ ] Misiones: nombres en español **por confirmar** con el PDF oficial (no salen en las Reglas breves ni en el compendio de torneos):
@@ -37,10 +37,14 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 - [ ] Misiones: arquetipos **por confirmar** en sus reglas de equipo: Aquelarre Disforme (puesto Buscar y destruir +
   Reconocimiento), Expoliagores Impíos (Buscar y destruir + Infiltración), Círculo Canóptico (Reconocimiento + Seguridad),
   Garra Némesis (Infiltración + Buscar y destruir).
-- [ ] Misiones: marcas y marcadores de misión en la **mesa 3D** (hoy solo en el mapa 2D); el objetivo cargado sigue al agente
-  en 2D. Células de energía: falta el límite de 6″ al recolocar a quien lleva un objetivo.
-- [ ] Misiones en línea: la táctica y la primaria del rival viajan en el estado (no se muestran hasta revelarse). Para no
-  enviarlas habría que separar el estado secreto de cada asiento y puntuar cada bando en su navegador.
+- [x] Misiones: marcas y marcadores de misión en la **mesa 3D** (aro de control, transmisión, chapitas, marcadores sueltos,
+  guía de territorio y lo que lleva cada agente); el objetivo cargado sigue al agente en 2D y en 3D.
+- [ ] Células de energía: falta el límite de 6″ al recolocar a quien lleva un objetivo.
+- [x] Misiones en línea: la táctica, la primaria y la elección de Reiniciar viajan como «?» hasta revelarse; cada navegador
+  puntúa lo de su táctica oculta al recibir la jugada (`PLAN-MISIONES.md`).
+- [ ] Misiones en línea: probarlo con dos navegadores de verdad (solo se probó la lógica en Node); los PV de la bandeja
+  pueden tardar una jugada en reflejar la primaria del rival al final. Las cartas a mano del panel viejo (`mission.tac`,
+  `mission.primary`) siguen viajando sin ocultar.
 - [ ] Misiones: cartas de iniciativa (±N y repetir) y el mazo 2026.
 - [ ] Vuelo inmaterial: no impedir atravesar una escotilla abierta.
 - [ ] Apéndice mutante y Cazadores de reliquias: sin efecto hasta tener acciones de misión y marcadores. Flujo temporal y Pergaminos de hechicería también pendientes.
@@ -50,6 +54,10 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 
 ## 3. IA
 
+- [x] Jugar la misión: va a los objetivos donde puede hacer la acción de su crítica o su táctica, recoge marcadores, entra
+  en territorio rival, rastrea y valora las bajas de su táctica, sin leer los secretos del rival (`IA.md`, «Misiones»).
+- [ ] Misión, lo que falta en la IA: Explorar movimientos (no busca blancos a más de 6″), Dejar marcador a propósito, elegir
+  bien qué objetivo reclamar o reiniciar y pensar varias activaciones por delante (llegar en el PI 1 a donde actuará en el 2).
 - [ ] Usar ardides, Retroceder, el doble disparo y combate de los Astartes, y el vuelo.
 - [ ] Contar los blancos secundarios de Área y Ráfaga al elegir a quién disparar.
 - [ ] Pensar sin congelar la pantalla (1 a 3 s hoy), con opción de un botón "Siguiente" para ir a su ritmo.
