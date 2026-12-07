@@ -18,7 +18,7 @@ import { placeMarkerAt } from '../ui/ops.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { esTactil, hint } from '../ui/dom.js';
 import { T } from '../i18n/es.js';
-import { armDrag, clickOp, opMenuAt, setBoardPicker, tocarDestino } from '../ui/input.js';
+import { armDrag, clickOp, omitirRecolocar, opMenuAt, setBoardPicker, tocarDestino } from '../ui/input.js';
 import { colocarEn, despliegueActivo } from '../ui/despliegue.js';
 import { closeOpMenu } from '../ui/opmenu.js';
 import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
@@ -26,6 +26,7 @@ import { coneShadows, sightCone, visibilityPolygon } from '../engine/sight.js';
 import { opR } from '../engine/geometry.js';
 import { tray } from '../ui/panels.js';
 import { TIPOS } from '../game/marcadores.js';
+import { ANCHO_MATRIZ, matrizDe } from '../game/canoptico.js';
 import { addModels, ensureManifest, faltaDelMapa, hasModels, progress, retryFailed, setRedraw, steamRemembered, useSteamSource } from './models.js';
 import { onMinisChange, unitObject } from './units.js';
 import { onOptionChange, options } from '../ui/options.js';
@@ -460,6 +461,14 @@ function dibujarMarcador3D(g, m) {
   if (!t) return;
   const hex = parseInt(t.color.slice(1), 16);
   let obj;
+  if (m.tipo === "nodo") {   // Nodo de obeliscos (Círculo Canóptico): peana del color del bando y un obelisco verde que brilla
+    const pie = new THREE.Mesh(geo("disco", () => new THREE.CylinderGeometry(1, 1, 0.04, 32)), flatMat(parseInt(TEAMCOL[m.equipo === 1 ? 1 : 0].slice(1), 16), 0.95));
+    pie.scale.set(m.r, 3, m.r); pie.position.set(m.x, 0.06, m.y);
+    const ob = new THREE.Mesh(geo("obelisco", () => new THREE.OctahedronGeometry(1, 0)), flatMat(0x3ed860, 0.95));
+    ob.scale.set(m.r * 0.45, m.r * 1.6, m.r * 0.45); ob.position.set(m.x, 0.12 + m.r * 1.6, m.y);
+    g.add(pie); g.add(ob);
+    return;
+  }
   if (m.tipo === "humo" || m.tipo === "nube") {
     obj = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(hex, 0.5));
     obj.scale.setScalar(m.r); obj.position.set(m.x, 0.01, m.y);
@@ -490,6 +499,16 @@ export function sync3DOverlay() {
   // marcadores de la mesa (tray.marcadores): se rehacen con el overlay en cada dibujo, así aparecen al colocarlos
   // y desaparecen al retirarse. Los objetivos del mapa se dibujan aparte.
   for (const m of tray.marcadores || []) if (m.tipo !== "objetivo" && !(m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k))) dibujarMarcador3D(g, m);
+  // Matriz de nodos de obeliscos (Círculo Canóptico): franjas verdes de 20 mm entre los nodos unidos
+  for (const s of [0, 1]) for (const [a, b] of matrizDe(tray.marcadores, s, OPS, tray.manipulador).enlaces) {
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    if (L < 1e-6) continue;
+    const banda = new THREE.Mesh(geo("trailbox", () => new THREE.PlaneGeometry(1, 1)), flatMat(0x3ed860, 0.35));
+    banda.scale.set(ANCHO_MATRIZ, L, 1);
+    banda.rotation.set(-Math.PI / 2, Math.atan2(b.x - a.x, b.y - a.y), 0, "YXZ");
+    banda.position.set((a.x + b.x) / 2, 0.045, (a.y + b.y) / 2);
+    g.add(banda);
+  }
   const d = state.drag, eye = shotEye();
   if (eye) sightShade(g, eye);
   const threat = dragThreat();
@@ -648,6 +667,7 @@ function init3D() {
     if (!t || ev.pointerId !== t.pid || (state.mode !== "target" && !t.dedo)) return;
     if (Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 10 || performance.now() - t.t > 700) return;   // fue un giro de cámara, no un toque
     if (t.suelo) { const p = view3D && three && groundPick(ev); if (p) tocarDestino(p[0], p[1], p[2]); return; }
+    if (t.dedo) omitirRecolocar(t.id);   // movimiento libre pendiente: tocar otro agente lo omite
     clickOp(t.id, true);
   });
   window.addEventListener("pointercancel", () => { tapFicha = null; });
@@ -1027,6 +1047,7 @@ export function setView(to3d) {
     if (!window.THREE || !THREE.OrbitControls) { note.textContent = T.vista.sin3d; setView(false); return; }
     if (!three) init3D();
     build3DScene();
+    sync3DOverlay();   // los marcadores de la mesa (nodos, humo...) colocados mientras se veía el mapa 2D
     // the exact models when the pack is there (else the decimated scans), with progress
     // (or from Steam, when this viewer chose that before)
     ensureManifest().then(m => {

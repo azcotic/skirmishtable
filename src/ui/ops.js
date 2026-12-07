@@ -21,7 +21,10 @@ import { snapshot, tray, undoExtras } from './panels.js';
 import { OPS } from '../engine/world.js';
 import { marcadoresDe, nuevoMarcador, quitar } from '../game/marcadores.js';
 import { options } from './options.js';
-import { prescindible } from '../game/kommandos.js';
+import { prescindible as garrapato } from '../game/kommandos.js';
+import { prescindibleCC } from '../game/canoptico.js';
+// Prescindible (Garrapato Bomba) y Constructo prescindible (Combatiente Macrocito del Círculo Canóptico)
+const prescindible = o => garrapato(o) || prescindibleCC(o);
 import { controlDe, controlDeTodos, enRangoDe } from '../engine/objetivos.js';
 import { OBJECTIVES } from '../engine/world.js';
 import { COL_ASES, accionDeOp, alNuevoPI, aplicarAccion, decidirOp, misionNueva, motivoAccion, objetivosParaAccion, puntuarFinPI, pvAsesinato, pvCrit, sumarCrit } from '../game/misiones.js';

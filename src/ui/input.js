@@ -18,6 +18,7 @@ import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
 import { colocarNube } from './plaga.js';
+import { cancelarToque, repulsionPara, toqueCanoptico } from './canoptico.js';
 import { colocarMinaEn, colocarTormenta } from './lobos.js';
 import { colocarGancho, colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot, toggleOrder } from './panels.js';
 import { mayControl } from '../net/sync.js';
@@ -72,6 +73,8 @@ function aterrizarLibre(d) {
   if (rc && rc.alTerminar) rc.alTerminar();
 }
 // Se acaba la recolocación sin hacerla (otra selección o Esc): quien la pidió sigue donde estaba
+// Con el dedo no hay Esc: tocar otro agente omite el movimiento libre pendiente (mapa 2D y mesa 3D)
+export function omitirRecolocar(oid) { if (state.recolocar && state.recolocar.id !== oid) { cancelarRecolocar(); state.drag = null; } }
 function cancelarRecolocar() { const rc = state.recolocar; state.recolocar = null; if (rc && rc.alTerminar) rc.alTerminar(); }
 
 /* ---------- Vuelo inmaterial (don de Tzeentch) ----------
@@ -99,6 +102,39 @@ function cruzaMuro(x1, y1, x2, y2) {
   }
   return false;
 }
+/* ---------- Brecha molecular (Círculo Canóptico) ----------
+ * La siguiente acción de movimiento del agente (op.brecha): en vez de moverse, se retira y se vuelve a colocar en línea recta a
+ * su Movimiento o menos (3″ si es Correr; al Cargar, sin las 2″ extra), en horizontal y también a través de muros. Tiene que
+ * caber y, salvo que cargue, no puede terminar en la zona de control de un enemigo. */
+function planBrecha(d, gx, gy, gl, charging, retroceso) {
+  const op = d.op, R = opR(op);
+  const tipo = retroceso ? "fallBack" : charging ? "charge" : state.moveType === "dash" ? "dash" : "reposition";
+  let max = tipo === "dash" ? 3 : effMove(op);
+  if (op.reaccion || op.controlCanoptico) max = Math.min(2, max);
+  let ex = gx, ey = gy;
+  const lejos = dist(op.x, op.y, ex, ey);
+  if (lejos > max) {
+    ex = op.x + (ex - op.x) * max / lejos; ey = op.y + (ey - op.y) * max / lejos;
+    const s = nearestFree(ex, ey, op.id, gl);
+    if (s) [ex, ey] = s;
+  }
+  const total = dist(op.x, op.y, ex, ey);
+  d.path = [[op.x, op.y, 0, 0, opLayer(op)], [ex, ey, 0, 0, gl]];
+  d.total = total; d.goal = [ex, ey]; d.clamped = lejos > max; d.partial = false;
+  d.goalLayer = gl; d.goalZ = layerZ(gl);
+  d.p1 = { type: tipo, allow: max, climb: false }; d.p2 = null;
+  d.primAllow = max; d.secondary = null; d.secAllow = 0; d.autoCharge = false; d.brecha = true;
+  d.foes = foesNear(ex, ey, op.team, op.id, R, d.goalZ);
+  d.why = !puede(op, tipo, OPS).ok ? "brechaNoPuede"
+    : total > max + 1e-6 ? "brechaLejos"
+    : placeBlocked(ex, ey, op.id, gl) ? "occupied"
+    : charging && !d.foes.length ? "chargeNoFoe"
+    : !charging && d.foes.length ? "brechaEnZona"
+    : null;
+  d.valid = !d.why;
+  renderOverlay();
+}
+let repulsionActual = 0;   // Repulsión criptogravítica: 1 si el arrastre actual entra en una matriz enemiga
 function planVuelo(d, gx, gy, gl, charging, retroceso = false) {
   const op = d.op, R = opR(op), max = op.reaccion ? Math.min(2, effMove(op)) : effMove(op);
   const tipo = charging ? "charge" : retroceso ? "fallBack" : "reposition";
@@ -157,7 +193,7 @@ const measuring = () => T.mover.medida(RULES.increment);
 
 // pointerdown on a token: arm a drag (it activates once the pointer moves a little)
 export function armDrag(op, ev, from3d = false) {
-  if (!op || !op.alive || state.mode === "ruler" || state.mode === "target" || despliegueActivo()) return false;
+  if (!op || !op.alive || state.mode === "ruler" || state.mode === "target" || state.mode === "canoptico" || despliegueActivo()) return false;   // canoptico: tocar la mesa (nodos), aunque sea sobre un agente
   if (ev.pointerType === "touch") return false;   // con el dedo no se arrastra: se toca la ficha y luego el destino (tocarDestino)
   if (state.recolocar && state.recolocar.id !== op.id) cancelarRecolocar();
   state.drag = {op, sx: op.x, sy: op.y, cx0: ev.clientX, cy0: ev.clientY, pid: ev.pointerId, from3d,
@@ -173,18 +209,19 @@ export function armDrag(op, ev, from3d = false) {
 function plansFor(op, type = state.moveType) {
   const M = RULES.moves, used = t => op.used.includes(t);
   // reaccionando, no mueve más de 2″ (Reglas breves)
-  const phase = (type, spec) => ({type, allow: op.reaccion ? Math.min(2, spec.allow(op)) : type === "charge" && op.gratisCargar ? Math.min(3, spec.allow(op)) : spec.allow(op), climb: spec.climb});   // Predisposición homicida: el Cargar libre, 3″ como mucho
+  const phase = (type, spec) => ({type, allow: op.reaccion || op.controlCanoptico ? Math.min(2, spec.allow(op)) : type === "charge" && op.gratisCargar ? Math.min(3, spec.allow(op)) : spec.allow(op), climb: spec.climb});   // Predisposición homicida: el Cargar libre, 3″ como mucho
   const prim = phase("reposition", M.primary), sec = phase("dash", M.secondary);
   const plan = (p1, p2) => {
-    const cap = p1.allow + (p2 ? p2.allow : 0);
+    // Repulsión criptogravítica (Círculo Canóptico): moverse dentro de la matriz enemiga cuesta 1″ más, una vez por acción
+    const cap = p1.allow + (p2 ? p2.allow : 0) - (state.drag && state.drag.op === op ? repulsionActual : 0);
     let lo = 0, hi = -1;                              // the climbing window, in inches from the start
     if (p1.climb && (!p2 || p2.climb)) hi = cap;
     else if (p1.climb) hi = p1.allow;
     else if (p2 && p2.climb) { lo = p1.allow; hi = cap; }
     return {p1, p2, lo, hi, cap};
   };
-  // reaccionando: una sola acción, sin encadenar un segundo movimiento
-  if (op.reaccion) {
+  // reaccionando (o con la acción libre de Control canóptico): una sola acción, sin encadenar un segundo movimiento
+  if (op.reaccion || op.controlCanoptico) {
     const spec = type === "dash" ? M.secondary : type === "charge" && M.charge ? M.charge : M.primary;
     return [plan(phase(type === "fallBack" ? "reposition" : type, spec), null)];
   }
@@ -226,7 +263,10 @@ function planDrag(x, y, hint, up) {
   const retroceso = state.moveType === "fallBack";
   const charging = !retroceso && (state.moveType === "charge" || (intoFoes && mayCharge(d.op)));
   d.autoCharge = charging && state.moveType !== "charge";
+  repulsionActual = 0;
   if (state.recolocar && state.recolocar.id === d.op.id) return planLibre(d, gx, gy, gl);   // Formación de los Saurios
+  if (d.op.brecha) return planBrecha(d, gx, gy, gl, charging, retroceso);   // Brecha molecular (Círculo Canóptico)
+  repulsionActual = repulsionPara(d.op, gx, gy);
   // Vuelo inmaterial: en línea recta, sin rodear el terreno (Reposicionarse o Cargar); Paso disforme: Reposicionarse o Retroceder
   const paso = !tieneEfecto(d.op, "vuelo");
   if (state.volar === d.op.id && puedeVolar(d.op) && (!retroceso || paso) && (charging || state.moveType !== "dash")) {
@@ -293,6 +333,7 @@ export function moverA(op, x, y, tipo) {
 // tocar otro la cambia. Elegir otro agente, otro tipo de movimiento (replan) o Escape la deshace.
 // `capa`: la planta que apunta la vista 3D (null/undefined en el mapa 2D). true si el toque se usó.
 export function tocarDestino(x, y, capa) {
+  if (state.recolocar && !state.mode && !despliegueActivo()) return tocarRecolocar(x, y, capa);
   const op = state.sel;
   if (!op || !op.alive || state.mode || despliegueActivo() || state.recolocar) return false;
   const prev = state.drag && state.drag.toque ? state.drag : null;
@@ -310,6 +351,26 @@ export function tocarDestino(x, y, capa) {
               goal: null, path: null, total: 0, valid: false, active: true };
   d.replan = () => { state.drag = d; planDrag(d.lx, d.ly, capa, false); hintToque(d); };   // al cambiar Mover/Correr
   d.replan();
+  return true;
+}
+// Movimiento libre pendiente (state.recolocar: Reanimar, Formaciones de los Saurios...) en pantalla táctil: el primer toque
+// traza la ruta y el segundo en el mismo sitio la confirma, igual que tocarDestino; tocar otro agente lo omite (clickOp).
+function tocarRecolocar(x, y, capa) {
+  const op = OPS.find(o => o.id === state.recolocar.id);
+  if (!op || !op.alive) { cancelarRecolocar(); renderAll(); return true; }
+  const prev = state.drag && state.drag.toque && state.drag.op === op ? state.drag : null;
+  if (prev && dist(x, y, prev.lx, prev.ly) <= 1.0) {
+    state.drag = null;
+    if (prev.valid && prev.path) landDrag(prev);
+    else { hint(T.mover.tocaNoLlega(prev.why && prev.why !== "blocked" && prev.why !== "occupied" ? T.mover.motivo[prev.why] : "")); renderAll(); }   // sigue pendiente
+    state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400);
+    return true;
+  }
+  const d = { op, sx: op.x, sy: op.y, cx0: 0, cy0: 0, pid: -1, from3d: false, toque: true, lx: x, ly: y,
+              goal: null, path: null, total: 0, valid: false, active: true };
+  state.drag = d; planDrag(x, y, capa, false);
+  hint(d.valid ? T.mover.tocaLibre(op.name, measuring())
+    : T.mover.tocaNoLlega(d.why && d.why !== "blocked" && d.why !== "occupied" ? T.mover.motivo[d.why] : ""));
   return true;
 }
 function hintToque(d) {
@@ -343,6 +404,8 @@ function landDrag(d) {
   if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA
   if (d.vuelo && d.paso) { state.volar = null; logLine(pagarPaso(d.op)); }   // Paso disforme: 1 PPC
   else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
+  if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
+  if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
   d.op.used.push(d.p1.type);
   if (chained) d.op.used.push(d.p2.type);
   const TM = T.mover;
@@ -481,6 +544,7 @@ export function wireInput() {
     if (state.mode === "nube" && colocarNube(x, y)) return;
     if (state.mode === "tormenta" && colocarTormenta(x, y)) return;   // Tormenta elemental / Llamar a la tormenta
     if (state.mode === "mina" && colocarMinaEn(x, y)) return;          // Mina de disrupción
+    if (state.mode === "canoptico" && toqueCanoptico(x, y)) return;   // nodos de obeliscos, Perturbación geomántica
     if (state.mode === "ruler") {
       if (state.rulerPts.length >= 2) state.rulerPts = [];
       state.rulerPts.push([x, y]);
@@ -490,6 +554,7 @@ export function wireInput() {
     const oid = ev.target.closest && ev.target.closest("[data-oid]") ? ev.target.closest("[data-oid]").getAttribute("data-oid") : null;
     if (!oid && despliegueActivo() && colocarEn(x, y)) return;   // despliegue: tocar la zona coloca un agente
     if (!oid && ev.pointerType === "touch" && tocarDestino(x, y)) return;   // táctil: tocar el destino del movimiento
+    if (oid && ev.pointerType === "touch") omitirRecolocar(oid);   // táctil: tocar otro agente omite el movimiento libre
     if (oid) clickOp(oid);
   });
   // right-click (or long-press) a token: its menu (opmenu.js)
@@ -500,6 +565,6 @@ export function wireInput() {
     opMenuAt(OPS.find(o => o.id === gEl.getAttribute("data-oid")), ev);
   });
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") { if (state.drag && state.drag.toque) state.drag = null; cancelarRecolocar(); cancelMarker(); cancelMode(); renderAll(); }
+    if (ev.key === "Escape") { cancelarToque(); if (state.drag && state.drag.toque) state.drag = null; cancelarRecolocar(); cancelMarker(); cancelMode(); renderAll(); }
   });
 }

@@ -86,6 +86,17 @@ export const UNICAS = {
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },
+  // Círculo Canóptico (src/game/canoptico.js, src/ui/canoptico.js). `matriz`: además del alcance y la vista, vale un objetivo que
+  // esté en la matriz de nodos de obeliscos del bando si el agente también lo está (alternativasUnica). `solo: ['canoptico']`:
+  // solo constructos (no el Geomante).
+  perturbacionGeomantica: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, canoptico: true },
+  controlCanoptico: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, solo: ['canoptico'], noReaccion: true, canoptico: true },
+  brechaMolecular: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, canoptico: true },
+  // Manipulador de matriz (equipo): 0 PA, también en zona de control (`libre`); la ofrecen unicasExtra a los agentes del Círculo
+  manipuladorMatriz: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, libre: true, canoptico: true },
+  sobrecarga: { pa: 1, objetivo: 'amigo', alcance: 3, matriz: true, solo: ['canoptico'], canoptico: true },
+  sobrecargaCraneal: { pa: 1, objetivo: 'enemigo', alcance: 3, matriz: true, canoptico: true },
+  hazNanoescarabajos: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, herido: true, canoptico: true },
   presagioCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['eslizon'] },
   veloCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, duradera: true, porAgente: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
@@ -98,13 +109,14 @@ export const UNICAS = {
 // Reglas que impiden acciones únicas (Depredador instintivo del Lobo Fenrisiano; Mina de disrupción ya colocada):
 // (op, id, tray) => código de motivo (T.unicas.motivo) | null
 export const vetoUnica = [];
-// Acciones que dan otras reglas a cualquier agente (las de misión de la operación crítica): (op) => [ids]
+// Acciones que dan otras reglas a un agente (las de misión de la operación crítica; el equipo de facción, como el
+// Manipulador de matriz): (agente) => [ids]
 export const unicasExtra = [];
 
 // Las acciones únicas de un agente: las de su ficha y las prestadas por Cábala psíquica
 // Kachivachez táktikoz: el Orkorraso tiene siempre las dos granadas especiales (una vez por punto de inflexión cada una, gratis)
-export const unicasDe = op => [...new Set([...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
-  ...(esOrkorraso(op) ? KACHIVACHEZ : []), ...unicasExtra.flatMap(f => f(op) || [])])];
+export const unicasDe = op => [...new Set([...unicasExtra.flatMap(f => f(op) || []), ...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
+  ...(esOrkorraso(op) ? KACHIVACHEZ : [])])];
 // el alcance de la acción: Maestro del Immaterium suma 3″ a los requisitos de distancia psíquicos
 export function alcanceUnica(op, id) {
   const base = UNICAS[id].alcance;
@@ -117,18 +129,20 @@ export function alcanceUnica(op, id) {
 // Lo que cuesta ahora en PA (Abrir brecha: 1 menos durante un movimiento)
 export const paUnica = (op, id) => id === 'abrirBrecha' ? costeBrecha(op) : UNICAS[id].pa;
 
+// Otra forma de llegar al objetivo, sin alcance ni vista (la matriz del Círculo Canóptico): (agente, objetivo, id) => true
+export const alternativasUnica = [];
 // Los agentes a los que se puede dirigir; `ven(a, b)` dice si a ve a b (lo presta la interfaz)
 export function objetivosUnica(op, id, ops, ven) {
   const u = UNICAS[id], r = alcanceUnica(op, id);
+  const alt = o => !!u.matriz && alternativasUnica.some(f => f(op, o, id));
   return ops.filter(o => o.alive && o.deployed !== false && o.id !== op.id
     && (u.objetivo === 'amigo' ? o.team === op.team && (KINDS[o.kind] || {}).comando === (KINDS[op.kind] || {}).comando : o.team !== op.team)
-    && (r == null || opGap(op, o) <= r + 1e-9)
+    && (alt(o) || ((r == null || opGap(op, o) <= r + 1e-9) && (u.sinVista || ven(op, o))))
     && (id !== 'ritual' && id !== 'vitalidadPutrida' || o.wounds < o.maxW)
     && (!u.herido || o.wounds < o.maxW)
     && !(u.excluir || []).some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p))
     && (!u.sinFuria || !o.furia)
-    && (!u.solo || u.solo.some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p)))
-    && (u.sinVista || ven(op, o)));
+    && (!u.solo || u.solo.some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p))));
 }
 
 // ¿Puede `op` realizar la acción ahora? -> { ok: true } o { ok: false, motivo }
@@ -153,7 +167,7 @@ export function puedeUnica(op, id, ops, tray) {
     if (op.order === 'conceal') return no('ocultarse');
     const n = (op.used || []).filter(x => x === 'fight').length;
     if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
-  } else if (!u.cg && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí
+  } else if (!u.libre && !u.cg && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí; Manipulador de matriz también
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
   if (u.mision && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // la misma acción de misión, una vez por activación
   if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
@@ -161,6 +175,7 @@ export function puedeUnica(op, id, ops, tray) {
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'vitalidadPutrida' && op.vitalidadTP === tray.tp) return no('yaEsePI');
   if (id === 'cuerno' && op.cuernoTP === tray.tp) return no('yaEsePI');
+  if (id === 'hazNanoescarabajos' && op.hazTP === tray.tp) return no('yaEsePIAgente');
   if (id === 'premonicion') { if (puntosClarividencia(op.team) < 1) return no('sinClarividencia'); if (op.premonicionTP === tray.tp) return no('yaEsePI'); }
   if (id === 'envenenarObjetivo' && !objetivosEnvenenables(op).length) return no('sinObjetivosEnvenenar');
   if (id === 'imitacionDesconcertante' && (op.imitaciones || []).length >= 3) return no('yaUsadaTodas');

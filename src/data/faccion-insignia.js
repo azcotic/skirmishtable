@@ -15,4 +15,5 @@ export const FACCION_INSIGNIA = {
   "3464059773": "Ironhorn",                  // Expoliagores Impíos
   "3604255424": "Pack Leader",               // Exploradores Lobo
   "2591533422": "Grey Knight Justicar (Nemesis force sword)",   // Caballeros Grises
+  "3592724257": "Geomancer",                 // Círculo Canóptico
 };

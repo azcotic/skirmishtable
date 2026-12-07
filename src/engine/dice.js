@@ -160,6 +160,9 @@ export const ajustesCombate = [];
 export const repiteDefensa = [];
 // Reglas que obligan al atacante a repetir sus éxitos críticos (Tortura mental): (atacante, rival) => true
 export const repiteCriticos = [];
+// Reglas que repiten los dados de defensa de UN mismo resultado (Hiperescudos del Círculo Canóptico):
+// (defensor, dados, salvación, what) => el resultado que se repite, o null
+export const repiteDefensaValor = [];
 // Rasgos de un agente en combate y defensa que dan sus reglas (tácticas, fichas): (op) => { duelista, robusto, aura }
 export const reglasOp = [];
 export const rasgos = op => reglasOp.reduce((r, f) => Object.assign(r, f(op) || {}), {});
@@ -276,6 +279,13 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   if (!dfnDados && repiteDefensa.some(f => f(b))) {
     const dice = dfn.dice.map(v => (v === 6 || (v !== 1 && v >= save)) ? v : die());
     dfn = { ...clasificarDefensa(dice, save, cover), dice, cover }; notes.push("proteccionDestino");
+  }
+  if (!dfnDados) for (const f of repiteDefensaValor) {
+    const v = f(b, dfn.dice, save, what);
+    if (v == null || !dfn.dice.includes(v)) continue;
+    const dice = dfn.dice.map(x => x === v ? die() : x);
+    dfn = { ...clasificarDefensa(dice, save, cover), dice, cover }; notes.push("hiperescudos:" + v);
+    break;
   }
   if (dfn.cover) notes.push("cover save banked");
   for (const f of ajustesDefensa) { const d = f(dfn, b, w, { aN: aNorm, aC: aCrit, what, die, save }); if (d) { Object.assign(dfn, d); if (d.nota) notes.push(d.nota); } }

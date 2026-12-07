@@ -12,6 +12,9 @@ import { conectarHumo, conectarMarcadores } from './unicas.js';
 import './plaga.js';
 import { conectarPlaga, ventilacionDe } from './plaga.js';
 import './kommandos.js';
+import './canoptico.js';
+import { ataudPendiente, brechaMolecular, conectarCanoptico, controlCanoptico, correrReanimado, curarAtaud, finActivacionCC, perturbacion, reanimarCC,
+  trasCombateCC, trasDisparoCC, unicaConObjetivo, usarManipulador } from './canoptico.js';
 import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { conectarCaballeros, etiquetasCG, usarUnicaCG, ofrecerMaestria } from './caballeros.js';
@@ -112,6 +115,12 @@ async function usarDestino(grupos) {
 // ventanas). Muestra juntos los que se pueden usar, aplica los activados (−1 PM, usado este punto
 // de inflexión) y guarda el silencio. Devuelve los disparadores que se activaron.
 export async function ventanaArdides(momento, ctx) {
+  // la computadora: usa sola los ardides que saben decidir (d.ia), sin ventana
+  for (const { d, bando } of candidatos(tray, momento, ctx).filter(({ d, bando }) => esDeLaIA(bando) && d.ia && d.ia(ctx))) {
+    if (!activar(tray, bando, d.ardid, !!d.gratis, costeDe(d, ctx))) continue;
+    logLine(d.gratis ? T.ventanaArdid.logEquipo(TEAMNAME[bando], d.ardid) : T.ventanaArdid.log(TEAMNAME[bando], d.ardid, costeDe(d, ctx)));
+    await d.efecto(ctx);
+  }
   const c = candidatos(tray, momento, ctx).filter(({ bando }) => !esDeLaIA(bando) && mayControl({ team: bando }));
   if (!c.length) return [];
   const { activar: si, silenciar: no } = await ofrecerArdides({ pm: tray.cp,
@@ -135,6 +144,7 @@ let avisadoOrden = null;
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
 conectarArdides(tray); conectarRegistro(logLine); conectarCaballeros(tray, { snapshot: () => snapshot(), hint: m => hint(m), registro: logLine }); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarLobos(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), aMapa2D: () => vista.aMapa2D(), snapshot: () => snapshot() }); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
 conectarLucharK(o => doFight(o));   // ¡Machakazloz! (Orkomandos)
+conectarCanoptico(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D());   // Círculo Canóptico
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -285,13 +295,15 @@ async function disparosSecundarios(a, what, lista, caido = false) {
         showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
         showRoll(r.dfn.dice, effSave(b), b.team, T.disparo.tiradaDef(b.name, r.dfn.cover));
         b.wounds = Math.max(0, b.wounds - r.dmg);
+        const reanimador = b.wounds === 0 && !r.semilla ? reanimarCC(b, [what.at, ...lista.map(x => x.id)]) : null;   // Reanimar
         if (r.semilla) b.semillaUsada = true;     // Semilla de renacimiento (r.dmg ya la cuenta)
-        let line = `${T.disparo.secundario} ` + T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
+        let line = (reanimador ? T.canoptico.logReanimar(reanimador.name, b.name) + ' ' : '') + `${T.disparo.secundario} ` + T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
         if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; }
         else if (isInjured(b)) line += T.heridas.lesionado;
-        line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die);
+        line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die) + trasDisparoCC(a, b, r, die);
         logLine(line + fairNote(n), r.dmg > 0, true);
         rolled(n, done);
+        if (reanimador && b.alive) correrReanimado(b, reanimador, { terminar: o => endActivation(o), esIA: s => esDeLaIA(s) });
         fin();
       });
       if (why) fin();
@@ -379,7 +391,9 @@ export async function doShoot() {
     explicar(T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pr.motivo])); return;
   }
   // Auspex: al elegir blanco, los enemigos a 8″ o menos no pueden estar ofuscados
-  if (!online() && !auto) await ventanaArdides('elegirBlanco', { a: state.sel, b: state.target, shot });
+  const ctxBlanco = { a: state.sel, b: state.target, shot };
+  if (!online() && !auto) await ventanaArdides('elegirBlanco', ctxBlanco);
+  if (ctxBlanco.sustituto && state.sel) state.target = ctxBlanco.sustituto;   // Esclavo para el sacrificio (Círculo Canóptico)
   if (!state.sel || !state.target) return;
   // what is rolled for: the shot as this table judges it, fixed before the dice are known
   const what = {k: "shoot", by: state.sel.id, at: state.target.id, w: state.sel.weapon,
@@ -445,6 +459,7 @@ export async function doShoot() {
     showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
     showRoll(r.dfn.dice, effSave(b), b.team, T.disparo.tiradaDef(b.name, r.dfn.cover));
     b.wounds = Math.max(0, b.wounds - r.dmg);
+    const reanimador = b.wounds === 0 && !r.semilla ? reanimarCC(b, [b.id, ...secundarios.map(x => x.id)]) : null;   // Reanimar (Círculo Canóptico)
     if (r.semilla) b.semillaUsada = true;         // Semilla de renacimiento (r.dmg ya la cuenta)
     if (r.aura) gastarHabilidad(b, "aura");       // Aura de hierro: ya la gastó
     if (a.gratisDisparar) delete a.gratisDisparar; else a.ap -= costeAccion(a, "shoot", what.w);   // ¡Dakka a toda mecha!: un Disparar gratis
@@ -461,12 +476,15 @@ export async function doShoot() {
       if (a.wounds === 0) { a.alive = false; line += T.heridas.incapacitado; }
     }
     line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die);     // Devastadora con distancia, Aturdidora
+    if (reanimador) line += T.canoptico.logReanimar(reanimador.name, b.name);
+    line += trasDisparoCC(a, b, r, die);  // Círculo Canóptico: Destierro dimensional, Defensa agresiva, Cambiafases
     const escena = escenaCombate({ tipo: "shoot", a, b, atq: { dice: r.atk.dice, hit: r.hit }, def: { dice: r.dfn.dice, hit: effSave(b) }, antes: vidaAntes, armas: [r.w.name, null],
       veneno: [false, line.includes(T.disparo.terrotoxinas(b.name)) || line.includes(T.plaga.ficha(b.name))],
       resumen: T.escenaCombate.dispara(nombreColor(a), nombreColor(b), r.dmg) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : isInjured(b) ? T.escenaCombate.lesionado(nombreColor(b)) : "") });
     logLine(line + fairNote(n), r.dmg > 0, !escena);   // también en un aviso en pantalla (si no hay escena de combate)
     rolled(n, done);
-    if (secundarios.length) await disparosSecundarios(a, what, secundarios, auto);   // Explosiva*: el Área estalla aunque él ya cayera
+    if (secundarios.length) await disparosSecundarios(a, what, secundarios, auto);
+    if (reanimador && b.alive) correrReanimado(b, reanimador, { terminar: o => endActivation(o), esIA: s => esDeLaIA(s) });   // Explosiva*: el Área estalla aunque él ya cayera
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     // Ardides al terminar el Disparo (Escurridizos): solo fuera de línea
@@ -490,8 +508,13 @@ export function doFight(opts = {}) {
   const A = opts.by ? OPS.find(o => o.id === opts.by) : state.sel, B = opts.at ? OPS.find(o => o.id === opts.at) : state.target;
   const gratis = !!opts.gratis;
   if (!A || !B) return;
+  // Esclavo para el sacrificio (Círculo Canóptico): otro constructo combate en lugar del Geomante, como si estuviera en zona de control
+  if (!opts.esclavoVisto && !online() && candidatos(tray, 'elegirBlanco', { a: A, b: B, combate: true }).length) {
+    const ctx = { a: A, b: B, combate: true };
+    return ventanaArdides('elegirBlanco', ctx).then(() => doFight({ ...opts, by: A.id, at: (ctx.sustituto || B).id, esclavoVisto: true, esclavo: !!ctx.sustituto }));
+  }
   const gap = opGap(A, B);
-  if (gap > CTRL && !alcanzaCombate(A, B)) { explicar(T.combate.fueraDeZona(CTRL)); return; }
+  if (gap > CTRL && !opts.esclavo && !alcanzaCombate(A, B)) { explicar(T.combate.fueraDeZona(CTRL)); return; }
   // ya combatió todas las veces que puede (dos, si es Astartes) o no le quedan PA
   const pr = gratis ? { ok: true } : puede(A, "fight", OPS);
   if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra"].includes(pr.motivo)) {
@@ -503,7 +526,7 @@ export function doFight(opts = {}) {
   const hecho = new Promise(r => { terminar = r; });
   const why = rollFor(what, async (die, done, n, cancel) => {
     const a = OPS.find(o => o.id === what.by), b = OPS.find(o => o.id === what.at);
-    if (!a || !b || !a.alive || !b.alive || (!gratis && a.ap < 1) || !alcanzaCombate(a, b)) {
+    if (!a || !b || !a.alive || !b.alive || (!gratis && a.ap < 1) || (!opts.esclavo && !alcanzaCombate(a, b))) {
       cancel();
       logLine(T.combate.yaNo(a ? a.name : what.by));
       renderAll(); terminar(); return;
@@ -599,6 +622,7 @@ export function doFight(opts = {}) {
     }
     line += textoPasos(r.pasos, a, b) + textoPasosK(r.pasos, a, b);   // Mordisco, Semilla de renacimiento y Ez lo mejor ke zabez hazer?
     line += textoPasosFellgor(r.pasos, a, b) + textoPasosL(r.pasos, a, b);   // Luchadores salvajes   // Furia asesina y Cazacabezas
+    line += trasCombateCC(a, b, die);           // Defensa agresiva (Círculo Canóptico)
     sincronizarFuria(a); sincronizarFuria(b);
     const escena = escenaCombate({ tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
       veneno: [envenenados.includes(a), envenenados.includes(b)],
@@ -715,11 +739,31 @@ function comprobarVenenoPlaga() {
     if (why) tirandoVenenoPlaga = false;
   }, 0);
 }
+// Ataúd de nanoescarabajos (Círculo Canóptico): al activarse, el agente recupera hasta 1D3 heridas
+let tirandoAtaud = false;
+function comprobarAtaud() {
+  if (tirandoAtaud) return;
+  const op = OPS.find(o => ataudPendiente(o) && mayControl(o));
+  if (!op) return;
+  tirandoAtaud = true;
+  const what = { k: "ataud", by: op.id, at: op.id, tp: tray.tp };
+  setTimeout(() => {
+    const why = rollFor(what, (die, done, n) => {
+      tirandoAtaud = false;
+      if (!ataudPendiente(op)) { done(); return; }
+      const txt = curarAtaud(op, die);
+      if (txt) logLine(txt + fairNote(n), true, true);
+      rolled(n, done);
+    });
+    if (why) tirandoAtaud = false;
+  }, 0);
+}
 // El retrato del agente para su tarjeta (el mismo de su ficha 2D), o nada mientras no esté
 const retratoHtml = op => { const u = retrato(op); return u ? `<img class="opretrato" src="${u}" alt="" style="border-color:${TEAMCOL[op.team]}">` : ""; };
 export function renderCard() {
   comprobarVeneno();
   comprobarVenenoPlaga();                 // ¿alguien con terrotoxinas acaba de empezar su activación?
+  comprobarAtaud();                       // Ataúd de nanoescarabajos (Círculo Canóptico)
   comprobarInicio();                 // ¿ardides al empezar la activación?
   const c = document.getElementById("opcard");
   // todos los agentes usados: sugerir "Fin del PI" (en el marcador y en la barra de acciones)
@@ -1051,6 +1095,18 @@ async function usarUnica(op, id) {
     renderAll();
     return;
   }
+  if (id === "manipuladorMatriz") {   // Manipulador de matriz: el Geomante cuenta como cuarto nodo hasta el final de esta activación
+    snapshot();
+    if (usarManipulador(op)) op.used.push("unica:" + id);
+    renderAll();
+    return;
+  }
+  if (id === "perturbacionGeomantica") {   // Perturbación geomántica (Geomante): un punto a 8″ o menos; 2D6 a cada agente a 2″
+    usandoUnica = true;
+    try { await perturbacion(op, { snapshot, rollFor, rolled, fairNote }); } finally { usandoUnica = false; }
+    renderAll();
+    return;
+  }
   if (id === "tanidoGong") {         // Tañido de gong (Pena de Muerte): su Salvación mejora 1 hasta el inicio de su siguiente activación
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); ponerEfecto(op, id, op, OPS);
@@ -1194,6 +1250,9 @@ async function usarUnica(op, id) {
     renderAll();
     return;
   }
+  if (id === "controlCanoptico") { gastar(); controlCanoptico(op, t); renderAll(); return; }   // el constructo hace una acción libre de 1 PA
+  if (id === "brechaMolecular") { gastar(); brechaMolecular(op, t); renderAll(); return; }     // su siguiente movimiento: se recoloca
+  if (UNICAS[id].canoptico && unicaConObjetivo(op, id, t, gastar, { rollFor, rolled, fairNote })) { renderAll(); return; }   // Círculo Canóptico
   if (id === "presagioCeleste") darPresagio(t); else ponerEfecto(op, id, t, OPS);
   gastar();
   logLine((T.unicas.log[id] || T.unicasSL.log[id])(op.name, t.name));
@@ -1247,6 +1306,7 @@ function terminarActivacion(op) {
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion) finUltimoDeber(op.team);   // Solo en la muerte termina el deber: al terminar la siguiente activación de su bando
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
+  finActivacionCC(op);   // Círculo Canóptico: Manipulador de matriz, Control canóptico, LPA de Reanimar
   quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar; delete op.gratisCargar;
   if (!op.reaccion) quitarApoyo(op);   // Apoyo de los Orkomandos: acaba al terminar su siguiente activación
   if (!op.reaccion) trasActivacionLobos(op);   // Mina de disrupción: el −1 LPA acaba al terminar su siguiente activación

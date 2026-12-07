@@ -168,7 +168,7 @@ function panelAgente(b, ui) {
   const habs = habilidadesDe(c, k).map(h => `<button class="fm2-fila-det" data-a="hoja:hab:${h.id}"><i class="fm2-ic hab">${ICONO_HAB}</i><span><b>${esc(h.nombre)}</b><small>${h.tipo === 'accion' ? M.accion : M.pasiva}${h.pendiente ? ' · ' + M.aunNo : ''}</small></span><em>›</em></button>`).join('');
   const FA = T.faccion;
   const elecc = eleccionesDelAgente(b, i).map(({ g, gi }) => {
-    const elegido = F.elegidoGrupo(b, g), ya = g.e.unica ? F.tomadas(b, g.miembros[0]) : [];
+    const elegido = F.elegidoGrupo(b, g), ya = F.agotadas(b, g.miembros[0]);
     return `<div class="fm2-elec${elegido ? ' hecha' : ''}"><h5>${elegido ? '' : '◆ '}${FA.titulo[g.e.id] || FA.tituloGenerico}${g.miembros.length > 1 ? ` <small>(×${g.miembros.length})</small>` : ''}</h5>
       <div class="fm2-ops">${g.e.opciones.map(o => `<button class="fm2-op${elegido === o.id ? ' activa' : ''}" data-a="op:${gi}:${o.id}"${ya.includes(o.id) || F.agotada(b, g.miembros[0], o) ? ' disabled' : ''} aria-pressed="${elegido === o.id}" title="${esc(FA.desc[o.id] || '')}">${esc(o.nombre)}${o.pendiente ? ' *' : ''}</button>`).join('')}</div></div>`;
   }).join('');

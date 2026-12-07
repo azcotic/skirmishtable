@@ -146,3 +146,37 @@ Todas sus reglas tienen efecto. SUPUESTOS a revisar:
 - Los poderes y acciones psíquicas sí se pueden usar en la zona de control de un enemigo: sus reglas no lo prohíben.
 - Encuadre del retrato de la facción (la miniatura sale de espaldas): ajustarlo con la herramienta de retratos.
 - Sin probar en partida: solo se comprobó en Node la secuencia de combate (Hojas custodias, Maestría, Marea de Unidad).
+
+## Círculo Canóptico / Canoptek Circle (`src/data/teams/circulo-canoptico.js`, `src/game/canoptico.js`, `src/ui/canoptico.js`)
+
+Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes gauss y tesla son los mismos escaneos).
+
+- [x] Fichas de los 5 agentes con la fe de erratas de octubre de 2026; composición fija (1 + 2 + 1 + 1 + 3); opciones de arma
+  por agente y como mucho un Aislador transdimensional (`max` en la opción; `agotadas` en `src/game/formacion.js`).
+- [x] Nodos de obeliscos como marcadores de la mesa (tipo `nodo`), con su número; matriz dibujada en 2D y 3D.
+- [x] Gambito: colocar los 3 nodos en el 1.er PI (en tu territorio) y moverlos hasta 3″ en los siguientes. Si nadie los coloca
+  (o es la computadora), se colocan solos al pasar al tiroteo.
+- [x] Matriz: Certera 1 y +1 LPA (hasta 3; se pone y se quita según dónde esté el agente); los nodos controlan marcadores de objetivo.
+- [x] Ardides: Hiperescudos, Amplificación transdinámica, Drenaalmas, Estallido de escudos y Animar nodos de obeliscos.
+- [x] Equipo: Ataúd de nanoescarabajos, Cambiafases y Nodos de obeliscos despiertos.
+- [x] Acciones: Perturbación geomántica, Sobrecarga, Sobrecarga craneal, Haz de nanoescarabajos (con la alternativa de la matriz).
+- [x] Reglas: Firmeza, Constructo prescindible, Defensa agresiva, Destierro dimensional.
+- [x] Repulsión criptogravítica (SUPUESTO: se mira la línea recta hasta el destino), Respuesta nodal (botón Ardides en tu turno),
+  Esclavo para el sacrificio (disparo y combate), Manipulador de matriz (acción de 0 PA), Control canóptico (el constructo y el
+  Geomante comparten activación; una acción de 1 PA y 2″ como mucho), Brecha molecular (su siguiente movimiento va en línea
+  recta), Reanimar (se usa solo, en disparos; luego Correr libre), Escabullirse incesantemente (gambito desde el 2.º PI) y
+  Centinela armado.
+- [ ] Control de nodo de obeliscos: la app aún no tiene acciones de misión ni Operar portillo; cuando existan, medir el control
+  desde un nodo.
+- [x] Confirmado por el usuario (7-dic-2026): distancia entre nodos de borde a borde; "en la matriz" = la peana la toca;
+  "interpuesta" = la línea de centro a centro la cruza; marcador de 1″; ardides de 1 PM.
+- [x] Muros (preguntas y respuestas del equipo): la matriz no se mide a través de un muro (dos nodos con un muro entre ellos no
+  se unen) y un nodo no se mueve atravesándolo. Solo en Gallowdark (terreno 'wall' con noclimb, sin escotillas). SUPUESTO: las
+  escotillas no cortan la matriz.
+- [x] La computadora: coloca y mueve sus nodos (cada uno hacia un objetivo distinto), usa Hiperescudos y Amplificación
+  transdinámica (guarda 1 PM), Esclavo para el sacrificio y Estallido de escudos (si el golpe lo incapacita o le sobran PM),
+  Reanimar y Escabullirse incesantemente. No usa Repulsión, Drenaalmas, Animar nodos ni Respuesta nodal.
+- [x] En línea: Control canóptico (y el Rebaño mutante) transmiten el grupo y lo que el constructo recupera.
+- [x] Movimientos libres (Reanimar y los de otros comandos) con toques en 2D y 3D; tocar otro agente los omite.
+- [x] Probado en el navegador (7-dic-2026): Manipulador, Esclavo, Reanimar con su Correr, Repulsión, Respuesta nodal, Centinela
+  armado y la computadora con el Círculo.
