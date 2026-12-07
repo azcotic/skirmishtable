@@ -99,13 +99,13 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 - Confirmado con las reglas en español: Garrapato Bomba y Kanijo cuentan como media selección cada uno (marcados con * en la lista); orden de los tres perfiles del Akribillador pezado (oculto, inmóvil, barrido); el arma de puños se llama "Puñoz".
 - Supuestos a confirmar: costo de los ardides, 1 PM (`COSTE_ARDID_KOMMANDOS`; las cartas no lo muestran); Degolladorez conserva la orden de ocultarse al Cargar (la app normalmente la cambia a trabarse); Ezkondidoz quita el dado más bajo de los tirados; el nombre en español del Kanijo es "Kanijo Komando" (nombre de la tarjeta; la lista de composición dice "Kanijo").
 
-## Exploradores Lobo / Wolf Scouts (, , )
+## Exploradores Lobo / Wolf Scouts (`src/data/teams/exploradores-lobo.js`, `src/game/lobos.js`, `src/ui/lobos.js`)
 
-Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agosto de 2026). Comando de Steam  ("Wolf scouts", otro autor, mismo formato que la serie Yellowscribed); retratos y logo de battlekit (, retratos 459-466).
+Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agosto de 2026). Comando de Steam `3604255424` ("Wolf scouts", otro autor, mismo formato que la serie Yellowscribed); retratos y logo de battlekit (`wolf-scout`, retratos 459-466).
 
 - [x] Fichas de los 8 agentes (Jefe de Manada con 13 heridas por la errata; la tarjeta impresa dice 10), composición (1 Lobo Fenrisiano + 5, solo el Cazador se repite), recomendados.
-- [x] Tormenta elemental: gambito gratis en la pantalla de ardides de estrategia (marcador  de 6″); Cargar con orden de ocultarse dentro de la Tormenta. Astartes a la caza: regla Astartes; el segundo disparo cuesta 1 PA más si los dos son con plasma ().
-- [x] Rudo veterano ( en dice.js), Cirugía espiritual, Temperamento fiero, Furia de la tempestad, Depredador instintivo, Lanzar las runas (3D6 al empezar: +1 PM y Repeticiones de mando gratis), Mina de disrupción y de proximidad.
+- [x] Tormenta elemental: gambito gratis en la pantalla de ardides de estrategia (marcador `tormenta` de 6″); Cargar con orden de ocultarse dentro de la Tormenta. Astartes a la caza: regla Astartes; el segundo disparo cuesta 1 PA más si los dos son con plasma (`astartesPlasma`).
+- [x] Rudo veterano (`renaceSeguro` en dice.js), Cirugía espiritual, Temperamento fiero, Furia de la tempestad, Depredador instintivo, Lanzar las runas (3D6 al empezar: +1 PM y Repeticiones de mando gratis), Mina de disrupción y de proximidad.
 - [x] Acciones únicas: Bálsamos curativos, Sentidos de cazador, Llamar a la tormenta (mover u ofuscar), Colocar mina y Recoger mina.
 - [x] Ardides: Mordisco de la tormenta, Luchadores salvajes, Ocultos en la tormenta, Ira tempestuosa, Tocado por Lokyar, Fisiología transhumana, Sentidos aguzados.
 - [x] Equipo de facción: Armas gélidas (Letal 4+, como dice la tarjeta actual), Colgantes rúnicos (como el Sello del Caos), Collares de dientes de lobo (como los Sellos de pureza), Trofeos y talismanes (como el Asterismo Quetzl).
