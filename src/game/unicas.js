@@ -88,16 +88,23 @@ export const UNICAS = {
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },
   presagioCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['eslizon'] },
   veloCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, duradera: true, porAgente: true },
+  // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
+  // juegue esa operación; sus vetos (PI 1, objetivo que controla, ya hecha) los pone ops.js en vetoUnica
+  misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionSaquear: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
+  misionTransmitir: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
 };
 
 // Reglas que impiden acciones únicas (Depredador instintivo del Lobo Fenrisiano; Mina de disrupción ya colocada):
 // (op, id, tray) => código de motivo (T.unicas.motivo) | null
 export const vetoUnica = [];
+// Acciones que dan otras reglas a cualquier agente (las de misión de la operación crítica): (op) => [ids]
+export const unicasExtra = [];
 
 // Las acciones únicas de un agente: las de su ficha y las prestadas por Cábala psíquica
 // Kachivachez táktikoz: el Orkorraso tiene siempre las dos granadas especiales (una vez por punto de inflexión cada una, gratis)
 export const unicasDe = op => [...new Set([...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
-  ...(esOrkorraso(op) ? KACHIVACHEZ : [])])];
+  ...(esOrkorraso(op) ? KACHIVACHEZ : []), ...unicasExtra.flatMap(f => f(op) || [])])];
 // el alcance de la acción: Maestro del Immaterium suma 3″ a los requisitos de distancia psíquicos
 export function alcanceUnica(op, id) {
   const base = UNICAS[id].alcance;
@@ -148,6 +155,7 @@ export function puedeUnica(op, id, ops, tray) {
     if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
   } else if (!u.cg && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
+  if (u.mision && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // la misma acción de misión, una vez por activación
   if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
