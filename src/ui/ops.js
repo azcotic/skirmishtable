@@ -16,7 +16,7 @@ import { state } from '../state.js';
 import { cachedFetch } from '../view3d/models.js';
 import { descargasEnPausa } from '../view3d/units.js';
 import { hint, logLine, HINT0 } from './dom.js';
-import { renderAll } from './board.js';
+import { antesDePintar, renderAll } from './board.js';
 import { snapshot, tray, undoExtras } from './panels.js';
 import { OPS } from '../engine/world.js';
 import { marcadoresDe, nuevoMarcador, quitar } from '../game/marcadores.js';
@@ -27,7 +27,7 @@ import { prescindibleCC } from '../game/canoptico.js';
 const prescindible = o => garrapato(o) || prescindibleCC(o);
 import { controlDe, controlDeTodos, enRangoDe } from '../engine/objetivos.js';
 import { OBJECTIVES } from '../engine/world.js';
-import { COL_ASES, accionDeOp, alNuevoPI, aplicarAccion, decidirOp, misionNueva, motivoAccion, objetivosParaAccion, puntuarFinPI, pvAsesinato, pvCrit, sumarCrit } from '../game/misiones.js';
+import { COL_ASES, accionDeOp, alNuevoPI, aplicarAccion, asesinatoPorPI, decidirOp, misionNueva, motivoAccion, objetivosParaAccion, puntuarFinPI, pvAsesinato, pvCrit, sumarCrit } from '../game/misiones.js';
 import { MAZO_2025, OPS_CRITICAS } from '../data/misiones.js';
 import { faltanParaGrado, gradoDeBajas } from '../game/killop.js';
 import { UNICAS, unicasExtra, vetoUnica } from '../game/unicas.js';
@@ -45,16 +45,22 @@ const listeners = [];
 export const onOpsChange = fn => listeners.push(fn);
 function changed(render = true) {
   // los PV de la bandeja salen de la misión y de la hoja (antes de usarlas, los contadores de la bandeja son manuales)
-  if (misionActual().op || scoreTotal(0) + scoreTotal(1) > 0 || opsState.primary.some(p => p !== null))
-    for (const s of [0, 1]) tray.vp[s] = scoreTotal(s);
+  actualizarPV();
   if (render) renderOps();
   renderAll();
   for (const fn of listeners) fn();
 }
+// los PV de la bandeja salen de la misión y de la hoja (antes de usarlas, los contadores de la bandeja son manuales)
+function actualizarPV() {
+  if (misionActual().op || scoreTotal(0) + scoreTotal(1) > 0 || opsState.primary.some(p => p !== null))
+    for (const s of [0, 1]) tray.vp[s] = scoreTotal(s);
+}
 export const misionActual = () => opsState.mision || (opsState.mision = misionNueva());
 const suma = l => (l || []).reduce((a, v) => a + (v | 0), 0);
-// PV de asesinato de un bando (nota + extra del final), 0 hasta que termina la batalla
-export const pvAses = side => suma(misionActual().ases && misionActual().ases[side]);
+// PV de asesinato de un bando: la nota de ahora (1 PV por nota, al momento); al final, la nota final más el extra
+export const pvAses = side => misionActual().ases ? suma(misionActual().ases[side]) : (OPS.length ? gradoActual(side) : 0);
+// los PV de asesinato de cada PI (las notas ganadas o perdidas en él)
+export const asesPorPI = side => asesinatoPorPI(misionActual(), side, OPS.length ? gradoActual(side) : 0, tray.tp);
 // end-of-game total: the Primary op's VP count again, halved and rounded up
 export function scoreTotal(side) {
   const rows = opsState.score[side], sum = c => rows.reduce((a, r) => a + r[c], 0);
@@ -66,7 +72,7 @@ export function scoreTotal(side) {
 export function desglosePV(side) {
   const m = misionActual(), rows = opsState.score[side], sum = c => rows.reduce((a, r) => a + r[c], 0);
   const porPI = ((opsState.pvObj && opsState.pvObj[side]) || [0, 0, 0, 0]).map(v => v | 0);
-  const [nota, bono] = (m.ases && m.ases[side]) || [0, 0];
+  const [nota, bono] = (m.ases && m.ases[side]) || [OPS.length ? gradoActual(side) : 0, 0];
   const critica = pvCrit(m, opsState.score, side), tactica = sum(1), asesinato = sum(COL_ASES) + nota + bono;
   const p = opsState.primary[side], primaria = p === null ? 0 : Math.ceil([critica, tactica, asesinato][p] / 2);
   return { porPI, objetivos: suma(porPI), critica, tactica, asesinato, nota, bono, primaria, op: m.op, sencillo: !!m.sencillo };
@@ -254,7 +260,7 @@ export function setNoteEdit(v) {
   logLine(T.operaciones.quienEdita(opsState.noteEdit === "any"));
   changed(false);
 }
-/* ---------- operación de asesinato: sus PV se apuntan al final de la batalla ---------- */
+/* ---------- operación de asesinato: 1 PV por nota al momento; al final, +1 a la nota más alta ---------- */
 // agentes de cada bando al empezar la batalla, y los que ya cayeron
 // el Garrapato Bomba (Prescindible) no cuenta ni al empezar ni al quedar incapacitado
 const inicial = s => OPS.filter(o => o.team === s && !prescindible(o)).length;
@@ -263,8 +269,8 @@ const caidos = s => OPS.filter(o => o.team === s && !o.alive && !prescindible(o)
 export const gradoActual = s => gradoDeBajas(inicial(1 - s), caidos(1 - s));
 export const faltanNota = s => faltanParaGrado(inicial(1 - s), caidos(1 - s));
 
-// Fin de la batalla: 1 PV por nota de asesinato alcanzada y, tras el 4.º PI, 1 PV más para el bando con la nota más
-// alta (misión.ases). Solo una vez.
+// Fin de la batalla: la nota de asesinato queda fija y, tras el 4.º PI, 1 PV más para el bando con la nota más alta
+// (misión.ases). Solo una vez.
 export function puntuarKillOp(conBono) {
   const m = misionActual();
   if (m.ases || !OPS.length) return;
@@ -274,6 +280,21 @@ export function puntuarKillOp(conBono) {
     logLine(T.operaciones.puntosGrado(TEAMNAME[s], g, g + b, !!b), g + b > 0);
   }
   changed();
+}
+// Antes de pintar (board.js): si la nota de asesinato de un bando cambió (una baja, o un agente que vuelve a la mesa), se
+// avisa en el registro y los PV de la bandeja se ponen al día al momento.
+export function vigilarAsesinato() {
+  const m = misionActual();
+  if (m.ases || !OPS.length || state.replay) return;
+  if (!m.notaVista) m.notaVista = [0, 0];
+  let cambio = false;
+  for (const s of [0, 1]) {
+    const g = gradoActual(s), antes = m.notaVista[s] | 0;
+    if (g === antes) continue;
+    m.notaVista[s] = g; cambio = true;
+    logLine(T.mision.logNota(TEAMNAME[s], g, g - antes), g > antes);
+  }
+  if (cambio) actualizarPV();
 }
 /* ---------- final de cada PI: la operación crítica y, en modo sencillo, 1 PV por objetivo controlado ---------- */
 // `tp` es el PI que termina (1–4). Devuelve los PV que ganó cada bando en este PI (para el aviso).
@@ -293,7 +314,10 @@ export function puntuarFinDePI(tp) {
     opsState.pvObj[s][i] = suyos.length;
     logLine(T.puntosObjetivos.log(TEAMNAME[s], tp, suyos), suyos.length > 0);
   }
-  for (const s of [0, 1]) ganados[s] = m.pv[s][i] + (m.sencillo ? opsState.pvObj[s][i] : 0) + (opsState.score[s][i] || []).reduce((a, v) => a + v, 0);
+  // la nota de asesinato de cada bando al terminar este PI (para el desglose por PI)
+  if (OPS.length) { if (!m.notaFin) m.notaFin = [[null, null, null, null], [null, null, null, null]]; for (const s of [0, 1]) m.notaFin[s][i] = gradoActual(s); }
+  for (const s of [0, 1]) ganados[s] = m.pv[s][i] + (m.sencillo ? opsState.pvObj[s][i] : 0) + (opsState.score[s][i] || []).reduce((a, v) => a + v, 0)
+    + asesPorPI(s)[i];
   changed();
   return ganados;
 }
@@ -325,6 +349,7 @@ export function decidirCritica(quien, dado) {
 export const objetivosControlados = op => OBJECTIVES.filter(o => enRangoDe(op, o) && controlDe(o, OPS).controla === op.team).map(o => o.id);
 // las acciones de la crítica para cualquier agente, y sus vetos (al conectar la interfaz: los módulos se cargan en ciclo)
 export function registrarAccionesMision() {
+  antesDePintar.push(vigilarAsesinato);   // la nota de asesinato da sus PV al momento
   unicasExtra.push(() => { const a = accionDeOp(misionActual().op); return a ? [a] : []; });
   vetoUnica.push((op, id, t) => UNICAS[id] && UNICAS[id].mision
     ? motivoAccion(misionActual(), id, { tp: t.tp, team: op.team, enRango: objetivosControlados(op), score: opsState.score }) : null);

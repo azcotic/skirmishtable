@@ -7,7 +7,10 @@
  *   { modo: 'preliminar' | 'aprobadas', op: id de la crítica | null, tirada: dado que la decidió | null,
  *     quien: bando que la tiró o robó | null, sencillo: true = además 1 PV por objetivo controlado (para aprender),
  *     asegurado: { idObjetivo: bando }, transmite: [idObjetivo], saqueado: [idObjetivo] (en este PI),
- *     pv: PV automáticos de la crítica [bando][PI], ases: notas de asesinato al final [[nota, extra] ×2] o null }
+ *     pv: PV automáticos de la crítica [bando][PI], ases: notas de asesinato al final [[nota, extra] ×2] o null,
+ *     notaFin: nota de asesinato de cada bando al final de cada PI (null si aún no terminó), notaVista: la última avisada }
+ * Operación de asesinato: cada nota nueva da 1 PV al momento (y se pierde si un agente enemigo vuelve a la mesa y la nota
+ * baja); al final del 4.º PI, +1 PV a quien tenga la nota más alta. Hasta el final se lleva «en vivo» (la nota actual).
  * Los PV a mano («Editar») siguen en opsState.score y se suman a estos; los topes cuentan los dos.
  *
  * Operaciones automáticas (las tres de las operaciones preliminares; también están en el mazo 2025):
@@ -28,6 +31,8 @@ export const misionNueva = (modo = 'preliminar', sencillo = false) => ({
   asegurado: {}, transmite: [], saqueado: [],
   pv: [[0, 0, 0, 0], [0, 0, 0, 0]],
   ases: null,
+  notaFin: [[null, null, null, null], [null, null, null, null]],   // nota de asesinato al final de cada PI
+  notaVista: [0, 0],                                                 // la última nota avisada (para el registro)
 });
 export const esAuto = id => !!(OPS_CRITICAS[id] && OPS_CRITICAS[id].auto);
 export const accionDeOp = id => (OPS_CRITICAS[id] && OPS_CRITICAS[id].accion) || null;
@@ -122,6 +127,18 @@ export function pvAsesinato(inicial, caidos, conBono) {
   return [0, 1].map(s => [notas[s], b[s]]);
 }
 
+// PV de asesinato de `team` ganados en cada PI (1–4): la nota al final de cada PI menos la del anterior; el PI en curso
+// (sin nota final aún) usa la nota de ahora. -> [n, n, n, n] (pueden ser negativos si un agente enemigo volvió)
+export function asesinatoPorPI(m, team, notaAhora, tpAhora) {
+  const fin = (m && m.notaFin && m.notaFin[team]) || [];
+  let antes = 0;
+  return [0, 1, 2, 3].map(i => {
+    const n = fin[i] != null ? fin[i] : i + 1 === tpAhora ? notaAhora : null;
+    if (n == null) return 0;
+    const d = n - antes; antes = n; return d;
+  });
+}
+
 // La misión que llega de otro navegador o de un enlace: solo ids conocidos y valores pequeños.
 export function limpiarMision(x) {
   const m = misionNueva(x && x.modo, x && x.sencillo);
@@ -137,5 +154,8 @@ export function limpiarMision(x) {
   const pv = v => Number.isInteger(v) && v >= 0 && v <= TOPE_OP ? v : 0;
   m.pv = [0, 1].map(s => [0, 1, 2, 3].map(i => pv(x.pv && x.pv[s] && x.pv[s][i])));
   if (Array.isArray(x.ases)) m.ases = [0, 1].map(s => [0, 1].map(i => pv(x.ases[s] && x.ases[s][i])));
+  const nota = v => Number.isInteger(v) && v >= 0 && v <= 5 ? v : null;
+  m.notaFin = [0, 1].map(s => [0, 1, 2, 3].map(i => nota(x.notaFin && x.notaFin[s] && x.notaFin[s][i])));
+  m.notaVista = [0, 1].map(s => nota(x.notaVista && x.notaVista[s]) || 0);
   return m;
 }

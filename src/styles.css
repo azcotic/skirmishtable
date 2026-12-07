@@ -564,6 +564,9 @@ dialog.tirada .tnota { font-size: 10px; color: #8b8072; }
   border-top: 1px solid #2c4248; border-radius: 12px 12px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .5);
 }
 .main:not(.hoja-abierta) .hoja { display: none; }
+/* con la hoja abierta en el teléfono, el tablero se encoge y el marcador de PV subía sobre los botones de arriba: se oculta
+   (la hoja «Misión» ya muestra los PV de cada bando) */
+@media (max-width: 1023px) { .main.hoja-abierta .hudbot { visibility: hidden; } }
 /* la agarradera: arrastrarla agranda o cierra la hoja (sidepanel.js) */
 .hojaasa { position: relative; display: flex; justify-content: flex-end; padding: 4px 6px 0; min-height: 32px;
   touch-action: none; cursor: grab; }

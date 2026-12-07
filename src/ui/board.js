@@ -671,7 +671,10 @@ function sincronizarObjetivos() {
   const quiero = options.objetivosColocables === 'si' ? objetivosDeMapa(base, tray.marcadores) : JSON.parse(JSON.stringify(base));
   if (JSON.stringify(quiero) !== JSON.stringify(OBJECTIVES)) OBJECTIVES.splice(0, OBJECTIVES.length, ...quiero);
 }
+// lo que se revisa antes de cada pintado (la misión: notas de asesinato, bajas, marcadores cargados; src/ui/ops.js)
+export const antesDePintar = [];
 export function renderAll(cursor) {
+  for (const f of antesDePintar) f();
   // Círculo Canóptico: +1 LPA a sus agentes en la matriz de nodos de obeliscos (se pone y se quita según dónde estén)
   sincronizarLPA(OPS, [0, 1].map(s => matrizDe(tray.marcadores, s, OPS, tray.manipulador)));
   const geo = cerrarControles(OPS);   // Control canóptico: el constructo ya hizo su acción libre; se vuelve al Geomante

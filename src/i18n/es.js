@@ -2392,8 +2392,7 @@ export const T = {
     primaria: 'Primaria',
     primariaTitulo: 'Los PV de la operación primaria cuentan otra vez al final (la mitad, redondeando hacia arriba)',
     eliminacion: 'Op. de asesinato',
-    puntosGrado: (bando, g, pv, bono) => `<b>${bando}</b> termina con nota de asesinato ${g}` +
-      `${bono ? ', la más alta' : ''}: +${pv} PV`,
+    puntosGrado: (bando, g, pv, bono) => bono ? `<b>${bando}</b> termina con la nota de asesinato más alta (${g}): +1 PV` : `<b>${bando}</b> termina con nota de asesinato ${g}.`,
     gradoCorto: g => `Nota de asesinato ${g}`,
     iniciativa: 'Cartas de iniciativa',
     equipo: 'Equipo',
@@ -2464,8 +2463,9 @@ export const T = {
       orbe: { nombre: 'El orbe', resumen: 'Aún se puntúa a mano.' },
       asesinato: { nombre: 'Operación de asesinato', resumen: 'Incapacita agentes enemigos para subir tu nota de asesinato.',
         pasos: ['Según cuántos agentes enemigos había al empezar, cierto número de bajas sube tu nota de asesinato (del 1 al 5).',
-          'Al final de la batalla: 1 PV por cada nota alcanzada.',
-          'Tras el 4.º PI, quien tenga la nota más alta gana 1 PV más.'] },
+          'Cada vez que llegas a una nota nueva: +1 PV al momento. Si un agente enemigo vuelve a la mesa y tu nota baja, pierdes ese PV.',
+          'Al final del 4.º PI, si tu nota es más alta que la del rival: +1 PV.'],
+        consejo: 'Los agentes que el rival despliega de más no cambian la tabla: cuenta los que había al empezar.' },
     },
     // hoja «Misión»
     critica: 'Op. Crít.',
@@ -2474,7 +2474,7 @@ export const T = {
     sinOp: 'Sin operación crítica',
     tope: (n, max) => `${n}/${max} ${PV}`,
     estePI: (n, max) => max != null ? `este PI ${n}/${max}` : `este PI ${n}`,
-    alFinal: 'se apuntan al final',
+    bonoNota: 'Nota más alta',
     nota: (n, faltan) => `Nota ${n}${faltan == null ? ' (la máxima)' : ` · faltan ${faltan} ${faltan === 1 ? 'baja' : 'bajas'} para la siguiente`}`,
     estado: {
       asegurar: (mios, suyos) => `Asegurados: tú ${mios} · rival ${suyos}`,
@@ -2500,6 +2500,7 @@ export const T = {
     logDecidida: (bando, op, d, modo) => modo === 'aprobadas' ? `<b>${bando}</b> roba la operación crítica: <b>${op}</b>.` : `<b>${bando}</b> tira 1D3 (${d}): la operación crítica es <b>${op}</b>.`,
     logAccion: (agente, accion, obj, pv) => `${agente} hace <b>${accion}</b> en el objetivo ${obj}${pv ? `: +${pv} ${PV}` : ''}.`,
     logFinPI: (bando, op, pv, cuenta) => `<b>${bando}</b>: ${op} da +${pv} ${PV} (${cuenta}).`,
+    logNota: (bando, g, d) => d > 0 ? `<b>${bando}</b> sube a nota de asesinato ${g}: +${d} ${PV}.` : `<b>${bando}</b> baja a nota de asesinato ${g}: ${d} ${PV}.`,
     logCuenta: { asegurar: n => `${n} ${n === 1 ? 'asegurado' : 'asegurados'}`, transmision: n => `${n} ${n === 1 ? 'transmite' : 'transmiten'} bajo su control` },
   },
 

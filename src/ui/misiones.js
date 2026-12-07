@@ -12,7 +12,7 @@ import { accionDeOp, pvCrit, pvCritPI } from '../game/misiones.js';
 import { UNICAS, paUnica, puedeUnica } from '../game/unicas.js';
 import { OPS } from '../engine/world.js';
 import { controlDeTodos } from '../engine/objetivos.js';
-import { alPintarOps, cardImage, decidirCritica, desglosePV, faltanNota, gradoActual, hacerAccionMision, misionActual, opsState,
+import { alPintarOps, asesPorPI, cardImage, decidirCritica, desglosePV, faltanNota, gradoActual, hacerAccionMision, misionActual, opsState,
   pvObjetivos, registrarAccionesMision, scoreTotal, setAlRevelar } from './ops.js';
 import { tray } from './panels.js';
 import { marcasObjetivo } from './board.js';
@@ -102,14 +102,14 @@ function htmlMision() {
   const A = M.ops.asesinato;
   const ases = `<section class="ms-op"><h3><span class="ms-et">${M.asesinato}</span> ${esc(A.nombre)}</h3><p>${esc(A.resumen)}</p>${lista(A.pasos)}
     <ul class="ms-pv">${[0, 1].map(s => { const d = desglosePV(s);
-      return fila(s, `${esc(M.nota(gradoActual(s), faltanNota(s)))} · ${m.ases ? M.tope(d.asesinato, TOPE_OP) : M.alFinal}`); }).join("")}</ul></section>`;
+      return fila(s, `${esc(M.nota(gradoActual(s), faltanNota(s)))} · ${M.tope(d.asesinato, TOPE_OP)}${d.bono ? ` · ${M.bonoNota}` : ""}`); }).join("")}</ul></section>`;
   const sencillo = m.sencillo ? `<section class="ms-op"><h3><span class="ms-et">+</span> ${M.sencilloFila}</h3><p>${esc(M.sencilloDesc)}</p>
     <ul class="ms-pv">${[0, 1].map(s => fila(s, `${pvObjetivos(s)} ${G.pv.abrev}`)).join("")}</ul></section>` : "";
   const porPI = s => tp => { const i = tp - 1;
-    return (m.pv[s][i] | 0) + (m.sencillo ? (opsState.pvObj[s][i] | 0) : 0) + opsState.score[s][i].reduce((a, v) => a + v, 0); };
+    return (m.pv[s][i] | 0) + (m.sencillo ? (opsState.pvObj[s][i] | 0) : 0) + opsState.score[s][i].reduce((a, v) => a + v, 0) + asesPorPI(s)[i]; };
   const tabla = `<table class="ms-tabla"><caption>${M.porPI}</caption><thead><tr><th></th>${[0, 1].map(s => `<th style="color:${TEAMCOL_LT[s]}">${esc(nombreBando(s))}</th>`).join("")}</tr></thead>
     <tbody>${[1, 2, 3, 4].map(tp => `<tr class="${tp === tray.tp ? "ahora" : ""}"><th>${T.hud.pi(tp)}</th>${[0, 1].map(s => `<td>${porPI(s)(tp)}</td>`).join("")}</tr>`).join("")}
-    ${[0, 1].some(s => desglosePV(s).asesinato) ? `<tr><th>${M.asesinato}</th>${[0, 1].map(s => `<td>${desglosePV(s).asesinato}</td>`).join("")}</tr>` : ""}</tbody>
+    ${[0, 1].some(s => desglosePV(s).bono) ? `<tr><th>${M.bonoNota}</th>${[0, 1].map(s => `<td>${desglosePV(s).bono}</td>`).join("")}</tr>` : ""}</tbody>
     <tfoot><tr><th>${M.total}</th>${[0, 1].map(s => `<td><b>${scoreTotal(s)}</b></td>`).join("")}</tr></tfoot></table>`;
   return tot + crit + ases + sencillo + tabla;
 }
