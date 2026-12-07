@@ -1,0 +1,111 @@
+# Plan: operaciones crítica y táctica (misiones) con puntuación automática
+
+Estado: planificación (7-dic-2026). No se tocó `src/`. Basado en tres revisiones: el código actual, las reglas de
+Operaciones aprobadas 2025 y la experiencia en teléfono. Reglas siempre con nuestras palabras; de las cartas solo
+guardamos números, ids y enlaces (las imágenes siguen llegando del mod de Steam, `src/data/tts-ops.js`).
+
+## 1. Dónde estamos
+
+| Pieza | Hoy | Archivo |
+|---|---|---|
+| Elegir op. crítica, táctica y primaria | A mano en el panel «Misión» (índices del mazo); no está en el flujo de inicio | `src/ui/ops.js` |
+| PV por op. y PI | Se escriben a mano (0–9 por casilla); el total pasa a `tray.vp` | `ops.js` (`score`, `scoreTotal`) |
+| Objetivos | Control por suma de LPA (empate: nadie); 3 objetivos por mapa sin dueño ni «centro» | `src/engine/objetivos.js`, `world.js` |
+| PV por objetivos | Automático pero **no es una regla real**: 1 PV por objetivo controlado al final del PI (`pvObj`) | `ops.js` (`puntuarObjetivos`) |
+| Operación de bajas | Automática y correcta (grados, bono final) | `src/game/killop.js`, `ops.js` |
+| Marcadores | Muchos tipos, con dueño y datos; se ponen gratis desde el panel | `src/game/marcadores.js` |
+| Acciones de misión | **No existen** Recoger / Dejar marcador ni acciones con PA de misión. Precedentes: minas de los Lobos, Envenenar objetivo | `game/unicas.js`, `ui/lobos.js` |
+| Ganchos de fase | Fin del PI (`controls.js` #endtp), fin de batalla (`inicio.js` alFinBatalla), fase de estrategia (`fijarIniciativa`) | |
+| IA | Solo valora controlar objetivos | `src/ai/facil.js` |
+| En línea | Sincroniza todo `opsState`; sin secreto para la primaria | `net/protocol.js` (`cleanMission`) |
+
+## 2. Reglas que hay que modelar (Operaciones aprobadas 2025)
+
+- Una **operación crítica** compartida; cada jugador elige en secreto una **operación táctica** de los arquetipos de su
+  comando (Buscar y destruir, Seguridad, Infiltración, Reconocimiento), antes de desplegar.
+- **Operación primaria**: gambito del PI 1, secreta (crítica, táctica o de bajas); al final suma la mitad (hacia arriba)
+  de los PV de esa operación.
+- **Tope de 6 PV por operación** (máx. 21 en total); algunas cartas tienen tope por PI (2 o 3).
+- Casi todo puntúa al final de cada PI desde el 2.º; algunas al momento (Saquear, Descargar, Desbandada, la de bajas…)
+  y otras al final de la batalla (marcadores cargados, primaria). 4 PI.
+- 3 marcadores de objetivo: uno central y uno de cada jugador (en su territorio).
+- Acciones de misión de las críticas: 1 PA, controlando el marcador, nunca en el PI 1 ni en la zona de control de un enemigo.
+- Recoger marcador (1 PA) y Dejar marcador (1 PA); si cae quien lo lleva, lo suelta.
+- Cartas de iniciativa para quien va perdiendo (±N, repetir): novedad de 2025.
+- Ya se anunció el mazo **2026** (mantiene Asegurar, Saquear y Transmisión). Por eso todo va **guiado por datos**: un mazo
+  es una lista de ids con su lógica, y se puede añadir otro sin tocar la interfaz.
+
+Operaciones del mazo 2025 y su dificultad para la app:
+
+| Dificultad | Críticas | Tácticas |
+|---|---|---|
+| Fácil | Asegurar, Saquear, Transmisión, Descargar datos, Reiniciar | Desbandada (Rout), Dominación |
+| Media | El orbe, Datos, Reclamar propiedad | Mártires, Barrer y despejar, Enviado, Plantar dispositivos, Explorar movimientos |
+| Difícil | Células de energía (marcadores cargados) | Robar inteligencia, Recuperación, Plantar estandarte (marcadores cargados), Flanco (territorios y flancos), Rastrear (visibilidad en los dos sentidos) |
+
+(Nombres en español: los de las críticas son oficiales; los de las tácticas hay que confirmarlos en el PDF español antes de
+publicarlos.)
+
+## 3. Diseño técnico
+
+- **`src/data/misiones.js`** (nuevo): mazos `{ id, tipo: 'critica'|'tactica', arquetipo, tts: índice de la carta en
+  tts-ops.js, topePI }`, los arquetipos de cada comando y la afinidad para la IA. Sin texto de reglas.
+- **`src/game/misiones.js`** (nuevo, sin DOM, corre en Node): estado por partida
+  `{ mazo, critica, tactica:[id,id], primaria:[col,col], revelada:[bool,bool], pv:[[[c,t,b]×4]×2], marcas:{…} }`,
+  una tabla `LOGICA[id] = { preparar, alFinPI, alEvento, acciones, alFinBatalla }`, los topes (6 por op., tope por PI)
+  y la primaria. Los eventos (`baja`, `accion`, `finActivacion`) llegan desde la interfaz como en los ardides.
+- **Acciones de misión genéricas** en el registro de acciones únicas (`UNICAS`, marca `mision: true`): Recoger
+  marcador, Dejar marcador y las de cada op. (Asegurar, Saquear, Iniciar transmisión, Descargar, Compilar…), con sus
+  vetos (PI 1, zona de control, ya hecha) en `puedeUnica`. Marcadores cargados: `op.lleva = idMarcador`, se dibuja
+  sobre la ficha y se suelta al caer.
+- **Objetivos con papel**: cada objetivo del mapa gana `papel: 'centro' | 'jugador0' | 'jugador1'` (deducido de la
+  zona de despliegue más cercana) y las zonas de despliegue sirven de «territorio» para Flanco, Enviado y Desbandada.
+- **`ops.js`** pasa a ser la vista: la hoja manual queda como «Editar» (corregir a mano), y `pvObj` desaparece
+  (lo sustituye la crítica de verdad). Hay que migrar partidas guardadas y enlaces (los índices de cartas se mantienen).
+- **En línea**: la táctica y la primaria del rival viajan ocultas hasta que se revelan (`cleanMission`, `updateProblem`).
+
+## 4. Experiencia en el teléfono
+
+- **Paso nuevo «Misión»** en el inicio, entre la formación y el despliegue: la crítica (la ven los dos; el anfitrión
+  puede robar otra), tu táctica (pestañas con los 2 arquetipos de tu comando, una tarjeta por op. con su «cómo se
+  puntúa») y, en el PI 1, la primaria (selector de tres: Crítica, Táctica, Bajas). Contra un amigo en el mismo aparato:
+  «Pásale el teléfono a…» y se oculta lo elegido.
+- **Durante la partida**: un chip ◎ junto a los PV en la barra superior (PV que puedes sumar este PI). Al tocarlo se abre
+  la hoja «Misión»: estado de cada op. en una línea («Controlas 1 de 3 objetivos», «Falta: un agente en el borde rival»),
+  tabla de PV por PI con los provisionales entre paréntesis, la primaria propia con ★ y la del rival como «?».
+- **Acciones de misión** en la barra de acciones (color oro, con su coste en PA); solo aparecen cuando se pueden hacer.
+- **Resumen al terminar cada PI** (aviso de 6 s): «Tú +2 (Crít. 1 · Tác. 1) · Rival +1 · Total 7–4 · Ver hoja».
+- **Pantalla de fin**: el desglose suma crítica, táctica, bajas y primaria, y revela la táctica y la primaria de cada bando.
+- Textos para aprender (en `T.mision.ops[id]`): una línea de resumen, hasta 3 pasos y un consejo, con nuestras palabras.
+- Tablet: dos columnas desde 768 px; escritorio: la hoja vive en el panel lateral.
+
+## 5. Etapas
+
+Cada etapa se puede subir sola y deja la app funcionando.
+
+1. **Base**: `data/misiones.js`, `game/misiones.js` con topes, primaria y operación de bajas dentro del mismo registro;
+   papel de los objetivos; quitar `pvObj`; hoja «Misión» nueva con la puntuación de la de bajas ya automática.
+2. **Acciones de marcador**: Recoger y Dejar marcador, marcadores cargados (dibujo y soltar al caer), acción de misión
+   genérica en la barra.
+3. **Críticas fáciles**: Asegurar, Saquear, Transmisión, Descargar datos, Reiniciar (con elección secreta en el gambito).
+   Paso «Misión» del inicio con la crítica y la primaria.
+4. **Tácticas de Buscar y destruir y de Seguridad**: Desbandada, Dominación, Barrer y despejar, Mártires, Enviado,
+   Plantar estandarte. Elección de táctica en el paso «Misión» y revelación según su disparador.
+5. **Críticas medias**: El orbe, Datos, Reclamar propiedad, Células de energía.
+6. **Tácticas de Infiltración y Reconocimiento**: Plantar dispositivos, Robar inteligencia, Rastrear, Flanco,
+   Recuperación, Explorar (territorios, flancos y visibilidad en los dos sentidos).
+7. **IA**: elegir crítica, táctica y primaria; valorar las acciones de misión y los marcadores en `facil.js`.
+8. **En línea y extras**: secreto de táctica y primaria en la red; cartas de iniciativa (±N y repetir); mazo 2026
+   cuando se publique su texto.
+
+Pruebas: sin archivos nuevos por tarea; la lógica pura de `game/misiones.js` se protege con una tabla `test.each` en un
+solo archivo temático (sector `juego`), solo para las reglas de puntuación. La interfaz se verifica con capturas.
+
+## 6. Decisiones del usuario (7-dic-2026)
+
+1. Mazo: **2025**. El 2026 se añade cuando se publique su texto completo.
+2. La regla de «1 PV por objetivo controlado» queda como **modo sencillo opcional** para aprender; por defecto se juega
+   con la operación crítica real.
+3. Arquetipos de los comandos caseros: Caballeros Grises, Buscar y destruir + Seguridad; Saurios, Seguridad +
+   Reconocimiento (se pueden cambiar). Los oficiales, los de sus reglas de equipo.
+4. Se hacen las **etapas 1 a 3 seguidas** y se avisa al terminar; luego las demás.
