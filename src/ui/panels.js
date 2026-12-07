@@ -3,7 +3,7 @@
  */
 import { state } from '../state.js';
 import { CTRL, TEAMCOL, TEAMCOL_LT, TEAMNAME, WPN } from '../config.js';
-import { retrato } from '../view3d/units.js';
+import { retrato, teamOf } from '../view3d/units.js';
 import { aplicarCombate, bloquear, cerrarCombate, effSave, certera, clasificarAtaque, critDesde, decisionCombate, effHit, fightRoll, iniciarCombate,
   armaPara, distanciaRegla, isInjured, meleeKey, opcionesCombate, resolverDisparo, rollAttack, shootRoll } from '../engine/dice.js';
 import { elegirCombate, elegirDestino, elegirRepeticion, elegirSigilosos, ofrecerArdides, preguntarHabilidad } from './tirada.js';
@@ -112,7 +112,7 @@ export async function ventanaArdides(momento, ctx) {
   const c = candidatos(tray, momento, ctx).filter(({ bando }) => !esDeLaIA(bando) && mayControl({ team: bando }));
   if (!c.length) return [];
   const { activar: si, silenciar: no } = await ofrecerArdides({ pm: tray.cp,
-    lista: c.map(({ d, bando }) => ({ id: d.id, nombre: d.ardid, desc: T.ardidDesc[d.ardid] || '', gratis: !!d.gratis, coste: costeDe(d, ctx), bando, quien: TEAMNAME[bando] })) });
+    lista: c.map(({ d, bando }) => ({ id: d.id, nombre: d.ardid, desc: T.ardidDescDe(d.ardid, (teamOf(bando) || {}).id) || '', gratis: !!d.gratis, coste: costeDe(d, ctx), bando, quien: TEAMNAME[bando] })) });
   const hechos = [];
   for (const { d, bando } of c) {
     if (no.includes(d.id)) silenciar(tray, bando, d.ardid);
@@ -784,6 +784,7 @@ export function renderCard() {
       }
       toqueMov = { t, en: ahora };
       state.moveType = t;
+      if (state.drag && state.drag.toque && state.drag.replan) { state.drag.replan(); renderCard(); return; }   // movimiento por toque a medias: se rehace con el nuevo tipo
       const label = T.mover.nombre[t];
       const r = state.sel ? puede(state.sel, t, OPS) : { ok: true };
       if (state.sel && state.sel.used.includes(t))

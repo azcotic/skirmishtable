@@ -30,7 +30,8 @@ describe('recomendados', () => {
         expect(r.nombre, r.id).toMatch(/\S/); expect(r.desc, r.id).toMatch(/\S/);
         expect(r.comando).toBe(c.id); expect(r.base).toBe(r.id);
       }
-      expect(new Set(rs.map(r => r.agentes.join())).size, `${c.nombre}: equipos distintos`).toBe(3);
+      // distintos en agentes o en sus armas (los Caballeros Grises siempre llevan los mismos seis)
+      expect(new Set(rs.map(r => r.agentes.join() + JSON.stringify(r.faccion))).size, `${c.nombre}: equipos distintos`).toBe(3);
     }
   });
 

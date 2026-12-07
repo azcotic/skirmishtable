@@ -1756,3 +1756,31 @@ img[src^="https://battlekit.killteam.ru/img/rosters/"] { object-position: 50% 8%
 .pant-fin-desglose { grid-column: 1 / -1; margin: 6px 0 0; padding: 6px 0 0; list-style: none; border-top: 1px solid rgba(255, 255, 255, .08); display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; color: #c9bfb2; }
 .pant-fin-bando .pant-fin-desglose b { font-family: inherit; font-size: 13px; font-weight: 700; grid-row: auto; align-self: auto; color: #f3ece2; }
 .pant-fin-desglose small { color: #9a9184; }
+
+/* ===================== Compactar la formación y el equipo (teléfono horizontal) =====================
+ * Cabecera baja (el botón ← sigue midiendo 44 px: sobresale por arriba y por abajo), perfil del agente en una sola fila
+ * baja para dejar sitio a armas y habilidades, y botón × en cada objeto de equipo llevado. */
+.fm2-tw { position: relative; }
+.fm2-tw > .fm2-tarjeta { width: 100%; height: 100%; }
+.fm2-quitar { position: absolute; top: 0; right: 0; z-index: 2; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #ffb8a8; font: 700 26px/1 sans-serif; }
+.fm2-quitar::before { content: ""; position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #8a3a32; background: rgba(60, 20, 16, .92); z-index: -1; }
+.fm2-tarjeta em { right: auto; left: 6px; }   /* la marca ✓ pasa a la izquierda: la derecha es del × */
+@media (orientation: landscape) and (max-height: 500px) {
+  .inicio-nuevo .tel { gap: 3px; padding-top: calc(2px + env(safe-area-inset-top)); padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
+  .inicio-nuevo .tel-cab { min-height: 30px; gap: 8px; position: relative; z-index: 3; }
+  .inicio-nuevo .tel-cab .pant-atras { width: 44px; height: 44px; margin: -7px 0; flex: none; }
+  .inicio-nuevo .tel-titulo { font-size: 17px; }
+  .inicio-nuevo .tel-cab .tel-titulo::before { width: 20px; height: 20px; margin-right: 6px; vertical-align: -3px; }
+  .fm2-panel { padding: 4px 8px; }
+  .fm2-busto { width: 38px; height: 38px; }
+  .fm2-cab-t h3 { font-size: 17px; }
+  .fm2-cab-t p { margin: 0; font-size: 11px; }
+  .fm2-stats { gap: 4px; margin: 4px 0; }
+  .fm2-stat { flex-direction: row; justify-content: center; align-items: baseline; gap: 4px; padding: 1px 2px; }
+  .fm2-stat .ico { display: none; }
+  .fm2-stat span { font-size: 10px; }
+  .fm2-stat b { font-size: 16px; }
+  .fm2-sec { margin: 4px 0 2px; }
+  .fm2-det h3 { font-size: 17px; } .fm2-det { padding: 6px 10px; }
+  .fm2-btn.ancho { margin-top: 4px; margin-bottom: 4px; }
+}

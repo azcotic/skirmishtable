@@ -1,7 +1,7 @@
 /**
  * Kill Team (2024) core rules, as far as SkirmishTable models them.
  */
-import { bonoCarga, effMove } from '../engine/dice.js';
+import { bonoCarga, bonoCorrer, effMove } from '../engine/dice.js';
 
 export default {
   id: 'killteam',
@@ -13,7 +13,7 @@ export default {
   increment: 1,            // moves are paid in increments of this many inches (0 = measured exactly)
   moves: {
     primary:   { label: 'Reposition', verb: 'repositions', allow: op => effMove(op),     climb: true },
-    secondary: { label: 'Dash',       verb: 'dashes',      allow: () => 3,               climb: false },
+    secondary: { label: 'Dash',       verb: 'dashes',      allow: op => 3 + bonoCorrer.reduce((a, f) => a + (f(op) || 0), 0), climb: false },
     charge:    { label: 'Charge',     verb: 'charges',     allow: op => effMove(op) + 2 + bonoCarga.reduce((a, f) => a + (f(op) || 0), 0), climb: true },
   },
   climbUp: h => Math.max(2, h),          // each climb counts as at least 2″

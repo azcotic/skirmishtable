@@ -133,3 +133,15 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 - [ ] Modelo 3D del Combatiente: el mod de Steam (`3464059773`) no trae un modelo para él.
 - Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_FELLGOR`, "confirmar costo").
 - Supuestos a confirmar: con la ficha ganada, el agente queda con 1 herida (el texto no dice cuántas); Emboscada y Determinación temeraria siguen la fe de erratas (la carta impresa es la versión anterior); en Disparos desgarradores, "ese primer agente amigo" es el que dispara ahora; en Gong de guerra no cuenta el propio Pena de Muerte; en la regla de facción la acción del Vándalo se llama "Golpe de barrido" y en su hoja "Golpe circular" (se usa el de la hoja); un golpe cuenta para el "segundo golpe normal" solo si hace daño; Cazador sensorial usa un crítico si te queda alguno; Filos giratorios se ofrece siempre antes del primer dado y con la computadora se usa solo; Incitar furia no afecta a Putrecuerno (ignora cambios de LPA).
+
+## Caballeros Grises (comando casero v3.1, `src/data/teams/caballeros-grises.js`, efectos en `src/ui/ardides.js`)
+
+- Psíquico Colectivo: puntos psíquicos colectivos (PPC) y sus cuatro poderes (Resguardo hexagrámico, Mano de martillo,
+  Resurgir psíquico, Tortura mental).
+- Acciones psíquicas de cada agente: Canalizar (Justicar), Llama purificadora, Paso disforme, Premonición, Puntería
+  astral y Maestría némesis.
+- Ardides Solo en la muerte termina el deber y Hojas custodias; Marea de Unidad solo reduce el daño normal (falta el crítico).
+- Equipo: Don del Emperador, Bendición sanctica y Armadura de plata verdadera (el Sello de pureza ya funciona).
+- Máximo de un martillo daemon némesis por comando (la formación aún no lo impide).
+- Encuadre del retrato de la facción (la miniatura sale de espaldas): ajustarlo con la herramienta de retratos.
+- Sin probar en partida: los efectos de los ardides en la mesa (solo se vio la formación y la pantalla de ardides).
