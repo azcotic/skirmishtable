@@ -5,8 +5,8 @@
  * son propias de este comando (el * remite a la ficha).
  *
  * Reglas de la ficha y del comando: src/game/kommandos.js y src/ui/kommandos.js.
- * Pendiente (ver docs/PENDIENTE.md): marcadores (Abrir brecha, Tengo un plan, fichas de Explosivos/Dinamita/Arpón),
- * Gancho pa' trepar, ¡Bum! y Explosiva (Garrapato Bomba), Prescindible, ardides ¡Ssshhhh! y ¡Machakazloz!.
+ * Pendiente (ver docs/PENDIENTE.md): Tengo un plan, chavalez (la app aún no tiene acciones de misión), fichas de la guía
+ * (Explosivos, Dinamita, Arpón) y el efecto de Prescindible en misiones.
  */
 const R = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "R", atk, hit, dmgN, dmgC, rules });
 const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, hit, dmgN, dmgC, rules });

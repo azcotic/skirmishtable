@@ -15,6 +15,8 @@
  *  - Posición oculta (Francotiradork): su arma "oculto" solo se puede usar en el primer Disparar de la batalla.
  *  - Equipo de facción: Rebanadoraz, Dinamita (1 vez por batalla, comando), Arpón (1 vez por punto de inflexión, comando),
  *    Culata plegable (la Piztola y la Piztola kalambrazo pierden Alcance). Se reparten con repartirEquipo().
+ *  - Explosiva* y ¡Bum! (Garrapato Bomba), Kachivachez táktikoz (Orkorraso), Abrir brecha (Orkoriete), Gancho pa' trepar
+ *    (Kanijo) y los Orkomandos que pueden hacer el Correr libre de ¡Sssshhhh!: ver cada sección más abajo.
  */
 import { CTRL, WPN } from '../config.js';
 import { KINDS } from '../engine/world.js';
