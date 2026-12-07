@@ -25,8 +25,9 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 
 - [x] Ardides de estrategia del Aquelarre Disforme: descripción y efecto.
 - [x] Ardides de tiroteo: salen en una ventana en su momento; el botón manual "Ardides" queda de respaldo.
-- [ ] Ponerse en guardia, acciones psíquicas y acciones de misión.
-- [ ] Misiones: operación crítica y táctica, y puntos por objetivos. Hoy solo puntúa sola la operación de bajas.
+- [ ] Ponerse en guardia y acciones psíquicas. Acciones de misión: hechas Asegurar, Saquear y Transmitir; faltan Recoger / Dejar marcador.
+- [x] Misiones, modo preliminar: operación de asesinato + crítica con 1D3 (Asegurar, Saquear, Transmisión), puntuación automática, mazo animado, botón «◎ Misión» y modo sencillo opcional (ver `PLAN-MISIONES.md`).
+- [ ] Misiones, aprobadas 2025: las otras críticas, la táctica y la primaria aún se apuntan a mano (etapas 4 a 8 de `PLAN-MISIONES.md`).
 - [ ] Vuelo inmaterial: no impedir atravesar una escotilla abierta.
 - [ ] Apéndice mutante y Cazadores de reliquias: sin efecto hasta tener acciones de misión y marcadores. Flujo temporal y Pergaminos de hechicería también pendientes.
 - [ ] Opciones de arma con límite por comando (por ejemplo, una pistola de llamas disformes en el Aquelarre Disforme).

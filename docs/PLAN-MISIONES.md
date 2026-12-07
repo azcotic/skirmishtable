@@ -1,6 +1,41 @@
 # Plan: operaciones crítica y táctica (misiones) con puntuación automática
 
-Estado: planificación (7-dic-2026). No se tocó `src/`. Basado en tres revisiones: el código actual, las reglas de
+## Estado (7-dic-2026, rama `feat/misiones`): etapas 1 a 3 en modo preliminar
+
+Hecho:
+- **Datos y lógica** (`src/data/misiones.js`, `src/game/misiones.js`, sin DOM): mazo 2025 de críticas con su carta de
+  `tts-ops.js`, topes (6 PV por op. y el de cada op. por PI), Asegurar, Saquear y Transmisión automáticas, operación de
+  asesinato (`pvAsesinato`) y limpieza para la red (`limpiarMision`). El estado vive en `opsState.mision`; sus PV
+  automáticos (`mision.pv`, `mision.ases`) van aparte de la hoja a mano (`score`), que queda como «Editar» y se suma.
+- **Acciones de misión** genéricas en `UNICAS` (`misionAsegurar`, `misionSaquear`, `misionTransmitir`, marca `mision`):
+  cualquier agente las tiene mientras se juegue esa crítica (`unicasExtra`), con sus vetos (`vetoUnica`: PI 1, objetivo
+  que controla su bando, ya asegurado / saqueado / transmitiendo, tope de Saquear) más los generales de `puedeUnica`
+  (zona de control de un enemigo, PA, una vez por activación). Botón en oro en la barra de acciones solo si se puede.
+- **Paso «Misión»** del inicio (entre despliegue y resumen): Operaciones preliminares (por defecto) u Operaciones
+  aprobadas 2025, y el **modo sencillo** (+1 PV por objetivo controlado, no oficial) como opción aparte.
+- **Mazo animado** (`src/ui/misiones.js`): al fijar la iniciativa del PI 1, quien la tiene tira 1D3 (preliminares) o
+  roba una carta del mazo 2025 (aprobadas); una carta sale del mazo, se da la vuelta (imagen del mod si carga, si no una
+  carta propia) y se lee cómo se puntúa. Respeta `prefers-reduced-motion`. En línea, el otro jugador la ve al llegarle.
+- **Botón «◎ Misión»** en la barra superior: abre la hoja con las dos operaciones (con nuestras palabras y «Ver carta»),
+  su estado, PV por op. con topes («Saquear 1/6 PV · este PI 1/2»), nota de asesinato y PV por PI.
+- **Aviso al terminar cada PI**, marcas en los objetivos del mapa 2D (asegurado: bandera del bando; transmitiendo:
+  anillo dorado; saqueado: sello gris) y desglose en la pantalla de fin.
+- **IA**: al terminar sus pasos, si el agente puede hacer la acción de misión, la hace (`src/ui/ia.js`).
+- **En línea**: `cleanMission` limpia `mision`; `updateProblem` deja que la crítica la decida una sola vez quien tenga
+  la iniciativa (aunque sea el invitado) y solo el anfitrión cambia el modo.
+- Términos oficiales: operación de asesinato (Op. As.), nota de asesinato, Op. Crít., acción de misión.
+
+Pendiente de estas etapas:
+- **Recoger / Dejar marcador** y marcadores cargados (etapa 2): no los necesitan las tres críticas preliminares. Van con
+  Células de energía y las tácticas de la etapa 4 (`op.lleva`, dibujo sobre la ficha y soltar al caer).
+- **Descargar datos y Reiniciar** (etapa 3): en el mazo 2025 salen, pero se apuntan a mano; también la táctica y la primaria.
+- **Papel de los objetivos** (centro / de cada jugador): aún no hace falta; llega con las tácticas.
+- Marcas en la **mesa 3D** (hoy solo en el mapa 2D).
+- La IA no elige a qué objetivo ir según la crítica (solo hace la acción si ya está en uno).
+
+---
+
+Estado original: planificación (7-dic-2026). Basado en tres revisiones: el código actual, las reglas de
 Operaciones aprobadas 2025 y la experiencia en teléfono. Reglas siempre con nuestras palabras; de las cartas solo
 guardamos números, ids y enlaces (las imágenes siguen llegando del mod de Steam, `src/data/tts-ops.js`).
 
