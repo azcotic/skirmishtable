@@ -136,19 +136,16 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 
 ## Caballeros Grises (comando casero v3.1, `src/data/teams/caballeros-grises.js`, `src/game/caballeros.js`, `src/ui/caballeros.js`)
 
-Ya funcionan: PPC (con Canalizar del Justicar y Don del Emperador), los cuatro poderes colectivos, Llama purificadora,
-Premonición, Puntería astral, Bendición sanctica, Sello de pureza, las Mareas, Y no conocerán el miedo, Fisiología transhumana
-y el máximo de un martillo daemon némesis.
-
-- Paso disforme (teletransporte del Interceptor) y Maestría némesis (dos éxitos a la vez al combatir).
-- Resguardo hexagrámico en combate (contra disparos ya funciona).
-- Ardides Solo en la muerte termina el deber y Hojas custodias; Marea de Unidad solo reduce el daño normal (falta el crítico).
-- Armadura de plata verdadera (gambito: elegir un agente y bajar la Penetración contra él).
-- SUPUESTOS: Don del Emperador decide solo (un 6: +1 PPC; dos o más: además +1 PM); la Bendición sanctica se usa sola cuando no
-  quedan PPC; los poderes no se pueden usar en la zona de control de un enemigo (como las demás acciones únicas).
+Todas sus reglas tienen efecto. SUPUESTOS a revisar:
+- Resguardo hexagrámico en combate: el rival pierde un éxito al empezar (un crítico si tiene).
+- Maestría némesis se activa antes de combatir y vale para su primer golpe de un combate en esa activación (no al contraatacar).
+- Paso disforme solo al Reposicionarse (no al Retroceder), con el botón 🪽 del Vuelo inmaterial.
+- Solo en la muerte termina el deber: si vuelve a recibir daño en ese tiempo, cae; termina al acabar la siguiente activación de su bando.
+- Armadura de plata verdadera dura el punto de inflexión en que se elige.
+- Los poderes no se pueden usar en la zona de control de un enemigo (como las demás acciones únicas).
 - Encuadre del retrato de la facción (la miniatura sale de espaldas): ajustarlo con la herramienta de retratos.
-- Sin probar en partida (solo comprobado que los módulos cargan y que las tres recomendaciones son válidas).
-- Sin probar en partida: los efectos de los ardides en la mesa (solo se vio la formación y la pantalla de ardides).
+- Sin probar en partida: solo se comprobó en Node la secuencia de combate (Hojas custodias, Maestría, Marea de Unidad).
+
 ## Círculo Canóptico / Canoptek Circle (`src/data/teams/circulo-canoptico.js`, `src/game/canoptico.js`, `src/ui/canoptico.js`)
 
 Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes gauss y tesla son los mismos escaneos).

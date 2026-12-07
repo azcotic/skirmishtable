@@ -152,6 +152,11 @@ export const repiteSeises = [];
 // Reglas que bajan el daño de un dado de ataque normal de 3 o más contra un agente (src/ui/ardides.js): (defensor, daño) -> cuánto
 export const reduceNormal = [];
 export const bajaNormal = (b, dmg) => dmg >= 3 ? reduceNormal.reduce((s, f) => s + (f(b, dmg) || 0), 0) : 0;
+// Reglas que bajan el daño de un dado de ataque crítico contra un agente (Marea de Unidad): (defensor, daño) -> cuánto
+export const reduceCritico = [];
+export const bajaCritico = (b, dmg) => reduceCritico.reduce((s, f) => s + (f(b, dmg) || 0), 0);
+// Reglas que cambian los dados de un combate recién tirado (Resguardo hexagrámico): (est) => void
+export const ajustesCombate = [];
 export const repiteDefensa = [];
 // Reglas que obligan al atacante a repetir sus éxitos críticos (Tortura mental): (atacante, rival) => true
 export const repiteCriticos = [];
@@ -302,6 +307,8 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   }
   const baja = bajaNormal(b, w.dmgN);     // Estandarte del rebaño
   if (baja && rest.n > 0) { rest.dmg -= Math.min(baja, w.dmgN) * rest.n; notes.push("estandarte"); }
+  const bajaC = rest.c > 0 ? bajaCritico(b, w.dmgC) : 0;   // Marea de Unidad
+  if (bajaC) { rest.dmg -= Math.min(bajaC, w.dmgC) * rest.c; notes.push("unidad"); }
   // Aura de hierro (una vez por batalla): ignora el daño de un dado de ataque normal
   // (what.aura: la respuesta del jugador a la ventana; sin ella, se aplica sola, p. ej. en línea o la IA)
   const auraPosible = !!rasgos(b).aura && rest.n > 0;
@@ -361,6 +368,16 @@ export function iniciarCombate(what, a, b, die = d6) {
     pools: [{ crit: ra.crit, norm: ra.norm + acc[0], w: wa, shock: false }, { crit: rb.crit, norm: rb.norm + acc[1], w: wb, shock: false }],
     turno: 0, pasos: [], fin: ra.crit + ra.norm + acc[0] + rb.crit + rb.norm + acc[1] === 0 };
 }
+// iniciarCombate con los ajustes de las reglas (Resguardo hexagrámico): lo que usa la partida
+export function empezarCombate(what, a, b, die = d6) {
+  const est = iniciarCombate(what, a, b, die);
+  if (!est) return null;
+  for (const f of ajustesCombate) f(est);
+  const q = k => est.pools[k].crit + est.pools[k].norm;
+  est.fin = q(0) + q(1) === 0;
+  if (!est.fin && !q(0)) est.turno = 1;
+  return est;
+}
 // Lo que puede hacer el que tiene el turno: [{tipo: "golpe", con}, {tipo: "bloqueo", con, contra}]
 export function opcionesCombate(est) {
   const p = est.pools[est.turno], q = est.pools[1 - est.turno], out = [];
@@ -372,6 +389,12 @@ export function opcionesCombate(est) {
   // Duelistas: un éxito normal puede bloquear un crítico sin resolver (salvo contra Brutal)
   if (est.rasgos && est.rasgos[est.turno].duelista && p.norm > 0 && q.crit > 0 && !soloCriticos) out.push({ tipo: "bloqueo", con: "norm", contra: "crit" });
   if (p.norm > 0 && q.norm > 0 && !soloCriticos) out.push({ tipo: "bloqueo", con: "norm", contra: "norm" });
+  // Hojas custodias (Caballeros Grises): una vez en el combate, un bloqueo para dos éxitos normales o, con uno normal, un crítico
+  if (est.hojas && est.hojas[est.turno] === true) {
+    if (p.norm > 0 && q.norm >= 2 && !soloCriticos) out.push({ tipo: "bloqueo", con: "norm", contra: ["norm", "norm"], hojas: true });
+    if (p.crit > 0 && q.norm >= 2) out.push({ tipo: "bloqueo", con: "crit", contra: ["norm", "norm"], hojas: true });
+    if (p.norm > 0 && q.crit > 0 && !soloCriticos && !(est.rasgos && est.rasgos[est.turno].duelista)) out.push({ tipo: "bloqueo", con: "norm", contra: "crit", hojas: true });
+  }
   if (regla(p.w.rules, "Shield*")) {
     if (p.crit > 0 && q.crit >= 2) out.push({ tipo: "bloqueo", con: "crit", contra: ["crit", "crit"] });
     if (p.crit > 0 && q.crit >= 1 && q.norm >= 1) out.push({ tipo: "bloqueo", con: "crit", contra: ["crit", "norm"] });
@@ -387,6 +410,7 @@ export function aplicarCombate(est, op) {
     let dmg = op.con === "crit" ? p.w.dmgC : p.w.dmgN, aura = false;
     if (p.plus1 && !p.plus1Usado) { p.plus1Usado = true; dmg = Math.max(dmg, Math.min(7, dmg + 1)); }   // Asalto de choque: +1 de daño, hasta 7
     if (op.con === "norm" && est.ops) dmg = Math.max(0, dmg - bajaNormal(est.ops[1 - i], dmg));   // Estandarte del rebaño
+    if (op.con === "crit" && est.ops) dmg = Math.max(0, dmg - bajaCritico(est.ops[1 - i], dmg));   // Marea de Unidad
     const rr = est.rasgos ? est.rasgos[1 - i] : {}, u = est.usado || (est.usado = {});
     // Robustos: al contraatacar (el defensor), el primer daño normal de 3 o más baja en 1
     if (rr.robusto && 1 - i === 1 && op.con === "norm" && dmg >= 3 && !u.robusto) { u.robusto = true; dmg -= 1; }
@@ -413,8 +437,16 @@ export function aplicarCombate(est, op) {
       u["sens" + i] = true;
       aplicarCombate(est, { tipo: "golpe", con: p.crit > 0 ? "crit" : "norm", sensorial: true });
     }
+    // Maestría némesis (Duelista de los Caballeros Grises): una vez, resuelve otro éxito como golpe antes que el rival
+    const rp = est.rasgos ? est.rasgos[i] : {};
+    if (rp.maestria && !op.maestria && !u["maes" + i] && est.vida[1 - i].alive && p.crit + p.norm > 0) {
+      u["maes" + i] = true;
+      if (typeof rp.maestria === "function") rp.maestria();   // gasta la habilidad (src/ui/caballeros.js)
+      aplicarCombate(est, { tipo: "golpe", con: p.crit > 0 ? "crit" : "norm", maestria: true });
+    }
   } else {
     for (const c of [].concat(op.contra)) q[c]--;
+    if (op.hojas) est.hojas[i] = "usada";
     est.pasos.push({ quien: i, ...op });
   }
   const quedan = k => est.pools[k].crit + est.pools[k].norm > 0;

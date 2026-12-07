@@ -40,7 +40,7 @@ import { ARDID, DOCTRINAS, idoloAncestrales, dadosGuardados, doctrina, elegirDoc
 import { ARDID_GN, pedirOscuridad } from './nemesis.js';
 import { ARDID_K, pedirSsshhhh } from './kommandos.js';
 import { prepararClarividencia } from '../game/nemesis.js';
-import { ppcAlEmpezarPI } from './caballeros.js';
+import { bandoConPlata, elegirPlata, plataElegida, ppcAlEmpezarPI } from './caballeros.js';
 import { ARDID_C, animarNodos, colocarNodosSolos, costeAnimar, escabullirse, escabullirseSolo, faltanNodos, gambitoNodos, gastarAnimar, juegaCC,
   prepararNodosDespiertos, puedeEscabullirse, respuestaNodal } from './canoptico.js';
 import { esCC } from '../game/canoptico.js';
@@ -457,7 +457,9 @@ function contenido() {
       const t = teamOf(lado), lista = (t && ARDIDES[t.id] && ARDIDES[t.id].estrategia) || [];
       const usados = (tray.ardides && tray.ardides[lado]) || [];
       // Tormenta elemental (Exploradores Lobo): gambito estratégico gratis, colocar o mover el marcador de Tormenta
-      const gambito = bandoLobos(lado) ? opcion("tormenta", esc(T.lobos.gambitoNombre), esc(T.lobos.gambitoDesc), { activa: !!(tray.tormentaPI && tray.tormentaPI[lado] === tray.tp), deshabilitada: !mio }) : "";
+      const gambito = (bandoLobos(lado) ? opcion("tormenta", esc(T.lobos.gambitoNombre), esc(T.lobos.gambitoDesc), { activa: !!(tray.tormentaPI && tray.tormentaPI[lado] === tray.tp), deshabilitada: !mio }) : "")
+        // Armadura de plata verdadera (Caballeros Grises): gambito, elegir el agente que la lleva
+        + (bandoConPlata(lado) ? opcion("plata", esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "");
       const html = gambito + (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
         const usado = usados.includes(n);
         // qué hace (si lo sabemos) y, para El destino es mi arma, los dados que guardó
@@ -621,6 +623,12 @@ function elegir(v) {
       return fijarIniciativa(+v.slice(3));
     case "ardidesA": case "ardidesB":
       if (v.startsWith("ardid:")) return alternarArdid(ordenArdides[paso === "ardidesA" ? 0 : 1], v.slice(6));
+      if (v === "plata") {              // Armadura de plata verdadera: elegir el agente
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        snapshot();
+        return elegirPlata(lado, TEAMNAME[lado]).then(() => { renderAll(); render(); });
+      }
       if (v === "tormenta") {           // Tormenta elemental: se coloca con un toque en el mapa y se vuelve a esta pantalla
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -680,7 +688,7 @@ function fijarIniciativa(s) {
   tray.cp[0] += g[0]; tray.cp[1] += g[1];
   idoloAncestrales(0); idoloAncestrales(1);   // Ídolo de los Ancestrales (Saurios de Lustria)
   for (const [b, n] of prepararClarividencia()) logLine(T.nemesis.logClarividencia(TEAMNAME[b], n));   // Clarividencia (Visionario de la Garra Némesis)
-  for (const l of ppcAlEmpezarPI(b => TEAMNAME[b])) logLine(l);   // Psíquico Colectivo (Caballeros Grises)
+  ppcAlEmpezarPI(b => TEAMNAME[b], logLine, b => mayControl({ team: b }) && !esDeLaIA(b), () => { renderAll(); render(); });   // Psíquico Colectivo (Caballeros Grises)
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
   ordenArdides = [s, 1 - s];
   renderAll();

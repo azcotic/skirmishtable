@@ -31,6 +31,7 @@ import { accionesHooks } from './acciones.js';
 import { ganchos } from './saurios-plan.js';
 import { guardianTrasCarga } from './saurios-combate.js';
 import { alReiniciarGestos } from './gestos.js';
+import { pagarPaso, puedePaso } from './caballeros.js';
 
 /* ---------- Recolocación libre (Formaciones Eterna y Acechadora de los Saurios de Lustria) ----------
  * state.recolocar = { id, max, lejos }: el agente se arrastra hasta max pulgadas, sin gastar PA ni contar como
@@ -82,8 +83,10 @@ function cancelarRecolocar() { const rc = state.recolocar; state.recolocar = nul
  * cerrados) no puede volar a través de muros.
  * state.volar = id del agente que va a volar en su próximo arrastre (botón 🪽).
  */
-export const puedeVolar = op => !!op && op.alive && op.ready && !op.volo && tieneEfecto(op, "vuelo")
-  && mayControl(op) && !porQueNoActua(op) && (puede(op, "reposition", OPS).ok || puede(op, "charge", OPS).ok);
+// Paso disforme (Interceptor de los Caballeros Grises, 1 PPC): el mismo movimiento en línea recta, solo al Reposicionarse
+const conVuelo = op => !op.volo && tieneEfecto(op, "vuelo") && (puede(op, "reposition", OPS).ok || puede(op, "charge", OPS).ok);
+const conPaso = op => !tieneEfecto(op, "vuelo") && puedePaso(op) && puede(op, "reposition", OPS).ok;
+export const puedeVolar = op => !!op && op.alive && op.ready && mayControl(op) && !porQueNoActua(op) && (conVuelo(op) || conPaso(op));
 accionesHooks.volar = () => puedeVolar(state.sel);
 accionesHooks.volando = () => !!state.sel && state.volar === state.sel.id;
 // ¿Cruza la línea recta algún muro? Solo en mapas de espacios cerrados (Gallowdark)
@@ -145,12 +148,13 @@ function planVuelo(d, gx, gy, gl, charging) {
   d.total = total; d.goal = [ex, ey]; d.clamped = lejos > max; d.partial = false;
   d.goalLayer = gl; d.goalZ = layerZ(gl);
   d.p1 = { type: tipo, allow: max, climb: false }; d.p2 = null;
-  d.primAllow = max; d.secondary = null; d.secAllow = 0; d.autoCharge = false; d.vuelo = true;
+  d.primAllow = max; d.secondary = null; d.secAllow = 0; d.autoCharge = false; d.vuelo = true; d.paso = !tieneEfecto(op, "vuelo");
   d.foes = foesNear(ex, ey, op.team, op.id, R, d.goalZ);
   d.why = !puede(op, tipo, OPS).ok ? "vueloNoPuede"
     : total > max + 1e-6 ? "vueloLejos"
     : placeBlocked(ex, ey, op.id, gl) ? "occupied"
     : cruzaMuro(op.x, op.y, ex, ey) ? "vueloMuro"
+    : charging && d.paso ? "pasoCarga"
     : charging && !d.foes.length ? "chargeNoFoe"
     : !charging && d.foes.length ? "vueloEnZona"
     : null;
@@ -163,7 +167,8 @@ export function wireVuelo() {
   b.onclick = () => {
     if (!puedeVolar(state.sel)) return;
     state.volar = state.volar === state.sel.id ? null : state.sel.id;
-    hint(state.volar ? T.mover.vueloPista(effMove(state.sel)) : T.mover.vueloCancelado);
+    const paso = !tieneEfecto(state.sel, "vuelo");
+    hint(state.volar ? (paso ? T.mover.pasoPista : T.mover.vueloPista)(effMove(state.sel)) : paso ? T.mover.pasoCancelado : T.mover.vueloCancelado);
     renderAll();
   };
 }
@@ -373,7 +378,8 @@ function landDrag(d) {
   }
   const libre = (d.p1.type === "dash" && d.op.gratisCorrer && !chained) || (d.p1.type === "charge" && d.op.gratisCargar && !chained);   // Plan caprichoso, Predisposición homicida
   if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA
-  if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
+  if (d.vuelo && d.paso) { state.volar = null; logLine(pagarPaso(d.op)); }   // Paso disforme: 1 PPC
+  else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
   if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
   if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
   d.op.used.push(d.p1.type);

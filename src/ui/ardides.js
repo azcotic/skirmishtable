@@ -28,7 +28,7 @@ import { CTRL, WPN } from '../config.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
 import { UNICAS, unicasDe } from '../game/unicas.js';
-import { ajustesArma, ajustesDefensa, bloquear, bonoCarga, bonoCorrer, clasificarAtaque, critDesde, d6, ignoraLesion, ignoraSaturacion, isInjured, reduceMove, reduceNormal, reglasOp } from '../engine/dice.js';
+import { ajustesArma, ajustesDefensa, bloquear, bonoCarga, bonoCorrer, clasificarAtaque, critDesde, d6, ignoraLesion, ignoraSaturacion, isInjured, reduceCritico, reduceMove, reduceNormal, reglasOp } from '../engine/dice.js';
 import { ignoraAturdir } from '../engine/efectos.js';
 import { ajustesCoste, cargarTrabado } from '../game/acciones.js';
 import { registrarDisparador } from '../game/disparadores.js';
@@ -636,8 +636,7 @@ camuflaje.push((t, gap) => !!t && saurios(t) && perfil(t).clave === 'camaleon' &
 
 /* ---------- Caballeros Grises (comando casero, src/data/teams/caballeros-grises.js) ----------
  * Marea de Sombras: con orden de ocultarse y a cubierto, ofuscado ante disparos desde más de 6″.
- * Marea de Unidad: a 3″ o menos de otro Caballero Gris que lo ve, el daño normal de 4 o más que recibe baja en 1
- *   (el crítico, aún no).
+ * Marea de Unidad: a 3″ o menos de otro Caballero Gris que lo ve, el daño (normal o crítico) de 4 o más que recibe baja en 1.
  * Marea de Celeridad: +1″ al Cargar y al Correr.
  * Marea de Escalada: sus armas tienen Equilibrada en su propia activación (no al contraatacar ni al reaccionar).
  * Y no conocerán el miedo (tiroteo): al activarse un Caballero Gris lesionado o aturdido, hasta el final de esa
@@ -646,7 +645,9 @@ camuflaje.push((t, gap) => !!t && saurios(t) && perfil(t).clave === 'camaleon' &
 const veCG = (o, b) => caballeros(o) && opGap(o, b) <= 3 + 1e-9 && ven(o, b);
 ofuscado.push((ojo, b, gap, aCubierto) => !!b && caballeros(b) && activo(b.team, ARDID.sombras)
   && b.order === 'conceal' && !!aCubierto && gap > 6 + 1e-9);
-reduceNormal.push((b, dmg) => !!b && caballeros(b) && activo(b.team, ARDID.unidad) && dmg >= 4 && amigos(b).some(o => veCG(o, b)) ? 1 : 0);
+const unidad = (b, dmg) => !!b && caballeros(b) && activo(b.team, ARDID.unidad) && dmg >= 4 && amigos(b).some(o => veCG(o, b)) ? 1 : 0;
+reduceNormal.push(unidad);
+reduceCritico.push(unidad);
 bonoCarga.push(op => caballeros(op) && activo(op.team, ARDID.celeridad) ? 1 : 0);
 bonoCorrer.push(op => caballeros(op) && activo(op.team, ARDID.celeridad) ? 1 : 0);
 ajustesArma.push((w, a, b, modo) => !w || !a || modo === 'contraataque' || a.reaccion || !caballeros(a) || !activo(a.team, ARDID.escalada)
@@ -664,3 +665,32 @@ registrarDisparador({
     registro(T.ardidesCG.miedo(ctx.op.name));
   },
 });
+
+/* Hojas custodias (tiroteo): al combatir o contraatacar un Caballero Gris, una vez en ese combate, un bloqueo suyo para dos
+ * éxitos normales o, con un normal, un crítico (src/engine/dice.js, opcionesCombate: est.hojas).
+ * Solo en la muerte termina el deber (tiroteo): un Caballero Gris apostado que queda incapacitado sigue en la mesa con 1 herida y
+ * sin contar como lesionado hasta el final de la siguiente activación de su bando o del punto de inflexión (finUltimoDeber).
+ * SUPUESTO: si vuelve a recibir daño en ese tiempo, cae como cualquier otro. */
+for (const lado of [0, 1]) registrarDisparador({
+  id: 'hojas' + lado, ardid: 'Hojas custodias', momento: 'combatir',
+  quien: ctx => (lado ? ctx.b : ctx.a).team,
+  condicion: ctx => caballeros(lado ? ctx.b : ctx.a) && !!ctx.est && !(ctx.est.hojas && ctx.est.hojas[lado]),
+  efecto: ctx => { ctx.est.hojas = ctx.est.hojas || [false, false]; ctx.est.hojas[lado] = true; registro(T.ardidesCG.hojas((lado ? ctx.b : ctx.a).name)); },
+});
+registrarDisparador({
+  id: 'ultimoDeber', ardid: 'Solo en la muerte termina el deber', momento: 'incapacitado',
+  quien: ctx => ctx.op.team,
+  condicion: ctx => caballeros(ctx.op) && !ctx.op.alive && ctx.op.ready && !(ctx.op.used || []).length && !ctx.op.ultimoDeber,
+  efecto: ctx => {
+    ctx.op.alive = true; ctx.op.wounds = 1; ctx.op.ultimoDeber = { tp: tray.tp };
+    registro(T.ardidesCG.ultimoDeber(ctx.op.name));
+  },
+});
+ignoraLesion.push(op => !!op && !!op.ultimoDeber && op.alive);
+// Al terminar una activación de su bando (no una reacción) o el punto de inflexión: los que seguían por el ardid caen
+export function finUltimoDeber(bando = null) {
+  for (const o of OPS) if (o.ultimoDeber && o.alive && (bando === null || o.team === bando)) {
+    o.alive = false; o.wounds = 0; delete o.ultimoDeber;
+    registro(T.ardidesCG.ultimoDeberFin(o.name));
+  }
+}
