@@ -18,7 +18,7 @@ const obj = (x = 10, y = 6) => nuevoMarcador('objetivo', x, y);
 
 describe('catalogo y creacion', () => {
   it('declara todos los tipos con su clave i18n', () => {
-    expect(NOMBRES_TIPO).toHaveLength(13);
+    expect(NOMBRES_TIPO).toHaveLength(15);
     for (const k of NOMBRES_TIPO) expect(TIPOS[k].i18n).toBe('marcadores.' + k);
   });
   it('crea, redondea y rechaza tipos o coordenadas invalidos', () => {

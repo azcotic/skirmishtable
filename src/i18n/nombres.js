@@ -16,6 +16,7 @@ import sauriosLustria from '../data/teams/saurios-lustria.js';
 import marinesPlaga from '../data/teams/marines-plaga.js';
 import kommandos from '../data/teams/kommandos.js';
 import fellgor from '../data/teams/fellgor.js';
+import exploradoresLobo from '../data/teams/exploradores-lobo.js';
 
 export const COMANDOS = {
   'Angels of Death': 'Ángeles de la Muerte',
@@ -25,6 +26,7 @@ export const COMANDOS = {
   'Ork Kommandos': 'Orkomandos',
   'Seraphon': 'Saurios de Lustria',
   'Fellgor Ravagers': 'Expoliagores Impíos',
+  'Wolf scouts': 'Exploradores Lobo',
 };
 
 export const AGENTES = {
@@ -78,6 +80,14 @@ export const AGENTES = {
   'Rokkit Boy': 'Chiko Kobete',
   'Slasha Snikrot': 'Rajador',
   'Snipa Boy': 'Francotiradork',
+  // Exploradores Lobo ('Gunner' ya está: Tirador)
+  'Pack Leader': 'Jefe de Manada',
+  'Fangbearer': 'Portacolmillos',
+  'Frosteye': 'Ojogélido',
+  'Trapmaster': 'Maestro Trampero',
+  'Rune Priest Skjald': 'Sacerdote Rúnico Escaldo',
+  'Hunter': 'Cazador',
+  'Fenrisian Wolf': 'Lobo Fenrisiano',
   // Expoliagores Impíos
   'Ironhorn': 'Cuernoférreo',
   'Deathknell': 'Pena de Muerte',
@@ -102,7 +112,7 @@ export const AGENTES = {
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, exploradoresLobo]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 

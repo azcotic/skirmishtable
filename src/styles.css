@@ -1655,7 +1655,7 @@ body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events:
 .emb-gn { background-image: url("./assets/ui/emb-gn.png"); } .emb-ad { background-image: url("./assets/ui/emb-ad.png"); }
 .emb-am { background-image: url("./assets/ui/emb-am.png"); } .emb-sl { background-image: url("./assets/ui/emb-sl.png"); }
 .emb-mp { background-image: url("./assets/ui/emb-mp.png"); } .emb-ok { background-image: url("./assets/ui/emb-ok.png"); }
-.emb-fg { background-image: url("./assets/ui/emb-fg.png"); }
+.emb-fg { background-image: url("./assets/ui/emb-fg.png"); } .emb-el { background-image: url("./assets/ui/emb-el.png"); }
 .fc { height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
 .fc-pista { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .fc .fc-tarjeta { min-width: 0; min-height: 0; padding: 0; border-radius: 0; gap: 0; overflow: hidden; color: var(--kt-texto); }

@@ -62,12 +62,24 @@ export const UNICAS = {
   corazonada: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, nemesis: true },
   envenenarObjetivo: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, nemesis: true },
   imitacionDesconcertante: { pa: 1, objetivo: 'enemigo', alcance: 6, sinVista: true, nemesis: true },
+  // Exploradores Lobo (src/game/lobos.js, src/ui/lobos.js): Bálsamos curativos (1D3+3 a un amigo en su zona de control, una vez
+  // por punto de inflexión), Sentidos de cazador (Severa o Saturación a su carabina), Llamar a la tormenta (psíquica: mover la
+  // Tormenta u ofuscar a un amigo dentro de ella) y Colocar / Recoger la Mina de disrupción (Maestro Trampero)
+  balsamosCurativos: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
+  sentidosCazador: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
+  llamarTormenta: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
+  colocarMina: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
+  recogerMina: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },
   presagioCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['eslizon'] },
   veloCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, duradera: true, porAgente: true },
 };
+
+// Reglas que impiden acciones únicas (Depredador instintivo del Lobo Fenrisiano; Mina de disrupción ya colocada):
+// (op, id, tray) => código de motivo (T.unicas.motivo) | null
+export const vetoUnica = [];
 
 // Las acciones únicas de un agente: las de su ficha y las prestadas por Cábala psíquica
 export const unicasDe = op => [...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0)];
@@ -99,6 +111,7 @@ export function puedeUnica(op, id, ops, tray) {
   const u = UNICAS[id], no = motivo => ({ ok: false, motivo });
   if (!u) return no('desconocida');
   if (u.pendiente) return no(typeof u.pendiente === 'string' ? 'pendiente_' + u.pendiente : 'pendiente');
+  for (const f of vetoUnica) { const m = f(op, id, tray); if (m) return no(m); }
   if (id === 'corazonada') {   // saltarse una activación: la gasta el bando, aunque el Visionario ya esté usado
     if (!op.alive) return no('fuera');
     if (!hayVisionario(op.team) || puntosClarividencia(op.team) < 1) return no('sinClarividencia');

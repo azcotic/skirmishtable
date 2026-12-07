@@ -51,6 +51,8 @@ export const ACCIONES = Object.keys(COSTE);
 // de francotirador, bólter pesado; sus modos cuentan como la misma arma).
 export const esAstartes = op => !!(op && KINDS[op.kind] && KINDS[op.kind].astartes);
 const conBolter = op => !!(op && KINDS[op.kind] && KINDS[op.kind].astartesBolter);
+// Exploradores Lobo (astartesPlasma): el segundo disparo cuesta 1 PA más solo si los dos son con un arma de plasma
+const conPlasma = op => !!(op && KINDS[op.kind] && KINDS[op.kind].astartesPlasma);
 const armaBase = w => w ? w.name.replace(/ (.*)$/, "") : "";
 const primerDisparo = op => WPN[(op.disparadas || [])[0]];
 const veces = (op, a) => (op.used || []).filter(x => x === a).length;
@@ -78,7 +80,8 @@ export function costeAccion(op, accion, wk = op && op.weapon) {
   const w = WPN[wk];
   for (const f of ajustesCoste) { const c = f(op, accion, COSTE[accion]); if (c !== undefined) return c; }
   if (accion === "shoot" && esAstartes(op) && veces(op, "shoot") >= 1 && w && w.recargaAstartes
-    && (!conBolter(op) || armaBase(primerDisparo(op)) === armaBase(w))) return COSTE.shoot + 1;
+    && (!conBolter(op) || armaBase(primerDisparo(op)) === armaBase(w))
+    && (!conPlasma(op) || !!(primerDisparo(op) && primerDisparo(op).recargaAstartes))) return COSTE.shoot + 1;
   return COSTE[accion];
 }
 // ¿Ya hizo esta acción todas las veces que puede en esta activación?

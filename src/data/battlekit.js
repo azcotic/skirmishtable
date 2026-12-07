@@ -13,6 +13,7 @@ export const BATTLEKIT = {
   '3466172522': 'plague-marines',     // Marines de Plaga
   '3348911404': 'kommandos',          // Orkomandos
   '3464059773': 'fellgor-ravagers',   // Expoliagores Impíos
+  '3604255424': 'wolf-scout',         // Exploradores Lobo
   // Saurios de Lustria: comando casero, sin logo en battlekit (se usa el emblema propio)
 };
 export const logoDe = id => BATTLEKIT[id] ? `${BASE}/faction_icons/${BATTLEKIT[id]}.svg` : null;

@@ -14,6 +14,7 @@ import { conectarPlaga, ventilacionDe } from './plaga.js';
 import './kommandos.js';
 import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
+import { conectarLobos, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
 import { esPlaga } from '../game/plaga.js';
 import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
 import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
@@ -57,7 +58,8 @@ import { control, esDeLaIA } from './control.js';
 // en el lugar y devuelve true si se usó.
 // fijos: índices de dados que no se pueden repetir (los puestos con El destino es mi arma)
 async function repeticionDeMando(team, dados, exito, die, titulo, quien, contexto = [], inutil = false, fijos = null) {
-  if (tray.cp[team] < 1 || (!esDeLaIA(team) && silenciado(tray, team, T.repeticion.nombre))) return false;
+  const gratis = repeticionesGratis(team) > 0;   // Lanzar las runas (Exploradores Lobo): Repeticiones de mando por 0 PM
+  if ((tray.cp[team] < 1 && !gratis) || (!esDeLaIA(team) && silenciado(tray, team, T.repeticion.nombre))) return false;
   const ok = dados.map((v, k) => exito(v) || !!(fijos && fijos.has(k)));
   if (ok.every(Boolean)) return false;
   let i;
@@ -69,7 +71,7 @@ async function repeticionDeMando(team, dados, exito, die, titulo, quien, context
   if (i === null || i === undefined) return false;
   const antes = dados[i];
   dados[i] = die();
-  tray.cp[team] -= 1;
+  if (!gastarRepeticionGratis(team)) tray.cp[team] -= 1;
   logLine(T.repeticion.log(TEAMNAME[team], antes, dados[i]));
   return true;
 }
@@ -125,7 +127,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
-conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarLobos(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), aMapa2D: () => vista.aMapa2D(), snapshot: () => snapshot() }); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -551,7 +553,7 @@ export function doFight(opts = {}) {
       line += efectosPlaga(x, y, ws, danoCombate(r.pasos, q) ? Math.max(1, perdidas) : 0);
     }
     line += textoPasos(r.pasos, a, b) + textoPasosK(r.pasos, a, b);   // Mordisco, Semilla de renacimiento y Ez lo mejor ke zabez hazer?
-    line += textoPasosFellgor(r.pasos, a, b);   // Furia asesina y Cazacabezas
+    line += textoPasosFellgor(r.pasos, a, b) + textoPasosL(r.pasos, a, b);   // Luchadores salvajes   // Furia asesina y Cazacabezas
     sincronizarFuria(a); sincronizarFuria(b);
     const escena = escenaCombate({ tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
       veneno: [envenenados.includes(a), envenenados.includes(b)],
@@ -980,6 +982,11 @@ async function usarUnica(op, id) {
     if (why) hint(why);
     return;
   }
+  if (UNICAS[id].lobos) {            // Exploradores Lobo: Bálsamos curativos, Sentidos de cazador, Llamar a la tormenta, Mina
+    usandoUnica = true;
+    try { await usarUnicaLobos(op, id, { rollFor, fairNote, rolled, renderAll, logLine }); } finally { usandoUnica = false; }
+    return;
+  }
   if (UNICAS[id].sinObjetivo) {      // Cuerno de la manada: sin objetivo
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.cuernoTP = tray.tp;
@@ -1147,6 +1154,7 @@ function terminarActivacion(op) {
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
   quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar; delete op.gratisCargar;
   if (!op.reaccion) quitarApoyo(op);   // Apoyo de los Orkomandos: acaba al terminar su siguiente activación
+  if (!op.reaccion) trasActivacionLobos(op);   // Mina de disrupción: el −1 LPA acaba al terminar su siguiente activación
   if (op.aplBase) { op.apl = op.aplBase; delete op.aplBase; }   // Autómata hechizado
   snapshot();
   // Aturdidora: termina su siguiente activación (una reacción no cuenta como activación)

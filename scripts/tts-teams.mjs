@@ -11,6 +11,7 @@ import { parseBSON } from '../src/import/tts.js';
 const TEAMS = [
   '3348911404', '3357789238', '3352828814', '3348897103', '3352921015', '3352910203', '3352896702',
   '3352829910', '3356062570', '3464050043', '3464054760', '3464059773', '3466150755', '3466172522', '3547861860',
+  '3604255424',   // Wolf Scouts (Exploradores Lobo; otro autor, mismo formato "E {13/13} Nombre")
 ];
 // Mods de otros autores, sin el formato "w/w Nombre": qué modelo (por su nombre en el mod) es
 // cada agente, con sus heridas. Un modelo puede servir para varios agentes (el mod no los trae

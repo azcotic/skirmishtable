@@ -423,14 +423,18 @@ registrarDisparador({
 
 // Sellos de pureza (una vez por PI para el comando): con 2 o más fallos entre los dados de ataque de un
 // Ángel, descarta uno y guarda otro como éxito normal. Cambia `dice` en el lugar; true si lo usó.
+// Otras reglas iguales de otros comandos (Collares de dientes de lobo): (op, equipo(bando, id)) => texto del registro | null
+export const sellosExtra = [];
 export function aplicarSellos(op, dice, hit, rules) {
-  if (!tray || !angeles(op) || !equipo(op.team, 'sellos') || (tray.sellos && tray.sellos[op.team] === tray.tp)) return false;
+  if (!tray || (tray.sellos && tray.sellos[op.team] === tray.tp)) return false;
+  const otro = sellosExtra.map(f => f(op, equipo)).find(Boolean);
+  if (!otro && !(angeles(op) && equipo(op.team, 'sellos'))) return false;
   const cd = critDesde(rules), exito = v => v !== 1 && (v >= cd || v >= hit);
   const fallos = dice.map((v, i) => exito(v) ? -1 : i).filter(i => i >= 0);
   if (fallos.length < 2) return false;
   dice[fallos[0]] = hit; dice.splice(fallos[1], 1);
   tray.sellos = tray.sellos || [null, null]; tray.sellos[op.team] = tray.tp;
-  registro(T.ardidesAM.sellos(op.name));
+  registro(otro || T.ardidesAM.sellos(op.name));
   return true;
 }
 // Escudos decorativos (una vez por PI): tras tirar el rival sus dados en un combate de un Ángel, sin

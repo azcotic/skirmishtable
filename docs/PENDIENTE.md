@@ -91,7 +91,8 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 - [ ] Ardides ¡Sssshhhh! (Correr libre fuera de activación) y ¡Machakazloz! (Combatir libre al final de la fase de tiroteo): se pueden elegir, no hacen nada aún (la descripción lo avisa).
 - [ ] No te parez solo se ofrece al activarse, no cuando el LPA cambia a mitad de la activación de otro agente.
 - [ ] En línea: Apoyo, ¡Dakka a toda mecha!, Posición oculta y el reparto de equipo de facción no viajan en el protocolo.
-- Supuestos a confirmar: costo de los ardides, 1 PM (`COSTE_ARDID_KOMMANDOS`; las cartas no lo muestran); Garrapato Bomba y Kanijo cuentan como media selección cada uno (la nota de la tarjeta no dice cuáles); orden de los tres perfiles del Akribillador pezado (oculto, inmóvil, barrido); Degolladorez conserva la orden de ocultarse al Cargar (la app normalmente la cambia a trabarse); Ezkondidoz quita el dado más bajo de los tirados; el nombre en español del Kanijo es "Kanijo Komando" (nombre de la tarjeta; la lista de composición dice "Kanijo").
+- Confirmado con las reglas en español: Garrapato Bomba y Kanijo cuentan como media selección cada uno (marcados con * en la lista); orden de los tres perfiles del Akribillador pezado (oculto, inmóvil, barrido); el arma de puños se llama "Puñoz".
+- Supuestos a confirmar: costo de los ardides, 1 PM (`COSTE_ARDID_KOMMANDOS`; las cartas no lo muestran); Degolladorez conserva la orden de ocultarse al Cargar (la app normalmente la cambia a trabarse); Ezkondidoz quita el dado más bajo de los tirados; el nombre en español del Kanijo es "Kanijo Komando" (nombre de la tarjeta; la lista de composición dice "Kanijo").
 
 ## Expoliagores Impíos / Fellgor Ravagers (`src/data/teams/fellgor.js`, `src/game/fellgor.js`, `src/ui/fellgor.js`)
 

@@ -18,6 +18,7 @@ import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
 import { colocarNube } from './plaga.js';
+import { colocarMinaEn, colocarTormenta } from './lobos.js';
 import { colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot, toggleOrder } from './panels.js';
 import { mayControl } from '../net/sync.js';
 import { cancelMarker, placeMarkerAt } from './ops.js';
@@ -439,6 +440,8 @@ export function wireInput() {
     if (state.mode === "marker" && placeMarkerAt(x, y)) return;
     if (state.mode === "humo" && colocarHumo(x, y)) return;
     if (state.mode === "nube" && colocarNube(x, y)) return;
+    if (state.mode === "tormenta" && colocarTormenta(x, y)) return;   // Tormenta elemental / Llamar a la tormenta
+    if (state.mode === "mina" && colocarMinaEn(x, y)) return;          // Mina de disrupción
     if (state.mode === "ruler") {
       if (state.rulerPts.length >= 2) state.rulerPts = [];
       state.rulerPts.push([x, y]);

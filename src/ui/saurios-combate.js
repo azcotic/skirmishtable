@@ -58,7 +58,7 @@ trasCombate.push((est, die) => {
 });
 
 /* ---------- textos del registro ---------- */
-export const textoSemilla = (op, s) => s ? ` ${T.combateSL.semilla(op.name, s.dado, s.ok)}` : '';
+export const textoSemilla = (op, s) => !s ? '' : s.rudo ? ` ${T.lobos.rudo(op.name)}` : ` ${T.combateSL.semilla(op.name, s.dado, s.ok)}`;   // rudo: Rudo veterano (Exploradores Lobo)
 // Mordisco y Semilla de renacimiento de los pasos de un combate (a: quien luchó, b: su rival)
 export function textoPasos(pasos, a, b) {
   let t = '';

@@ -66,7 +66,7 @@ export function abrirFicha(op) {
     ${tacticasLinea(op, perfil)}
     ${planLinea(op, perfil)}
     ${(F.reglasAgente[perfil.comando + ':' + perfil.clave] || []).map(r => `<p class="fregla"><b>${esc(r[0])}</b> · ${esc(r[1])}${r[2] ? ` <em>${F.noImplementada}</em>` : ''}</p>`).join('')}
-    ${perfil.astartes ? `<p class="fregla"><b>${F.astartes}</b> · ${perfil.astartesBolter ? F.astartesBolterDesc : F.astartesDesc}</p>` : ""}
+    ${perfil.astartes ? `<p class="fregla"><b>${F.astartes}</b> · ${perfil.astartesBolter ? F.astartesBolterDesc : perfil.astartesPlasma ? F.astartesPlasmaDesc : F.astartesDesc}</p>` : ""}
     <p class="fnota">${perfil.comando ? F.oficial : F.provisional}</p>
     <button class="ffin" data-cerrar="1">${F.cerrar}</button>`;
   tocadaDesdeQueAbrio = false;

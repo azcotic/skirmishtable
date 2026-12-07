@@ -60,6 +60,8 @@ const ARGS = {
   'plaga.logMaldicion': ['A1', 2],
   'plaga.logVirulento': ['A1', 'B1'],
   'kommandos.ordenVetada': ['A1', 'conceal'],
+  'lobos.logRunas': ['Ash', [2, 5, 2], 1, { 2: 2 }],
+  'lobos.logMinaExplota': ['B1', [2, 3], 8, false],
   'fellgor.rejuvenecimientoLog': ['A1', 'B1', false, 2, 4, 3],
   'fellgor.cazacabezas': ['A1', 2, 2],
   'fellgor.golpeUno': ['A1', 2, 3],

@@ -14,8 +14,9 @@ import sauriosLustria from './saurios-lustria.js';
 import marinesPlaga from './marines-plaga.js';
 import kommandos from './kommandos.js';
 import fellgor from './fellgor.js';
+import exploradoresLobo from './exploradores-lobo.js';
 
-export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor];
+export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, exploradoresLobo];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
 export const comandoPorId = id => COMANDOS.find(c => c.id === id || (c.ids || []).includes(id)) || null;
@@ -30,7 +31,7 @@ export function registrarComandos() {
     for (const [k, a] of Object.entries(c.agentes))
       KINDS[`${c.prefijo}.${k}`] = { apl: a.apl, move: a.move, save: a.save, wounds: a.wounds,
         weapons: a.armas.map(w => `${c.prefijo}.${w}`), nombre: a.nombre, lider: !!a.lider, comando: c.id,
-        habilidades: a.habilidades || [], astartes: !!a.astartes, astartesBolter: !!(a.astartes && c.astartesBolter), dobleCombate: !!a.dobleCombate, clave: k, palabras: a.palabras || [], unicas: a.unicas || [], peana: a.peana, imagen: a.imagen || null };   // palabras: HECHICERO, TZAANGOR…
+        habilidades: a.habilidades || [], astartes: !!a.astartes, astartesBolter: !!(a.astartes && c.astartesBolter), astartesPlasma: !!(a.astartes && c.astartesPlasma), dobleCombate: !!a.dobleCombate, clave: k, palabras: a.palabras || [], unicas: a.unicas || [], peana: a.peana, imagen: a.imagen || null };   // palabras: HECHICERO, TZAANGOR…
   }
   ajustesAgente.push(aplicarOpciones);
 }
