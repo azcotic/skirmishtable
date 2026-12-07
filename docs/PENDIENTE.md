@@ -138,10 +138,10 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 
 Todas sus reglas tienen efecto. SUPUESTOS a revisar:
 - Resguardo hexagrámico en combate: el rival pierde un éxito al empezar (un crítico si tiene).
-- Maestría némesis se activa antes de combatir y vale para su primer golpe de un combate en esa activación (no al contraatacar).
-- Paso disforme solo al Reposicionarse (no al Retroceder), con el botón 🪽 del Vuelo inmaterial.
-- Solo en la muerte termina el deber: si vuelve a recibir daño en ese tiempo, cae; termina al acabar la siguiente activación de su bando.
+- Maestría némesis: en su activación se activa antes de combatir; al defenderse o contraatacar, la app la ofrece al empezar el combate. Se aplica a su primer golpe (no a un bloqueo).
+- Paso disforme al Reposicionarse o Retroceder, con el botón 🪽 del Vuelo inmaterial.
+- Solo en la muerte termina el deber: el agente sigue incapacitado, así que el daño que reciba en ese tiempo se ignora (como en el ardid oficial de 2021); se retira al acabar la siguiente activación de su bando.
 - Armadura de plata verdadera dura el punto de inflexión en que se elige.
-- Los poderes no se pueden usar en la zona de control de un enemigo (como las demás acciones únicas).
+- Los poderes y acciones psíquicas sí se pueden usar en la zona de control de un enemigo: sus reglas no lo prohíben.
 - Encuadre del retrato de la facción (la miniatura sale de espaldas): ajustarlo con la herramienta de retratos.
 - Sin probar en partida: solo se comprobó en Node la secuencia de combate (Hojas custodias, Maestría, Marea de Unidad).

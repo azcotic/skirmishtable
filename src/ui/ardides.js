@@ -670,7 +670,7 @@ registrarDisparador({
  * éxitos normales o, con un normal, un crítico (src/engine/dice.js, opcionesCombate: est.hojas).
  * Solo en la muerte termina el deber (tiroteo): un Caballero Gris apostado que queda incapacitado sigue en la mesa con 1 herida y
  * sin contar como lesionado hasta el final de la siguiente activación de su bando o del punto de inflexión (finUltimoDeber).
- * SUPUESTO: si vuelve a recibir daño en ese tiempo, cae como cualquier otro. */
+ * Sigue incapacitado: el daño que reciba en ese tiempo no cambia nada (sostenerUltimoDeber) y, si cae en un combate, este termina. */
 for (const lado of [0, 1]) registrarDisparador({
   id: 'hojas' + lado, ardid: 'Hojas custodias', momento: 'combatir',
   quien: ctx => (lado ? ctx.b : ctx.a).team,
@@ -687,6 +687,10 @@ registrarDisparador({
   },
 });
 ignoraLesion.push(op => !!op && !!op.ultimoDeber && op.alive);
+// Tras cualquier daño (src/ui/panels.js, revisarFinal): el que sigue por el ardid vuelve a la mesa con 1 herida
+export function sostenerUltimoDeber() {
+  for (const o of OPS) if (o.ultimoDeber && !o.alive && o.ultimoDeber.tp === tray.tp) { o.alive = true; o.wounds = 1; }
+}
 // Al terminar una activación de su bando (no una reacción) o el punto de inflexión: los que seguían por el ardid caen
 export function finUltimoDeber(bando = null) {
   for (const o of OPS) if (o.ultimoDeber && o.alive && (bando === null || o.team === bando)) {

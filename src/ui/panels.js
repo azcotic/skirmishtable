@@ -14,7 +14,7 @@ import { conectarPlaga, ventilacionDe } from './plaga.js';
 import './kommandos.js';
 import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
-import { conectarCaballeros, etiquetasCG, usarUnicaCG } from './caballeros.js';
+import { conectarCaballeros, etiquetasCG, usarUnicaCG, ofrecerMaestria } from './caballeros.js';
 import { esCG } from '../game/caballeros.js';
 import { conectarLobos, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
 import { ARMA_EXPLOZIVOZ, DADOS_BUM, costeBrecha, debeBum, exitoBum, gastarKachivache, kachivacheLibre, puntoBrecha, sitioGancho, terrenoEn } from '../game/kommandos.js';
@@ -34,7 +34,7 @@ import { lpaBloqueado, unosFijos } from '../game/nemesis.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
 import { UNICAS, objetivosUnica, paUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
 import { elegirOpcion } from './tirada.js';
-import { finUltimoDeber, aplicarSellos, auspexVale, automataSinHechicero, ven, quitarPrestadas, conectarRegistro, conectarArdides, dadosGuardados, gastarDestino, gastarHabilidad, habilidadDisponible, opcionesSigilosos } from './ardides.js';
+import { finUltimoDeber, aplicarSellos, auspexVale, automataSinHechicero, ven, quitarPrestadas, conectarRegistro, conectarArdides, dadosGuardados, gastarDestino, gastarHabilidad, habilidadDisponible, opcionesSigilosos, sostenerUltimoDeber } from './ardides.js';
 import { acechadora, garraSolar } from './saurios-plan.js';
 import { opGap, opR } from '../engine/geometry.js';
 import { nearestFree, opLayer, useBase } from '../engine/movement.js';
@@ -205,6 +205,7 @@ function revisarFinal() {
   if (online()) return Promise.resolve();
   if (revisionFinal) return revisionFinal;
   revisionFinal = (async () => {
+    sostenerUltimoDeber();   // Solo en la muerte termina el deber (Caballeros Grises)
     for (let sq = OPS.find(debeBum); sq; sq = OPS.find(debeBum)) await bum(sq);   // ¡Bum! (Garrapato Bomba)
     for (const op of aturdidosNoParez()) await ventanaArdides('cambioLPA', { op });   // No te parez (Orkomandos)
     for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor || esCG(op)) && !op.finalOfrecido) {
@@ -511,6 +512,7 @@ export function doFight(opts = {}) {
     if (n != null || online()) r = fightRoll(what, a, b, die);   // en línea: decisiones automáticas
     else {
       // fuera de línea: Repetición de mando y, en cada turno, golpear o bloquear (la IA decide sola)
+      for (const o of [a, b]) await ofrecerMaestria(o, s => mayControl({ team: s }) && !esDeLaIA(s));   // Maestría némesis (Caballeros Grises)
       const est = empezarCombate(what, a, b, die);
       const lados = [[0, a, est.ra, est.hitA, est.wa], [1, b, est.rb, est.hitB, est.wb]];
       const reclasificar = (k, roll, hit, w) => {

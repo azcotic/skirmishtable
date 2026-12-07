@@ -82,9 +82,9 @@ function cancelarRecolocar() { const rc = state.recolocar; state.recolocar = nul
  * cerrados) no puede volar a través de muros.
  * state.volar = id del agente que va a volar en su próximo arrastre (botón 🪽).
  */
-// Paso disforme (Interceptor de los Caballeros Grises, 1 PPC): el mismo movimiento en línea recta, solo al Reposicionarse
+// Paso disforme (Interceptor de los Caballeros Grises, 1 PPC): el mismo movimiento en línea recta, al Reposicionarse o Retroceder
 const conVuelo = op => !op.volo && tieneEfecto(op, "vuelo") && (puede(op, "reposition", OPS).ok || puede(op, "charge", OPS).ok);
-const conPaso = op => !tieneEfecto(op, "vuelo") && puedePaso(op) && puede(op, "reposition", OPS).ok;
+const conPaso = op => !tieneEfecto(op, "vuelo") && puedePaso(op) && (puede(op, "reposition", OPS).ok || puede(op, "fallBack", OPS).ok);
 export const puedeVolar = op => !!op && op.alive && op.ready && mayControl(op) && !porQueNoActua(op) && (conVuelo(op) || conPaso(op));
 accionesHooks.volar = () => puedeVolar(state.sel);
 accionesHooks.volando = () => !!state.sel && state.volar === state.sel.id;
@@ -99,9 +99,9 @@ function cruzaMuro(x1, y1, x2, y2) {
   }
   return false;
 }
-function planVuelo(d, gx, gy, gl, charging) {
+function planVuelo(d, gx, gy, gl, charging, retroceso = false) {
   const op = d.op, R = opR(op), max = op.reaccion ? Math.min(2, effMove(op)) : effMove(op);
-  const tipo = charging ? "charge" : "reposition";
+  const tipo = charging ? "charge" : retroceso ? "fallBack" : "reposition";
   let ex = gx, ey = gy;
   const lejos = dist(op.x, op.y, ex, ey);
   if (lejos > max) {                                // más lejos que su Movimiento: hasta donde llega
@@ -227,9 +227,10 @@ function planDrag(x, y, hint, up) {
   const charging = !retroceso && (state.moveType === "charge" || (intoFoes && mayCharge(d.op)));
   d.autoCharge = charging && state.moveType !== "charge";
   if (state.recolocar && state.recolocar.id === d.op.id) return planLibre(d, gx, gy, gl);   // Formación de los Saurios
-  // Vuelo inmaterial: en línea recta, sin rodear el terreno (solo Reposicionarse o Cargar)
-  if (state.volar === d.op.id && puedeVolar(d.op) && !retroceso && (charging || state.moveType !== "dash")) {
-    return planVuelo(d, gx, gy, gl, charging);
+  // Vuelo inmaterial: en línea recta, sin rodear el terreno (Reposicionarse o Cargar); Paso disforme: Reposicionarse o Retroceder
+  const paso = !tieneEfecto(d.op, "vuelo");
+  if (state.volar === d.op.id && puedeVolar(d.op) && (!retroceso || paso) && (charging || state.moveType !== "dash")) {
+    return planVuelo(d, gx, gy, gl, charging, retroceso);
   }
   const plans = plansFor(d.op, charging ? "charge" : state.moveType);
   let bestPlan = null;
