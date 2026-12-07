@@ -742,6 +742,7 @@ export function renderCard() {
       }
       toqueMov = { t, en: ahora };
       state.moveType = t;
+      if (state.drag && state.drag.toque && state.drag.replan) { state.drag.replan(); renderCard(); return; }   // movimiento por toque a medias: se rehace con el nuevo tipo
       const label = T.mover.nombre[t];
       const r = state.sel ? puede(state.sel, t, OPS) : { ok: true };
       if (state.sel && state.sel.used.includes(t))

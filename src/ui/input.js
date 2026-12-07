@@ -152,6 +152,7 @@ const measuring = () => T.mover.medida(RULES.increment);
 // pointerdown on a token: arm a drag (it activates once the pointer moves a little)
 export function armDrag(op, ev, from3d = false) {
   if (!op || !op.alive || state.mode === "ruler" || state.mode === "target" || despliegueActivo()) return false;
+  if (ev.pointerType === "touch") return false;   // con el dedo no se arrastra: se toca la ficha y luego el destino (tocarDestino)
   if (state.recolocar && state.recolocar.id !== op.id) cancelarRecolocar();
   state.drag = {op, sx: op.x, sy: op.y, cx0: ev.clientX, cy0: ev.clientY, pid: ev.pointerId, from3d,
                 goal: null, path: null, total: 0, valid: false, active: false};
@@ -280,6 +281,35 @@ export function moverA(op, x, y, tipo) {
   return true;
 }
 
+// Mover con toques (pantallas táctiles): con un agente propio elegido y Mover/Correr/Cargar activo en la barra, tocar un
+// punto de la mesa dibuja la ruta (vista previa, state.drag con `toque`); volver a tocar el mismo punto confirma y
+// tocar otro la cambia. Elegir otro agente, otro tipo de movimiento (replan) o Escape la deshace.
+// `capa`: la planta que apunta la vista 3D (null/undefined en el mapa 2D). true si el toque se usó.
+export function tocarDestino(x, y, capa) {
+  const op = state.sel;
+  if (!op || !op.alive || state.mode || despliegueActivo() || state.recolocar) return false;
+  const prev = state.drag && state.drag.toque ? state.drag : null;
+  if (prev && prev.op === op && dist(x, y, prev.lx, prev.ly) <= 1.0) {   // segundo toque en el mismo sitio: confirma
+    state.drag = null;
+    if (prev.valid && prev.path) { landDrag(prev); state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400); }
+    else { hint(T.mover.tocaNoLlega(prev.why && prev.why !== "blocked" && prev.why !== "occupied" ? T.mover.motivo[prev.why] : "")); renderAll(); }
+    return true;
+  }
+  if (!moveSpec(state.moveType)) { hint(T.mover.tocaElige); return false; }
+  if (!mayControl(op)) { hint(T.mover.deOtro(op.name)); return true; }
+  const noActua = porQueNoActua(op);
+  if (noActua) { hint(noActua); return true; }
+  const d = { op, sx: op.x, sy: op.y, cx0: 0, cy0: 0, pid: -1, from3d: false, toque: true, lx: x, ly: y,
+              goal: null, path: null, total: 0, valid: false, active: true };
+  d.replan = () => { state.drag = d; planDrag(d.lx, d.ly, capa, false); hintToque(d); };   // al cambiar Mover/Correr
+  d.replan();
+  return true;
+}
+function hintToque(d) {
+  hint(d.valid ? T.mover.tocaDestino(d.op.name, d.p1.type, measuring())
+    : T.mover.tocaNoLlega(d.why && d.why !== "blocked" && d.why !== "occupied" ? T.mover.motivo[d.why] : ""));
+}
+
 // pointerup after an active drag: land the operative and log the move
 function landDrag(d) {
   if (!d.valid || !d.path || !d.goal) {
@@ -349,6 +379,7 @@ export function clickOp(oid, sinDoble = false) {
   lastTokenClick = {oid, t: now};
   const o = OPS.find(z => z.id === oid);
   if (!o || !o.alive) return;
+  if (state.drag && state.drag.toque) { state.drag = null; renderAll(); }   // la vista previa del movimiento por toque se descarta
   if (state.sel && o.team !== state.sel.team && (state.mode === "target" || state.mode === null)) {
     state.target = o; refreshSight(); renderAll();
     if (state.mode === "target") hint(T.seleccion.evaluado);
@@ -384,7 +415,7 @@ export function wireInput() {
   // Chrome ignores touch-action on SVG shapes, so a finger on a token would scroll the page
   // (and cancel the drag). Once a token has armed a drag, stop the touch from panning.
   for (const type of ["touchstart", "touchmove"]) svg.addEventListener(type, ev => {
-    if (state.drag && !state.drag.from3d && ev.cancelable) ev.preventDefault();
+    if (state.drag && !state.drag.from3d && !state.drag.toque && ev.cancelable) ev.preventDefault();
   }, {passive: false});
   window.addEventListener("pointermove", ev => {
     const d = state.drag;
@@ -447,6 +478,7 @@ export function wireInput() {
     }
     const oid = ev.target.closest && ev.target.closest("[data-oid]") ? ev.target.closest("[data-oid]").getAttribute("data-oid") : null;
     if (!oid && despliegueActivo() && colocarEn(x, y)) return;   // despliegue: tocar la zona coloca un agente
+    if (!oid && ev.pointerType === "touch" && tocarDestino(x, y)) return;   // táctil: tocar el destino del movimiento
     if (oid) clickOp(oid);
   });
   // right-click (or long-press) a token: its menu (opmenu.js)
@@ -457,6 +489,6 @@ export function wireInput() {
     opMenuAt(OPS.find(o => o.id === gEl.getAttribute("data-oid")), ev);
   });
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") { cancelarRecolocar(); cancelMarker(); cancelMode(); renderAll(); }
+    if (ev.key === "Escape") { if (state.drag && state.drag.toque) state.drag = null; cancelarRecolocar(); cancelMarker(); cancelMode(); renderAll(); }
   });
 }
