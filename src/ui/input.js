@@ -330,6 +330,7 @@ export function moverA(op, x, y, tipo) {
 // tocar otro la cambia. Elegir otro agente, otro tipo de movimiento (replan) o Escape la deshace.
 // `capa`: la planta que apunta la vista 3D (null/undefined en el mapa 2D). true si el toque se usó.
 export function tocarDestino(x, y, capa) {
+  if (state.recolocar && !state.mode && !despliegueActivo()) return tocarRecolocar(x, y, capa);
   const op = state.sel;
   if (!op || !op.alive || state.mode || despliegueActivo() || state.recolocar) return false;
   const prev = state.drag && state.drag.toque ? state.drag : null;
@@ -347,6 +348,26 @@ export function tocarDestino(x, y, capa) {
               goal: null, path: null, total: 0, valid: false, active: true };
   d.replan = () => { state.drag = d; planDrag(d.lx, d.ly, capa, false); hintToque(d); };   // al cambiar Mover/Correr
   d.replan();
+  return true;
+}
+// Movimiento libre pendiente (state.recolocar: Reanimar, Formaciones de los Saurios...) en pantalla táctil: el primer toque
+// traza la ruta y el segundo en el mismo sitio la confirma, igual que tocarDestino; tocar otro agente lo omite (clickOp).
+function tocarRecolocar(x, y, capa) {
+  const op = OPS.find(o => o.id === state.recolocar.id);
+  if (!op || !op.alive) { cancelarRecolocar(); renderAll(); return true; }
+  const prev = state.drag && state.drag.toque && state.drag.op === op ? state.drag : null;
+  if (prev && dist(x, y, prev.lx, prev.ly) <= 1.0) {
+    state.drag = null;
+    if (prev.valid && prev.path) landDrag(prev);
+    else { hint(T.mover.tocaNoLlega(prev.why && prev.why !== "blocked" && prev.why !== "occupied" ? T.mover.motivo[prev.why] : "")); renderAll(); }   // sigue pendiente
+    state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400);
+    return true;
+  }
+  const d = { op, sx: op.x, sy: op.y, cx0: 0, cy0: 0, pid: -1, from3d: false, toque: true, lx: x, ly: y,
+              goal: null, path: null, total: 0, valid: false, active: true };
+  state.drag = d; planDrag(x, y, capa, false);
+  hint(d.valid ? T.mover.tocaLibre(op.name, measuring())
+    : T.mover.tocaNoLlega(d.why && d.why !== "blocked" && d.why !== "occupied" ? T.mover.motivo[d.why] : ""));
   return true;
 }
 function hintToque(d) {
@@ -530,6 +551,7 @@ export function wireInput() {
     const oid = ev.target.closest && ev.target.closest("[data-oid]") ? ev.target.closest("[data-oid]").getAttribute("data-oid") : null;
     if (!oid && despliegueActivo() && colocarEn(x, y)) return;   // despliegue: tocar la zona coloca un agente
     if (!oid && ev.pointerType === "touch" && tocarDestino(x, y)) return;   // táctil: tocar el destino del movimiento
+    if (oid && ev.pointerType === "touch" && state.recolocar && state.recolocar.id !== oid) { cancelarRecolocar(); state.drag = null; }   // táctil: tocar otro agente omite el movimiento libre
     if (oid) clickOp(oid);
   });
   // right-click (or long-press) a token: its menu (opmenu.js)

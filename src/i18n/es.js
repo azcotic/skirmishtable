@@ -437,6 +437,7 @@ export const T = {
     deOtro: n => `${n} es del otro jugador.`,
     cancelado: 'Movimiento cancelado.',
     // Con el dedo no se arrastra: se elige Mover o Correr en la barra y se toca el destino (src/ui/input.js, tocarDestino)
+    tocaLibre: (n, medida) => `${n}: ruta ${medida}. Toca de nuevo el destino para confirmar, toca otro punto para cambiarlo o toca otro agente para omitir este movimiento.`,
     tocaDestino: (n, tipo, medida) => `${n}: ${T.mover.nombre[tipo] ?? tipo}, ruta ${medida}. Toca de nuevo el destino para confirmar, o toca otro punto para cambiarlo.`,
     tocaNoLlega: motivo => `No puedes terminar ahí${motivo ? ': ' + motivo : ''}. Toca otro punto.`,
     tocaElige: 'Elige Mover o Correr en la barra y toca el destino en la mesa.',
@@ -1439,7 +1440,7 @@ export const T = {
     logBrechaHecha: n => `<b>${n}</b> atraviesa la Brecha molecular: se recoloca sin rodear el terreno.`,
     logRepulsion: n => `Repulsión criptogravítica: a <b>${n}</b> moverse dentro de la matriz le cuesta 1″ más.`,
     logReanimar: (r, b) => ` — Reanimar: ${r} impide que ${b} caiga; le queda 1 herida y los dos pierden 1 LPA hasta su siguiente activación`,
-    reanimarPista: (b, r) => `Reanimar: arrastra a ${b} hasta 3″ (Correr libre); tiene que acabar en la zona de control de ${r} o en tu matriz. Esc lo omite.`,
+    reanimarPista: (b, r) => `Reanimar: ${b} puede correr hasta 3″ gratis (arrástralo o toca el destino); tiene que acabar en la zona de control de ${r} o en tu matriz. Para omitirlo, pulsa Esc o toca otro agente.`,
     logReanimarCorre: (n, d) => `<b>${n}</b> corre ${d}″ tras ser reanimado.`,
     hazReanimado: n => `${n} fue reanimado en este punto de inflexión: no puede recibir el Haz de nanoescarabajos.`,
     esclavoTexto: g => `Elige el constructo que ocupa el lugar de ${g}.`,
