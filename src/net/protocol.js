@@ -185,7 +185,11 @@ export function cleanOps(incoming, local) {
       disparosBatalla: Number.isInteger(o.disparosBatalla) ? Math.max(0, Math.min(99, o.disparosBatalla)) : undefined,
       noParezTP: Number.isInteger(o.noParezTP) ? o.noParezTP : undefined, bumHecho: o.bumHecho ? true : undefined,
       usos: cleanUsos(o.usos),
-      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) : l.apl,
+      // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
+      lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
+      defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
+      ataudTP: Number.isInteger(o.ataudTP) ? o.ataudTP : undefined, reanimadoTP: Number.isInteger(o.reanimadoTP) ? o.reanimadoTP : undefined,
+      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) + (o.lpaMatriz ? 1 : 0) - (o.reanimarAPL ? 1 : 0) : l.apl,
       disparadas: Array.isArray(o.disparadas) ? o.disparadas.filter(k => typeof k === "string" && Object.hasOwn(WPN, k)).slice(0, 8) : [],
       base: BASE_SIZES.includes(o.base) ? o.base : undefined,
       weapon: armas.includes(o.weapon) ? o.weapon : armas.includes(l.weapon) ? l.weapon : armas[0],
@@ -238,6 +242,18 @@ export function cleanTray(t, d) {
   // Kachivachez táktikoz (Orkomandos): en qué punto de inflexión usó cada bando cada granada gratis
   if (Array.isArray(t.kachivache)) out.kachivache = [0, 1].map(i => Object.fromEntries(KACHIVACHEZ
     .filter(k => t.kachivache[i] && Number.isInteger(t.kachivache[i][k])).map(k => [k, t.kachivache[i][k]])));
+  // Círculo Canóptico (src/ui/canoptico.js): usos por bando y punto de inflexión, Manipulador de matriz activo
+  const tpPar = v => [0, 1].map(i => Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 && v[i] < 100 ? v[i] : null);
+  for (const k of ["reanimarTP", "escabullirseTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);
+  if (Array.isArray(t.nodosDespiertos)) out.nodosDespiertos = [0, 1].map(i => Number.isInteger(t.nodosDespiertos[i]) ? Math.max(0, Math.min(3, t.nodosDespiertos[i])) : 0);
+  if (Array.isArray(t.manipuladorUsado)) out.manipuladorUsado = [0, 1].map(i => !!t.manipuladorUsado[i]);
+  if (t.cambiafases && typeof t.cambiafases === "object") out.cambiafases = Object.fromEntries([0, 1].filter(i => Number.isInteger(t.cambiafases[i])).map(i => [i, t.cambiafases[i]]));
+  const idOp = v => typeof v === "string" && /^[A-Z]\d{1,2}$/.test(v) ? v : null;
+  if (t.manipulador && typeof t.manipulador === "object" && idOp(t.manipulador.op) && idOp(t.manipulador.de) && (t.manipulador.equipo === 0 || t.manipulador.equipo === 1))
+    out.manipulador = { equipo: t.manipulador.equipo, op: t.manipulador.op, de: t.manipulador.de };
+  else if (t.manipulador === null) out.manipulador = null;
+  if (t.nodosMovidos && Number.isInteger(t.nodosMovidos.tp) && Array.isArray(t.nodosMovidos.ids))
+    out.nodosMovidos = { tp: t.nodosMovidos.tp, ids: t.nodosMovidos.ids.filter(Number.isInteger).slice(0, 4) };
   // marcadores de la mesa (humo, nube, fichas, objetivos colocados...): src/game/marcadores.js
   if (Array.isArray(t.marcadores)) out.marcadores = limpiarMarcadores(t.marcadores);
   for (const clave of ["ardides", "ardidesT"])   // de estrategia y de tiroteo

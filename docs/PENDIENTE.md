@@ -159,9 +159,13 @@ Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes ga
 - [x] Equipo: Ataúd de nanoescarabajos, Cambiafases y Nodos de obeliscos despiertos.
 - [x] Acciones: Perturbación geomántica, Sobrecarga, Sobrecarga craneal, Haz de nanoescarabajos (con la alternativa de la matriz).
 - [x] Reglas: Firmeza, Constructo prescindible, Defensa agresiva, Destierro dimensional.
-- [ ] Pendientes: Repulsión criptogravítica (cobrar 1″ al entrar en la matriz), Respuesta nodal, Esclavo para el sacrificio,
-  Manipulador de matriz, Control canóptico, Brecha molecular, Reanimar, Escabullirse incesantemente, Centinela armado y Control
-  de nodo de obeliscos.
+- [x] Repulsión criptogravítica (SUPUESTO: se mira la línea recta hasta el destino), Respuesta nodal (botón Ardides en tu turno),
+  Esclavo para el sacrificio (disparo y combate), Manipulador de matriz (acción de 0 PA), Control canóptico (el constructo y el
+  Geomante comparten activación; una acción de 1 PA y 2″ como mucho), Brecha molecular (su siguiente movimiento va en línea
+  recta), Reanimar (se usa solo, en disparos; luego Correr libre), Escabullirse incesantemente (gambito desde el 2.º PI) y
+  Centinela armado.
+- [ ] Control de nodo de obeliscos: la app aún no tiene acciones de misión ni Operar portillo; cuando existan, medir el control
+  desde un nodo.
 - [x] Confirmado por el usuario (7-dic-2026): distancia entre nodos de borde a borde; "en la matriz" = la peana la toca;
   "interpuesta" = la línea de centro a centro la cruza; marcador de 1″; ardides de 1 PM.
 - [x] Muros (preguntas y respuestas del equipo): la matriz no se mide a través de un muro (dos nodos con un muro entre ellos no

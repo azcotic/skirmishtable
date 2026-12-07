@@ -40,7 +40,9 @@ import { ARDID, DOCTRINAS, idoloAncestrales, dadosGuardados, doctrina, elegirDoc
 import { ARDID_GN, pedirOscuridad } from './nemesis.js';
 import { ARDID_K, pedirSsshhhh } from './kommandos.js';
 import { prepararClarividencia } from '../game/nemesis.js';
-import { ARDID_C, animarNodos, colocarNodosSolos, costeAnimar, faltanNodos, gambitoNodos, gastarAnimar, juegaCC, prepararNodosDespiertos } from './canoptico.js';
+import { ARDID_C, animarNodos, colocarNodosSolos, costeAnimar, escabullirse, escabullirseSolo, faltanNodos, gambitoNodos, gastarAnimar, juegaCC,
+  prepararNodosDespiertos, puedeEscabullirse, respuestaNodal } from './canoptico.js';
+import { esCC } from '../game/canoptico.js';
 import { pasarTurno } from './panels.js';
 import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
 import { ventanaInicioPI } from './sacerdotes-sl.js';
@@ -50,7 +52,7 @@ import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } fr
 import { pausarRetratos2D, setPick } from '../view3d/units.js';
 import { precarga, precargar, precargarMapa } from '../view3d/models.js';
 import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
-import { bandoEnTurno, pistaDeTurno } from './turno.js';
+import { bandoEnTurno, enActivacion, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
@@ -283,9 +285,10 @@ const opcion = (v, titulo, desc = "", { activa = false, deshabilitada = false, e
 function gambitoNodosHTML(lado, mio) {
   if (!juegaCC(lado)) return "";
   const N = T.canoptico, colocar = faltanNodos(lado);
-  if (!colocar && tray.tp <= 1) return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3><p class="pant-nota">${N.colocados}</p></div>`;
+  const escab = puedeEscabullirse(lado) ? opcion("cc:escabullirse", N.escabullirseNombre, N.escabullirseDesc, { deshabilitada: !mio }) : "";
+  if (!colocar && tray.tp <= 1) return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3><p class="pant-nota">${N.colocados}</p>${escab}</div>`;
   return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3>` +
-    opcion("nodos:gambito", colocar ? N.gambitoColocar : N.gambitoMover, colocar ? N.gambitoColocarDesc : N.gambitoMoverDesc, { deshabilitada: !mio }) + "</div>";
+    opcion("nodos:gambito", colocar ? N.gambitoColocar : N.gambitoMover, colocar ? N.gambitoColocarDesc : N.gambitoMoverDesc, { deshabilitada: !mio }) + escab + "</div>";
 }
 function notaPlan(lado) {
   const f = formacion(lado);
@@ -622,6 +625,12 @@ function elegir(v) {
         return pedirTormenta(lado, () => { tray.tormentaPI = tray.tormentaPI || [null, null]; tray.tormentaPI[lado] = tray.tp; const el = pantalla(); if (el) el.hidden = false; render(); });
       }
       if (v === "destino:tirar") return lanzarDestino(ordenArdides[paso === "ardidesA" ? 0 : 1]);
+      if (v === "cc:escabullirse") {        // Escabullirse incesantemente: un Combatiente vuelve a su zona de descenso
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        snapshot(); cerrar();
+        return escabullirse(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v === "nodos:gambito") {          // Nodos de obeliscos (Círculo Canóptico): se colocan o mueven tocando el mapa
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -695,6 +704,8 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID.flexibles) elegirFlexible(lado, null);
     logLine(T.estrategia.logDevuelto(TEAMNAME[lado], n));
     if (n === ARDID.destino) quitarDestino(lado);
+  } else if (n === ARDID_C.respuesta && clave === "ardidesT" && !(bandoEnTurno() === lado && (!enActivacion() || esCC(enActivacion())))) {
+    hint(T.canoptico.respuestaCuando); return;
   } else if (n === ARDID_C.animar && clave === "ardidesT" && bandoEnTurno() !== lado) {
     hint(T.canoptico.animarTurno); return;
   } else if (puedeUsarArdid(tray.cp, tray[clave], lado, n, coste)) {
@@ -702,6 +713,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID_K.ssshhhh && tray.tp <= 1) { hint(T.kommandos.ssshhhhPrimero); return; }   // no en el primer punto de inflexión
     usados.push(n); tray.cp[lado] -= coste;
     tray.costeArdid = { ...(tray.costeArdid || {}), [lado + n]: coste };
+    if (n === ARDID_C.respuesta && clave === "ardidesT") { cerrar(); respuestaNodal(lado).then(() => renderAll()); }
     if (n === ARDID_C.animar) {   // Animar nodos de obeliscos: en lugar de activar, mover los nodos; luego activa el rival
       if (coste === 0) gastarAnimar(lado);
       cerrar();
@@ -744,7 +756,8 @@ export function abrirArdidesTiroteo() {
 }
 async function aTiroteo() {
   cerrar();
-  for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
+  for (const s of [0, 1]) if (esDeLaIA(s)) escabullirseSolo(s);   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));

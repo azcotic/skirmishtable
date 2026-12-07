@@ -18,7 +18,7 @@ import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
 import { colocarNube } from './plaga.js';
-import { cancelarToque, toqueCanoptico } from './canoptico.js';
+import { cancelarToque, repulsionPara, toqueCanoptico } from './canoptico.js';
 import { colocarMinaEn, colocarTormenta } from './lobos.js';
 import { colocarGancho, colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot, toggleOrder } from './panels.js';
 import { mayControl } from '../net/sync.js';
@@ -97,6 +97,39 @@ function cruzaMuro(x1, y1, x2, y2) {
   }
   return false;
 }
+/* ---------- Brecha molecular (Círculo Canóptico) ----------
+ * La siguiente acción de movimiento del agente (op.brecha): en vez de moverse, se retira y se vuelve a colocar en línea recta a
+ * su Movimiento o menos (3″ si es Correr; al Cargar, sin las 2″ extra), en horizontal y también a través de muros. Tiene que
+ * caber y, salvo que cargue, no puede terminar en la zona de control de un enemigo. */
+function planBrecha(d, gx, gy, gl, charging, retroceso) {
+  const op = d.op, R = opR(op);
+  const tipo = retroceso ? "fallBack" : charging ? "charge" : state.moveType === "dash" ? "dash" : "reposition";
+  let max = tipo === "dash" ? 3 : effMove(op);
+  if (op.reaccion || op.controlCanoptico) max = Math.min(2, max);
+  let ex = gx, ey = gy;
+  const lejos = dist(op.x, op.y, ex, ey);
+  if (lejos > max) {
+    ex = op.x + (ex - op.x) * max / lejos; ey = op.y + (ey - op.y) * max / lejos;
+    const s = nearestFree(ex, ey, op.id, gl);
+    if (s) [ex, ey] = s;
+  }
+  const total = dist(op.x, op.y, ex, ey);
+  d.path = [[op.x, op.y, 0, 0, opLayer(op)], [ex, ey, 0, 0, gl]];
+  d.total = total; d.goal = [ex, ey]; d.clamped = lejos > max; d.partial = false;
+  d.goalLayer = gl; d.goalZ = layerZ(gl);
+  d.p1 = { type: tipo, allow: max, climb: false }; d.p2 = null;
+  d.primAllow = max; d.secondary = null; d.secAllow = 0; d.autoCharge = false; d.brecha = true;
+  d.foes = foesNear(ex, ey, op.team, op.id, R, d.goalZ);
+  d.why = !puede(op, tipo, OPS).ok ? "brechaNoPuede"
+    : total > max + 1e-6 ? "brechaLejos"
+    : placeBlocked(ex, ey, op.id, gl) ? "occupied"
+    : charging && !d.foes.length ? "chargeNoFoe"
+    : !charging && d.foes.length ? "brechaEnZona"
+    : null;
+  d.valid = !d.why;
+  renderOverlay();
+}
+let repulsionActual = 0;   // Repulsión criptogravítica: 1 si el arrastre actual entra en una matriz enemiga
 function planVuelo(d, gx, gy, gl, charging) {
   const op = d.op, R = opR(op), max = op.reaccion ? Math.min(2, effMove(op)) : effMove(op);
   const tipo = charging ? "charge" : "reposition";
@@ -169,18 +202,19 @@ export function armDrag(op, ev, from3d = false) {
 function plansFor(op, type = state.moveType) {
   const M = RULES.moves, used = t => op.used.includes(t);
   // reaccionando, no mueve más de 2″ (Reglas breves)
-  const phase = (type, spec) => ({type, allow: op.reaccion ? Math.min(2, spec.allow(op)) : type === "charge" && op.gratisCargar ? Math.min(3, spec.allow(op)) : spec.allow(op), climb: spec.climb});   // Predisposición homicida: el Cargar libre, 3″ como mucho
+  const phase = (type, spec) => ({type, allow: op.reaccion || op.controlCanoptico ? Math.min(2, spec.allow(op)) : type === "charge" && op.gratisCargar ? Math.min(3, spec.allow(op)) : spec.allow(op), climb: spec.climb});   // Predisposición homicida: el Cargar libre, 3″ como mucho
   const prim = phase("reposition", M.primary), sec = phase("dash", M.secondary);
   const plan = (p1, p2) => {
-    const cap = p1.allow + (p2 ? p2.allow : 0);
+    // Repulsión criptogravítica (Círculo Canóptico): moverse dentro de la matriz enemiga cuesta 1″ más, una vez por acción
+    const cap = p1.allow + (p2 ? p2.allow : 0) - (state.drag && state.drag.op === op ? repulsionActual : 0);
     let lo = 0, hi = -1;                              // the climbing window, in inches from the start
     if (p1.climb && (!p2 || p2.climb)) hi = cap;
     else if (p1.climb) hi = p1.allow;
     else if (p2 && p2.climb) { lo = p1.allow; hi = cap; }
     return {p1, p2, lo, hi, cap};
   };
-  // reaccionando: una sola acción, sin encadenar un segundo movimiento
-  if (op.reaccion) {
+  // reaccionando (o con la acción libre de Control canóptico): una sola acción, sin encadenar un segundo movimiento
+  if (op.reaccion || op.controlCanoptico) {
     const spec = type === "dash" ? M.secondary : type === "charge" && M.charge ? M.charge : M.primary;
     return [plan(phase(type === "fallBack" ? "reposition" : type, spec), null)];
   }
@@ -222,7 +256,10 @@ function planDrag(x, y, hint, up) {
   const retroceso = state.moveType === "fallBack";
   const charging = !retroceso && (state.moveType === "charge" || (intoFoes && mayCharge(d.op)));
   d.autoCharge = charging && state.moveType !== "charge";
+  repulsionActual = 0;
   if (state.recolocar && state.recolocar.id === d.op.id) return planLibre(d, gx, gy, gl);   // Formación de los Saurios
+  if (d.op.brecha) return planBrecha(d, gx, gy, gl, charging, retroceso);   // Brecha molecular (Círculo Canóptico)
+  repulsionActual = repulsionPara(d.op, gx, gy);
   // Vuelo inmaterial: en línea recta, sin rodear el terreno (solo Reposicionarse o Cargar)
   if (state.volar === d.op.id && puedeVolar(d.op) && !retroceso && (charging || state.moveType !== "dash")) {
     return planVuelo(d, gx, gy, gl, charging);
@@ -337,6 +374,8 @@ function landDrag(d) {
   const libre = (d.p1.type === "dash" && d.op.gratisCorrer && !chained) || (d.p1.type === "charge" && d.op.gratisCargar && !chained);   // Plan caprichoso, Predisposición homicida
   if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA
   if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
+  if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
+  if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
   d.op.used.push(d.p1.type);
   if (chained) d.op.used.push(d.p2.type);
   const TM = T.mover;

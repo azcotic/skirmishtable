@@ -28,27 +28,32 @@
  */
 import { ajustesArma, repiteDefensaValor } from '../engine/dice.js';
 import { aplExtraObjetivo, controlForzado } from '../engine/objetivos.js';
-import { BH, BW, DROPZONES, OPS } from '../engine/world.js';
+import { BH, BW, DROPZONES, KINDS, OPS } from '../engine/world.js';
 import { distanciaAZona } from '../engine/deploy.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { aturdir, danarAgente } from '../engine/efectos.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { marcadoresDe, nuevoMarcador } from '../game/marcadores.js';
-import { alternativasUnica } from '../game/unicas.js';
+import { alternativasUnica, unicasExtra } from '../game/unicas.js';
+import { enZonaDeControl } from '../game/acciones.js';
+import { validoEnCoberturaLigera } from '../engine/shots.js';
+import { nearestFree, useBase } from '../engine/movement.js';
+import { ven } from './ardides.js';
+import { ganchos } from './saurios-plan.js';
 import { darApoyo } from '../game/kommandos.js';
 import { comandoPorId } from '../data/teams/index.js';
 import * as C from '../game/canoptico.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
 import { state } from '../state.js';
-import { TEAMNAME } from '../config.js';
+import { TEAMNAME, WPN } from '../config.js';
 
 export const COSTE_ARDID_CC = 1;   // confirmar costo: las cartas no lo muestran
 export const ARDID_C = {
   hiper: 'Hiperescudos', ampl: 'Amplificación transdinámica', repulsion: 'Repulsión criptogravítica', drena: 'Drenaalmas',
   estallido: 'Estallido de escudos', animar: 'Animar nodos de obeliscos', respuesta: 'Respuesta nodal', esclavo: 'Esclavo para el sacrificio',
 };
-export const PENDIENTES_C = [ARDID_C.repulsion, ARDID_C.respuesta, ARDID_C.esclavo];
+export const PENDIENTES_C = [];
 
 let tray = null, registro = () => {}, redibujar = () => {}, pista = () => {}, aMapa2D = () => {};
 export const conectarCanoptico = (t, log, render, hint, vista2D) => {
@@ -276,6 +281,7 @@ export function unicaConObjetivo(op, id, t, gastar, deps) {
     return true;
   }
   if (id === 'hazNanoescarabajos') {
+    if (t.reanimadoTP === tray.tp) { pista(CN().hazReanimado(t.name)); return true; }
     const what = { k: 'haz', by: op.id, at: t.id, tp: tray.tp, n: op.activaciones || 0 };
     const why = deps.rollFor(what, (die, done, n) => {
       const ds = [die(), die(), die()].map(v => Math.ceil(v / 2)), total = ds.reduce((a, b) => a + b, 0), antes = t.wounds;
@@ -325,4 +331,177 @@ function defensaAgresiva(caido, autor, die) {
   if (d3 < 2) return CN().defensaNada(caido.name, d3);
   danarAgente(autor, 1, die);
   return CN().defensa(caido.name, autor.name, d3) + (autor.alive ? '' : T.heridas.incapacitado);
+}
+
+/* =====================================================================================================================
+ * Reglas que antes estaban pendientes
+ * ===================================================================================================================== */
+const enZonaEnemiga = op => enZonaDeControl(op, OPS).length > 0;
+
+/* ---------- Centinela armado (Trepatumbas) ---------- */
+validoEnCoberturaLigera.push(op => C.esCC(op) && C.claveDe(op) === 'trepatumbas');
+
+/* ---------- Repulsión criptogravítica ---------- */
+// 1 si mover a `op` hasta (gx, gy) en línea recta lo mete (o lo mueve) dentro de la matriz de un rival con el ardid activo.
+// SUPUESTO: se mira la línea recta desde donde está hasta el destino (la ruta real puede rodear terreno).
+export function repulsionPara(op, gx, gy) {
+  if (!tray || !op) return 0;
+  for (const s of [0, 1]) {
+    if (s === op.team || !activo(s, ARDID_C.repulsion)) continue;
+    const m = mat(s), R = opR(op), n = Math.max(2, Math.ceil(dist(op.x, op.y, gx, gy) / 0.25));
+    for (let i = 0; i <= n; i++) if (C.tocaMatriz(m, op.x + (gx - op.x) * i / n, op.y + (gy - op.y) * i / n, R)) return 1;
+  }
+  return 0;
+}
+
+/* ---------- Manipulador de matriz ---------- */
+const geomanteDe = s => OPS.find(o => o.team === s && o.alive && o.deployed !== false && C.esGeomante(o));
+unicasExtra.push(op => C.esCC(op) && tray && equipo(op.team, 'manipulador') && !(tray.manipuladorUsado || [])[op.team] && geomanteDe(op.team)
+  ? ['manipuladorMatriz'] : []);
+export function usarManipulador(op) {
+  const g = geomanteDe(op.team);
+  if (!g) return false;
+  tray.manipulador = { equipo: op.team, op: g.id, de: op.id };
+  tray.manipuladorUsado = [0, 1].map(s => s === op.team || !!(tray.manipuladorUsado || [])[s]);
+  registro(CN().logManipulador(op.name, g.name));
+  return true;
+}
+
+/* ---------- al terminar una activación ---------- */
+// Manipulador de matriz y Control canóptico acaban; el −1 LPA de Reanimar se recupera al terminar la siguiente activación.
+export function finActivacionCC(op) {
+  if (!tray || !op) return;
+  if (tray.manipulador && tray.manipulador.de === op.id) { tray.manipulador = null; registro(CN().manipuladorFin); }
+  C.cerrarControles(OPS, op.id);
+  if (!op.reaccion && op.reanimarAPL) { delete op.reanimarAPL; op.apl += 1; }
+}
+
+/* ---------- Control canóptico y Brecha molecular ---------- */
+export function controlCanoptico(op, t) {
+  C.empezarControl(op, t);
+  state.sel = t; state.target = null;
+  registro(CN().logControl(op.name, t.name));
+  pista(CN().controlPista(t.name));
+}
+export function brechaMolecular(op, t) {
+  t.brecha = true;
+  registro(CN().logBrecha(op.name, t.name));
+}
+
+/* ---------- Reanimar (Reanimador) ----------
+ * Un agente del Círculo iba a quedar incapacitado por un disparo: si un Reanimador amigo distinto está a 6″ o menos y lo ve (o
+ * los dos están en la matriz), ninguno está en la zona de control de un enemigo, el Reanimador no era blanco de ese disparo y
+ * su bando no lo usó en este punto de inflexión, se queda con 1 herida. SUPUESTO: se usa sola (casi siempre conviene); solo
+ * con disparos, porque al combatir siempre hay un enemigo en su zona de control. objetivos: ids de los blancos del disparo. */
+export function reanimarCC(b, objetivos = []) {
+  if (!tray || !C.esCC(b) || b.wounds > 0 || (tray.reanimarTP || [])[b.team] === tray.tp || enZonaEnemiga(b)) return null;
+  const m = mat(b.team);
+  const r = OPS.find(o => o.team === b.team && o.alive && o.id !== b.id && C.esCC(o) && C.claveDe(o) === 'reanimador'
+    && !objetivos.includes(o.id) && !enZonaEnemiga(o)
+    && ((opGap(o, b) <= 6 + 1e-9 && ven(o, b)) || (C.enMatriz(o, m) && C.enMatriz(b, m))));
+  if (!r) return null;
+  b.wounds = 1; b.reanimadoTP = tray.tp;
+  tray.reanimarTP = [0, 1].map(s => s === b.team ? tray.tp : (tray.reanimarTP || [])[s] ?? null);
+  for (const o of [r, b]) if (!o.reanimarAPL) {
+    o.reanimarAPL = true; o.apl = Math.max(1, o.apl - 1);
+    if (o.ready && !(o.used || []).length && o.ap > o.apl) o.ap = o.apl;
+  }
+  return r;
+}
+// Después de la acción: Correr libre (3″) que debe acabar en la zona de control del Reanimador o en la matriz. Si se usó en la
+// activación del propio agente, esa activación termina (deps.terminar). La computadora no hace el Correr.
+export function correrReanimado(b, r, deps) {
+  const enSuActivacion = b.ready && (b.used || []).length > 0 && !b.controlCanoptico;
+  const fin = () => { if (enSuActivacion && b.alive && b.ready) deps.terminar(b); };
+  if (!ganchos.recolocar || deps.esIA(b.team)) { fin(); return; }
+  ganchos.recolocar({ op: b, max: 3, lejos: null,
+    valida: aqui => opGap(aqui, r) <= 1 + 1e-9 || C.enMatriz(aqui, mat(b.team)) ? null : 'reanimarSitio',
+    alTerminar: fin, texto: CN().reanimarPista(b.name, r.name), log: (n, d) => CN().logReanimarCorre(n, +d.toFixed(1)) });
+}
+
+/* ---------- Esclavo para el sacrificio ---------- */
+const sustitutos = b => OPS.filter(o => o.team === b.team && o.alive && o.deployed !== false && o.id !== b.id && C.esCanoptico(o)
+  && opGap(b, o) <= 3 + 1e-9 && ven(b, o));
+const conAreaORafaga = a => { const w = a && WPN[a.weapon]; return !!w && w.rules.some(r => /^(Blast|Torrent) /.test(r)); };
+registrarDisparador({
+  id: 'esclavo', ardid: ARDID_C.esclavo, momento: 'elegirBlanco', coste: () => COSTE_ARDID_CC,
+  quien: ctx => ctx.b.team,
+  condicion: ctx => C.esGeomante(ctx.b) && !!ctx.a && ctx.a.team !== ctx.b.team && sustitutos(ctx.b).length > 0 && (ctx.combate || !conAreaORafaga(ctx.a)),
+  efecto: async ctx => {
+    const lista = sustitutos(ctx.b);
+    const id = await elegirOpcion({ titulo: ARDID_C.esclavo, quien: TEAMNAME[ctx.b.team], texto: CN().esclavoTexto(ctx.b.name), porDefecto: lista[0].id,
+      opciones: lista.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}`, detalle: `${o.wounds}/${o.maxW} H` })) });
+    ctx.sustituto = lista.find(o => o.id === id) || lista[0];
+    registro(CN().logEsclavo(ctx.sustituto.name, ctx.b.name));
+  },
+});
+
+/* ---------- Escabullirse incesantemente (Combatientes) ---------- */
+const combatientes = s => OPS.filter(o => o.team === s && C.esCC(o) && C.claveDe(o) === 'combatiente');
+export const puedeEscabullirse = s => !!tray && tray.tp >= 2 && juegaCC(s) && (tray.escabullirseTP || [])[s] !== tray.tp
+  && combatientes(s).filter(o => o.alive).length < 3 && combatientes(s).some(o => !o.alive);
+function desplegarCombatiente(s, x, y) {
+  const o = combatientes(s).find(c => !c.alive);
+  if (!o) return null;
+  const apl = (KINDS[o.kind] || {}).apl || o.apl;
+  Object.assign(o, { alive: true, wounds: o.maxW, ready: true, apl, ap: apl, used: [], order: 'conceal', x, y, z: 0, disparadas: [] });
+  for (const k of ['defensaHecha', 'reanimadoTP', 'reanimarAPL', 'lpaMatriz', 'brecha', 'aturdido', 'fx', 'grupo', 'controlCanoptico', 'semillaUsada', 'apoyo'])
+    delete o[k];
+  tray.escabullirseTP = [0, 1].map(i => i === s ? tray.tp : (tray.escabullirseTP || [])[i] ?? null);
+  registro(CN().logEscabullirse(o.name));
+  return o;
+}
+function sitioEnZona(s, x, y, R) {
+  const dz = DROPZONES[s];
+  if (!dz || x - R < dz.x - 1e-9 || y - R < dz.y - 1e-9 || x + R > dz.x + dz.w + 1e-9 || y + R > dz.y + dz.h + 1e-9) return null;
+  useBase(R);
+  return nearestFree(x, y, null, 0, 0.6);
+}
+export async function escabullirse(s) {
+  if (!puedeEscabullirse(s)) return false;
+  const o = combatientes(s).find(c => !c.alive), R = opR(o);
+  const p = await esperarToque(CN().escabullirsePista, (x, y) => sitioEnZona(s, x, y, R) ? null : CN().escabullirseFuera);
+  pista(T.ayuda.inicio);
+  if (!p) return false;
+  const q = sitioEnZona(s, p.x, p.y, R);
+  if (!q) return false;
+  desplegarCombatiente(s, q[0], q[1]);
+  redibujar();
+  return true;
+}
+// La computadora: en el centro de su zona de descenso (o lo más cerca que quepa)
+export function escabullirseSolo(s) {
+  if (!puedeEscabullirse(s)) return false;
+  const o = combatientes(s).find(c => !c.alive), dz = DROPZONES[s];
+  if (!dz) return false;
+  useBase(opR(o));
+  const q = nearestFree(dz.x + dz.w / 2, dz.y + dz.h / 2, null, 0, Math.max(dz.w, dz.h));
+  return !!(q && desplegarCombatiente(s, q[0], q[1]));
+}
+
+/* ---------- Respuesta nodal ----------
+ * Durante la activación de un agente del Círculo: usar ahora un ardid de estrategia (paga su coste) o cambiar uno ya usado en
+ * este punto de inflexión por otro (todos cuestan 1 PM: sin coste extra). Devuelve true si cambió algo. */
+export async function respuestaNodal(s, coste = COSTE_ARDID_CC) {
+  const c = comandoPorId(C.COMANDO), todos = c.ardides.estrategia, usados = (tray.ardides && tray.ardides[s]) || [];
+  const libres = todos.filter(n => !usados.includes(n));
+  if (!libres.length) { registro(CN().respuestaNada); return false; }
+  const nuevo = await elegirOpcion({ titulo: ARDID_C.respuesta, quien: TEAMNAME[s], texto: CN().respuestaElige, porDefecto: libres[0],
+    opciones: libres.map(n => ({ id: n, etiqueta: n, detalle: (T.ardidDesc[n] || '').slice(0, 90) })) });
+  if (!nuevo || !libres.includes(nuevo)) return false;
+  let quitar = null;
+  if (usados.length) {
+    const r = await elegirOpcion({ titulo: ARDID_C.respuesta, quien: TEAMNAME[s], texto: CN().respuestaComo(nuevo), porDefecto: 'usar',
+      opciones: [{ id: 'usar', etiqueta: CN().respuestaUsar(coste), detalle: tray.cp[s] < coste ? CN().sinPM : '' },
+        ...usados.filter(n => todos.includes(n)).map(n => ({ id: n, etiqueta: CN().respuestaCambiar(n) }))] });
+    if (r && r !== 'usar') quitar = r;
+  }
+  if (!quitar) {
+    if (tray.cp[s] < coste) { pista(CN().sinPM); return false; }
+    tray.cp[s] -= coste;
+  }
+  tray.ardides = tray.ardides || [[], []];
+  tray.ardides[s] = [...usados.filter(n => n !== quitar), nuevo];
+  registro(quitar ? CN().logRespuestaCambia(quitar, nuevo) : CN().logRespuestaUsa(nuevo));
+  return true;
 }

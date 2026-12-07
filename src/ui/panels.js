@@ -13,7 +13,8 @@ import './plaga.js';
 import { conectarPlaga, ventilacionDe } from './plaga.js';
 import './kommandos.js';
 import './canoptico.js';
-import { ataudPendiente, conectarCanoptico, curarAtaud, perturbacion, trasCombateCC, trasDisparoCC, unicaConObjetivo } from './canoptico.js';
+import { ataudPendiente, brechaMolecular, conectarCanoptico, controlCanoptico, correrReanimado, curarAtaud, finActivacionCC, perturbacion, reanimarCC,
+  trasCombateCC, trasDisparoCC, unicaConObjetivo, usarManipulador } from './canoptico.js';
 import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { conectarLobos, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
@@ -284,13 +285,15 @@ async function disparosSecundarios(a, what, lista, caido = false) {
         showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
         showRoll(r.dfn.dice, effSave(b), b.team, T.disparo.tiradaDef(b.name, r.dfn.cover));
         b.wounds = Math.max(0, b.wounds - r.dmg);
+        const reanimador = b.wounds === 0 && !r.semilla ? reanimarCC(b, [what.at, ...lista.map(x => x.id)]) : null;   // Reanimar
         if (r.semilla) b.semillaUsada = true;     // Semilla de renacimiento (r.dmg ya la cuenta)
-        let line = `${T.disparo.secundario} ` + T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
+        let line = (reanimador ? T.canoptico.logReanimar(reanimador.name, b.name) + ' ' : '') + `${T.disparo.secundario} ` + T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
         if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; }
         else if (isInjured(b)) line += T.heridas.lesionado;
         line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die) + trasDisparoCC(a, b, r, die);
         logLine(line + fairNote(n), r.dmg > 0, true);
         rolled(n, done);
+        if (reanimador && b.alive) correrReanimado(b, reanimador, { terminar: o => endActivation(o), esIA: s => esDeLaIA(s) });
         fin();
       });
       if (why) fin();
@@ -378,7 +381,9 @@ export async function doShoot() {
     explicar(T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pr.motivo])); return;
   }
   // Auspex: al elegir blanco, los enemigos a 8″ o menos no pueden estar ofuscados
-  if (!online() && !auto) await ventanaArdides('elegirBlanco', { a: state.sel, b: state.target, shot });
+  const ctxBlanco = { a: state.sel, b: state.target, shot };
+  if (!online() && !auto) await ventanaArdides('elegirBlanco', ctxBlanco);
+  if (ctxBlanco.sustituto && state.sel) state.target = ctxBlanco.sustituto;   // Esclavo para el sacrificio (Círculo Canóptico)
   if (!state.sel || !state.target) return;
   // what is rolled for: the shot as this table judges it, fixed before the dice are known
   const what = {k: "shoot", by: state.sel.id, at: state.target.id, w: state.sel.weapon,
@@ -444,6 +449,7 @@ export async function doShoot() {
     showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
     showRoll(r.dfn.dice, effSave(b), b.team, T.disparo.tiradaDef(b.name, r.dfn.cover));
     b.wounds = Math.max(0, b.wounds - r.dmg);
+    const reanimador = b.wounds === 0 && !r.semilla ? reanimarCC(b, [b.id, ...secundarios.map(x => x.id)]) : null;   // Reanimar (Círculo Canóptico)
     if (r.semilla) b.semillaUsada = true;         // Semilla de renacimiento (r.dmg ya la cuenta)
     if (r.aura) gastarHabilidad(b, "aura");       // Aura de hierro: ya la gastó
     if (a.gratisDisparar) delete a.gratisDisparar; else a.ap -= costeAccion(a, "shoot", what.w);   // ¡Dakka a toda mecha!: un Disparar gratis
@@ -460,13 +466,15 @@ export async function doShoot() {
       if (a.wounds === 0) { a.alive = false; line += T.heridas.incapacitado; }
     }
     line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die);     // Devastadora con distancia, Aturdidora
+    if (reanimador) line += T.canoptico.logReanimar(reanimador.name, b.name);
     line += trasDisparoCC(a, b, r, die);  // Círculo Canóptico: Destierro dimensional, Defensa agresiva, Cambiafases
     const escena = escenaCombate({ tipo: "shoot", a, b, atq: { dice: r.atk.dice, hit: r.hit }, def: { dice: r.dfn.dice, hit: effSave(b) }, antes: vidaAntes, armas: [r.w.name, null],
       veneno: [false, line.includes(T.disparo.terrotoxinas(b.name)) || line.includes(T.plaga.ficha(b.name))],
       resumen: T.escenaCombate.dispara(nombreColor(a), nombreColor(b), r.dmg) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : isInjured(b) ? T.escenaCombate.lesionado(nombreColor(b)) : "") });
     logLine(line + fairNote(n), r.dmg > 0, !escena);   // también en un aviso en pantalla (si no hay escena de combate)
     rolled(n, done);
-    if (secundarios.length) await disparosSecundarios(a, what, secundarios, auto);   // Explosiva*: el Área estalla aunque él ya cayera
+    if (secundarios.length) await disparosSecundarios(a, what, secundarios, auto);
+    if (reanimador && b.alive) correrReanimado(b, reanimador, { terminar: o => endActivation(o), esIA: s => esDeLaIA(s) });   // Explosiva*: el Área estalla aunque él ya cayera
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     // Ardides al terminar el Disparo (Escurridizos): solo fuera de línea
@@ -490,8 +498,13 @@ export function doFight(opts = {}) {
   const A = opts.by ? OPS.find(o => o.id === opts.by) : state.sel, B = opts.at ? OPS.find(o => o.id === opts.at) : state.target;
   const gratis = !!opts.gratis;
   if (!A || !B) return;
+  // Esclavo para el sacrificio (Círculo Canóptico): otro constructo combate en lugar del Geomante, como si estuviera en zona de control
+  if (!opts.esclavoVisto && !online() && candidatos(tray, 'elegirBlanco', { a: A, b: B, combate: true }).length) {
+    const ctx = { a: A, b: B, combate: true };
+    return ventanaArdides('elegirBlanco', ctx).then(() => doFight({ ...opts, by: A.id, at: (ctx.sustituto || B).id, esclavoVisto: true, esclavo: !!ctx.sustituto }));
+  }
   const gap = opGap(A, B);
-  if (gap > CTRL && !alcanzaCombate(A, B)) { explicar(T.combate.fueraDeZona(CTRL)); return; }
+  if (gap > CTRL && !opts.esclavo && !alcanzaCombate(A, B)) { explicar(T.combate.fueraDeZona(CTRL)); return; }
   // ya combatió todas las veces que puede (dos, si es Astartes) o no le quedan PA
   const pr = gratis ? { ok: true } : puede(A, "fight", OPS);
   if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra"].includes(pr.motivo)) {
@@ -503,7 +516,7 @@ export function doFight(opts = {}) {
   const hecho = new Promise(r => { terminar = r; });
   const why = rollFor(what, async (die, done, n, cancel) => {
     const a = OPS.find(o => o.id === what.by), b = OPS.find(o => o.id === what.at);
-    if (!a || !b || !a.alive || !b.alive || (!gratis && a.ap < 1) || !alcanzaCombate(a, b)) {
+    if (!a || !b || !a.alive || !b.alive || (!gratis && a.ap < 1) || (!opts.esclavo && !alcanzaCombate(a, b))) {
       cancel();
       logLine(T.combate.yaNo(a ? a.name : what.by));
       renderAll(); terminar(); return;
@@ -1069,6 +1082,12 @@ async function usarUnica(op, id) {
     renderAll();
     return;
   }
+  if (id === "manipuladorMatriz") {   // Manipulador de matriz: el Geomante cuenta como cuarto nodo hasta el final de esta activación
+    snapshot();
+    if (usarManipulador(op)) op.used.push("unica:" + id);
+    renderAll();
+    return;
+  }
   if (id === "perturbacionGeomantica") {   // Perturbación geomántica (Geomante): un punto a 8″ o menos; 2D6 a cada agente a 2″
     usandoUnica = true;
     try { await perturbacion(op, { snapshot, rollFor, rolled, fairNote }); } finally { usandoUnica = false; }
@@ -1213,6 +1232,8 @@ async function usarUnica(op, id) {
     renderAll();
     return;
   }
+  if (id === "controlCanoptico") { gastar(); controlCanoptico(op, t); renderAll(); return; }   // el constructo hace una acción libre de 1 PA
+  if (id === "brechaMolecular") { gastar(); brechaMolecular(op, t); renderAll(); return; }     // su siguiente movimiento: se recoloca
   if (UNICAS[id].canoptico && unicaConObjetivo(op, id, t, gastar, { rollFor, rolled, fairNote })) { renderAll(); return; }   // Círculo Canóptico
   if (id === "presagioCeleste") darPresagio(t); else ponerEfecto(op, id, t, OPS);
   gastar();
@@ -1266,6 +1287,7 @@ function terminarActivacion(op) {
   ultimoBando = op.team;
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
+  finActivacionCC(op);   // Círculo Canóptico: Manipulador de matriz, Control canóptico, LPA de Reanimar
   quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar; delete op.gratisCargar;
   if (!op.reaccion) quitarApoyo(op);   // Apoyo de los Orkomandos: acaba al terminar su siguiente activación
   if (!op.reaccion) trasActivacionLobos(op);   // Mina de disrupción: el −1 LPA acaba al terminar su siguiente activación

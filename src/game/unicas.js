@@ -79,8 +79,10 @@ export const UNICAS = {
   // esté en la matriz de nodos de obeliscos del bando si el agente también lo está (alternativasUnica). `solo: ['canoptico']`:
   // solo constructos (no el Geomante).
   perturbacionGeomantica: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, canoptico: true },
-  controlCanoptico: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, solo: ['canoptico'], noReaccion: true, canoptico: true, pendiente: 'controlCanoptico' },
-  brechaMolecular: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, canoptico: true, pendiente: 'brechaMolecular' },
+  controlCanoptico: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, solo: ['canoptico'], noReaccion: true, canoptico: true },
+  brechaMolecular: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, canoptico: true },
+  // Manipulador de matriz (equipo): 0 PA, también en zona de control (`libre`); la ofrecen unicasExtra a los agentes del Círculo
+  manipuladorMatriz: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, libre: true, canoptico: true },
   sobrecarga: { pa: 1, objetivo: 'amigo', alcance: 3, matriz: true, solo: ['canoptico'], canoptico: true },
   sobrecargaCraneal: { pa: 1, objetivo: 'enemigo', alcance: 3, matriz: true, canoptico: true },
   hazNanoescarabajos: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, herido: true, canoptico: true },
@@ -94,7 +96,9 @@ export const vetoUnica = [];
 
 // Las acciones únicas de un agente: las de su ficha y las prestadas por Cábala psíquica
 // Kachivachez táktikoz: el Orkorraso tiene siempre las dos granadas especiales (una vez por punto de inflexión cada una, gratis)
-export const unicasDe = op => [...new Set([...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
+// Acciones que dan otras cosas (equipo de facción: Manipulador de matriz): (agente) => [ids]
+export const unicasExtra = [];
+export const unicasDe = op => [...new Set([...unicasExtra.flatMap(f => f(op) || []), ...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
   ...(esOrkorraso(op) ? KACHIVACHEZ : [])])];
 // el alcance de la acción: Maestro del Immaterium suma 3″ a los requisitos de distancia psíquicos
 export function alcanceUnica(op, id) {
@@ -146,7 +150,7 @@ export function puedeUnica(op, id, ops, tray) {
     if (op.order === 'conceal') return no('ocultarse');
     const n = (op.used || []).filter(x => x === 'fight').length;
     if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
-  } else if (enZonaDeControl(op, ops).length) return no('enZonaDeControl');
+  } else if (!u.libre && enZonaDeControl(op, ops).length) return no('enZonaDeControl');
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
   if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');

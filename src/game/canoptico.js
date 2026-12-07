@@ -152,3 +152,31 @@ export function puntosAutomaticos(equipo, dropzones, bw, bh) {
   const acota = (v, a, b) => Math.max(a, Math.min(b, v));
   return [-1, 0, 1].map(k => horizontal ? { x: acota(px + k * 5.5, 1, bw - 1), y: py } : { x: px, y: acota(py + k * 5.5, 1, bh - 1) });
 }
+
+/* ---------- Control canóptico ----------
+ * El constructo elegido (op.controlCanoptico = { de, prev: { ready, ap, apl, used } }) hace una acción libre de 1 PA en plena
+ * activación del Geomante: los dos comparten `grupo` (como el Rebaño mutante) para poder actuar. Al hacer esa acción (o si
+ * cae, o si el Geomante termina) vuelve a como estaba: apostado con sus PA, o usado. Devuelve el Geomante del último que cerró. */
+export function cerrarControles(ops, forzar = null) {
+  let cambio = null;
+  for (const o of ops) {
+    const c = o.controlCanoptico;
+    if (!c) continue;
+    const g = ops.find(x => x.id === c.de);
+    const hecho = forzar === c.de || !o.alive || !g || !g.alive || !g.ready || (o.used || []).length > c.prev.used.length;
+    if (!hecho) continue;
+    o.ready = c.prev.ready;
+    o.ap = c.prev.ready ? Math.max(0, c.prev.ap + (o.apl - c.prev.apl)) : 0;
+    o.used = c.prev.ready ? [...c.prev.used] : [];
+    delete o.grupo; delete o.controlCanoptico;
+    if (g) delete g.grupo;
+    cambio = g || null;
+  }
+  return cambio;
+}
+export function empezarControl(geomante, t) {
+  const grupo = 'cc' + geomante.id;
+  t.controlCanoptico = { de: geomante.id, prev: { ready: !!t.ready, ap: t.ap, apl: t.apl, used: [...(t.used || [])] } };
+  t.ready = true; t.ap = 1; t.used = [];
+  t.grupo = grupo; geomante.grupo = grupo;
+}

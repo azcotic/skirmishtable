@@ -24,7 +24,7 @@ import { zonaActiva } from './despliegue.js';
 import { refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { sincronizarBrechas } from '../game/kommandos.js';
 import { TIPOS, objetivosDeMapa } from '../game/marcadores.js';
-import { ANCHO_MATRIZ, matrizDe, sincronizarLPA } from '../game/canoptico.js';
+import { ANCHO_MATRIZ, cerrarControles, matrizDe, sincronizarLPA } from '../game/canoptico.js';
 import { options } from './options.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { THREAT_COL, dragThreat, threatImageURL, threatLabel, threatLevel } from './threat.js';
@@ -657,6 +657,8 @@ function sincronizarObjetivos() {
 export function renderAll(cursor) {
   // Círculo Canóptico: +1 LPA a sus agentes en la matriz de nodos de obeliscos (se pone y se quita según dónde estén)
   sincronizarLPA(OPS, [0, 1].map(s => matrizDe(tray.marcadores, s, OPS, tray.manipulador)));
+  const geo = cerrarControles(OPS);   // Control canóptico: el constructo ya hizo su acción libre; se vuelve al Geomante
+  if (geo && geo.alive && geo.ready && state.sel && state.sel.id !== geo.id) state.sel = geo;
   if (actualizarBandos()) buildStatic();   // verde = aliado, rojo = enemigo, según quién mira (las zonas del mapa cambian de color)
   sincronizarObjetivos();
   sincronizarBrechas(tray.marcadores);   // Abrir brecha (Orkomandos): terreno accesible junto a cada marcador de Brecha
