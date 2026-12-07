@@ -6,6 +6,7 @@
 
 import { BASE_SIZES, WPN } from "../config.js";
 import { limpiar as limpiarMarcadores } from "../game/marcadores.js";
+import { ARMA_ARPON, ARMA_DINAMITA, ARMA_REBANADORA, COMANDO as COMANDO_ORKOS, KACHIVACHEZ } from "../game/kommandos.js";
 import { DEFAULT_ROSTER, KINDS, MAX_SIDE, ajustarAgente, mkOp, opName } from "../engine/world.js";
 
 // room codes: no 0/O, 1/I/L, so they survive being read out loud
@@ -122,6 +123,21 @@ export function cleanNotes(list) {
 /* ---------- cleaning incoming data ---------- */
 const num = (v, d) => typeof v === "number" && Number.isFinite(v) ? v : d;
 const ACTS = ["reposition", "dash", "charge", "fallBack", "shoot", "fight"];
+// Usos de armas Limitadas y granadas (op.usos): { clave: veces }, claves cortas y números pequeños
+const cleanUsos = u => {
+  if (!u || typeof u !== "object" || Array.isArray(u)) return undefined;
+  const e = Object.entries(u).filter(([k, v]) => /^[\w.~-]{1,40}$/.test(k) && Number.isInteger(v) && v >= 0 && v <= 20).slice(0, 16);
+  return e.length ? Object.fromEntries(e) : undefined;
+};
+// Orkomandos: las armas del equipo de facción (Rebanadoraz, Dinamita, Arpón, Culata plegable) se reparten al empezar; viajan
+// con el agente, pero solo las de su perfil y esas
+const EXTRAS_ORKOS = [ARMA_DINAMITA, ARMA_ARPON, ARMA_REBANADORA, "ok.piztolaCulata", "ok.piztolaKalambrazoCulata"];
+const armasDe = (o, l) => {
+  if ((KINDS[l.kind] || {}).comando !== COMANDO_ORKOS || !Array.isArray(o.weapons)) return l.weapons;
+  const base = (KINDS[l.kind] || {}).weapons || l.weapons;
+  const w = o.weapons.filter(k => typeof k === "string" && Object.hasOwn(WPN, k) && (base.includes(k) || l.weapons.includes(k) || EXTRAS_ORKOS.includes(k))).slice(0, 8);
+  return w.length ? w : l.weapons;
+};
 // Operatives from another browser: only the fields that change in play are taken, and
 // only in their known shapes; names, stats and weapons come from this browser's roster.
 // The incoming list says who is on the table: an operative this browser doesn't have yet
@@ -144,7 +160,8 @@ export function cleanOps(incoming, local) {
     const had = byId.get(o.id);
     const same = had && (name === null || name === had.name) && (kind === null || kind === had.kind);
     const l = same ? had : mkOp(o.id, opTeam(o.id), name || o.id, kind || "trooper", num(o.x, 1), num(o.y, 1));
-    out.push({ ...l,
+    const armas = armasDe(o, l);
+    out.push({ ...l, weapons: armas,
       x: num(o.x, l.x), y: num(o.y, l.y), z: Math.max(0, Math.min(8, num(o.z, 0))),
       wounds: Math.max(0, Math.min(l.maxW, num(o.wounds, l.wounds))), ap: num(o.ap, l.ap),
       order: o.order === "engage" ? "engage" : "conceal",
@@ -163,10 +180,15 @@ export function cleanOps(incoming, local) {
       abueloTP: Number.isInteger(o.abueloTP) ? o.abueloTP : undefined, abueloN: Number.isInteger(o.abueloN) ? o.abueloN : undefined,
       venenoTP: Number.isInteger(o.venenoTP) ? o.venenoTP : undefined,
       quemarMente: o.quemarMente ? true : undefined, quemarDe: o.quemarDe === 0 || o.quemarDe === 1 ? o.quemarDe : undefined,
-      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) : l.apl,
+      // Orkomandos: Apoyo (+1 LPA), ¡Dakka a toda mecha! (y otros Correr/Disparar libres), Posición oculta, No te parez, ¡Bum!
+      apoyo: o.apoyo ? true : undefined, gratisCorrer: o.gratisCorrer ? true : undefined, gratisDisparar: o.gratisDisparar ? true : undefined,
+      disparosBatalla: Number.isInteger(o.disparosBatalla) ? Math.max(0, Math.min(99, o.disparosBatalla)) : undefined,
+      noParezTP: Number.isInteger(o.noParezTP) ? o.noParezTP : undefined, bumHecho: o.bumHecho ? true : undefined,
+      usos: cleanUsos(o.usos),
+      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) : l.apl,
       disparadas: Array.isArray(o.disparadas) ? o.disparadas.filter(k => typeof k === "string" && Object.hasOwn(WPN, k)).slice(0, 8) : [],
       base: BASE_SIZES.includes(o.base) ? o.base : undefined,
-      weapon: l.weapons.includes(o.weapon) ? o.weapon : l.weapon,
+      weapon: armas.includes(o.weapon) ? o.weapon : armas.includes(l.weapon) ? l.weapon : armas[0],
       used: Array.isArray(o.used) ? o.used.filter(u => ACTS.includes(u)).slice(0, 12) : [] });
   }
   // las elecciones de facción de cada agente (ids cortos); ponen sus atributos y armas (src/data/teams)
@@ -210,6 +232,12 @@ export function cleanTray(t, d) {
       activos: [0, 1].map(i => Array.isArray(t.saurios.activos) && Array.isArray(t.saurios.activos[i]) ? [...new Set(t.saurios.activos[i].map(ast).filter(Boolean))] : []),
       eternaTP: par(t.saurios.eternaTP, x => Number.isInteger(x) && x >= 0 && x < 100 ? x : null) };
   }
+  // equipo de facción elegido por cada bando (ids cortos): los efectos de equipo lo leen (src/ui/ardides.js, kommandos.js...)
+  if (Array.isArray(t.equipoFaccion)) out.equipoFaccion = [0, 1].map(i => Array.isArray(t.equipoFaccion[i])
+    ? t.equipoFaccion[i].filter(x => typeof x === "string" && /^[a-zA-Z]{1,24}$/.test(x)).slice(0, 8) : []);
+  // Kachivachez táktikoz (Orkomandos): en qué punto de inflexión usó cada bando cada granada gratis
+  if (Array.isArray(t.kachivache)) out.kachivache = [0, 1].map(i => Object.fromEntries(KACHIVACHEZ
+    .filter(k => t.kachivache[i] && Number.isInteger(t.kachivache[i][k])).map(k => [k, t.kachivache[i][k]])));
   // marcadores de la mesa (humo, nube, fichas, objetivos colocados...): src/game/marcadores.js
   if (Array.isArray(t.marcadores)) out.marcadores = limpiarMarcadores(t.marcadores);
   for (const clave of ["ardides", "ardidesT"])   // de estrategia y de tiroteo

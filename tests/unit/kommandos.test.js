@@ -190,10 +190,10 @@ describe('acciones únicas', () => {
     z.order = 'conceal';
     expect(puedeUnica(z, 'dakkaATodaMecha', OPS, tray).motivo).toBe('ocultarse');
   });
-  it('Abrir brecha y Gancho pa\' trepar quedan marcadas como pendientes', () => {
+  it('Abrir brecha y Gancho pa\' trepar ya no están pendientes', () => {
     const r = mkOp('A9', 0, 'r', 'ok.orkoriete', 3, 3); OPS.push(r);
-    expect(puedeUnica(r, 'abrirBrecha', OPS, tray).motivo).toBe('pendiente');
-    expect(puedeUnica(grot, 'ganchoPaTrepar', OPS, tray).motivo).toBe('pendiente');
+    expect(puedeUnica(r, 'abrirBrecha', OPS, tray).motivo).not.toBe('pendiente');
+    expect(puedeUnica(grot, 'ganchoPaTrepar', OPS, tray).motivo).not.toBe('pendiente');
   });
   it('Dakka a toda mecha da un Disparar libre aunque no queden PA', () => {
     const z = mkOp('A9', 0, 'z', 'ok.zueltadakka', 3, 3), foe = mkOp('B2', 1, 'f', 'ad.combatienteRubrica', 8, 3);
@@ -259,8 +259,7 @@ describe('ardides', () => {
     for (const n of [...ARDIDES[ID].estrategia, ...ARDIDES[ID].tiroteo]) expect(T.ardidDesc[n], n).toBeTruthy();
     expect(Object.values(ARDID_K).sort()).toEqual([...ARDIDES[ID].estrategia, ...ARDIDES[ID].tiroteo].sort());
     expect(COSTE_ARDID_KOMMANDOS).toBe(1);
-    expect(PENDIENTES_K).toHaveLength(2);
-    for (const n of PENDIENTES_K) expect(T.ardidDesc[n]).toMatch(/Aún sin efecto/);
+    expect(PENDIENTES_K).toHaveLength(0);   // ¡Sssshhhh! y ¡Machakazloz! ya tienen efecto
   });
   it('¡Dakka!: armas a distancia con Castigadora; ¡Waaagh!: armas de combate con Equilibrada', () => {
     expect(armaPara(WPN['ok.piztola'], orko, e, 'disparo').rules).not.toContain('Punishing');

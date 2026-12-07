@@ -32,6 +32,7 @@ export const TIPOS = {
   tormenta:          { forma: 'circulo',  r: 6,     temporal: false, max: 1, color: '#5f8fb5', i18n: 'marcadores.tormenta' },        // Tormenta elemental (Exploradores Lobo): 6″
   minaDisrupcion:    { forma: 'circulo',  r: 0.787, temporal: false, max: 1, color: '#d8b04a', i18n: 'marcadores.minaDisrupcion' }, // Mina de disrupción (Maestro Trampero)
   envenenado:        { forma: 'circulo',  r: 0.95,  temporal: false, max: null, color: '#8fbf3a', i18n: 'marcadores.envenenado' },   // Envenenar objetivo (Garra Némesis): datos.objetivo = id del objetivo
+  brecha:            { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#e07b39', i18n: 'marcadores.brecha' },       // Abrir brecha (Orkomandos); tamaño: confirmar con el libro
 };
 export const NOMBRES_TIPO = Object.keys(TIPOS);   // whitelist (red, guardado)
 export const MAX_MARCADORES = 60;
