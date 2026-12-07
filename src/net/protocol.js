@@ -6,6 +6,7 @@
 
 import { BASE_SIZES, WPN } from "../config.js";
 import { limpiar as limpiarMarcadores } from "../game/marcadores.js";
+import { limpiarMision } from "../game/misiones.js";
 import { ARMA_ARPON, ARMA_DINAMITA, ARMA_REBANADORA, COMANDO as COMANDO_ORKOS, KACHIVACHEZ } from "../game/kommandos.js";
 import { DEFAULT_ROSTER, KINDS, MAX_SIDE, ajustarAgente, mkOp, opName } from "../engine/world.js";
 
@@ -69,7 +70,12 @@ export function updateProblem(prev, next, seat) {
   // Primary and score; markers are anyone's (players trust each other there)
   const a = prev.mission, b = next.mission;
   if (a && b) {
-    if (b.set !== a.set || b.crit !== a.crit) return "only the host sets the season and Crit Op";
+    // la crítica de la misión la decide quien tenga la iniciativa del 1.er PI (puede ser el invitado): solo una vez
+    const ma = a.mision || {}, mb = b.mision || {};
+    if (ma.op && mb.op !== ma.op) return "the Crit Op is already decided";
+    if ((mb.modo || "preliminar") !== (ma.modo || "preliminar") || !!mb.sencillo !== !!ma.sencillo) return "only the host sets the mission";
+    const decidida = !ma.op && !!mb.op;
+    if (b.set !== a.set && !decidida || b.crit !== a.crit && !decidida) return "only the host sets the season and Crit Op";
     const mineOnly = k => JSON.stringify((b[k] || [])[other]) !== JSON.stringify((a[k] || [])[other]);
     if (["tac", "primary", "score"].some(mineOnly)) return "the other side's ops and score belong to the other player";
     if ((b.noteEdit || "own") !== (a.noteEdit || "own")) return "only the host sets who edits status cards";
@@ -110,6 +116,7 @@ export function cleanMission(m, catalog) {
     .map(k => ({ id: k.id, k: k.k, x: k.x, y: k.y })) : [];
   return { set, crit: idx(m && m.crit, s.crit.length), tac: pair(m && m.tac, s.tac.length),
            primary: pair(m && m.primary, 3), score, pvObj, ...(markers.length ? { markers } : {}),
+           mision: limpiarMision(m && m.mision),   // la operación crítica, sus marcas y PV automáticos (src/game/misiones.js)
            notes: [0, 1].map(i => cleanNotes(m && m.notes && m.notes[i])), noteEdit: m && m.noteEdit === "any" ? "any" : "own" };
 }
 // A side's status cards: up to 12, each three short lines of the players' own text.

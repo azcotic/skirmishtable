@@ -31,7 +31,9 @@ function midGame(key = "v1") {
       markers: [0, 1, 2, 3, 4, 5].map(i => ({ id: i + 1, k: i % 3, x: 3.14159 * i + 1.0001, y: 2.71828 * i + 0.5003 })),
       notes: [[{ h: "Initiative", m: "+1", s: "this turning point", by: null }],
               [{ h: "Strategic ploy", m: "Hold fast", s: "until end of TP 3", by: 0 }]],
-      noteEdit: "any" } };
+      noteEdit: "any",
+      mision: { modo: "preliminar", op: "asegurar", tirada: 1, quien: 0, sencillo: false, asegurado: { "OBJ-A": 1 },
+        transmite: [], saqueado: [], pv: [[0, 1, 2, 0], [0, 0, 1, 0]], ases: null } } };
 }
 const link = code => "https://jfreal.github.io/skirmishtable/#game=" + code;
 
