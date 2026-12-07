@@ -23,6 +23,7 @@ import { T, pulg } from '../i18n/es.js';
 import { zonaActiva } from './despliegue.js';
 import { refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { TIPOS, objetivosDeMapa } from '../game/marcadores.js';
+import { ANCHO_MATRIZ, matrizDe, sincronizarLPA } from '../game/canoptico.js';
 import { options } from './options.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { THREAT_COL, dragThreat, threatImageURL, threatLabel, threatLevel } from './threat.js';
@@ -267,6 +268,15 @@ function renderOps() {
       "clip-path":"circle(50%)", "pointer-events":"none"}, gOps), px(m.x), px(m.y)).appendChild(
       document.createElementNS(NS, "title")).textContent = t.name;
   }
+  // Matriz de nodos de obeliscos (Círculo Canóptico): franjas de 20 mm entre nodos a 6″ o menos, bajo los nodos
+  for (const s of [0, 1]) {
+    const mat = matrizDe(tray.marcadores, s, OPS, tray.manipulador);
+    for (const [a, b] of mat.enlaces) {
+      el("line", {x1:px(a.x), y1:px(a.y), x2:px(b.x), y2:px(b.y), stroke:"#0a1418", "stroke-width":px(ANCHO_MATRIZ) + 3, opacity:.5, "stroke-linecap":"round", "pointer-events":"none"}, gOps);
+      el("line", {x1:px(a.x), y1:px(a.y), x2:px(b.x), y2:px(b.y), stroke:"#3ed860", "stroke-width":px(ANCHO_MATRIZ), opacity:.35, "pointer-events":"none"}, gOps);
+      el("line", {x1:px(a.x), y1:px(a.y), x2:px(b.x), y2:px(b.y), stroke:TEAMCOL[s], "stroke-width":1.5, "stroke-dasharray":"6 4", opacity:.9, "pointer-events":"none"}, gOps);
+    }
+  }
   // marcadores de la mesa (tray.marcadores: humo, nube, depósitos, barricadas...): un solo dibujo para todos.
   // Los objetivos del mapa se dibujan aparte (OBJECTIVES), así que aquí se saltan los de tipo 'objetivo'.
   for (const m of tray.marcadores || []) {
@@ -279,6 +289,15 @@ function renderOps() {
       ? el("line", {...seg, stroke:m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color, "stroke-width":Math.max(5, px(m.r * 2) + 1), "stroke-dasharray":m.tipo === "escalera" ? "6 4" : null}, gOps)
       : el("circle", {cx:px(m.x), cy:px(m.y), r:px(m.r), fill:t.color, opacity:.45, stroke:t.color, "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
     nodo.appendChild(document.createElementNS(NS, "title")).textContent = T.marcadores[m.tipo] || m.tipo;
+    if (m.tipo === "nodo") {   // Nodo de obeliscos: aro del color del bando y un obelisco verde encima
+      const cx = px(m.x), cy = px(m.y), r = px(m.r);
+      el("circle", {cx, cy, r, fill:"#0a1418", stroke:m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color, "stroke-width":2.5, "pointer-events":"none"}, gOps);
+      el("polygon", {points:`${cx},${cy - r * .85} ${cx + r * .42},${cy} ${cx},${cy + r * .85} ${cx - r * .42},${cy}`, fill:"#3ed860", stroke:"#b8ffc8", "stroke-width":1, "pointer-events":"none"}, gOps)
+        .appendChild(document.createElementNS(NS, "title")).textContent = T.marcadores.nodo;
+      // su número (Nodo 1, 2, 3: como en la ventana para moverlos)
+      const n = (tray.marcadores || []).filter(x => x.tipo === "nodo" && x.equipo === m.equipo).indexOf(m) + 1;
+      derecho(el("text", {x:cx + r * 1.1, y:cy - r * .6, "font-size":Math.max(10, r * 1.1), "font-weight":700, fill:"#0a1418", stroke:"#b8ffc8", "stroke-width":3, "paint-order":"stroke", "pointer-events":"none"}, gOps), cx + r * 1.1, cy - r * .6).textContent = n;
+    }
   }
   // engaged pairs: a red ring round both models and a line between them
   for (const [a, b] of engagements()) {
@@ -635,6 +654,8 @@ function sincronizarObjetivos() {
   if (JSON.stringify(quiero) !== JSON.stringify(OBJECTIVES)) OBJECTIVES.splice(0, OBJECTIVES.length, ...quiero);
 }
 export function renderAll(cursor) {
+  // Círculo Canóptico: +1 LPA a sus agentes en la matriz de nodos de obeliscos (se pone y se quita según dónde estén)
+  sincronizarLPA(OPS, [0, 1].map(s => matrizDe(tray.marcadores, s, OPS, tray.manipulador)));
   if (actualizarBandos()) buildStatic();   // verde = aliado, rojo = enemigo, según quién mira (las zonas del mapa cambian de color)
   sincronizarObjetivos();
   refreshSight();               // the chosen target's call, as things stand after this change

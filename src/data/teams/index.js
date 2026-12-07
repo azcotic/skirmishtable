@@ -14,8 +14,9 @@ import sauriosLustria from './saurios-lustria.js';
 import marinesPlaga from './marines-plaga.js';
 import kommandos from './kommandos.js';
 import fellgor from './fellgor.js';
+import circuloCanoptico from './circulo-canoptico.js';
 
-export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor];
+export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, circuloCanoptico];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
 export const comandoPorId = id => COMANDOS.find(c => c.id === id || (c.ids || []).includes(id)) || null;
@@ -177,7 +178,11 @@ export function modelosPara(ops, team) {
     const nombre = KINDS[op.kind] && KINDS[op.kind].nombre;
     if (!nombre) continue;
     const suyo = m => m.name === nombre || m.name.startsWith(nombre + " (");
-    let i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m));
+    // si el modelo dice su arma entre paréntesis ("Trepatumbas Canóptico (Aislador transdimensional)"), mejor el que lleva la suya
+    const armaDe = m => (/((.+))$/.exec(m.name.slice(nombre.length)) || [])[1];
+    const lleva = m => { const a = armaDe(m); return !!a && (op.weapons || []).some(k => WPN[k] && WPN[k].name.startsWith(a)); };
+    let i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m) && lleva(m));
+    if (i < 0) i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m));
     if (i < 0) i = team.models.findIndex(suyo);
     if (i >= 0) { usados.add(i); picks[op.id] = i; }
   }

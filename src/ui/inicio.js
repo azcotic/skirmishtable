@@ -38,6 +38,8 @@ import { abrirFicha } from './ficha.js';
 import { ARDID, DOCTRINAS, idoloAncestrales, dadosGuardados, doctrina, elegirDoctrina, elegirFlexible, guardarDestino, guerraDoctrinas, quitarDestino, tacticasDeBando } from './ardides.js';
 import { ARDID_GN, pedirOscuridad } from './nemesis.js';
 import { prepararClarividencia } from '../game/nemesis.js';
+import { ARDID_C, animarNodos, colocarNodosSolos, costeAnimar, faltanNodos, gambitoNodos, gastarAnimar, juegaCC, prepararNodosDespiertos } from './canoptico.js';
+import { pasarTurno } from './panels.js';
 import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
 import { ventanaInicioPI } from './sacerdotes-sl.js';
 import { d6 } from '../engine/dice.js';
@@ -46,7 +48,7 @@ import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } fr
 import { pausarRetratos2D, setPick } from '../view3d/units.js';
 import { precarga, precargar, precargarMapa } from '../view3d/models.js';
 import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
-import { bandoEnTurno } from './turno.js';
+import { bandoEnTurno, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
@@ -59,7 +61,7 @@ import { guardarEquipo } from '../game/equiposGuardados.js';
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773"];   // Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "3592724257"];   // Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "resumen"];
 
@@ -275,6 +277,14 @@ const opcion = (v, titulo, desc = "", { activa = false, deshabilitada = false, e
   `<span class="pant-op-t">${titulo}</span>${desc ? `<span class="pant-op-d">${desc}</span>` : ""}${extra}</button>`;
 
 // El Gran Plan de un bando de Saurios: su Formación y los Asterismos activos (se ve en la fase de estrategia)
+// Gambito de los Nodos de obeliscos (Círculo Canóptico): colocarlos (1.er PI) o moverlos hasta 3″ (los siguientes)
+function gambitoNodosHTML(lado, mio) {
+  if (!juegaCC(lado)) return "";
+  const N = T.canoptico, colocar = faltanNodos(lado);
+  if (!colocar && tray.tp <= 1) return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3><p class="pant-nota">${N.colocados}</p></div>`;
+  return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3>` +
+    opcion("nodos:gambito", colocar ? N.gambitoColocar : N.gambitoMover, colocar ? N.gambitoColocarDesc : N.gambitoMoverDesc, { deshabilitada: !mio }) + "</div>";
+}
 function notaPlan(lado) {
   const f = formacion(lado);
   if (!f) return "";
@@ -428,7 +438,7 @@ function contenido() {
       const html = (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
         const usado = usados.includes(n);
         return opcion("ardidT:" + n, esc(n), `${T.ardidDesc[n] ? esc(T.ardidDesc[n]) + "<br>" : ""}${usado ? E.ardidUsado : E.ardidCoste}`,
-          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n)) });
+          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID)) });
       }).join("")) + `<p class="pant-nota">${E.repeticionNota}</p>`;
       const otro = control.ia === null ? `<button class="pant-secundario" id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
       return { titulo: `${E.titulo(tray.tp)} · ${E.tiroteoTitulo}`, sub: E.tiroteoSub(esc(bando(lado)), tray.cp[lado]), html,
@@ -466,7 +476,7 @@ function contenido() {
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
       return { titulo: `${E.titulo(tray.tp)} · ${E.ardidesTitulo}`,
-        sub: mio ? E.ardidesSub(esc(bando(lado)), tray.cp[lado]) : E.esperaArdides(esc(TEAMNAME[lado])), html: notaPlan(lado) + html,
+        sub: mio ? E.ardidesSub(esc(bando(lado)), tray.cp[lado]) : E.esperaArdides(esc(TEAMNAME[lado])), html: notaPlan(lado) + gambitoNodosHTML(lado, mio) + html,
         principal: mio ? `<button class="pant-jugar" id="pantardidesok"${faltaLanzar ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : ultimo ? E.aTiroteo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" };
     }
     case "fin": {
@@ -602,6 +612,12 @@ function elegir(v) {
     case "ardidesA": case "ardidesB":
       if (v.startsWith("ardid:")) return alternarArdid(ordenArdides[paso === "ardidesA" ? 0 : 1], v.slice(6));
       if (v === "destino:tirar") return lanzarDestino(ordenArdides[paso === "ardidesA" ? 0 : 1]);
+      if (v === "nodos:gambito") {          // Nodos de obeliscos (Círculo Canóptico): se colocan o mueven tocando el mapa
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        snapshot(); cerrar();
+        return gambitoNodos(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v.startsWith("flex:")) {          // Tácticas flexibles: la nueva secundaria
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -660,7 +676,7 @@ function alternarArdid(lado, n, clave = "ardides") {
   tray[clave] = tray[clave] || [[], []];
   const usados = tray[clave][lado];
   snapshot();
-  const coste = clave === "ardides" ? costeEstrategia(lado, n, COSTE_ARDID) : COSTE_ARDID;
+  const coste = clave === "ardides" ? costeEstrategia(lado, n, COSTE_ARDID) : n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID;
   if (usados.includes(n)) {
     usados.splice(usados.indexOf(n), 1); tray.cp[lado] += (tray.costeArdid && tray.costeArdid[lado + n]) ?? COSTE_ARDID;
     if (n === ARDID_P.nube) quitarNube(lado);
@@ -669,10 +685,20 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID.flexibles) elegirFlexible(lado, null);
     logLine(T.estrategia.logDevuelto(TEAMNAME[lado], n));
     if (n === ARDID.destino) quitarDestino(lado);
+  } else if (n === ARDID_C.animar && clave === "ardidesT" && bandoEnTurno() !== lado) {
+    hint(T.canoptico.animarTurno); return;
   } else if (puedeUsarArdid(tray.cp, tray[clave], lado, n, coste)) {
     if (n === ARDID_P.nurgletes && !objetivosNurgletes(lado).length) { hint(T.plaga.sinNurgletes); return; }
     usados.push(n); tray.cp[lado] -= coste;
     tray.costeArdid = { ...(tray.costeArdid || {}), [lado + n]: coste };
+    if (n === ARDID_C.animar) {   // Animar nodos de obeliscos: en lugar de activar, mover los nodos; luego activa el rival
+      if (coste === 0) gastarAnimar(lado);
+      cerrar();
+      animarNodos(lado).then(() => {
+        if (coste === 0) tray.ardidesT[lado] = tray.ardidesT[lado].filter(x => x !== n);   // Nodos despiertos: se puede volver a usar
+        pasarTurno(lado); renderAll(); hint(pistaDeTurno() || T.ayuda.inicio); control.alTerminarActivacion();
+      });
+    }
     if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
     if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
     if (n === ARDID_P.nurgletes) usarNurgletes(lado).then(() => { renderAll(); render(); });
@@ -706,6 +732,7 @@ export function abrirArdidesTiroteo() {
 }
 async function aTiroteo() {
   cerrar();
+  for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -758,7 +785,8 @@ function empezarYa() {
   rosterInit([0, 1].flatMap(s => plantillaDefs(s, eleccion.comando[s], eleccion.plantilla[s])
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   loadMap(eleccion.mapa);
-  repartirEquipoOrkos(OPS, tray.equipoFaccion);   // Orkomandos: Rebanadoraz, Dinamita, Arpón y Culata plegable
+  repartirEquipoOrkos(OPS, tray.equipoFaccion);
+  prepararNodosDespiertos(() => 1 + Math.floor(Math.random() * 3));   // Círculo Canóptico: 1D3 usos de Animar nodos sin coste   // Orkomandos: Rebanadoraz, Dinamita, Arpón y Culata plegable
   repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);
   for (const s of [0, 1]) {   // el arma de cada agente, si la formación cambió la primera (índice del agente -> clave de arma)
     const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);

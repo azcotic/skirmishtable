@@ -48,6 +48,7 @@ const M = {
   pluma: ['#121212', '#363632', '#64645c', '#a2a298', '#e6e6dc'],
   estrella: ['#2a1e04', '#7a5a10', '#d0a030', '#ffe07a', '#fffbe0', 1],
   abismo: ['#020406', '#060c12', '#0c1620', '#16242e', '#22343e'],
+  necron: ['#021006', '#063a14', '#0f7a2a', '#3ed860', '#b8ffc8', 1],
 };
 
 /* ---------- formas ---------- */
@@ -210,6 +211,14 @@ E.fg = [
   elip('abismo', 32, 41, 2, 3.2),
   ...[29, 31.5, 34].map(x => rect('abismo', x, 50, 1, 4)),
   ...[[25, 20, 1.6], [40, 35, 2], [28, 47, 1.4], [44, 44, 1.2]].map(([x, y, rr]) => circ('sangre', x, y, rr)), rect('sangre', 39.4, 35, 1.4, 7),
+];
+// Círculo Canóptico: tres nodos verdes unidos por haces (la matriz) alrededor de un obelisco de metal viviente
+E.cc = [
+  circ('abismo', 32, 32, 29), anillo('acero', 32, 32, 26, 29),
+  trazo('necron', 32, 9, 11, 47, 2.2), trazo('necron', 32, 9, 53, 47, 2.2), trazo('necron', 11, 47, 53, 47, 2.2),
+  poli('acero', [[32, 13], [40, 30], [32, 52], [24, 30]]), poli('hierro', [[32, 18], [36.5, 30], [32, 45], [27.5, 30]]),
+  elip('necron', 32, 30, 3, 4.5),
+  ...[[32, 9], [11, 47], [53, 47]].flatMap(([x, y]) => [circ('hierro', x, y, 5.5), circ('necron', x, y, 3.4)]),
 ];
 
 fs.mkdirSync(SALIDA, { recursive: true });

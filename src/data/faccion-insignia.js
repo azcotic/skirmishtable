@@ -13,4 +13,5 @@ export const FACCION_INSIGNIA = {
   "3466172522": "Plague Marine Champion",    // Marines de Plaga
   "3348911404": "Kommando Boss Nob",         // Orkomandos
   "3464059773": "Ironhorn",                  // Expoliagores Impíos
+  "3592724257": "Geomancer",                 // Círculo Canóptico
 };

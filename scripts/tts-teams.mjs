@@ -51,6 +51,18 @@ const MAPEOS = {
     'Skink Starpriest': [['Skink Starpriest', 8]],
   }, mezclar: [{ url: STORMVAULT, agentes: { 'Chameleon Skinks with Boltspitters': [['Chameleon Skink', 8]] } }] },
 };
+// Canoptek Circle KT 25: escaneos con su arma en el nombre ("Tomb Crawler, Gauss"); se pasan al formato "Agente (arma)".
+// El mod trae al Trepatumbas con 21 heridas (antes de la fe de erratas): se usan las 18 actuales.
+MAPEOS['3592724257'] = { nombre: 'Canoptek Circle', agentes: {
+  'E {14/14} Geomancer': [['Geomancer', 14]],
+  'E {7/7} Macrocyte Accelerator': [['Macrocyte Accelerator', 7]],
+  'E {7/7} Macrocyte Reanimator': [['Macrocyte Reanimator', 7]],
+  // los Combatientes "Gauss" y "Tesla" del mod son los mismos tres escaneos (sin el arma cambiada)
+  'E {7/7} Macrocyte Warrior, Gauss': [['Macrocyte Warrior', 7]],
+  'E {7/7} Macrocyte Warrior, Tesla': [['Macrocyte Warrior', 7]],
+  'E {21/21} Tomb Crawler, Gauss': [['Tomb Crawler (Twin gauss reaper)', 18]],
+  'E {21/21} Tomb Crawler, Isolator': [['Tomb Crawler (Transdimensional isolator)', 18]],
+} };
 TEAMS.push(...Object.keys(MAPEOS));
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';

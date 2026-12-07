@@ -16,6 +16,9 @@ import { dist, opR } from './geometry.js';
 //  (Arrancadle la piel del Robapieles)
 export const aplExtraObjetivo = [];
 export const excluidoDeObjetivos = [];
+// controlForzado: (objetivo, apl, ops) => 0 | 1 | null para fijar quién lo controla, o undefined para no cambiar nada
+// (los Nodos de obeliscos del Círculo Canóptico)
+export const controlForzado = [];
 // ¿Está `op` (en x, y; por defecto donde está) en la zona de control de `obj`?
 export const enRangoDe = (op, obj, x = op.x, y = op.y) => dist(x, y, obj.x, obj.y) - opR(op) - OBJ_R <= CTRL + 1e-9;
 
@@ -28,7 +31,9 @@ export function controlDe(obj, ops = OPS, mover = null) {
     if (excluidoDeObjetivos.some(f => f(m))) continue;
     if (enRangoDe(m, obj, m.x, m.y)) apl[o.team] += (m.apl || 0) + aplExtraObjetivo.reduce((s, f) => s + (f(m) || 0), 0);
   }
-  return { apl, controla: apl[0] > apl[1] ? 0 : apl[1] > apl[0] ? 1 : null };
+  let controla = apl[0] > apl[1] ? 0 : apl[1] > apl[0] ? 1 : null;
+  for (const f of controlForzado) { const c = f(obj, apl, ops); if (c !== undefined) { controla = c; break; } }
+  return { apl, controla };
 }
 // Todos los objetivos de la mesa: [{ obj, apl, controla }]
 export const controlDeTodos = (ops = OPS, objetivos = OBJECTIVES, mover = null) =>

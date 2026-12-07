@@ -112,7 +112,7 @@ export const REGLAS_ARMA = {
   'Silent': 'Silenciosa', 'Stun': 'Aturdidora', 'Torrent': 'Ráfaga',
   // palabras clave y reglas propias de un comando (el * remite a su ficha)
   'Explosive*': 'Explosiva*', 'Hidden*': 'Posición oculta*',
-  'Toxic': 'Tóxica', 'Poison': 'Veneno', 'Headhunter': 'Cazacabezas*', 'Sensory': 'Cazador sensorial*', 'Demolishing': 'Golpes demoledores*', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*',
+  'Toxic': 'Tóxica', 'Poison': 'Veneno', 'Headhunter': 'Cazacabezas*', 'Sensory': 'Cazador sensorial*', 'Demolishing': 'Golpes demoledores*', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*', 'Banishment*': 'Destierro dimensional*',
 };
 // Una regla de arma en español, con su parámetro: 'Range 8"' -> 'Alcance 8″',
 // 'Heavy (Reposition only)' -> 'Pesada (solo Reposicionarse)', 'Seek Light' -> 'Buscadora (Ligero)'.
@@ -486,6 +486,7 @@ export const T = {
         saturate: 'Saturación: sin salvación por cobertura',
         devastating: `Devastadora: ${v} de daño inmediato`, piercing: `Penetración: ${v} ${v === '1' ? 'dado' : 'dados'} de defensa menos`,
         hot: `Sobrecalentamiento: ${v} de daño al tirador`,
+        hiperescudos: `Hiperescudos: repite los ${v} de su defensa`, banishment: 'Destierro dimensional', estallido: 'Estallido de escudos: ignora un daño normal',
       })[k] || s;
     },
     fueraDeAlcance: (n, arma, alc, dist) => `<b>${n}</b> está fuera del alcance de ${arma}: ${pulg(dist)} (Alcance ${pulg(alc)}).`,
@@ -673,6 +674,7 @@ export const T = {
     asquerosamente: ["Asquerosamente resistentes", "Cuando un dado de ataque le haría 3 o más de daño a un Marine de Plaga amigo, tira 1D6: con 4 o más, ese daño baja en 1."],
     degolladorez: ["Degolladorez", "Los Orkomandos (salvo el Garrapato Bomba) pueden hacer la acción Cargar aunque tengan orden de ocultarse, y conservan esa orden después."],
     furiaAsesina: ["Furia asesina", "La primera vez que un daño incapacitaría a un Expoliagor, en su lugar queda con 1 herida y recibe una ficha de Furia asesina: los dados de ataque que quedaban se descartan y, si tenía orden de ocultarse, pasa a trabarse. Con la ficha está lesionado, no puede ocultarse, ni recoger marcadores, ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta como 1 para controlar marcadores. Queda incapacitado al terminar su activación o reacción, o si recibe un segundo golpe normal en combate."],
+    matrizNodos: ["Matriz de nodos de obeliscos", "Tienes 3 marcadores de Nodo de obeliscos. En la fase de estrategia del 1.er punto de inflexión los colocas en tu territorio; en las siguientes puedes mover cada uno hasta 3″. Dos nodos a 6″ o menos se unen con una franja de 20 mm: los nodos unidos y esas franjas son tu matriz. Tus agentes del Círculo dentro de ella tienen Certera 1 en las armas de su ficha y +1 LPA (hasta 3). Además, cada nodo controla los marcadores de objetivo a 1″ o menos si ningún enemigo los disputa; si llegan nodos de los dos bandos, ninguno lo controla."],
     dones: ["Dones de Tzeentch", "Antes de la batalla, cada Hechicero recibe un Don de Tzeentch distinto, que le da una habilidad propia. Se elige en la formación: toca a un Hechicero y busca la sección Elecciones de su panel."],
   },
   // efectos de la Garra Némesis en la partida (src/ui/nemesis.js)
@@ -744,6 +746,7 @@ export const T = {
       '3466172522': { desc: 'Marines de la Guardia de la Muerte: lentos y resistentes, envenenan todo lo que tocan.', dificultad: 'media', estilo: 'Aguante y veneno' },
       '3348911404': { desc: 'Orkos astutos y muy numerosos: aparecen por todas partes con dinamita y ganas de pelea.', dificultad: 'media', estilo: 'Emboscada y combate' },
       '3464059773': { desc: 'Hombres Bestia del Caos: diez agentes frágiles pero furiosos, que arrasan en combate.', dificultad: 'media', estilo: 'Cuerpo a cuerpo' },
+      '3592724257': { desc: 'Un Geomante necrón y sus constructos canópticos, potenciados por una red de nodos de obeliscos en la mesa.', dificultad: 'alta', estilo: 'Control de la mesa' },
     },
   },
   formacion: {
@@ -816,6 +819,7 @@ export const T = {
       '2272196183': 'Marines Espaciales versátiles: disparan o combaten dos veces y adaptan su doctrina.',
       '3466172522': 'Marines de la Guardia de la Muerte: lentos, resistentes y envenenan todo lo que tocan.',
       '3464059773': 'Hombres Bestia del Caos: diez agentes frágiles pero furiosos, que no caen a la primera y arrasan en combate.',
+      '3592724257': 'Un Geomante necrón con sus constructos canópticos: tres nodos de obeliscos en la mesa forman una matriz que los potencia.',
       '3272457903': 'Comando casero de los Seraphon: Saurios y Kroxigor al frente, con Eslizones de apoyo.',
     },
     comandoAgentes: n => `${n} ${n === 1 ? 'agente' : 'agentes'}`,
@@ -938,6 +942,14 @@ export const T = {
   // Qué hace cada ardid, con nuestras palabras (por su nombre oficial: src/i18n/nombres.js).
   // Los que no están aquí se muestran sin descripción.
   ardidDesc: {
+    "Hiperescudos": "Cuando le disparan a un agente del Círculo Canóptico que está en tu matriz, o con tu matriz interpuesta, repites sus dados de defensa de un mismo resultado (la app elige el resultado fallado que más se repite).",
+    "Amplificación transdinámica": "Cuando un agente del Círculo Canóptico dispara con tu matriz interpuesta, o a un blanco que está en tu matriz, sus armas tienen Incesante.",
+    "Repulsión criptogravítica": "Una vez por acción, el primer movimiento de un enemigo dentro de tu matriz le cuesta 1″ más (si no le alcanza, no puede entrar). Aún no está en la app.",
+    "Drenaalmas": "Las armas de combate de un enemigo que está en tu matriz, o que combate o contraataca contra un agente del Círculo Canóptico que está en ella, tienen 1 menos en sus dos valores de Daño (mínimo 2).",
+    "Estallido de escudos": "Cuando un dado de ataque le haría daño normal a un agente del Círculo Canóptico que está en tu matriz, o con tu matriz interpuesta, ignoras ese daño.",
+    "Animar nodos de obeliscos": "Cuando te toca activar a un agente, en su lugar mueves tus nodos de obeliscos hasta 6″ entre todos (cada movimiento se redondea a la pulgada). Después activa tu oponente.",
+    "Respuesta nodal": "Durante la activación de un agente del Círculo Canóptico, cambias un ardid de estrategia que ya usaste en este punto de inflexión por otro, o usas uno ahora. Aún no está en la app.",
+    "Esclavo para el sacrificio": "Cuando eligen a tu Geomante para combatir o como blanco de un disparo, otro constructo canóptico a 3″ o menos y visible ocupa su lugar (no sirve contra Área ni Ráfaga). Aún no está en la app.",
     "Portento": "Cuando un dado de ataque le inflige daño normal al Visionario, puedes gastar 1 punto de Clarividencia para ignorar ese daño (una vez por punto de inflexión).",
     "Arrancadle la piel": "Una vez por punto de inflexión, el Robapieles incapacitó a un enemigo en su zona de control: elige a otro enemigo a 6″ o menos de él o del incapacitado y visible, que no podrá controlar marcadores hasta el siguiente punto de inflexión.",
     "Venimos a por vosotros": "Cuando activas a un agente de la Garra Némesis, si su primera acción es Cargar, al terminar ese movimiento puedes hacerle 1D3 de daño a un enemigo en su zona de control.",
@@ -1124,7 +1136,7 @@ export const T = {
   marcadores: {
     objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
     mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
-    escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado',
+    escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado', nodo: 'Nodo de obeliscos',
   },
   granadas: {
     colocaHumo: 'Toca el mapa para colocar el humo: a 6″ o menos y donde este agente pueda verlo.',
@@ -1159,6 +1171,9 @@ export const T = {
       pendiente_movimiento: 'Aún no está en la app: necesita mover atravesando la zona de control de los enemigos.',
       pendiente_acciones: 'Aún no está en la app: encadena una acción libre de Combatir y otra de Disparar en zona de control.',
       pendiente_blancos: 'Aún no está en la app: necesita cambiar quién es un blanco válido.',
+      pendiente_controlCanoptico: 'Aún no está en la app: necesita que otro agente actúe en medio de esta activación.',
+      pendiente_brechaMolecular: 'Aún no está en la app: necesita cambiar cómo se mueve el agente en su siguiente acción.',
+      yaEsePIAgente: 'Este agente ya la hizo en este punto de inflexión.',
     },
     granadaHumo: { nombre: 'Granada de humo',
       desc: 'Granada. Gasta uno de los usos de granadas especiales de tu comando. Coloca un marcador de humo a 6″ o menos, visible para este agente. Quien esté entero dentro de su área de 1″ cuenta como ofuscado frente a agentes a más de 2″, y al revés; al disparar a un enemigo entero dentro, Penetración 2 baja a 1 y Críticos de penetración 2 baja a 1. Dura 1D3 activaciones desde el siguiente punto de inflexión, o hasta el final de ese punto de inflexión.' },
@@ -1203,6 +1218,18 @@ export const T = {
       desc: 'Acción libre de Combatir y otra de Disparar (o al revés), con la pistola automática aun en zona de control. (Pendiente.)' },
     capaOscuridad: { nombre: 'Capa de oscuridad',
       desc: 'Psíquica. Los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido. (Pendiente: falta cambiar quién es blanco válido.)' },
+    perturbacionGeomantica: { nombre: 'Perturbación geomántica',
+      desc: 'Elige un punto a 8″ o menos de este agente (debería estar en un elemento de terreno y verse; la app no lo comprueba). Tira 2D6 por cada agente a 2″ o menos de ese punto: si saca más que sus heridas restantes, sufre la diferencia como daño. No con orden de ocultarse ni en la zona de control de un enemigo.' },
+    controlCanoptico: { nombre: 'Control canóptico',
+      desc: 'Un constructo canóptico amigo a 6″ o menos y visible (o en tu matriz y visible) hace al momento una acción libre de 1 PA, sin moverse más de 2″. No como reacción ni en la zona de control de un enemigo. (Aún no está en la app.)' },
+    brechaMolecular: { nombre: 'Brecha molecular',
+      desc: 'Un agente del Círculo a 6″ o menos y visible (o en tu matriz): la próxima vez que haga una acción de movimiento, en vez de moverse lo retiras y lo vuelves a colocar a una distancia igual o menor que su Movimiento (3″ si es Correr). (Aún no está en la app.)' },
+    sobrecarga: { nombre: 'Sobrecarga',
+      desc: 'Un constructo canóptico amigo a 3″ o menos y visible (o, si los dos están en tu matriz, cualquiera dentro de ella) suma 1 a su LPA hasta el final de su siguiente activación.' },
+    sobrecargaCraneal: { nombre: 'Sobrecarga craneal',
+      desc: 'Un enemigo a 3″ o menos y visible (o, si los dos están en tu matriz, cualquiera dentro de ella) resta 1 a su LPA hasta el final de su siguiente activación.' },
+    hazNanoescarabajos: { nombre: 'Haz de nanoescarabajos',
+      desc: 'Un agente del Círculo herido a 6″ o menos y visible (o, si los dos están en tu matriz, cualquiera dentro de ella) recupera hasta 3D3 heridas. Una vez por punto de inflexión.' },
     flujoTemporal: { nombre: 'Flujo temporal',
       desc: 'Psíquica. Coloca un marcador junto a un agente amigo a 6″ o menos; al final de su siguiente activación vuelve a aparecer junto al marcador. (Pendiente: faltan los marcadores en la mesa.)' },
     log: {
@@ -1216,6 +1243,41 @@ export const T = {
       granadaAturdidora: (a, b) => `${a} lanza una granada aturdidora a ${b}:`,
     },
     logRitual: (a, b, total, curadas) => `${a} hace el Ritual de reconstitución sobre ${b}: 2D3 = ${total}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
+  },
+  // Círculo Canóptico (src/game/canoptico.js, src/ui/canoptico.js)
+  canoptico: {
+    nodo: n => `Nodo ${n}`, listo: 'Listo',
+    gambitoTitulo: 'Nodos de obeliscos',
+    gambitoColocar: 'Colocar los nodos', gambitoColocarDesc: 'Toca tu territorio tres veces para poner tus 3 nodos de obeliscos. Si no lo haces, se colocan solos al empezar el tiroteo.',
+    colocados: 'Tus 3 nodos ya están en la mesa. Desde el 2.º punto de inflexión podrás moverlos hasta 3″ cada uno.',
+    gambitoMover: 'Mover los nodos', gambitoMoverDesc: 'Puedes mover cada nodo hasta 3″. Es opcional.',
+    colocaNodo: (n, de) => `Toca tu territorio (tu mitad de la mesa) para colocar el nodo de obeliscos ${n} de ${de}. Los nodos a 6″ o menos se unen y forman la matriz.`,
+    mueveNodo: max => `Toca dónde va el nodo: hasta ${pulg(max)} de donde está. Esc cancela.`,
+    moverTexto: max => `Elige un nodo para moverlo hasta ${pulg(max)}, o Listo para seguir.`,
+    animarTexto: queda => `Elige un nodo para moverlo. Te quedan ${pulg(queda)} entre todos (cada movimiento se redondea a la pulgada).`,
+    animarTurno: 'Animar nodos de obeliscos solo se usa cuando te toca activar a un agente.',
+    fueraMesa: 'Ese punto está fuera de la mesa.', fueraTerritorio: 'Tiene que estar en tu territorio: tu mitad de la mesa.',
+    encima: 'Ahí ya hay otro nodo.', demasiadoLejos: max => `Está a más de ${pulg(max)}.`,
+    logColoca: n => `Nodo de obeliscos ${n} colocado.`,
+    logMueve: d => `Un nodo de obeliscos se mueve ${pulg(d)}.`,
+    logSolos: b => `Los nodos de obeliscos del bando ${b} se colocan solos en su territorio.`,
+    logAnimar: 'Animar nodos de obeliscos: los nodos cambian de posición; ahora activa el rival.',
+    logDespiertos: n => `Nodos de obeliscos despiertos: ${n} ${n === 1 ? 'uso' : 'usos'} de Animar nodos de obeliscos sin coste.`,
+    logEstallido: n => `Estallido de escudos: ${n} ignora el daño de ese dado normal.`,
+    perturbacionPista: 'Toca un punto a 8″ o menos de este agente (en un elemento de terreno que vea). Esc cancela.',
+    perturbacionLejos: 'Está a más de 8″ de este agente.',
+    perturbacion: n => `<b>${n}</b> hace una Perturbación geomántica:`,
+    perturbacionUno: (n, t, d) => `${n} (2D6 = ${t}) ${d ? `sufre ${d} de daño` : 'no sufre daño'}.`,
+    perturbacionNadie: 'no hay agentes a 2″ o menos de ese punto.',
+    logSobrecarga: (a, b) => `${a} sobrecarga a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
+    logCraneal: (a, b) => `${a} lanza una Sobrecarga craneal a ${b}: resta 1 a su LPA hasta el final de su siguiente activación.`,
+    sinEfecto: ' No surte efecto (ya tenía ese cambio).',
+    logHaz: (a, b, total, curadas) => `${a} lanza un Haz de nanoescarabajos sobre ${b}: 3D3 = ${total}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
+    logAtaud: (n, d, curadas) => `Ataúd de nanoescarabajos: <b>${n}</b> se activa y recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'} (1D3 = ${d}).`,
+    cambiafases: n => ` — Cambiafases: la Penetración contra ${n} baja 1`,
+    destierro: (n, t, cae) => ` — Destierro dimensional: 2D6 = ${t}${cae ? `; <b>${n}</b> queda incapacitado` : `, no basta contra ${n}`}`,
+    defensa: (a, b, d) => ` — Defensa agresiva de ${a}: 1D3 = ${d}, ${b} sufre 1 de daño`,
+    defensaNada: (a, d) => ` — Defensa agresiva de ${a}: 1D3 = ${d}, sin efecto`,
   },
   // Orkomandos (src/game/kommandos.js, src/ui/kommandos.js)
   kommandos: {
@@ -1511,6 +1573,7 @@ export const T = {
       pielDesollada: 'Piel desollada', cepoCadena: 'Cepo de cadena', trofeoAtroz: 'Trofeo atroz', inhibidores: 'Inhibidores de comunicaciones',
       campanas: 'Campanas de la plaga', granadasPlaga: 'Granadas de plaga', municionPlaga: 'Munición de plaga', ventilacion: 'Ventilación de veneno',
       adornos: 'Adornos de bronce', marcas: 'Marcas sangrantes', selloCaos: 'Sello del Caos', pintura: 'Pintura de guerra',
+      ataud: 'Ataúd de nanoescarabajos', cambiafases: 'Cambiafases', manipulador: 'Manipulador de matriz', nodosDespiertos: 'Nodos de obeliscos despiertos',
       sellos: 'Sellos de pureza', relicarios: 'Relicarios del capítulo', escudos: 'Escudos decorativos', auspex: 'Auspex',
       puntas: 'Puntas de obsidiana', escudosEstegadon: 'Escudos de piel de estegadón', plumas: 'Plumas incandescentes', idolo: 'Ídolo de los Ancestrales', tambores: 'Tambores de guerra',
       deposito: 'Depósito de munición', alambre: 'Alambre de púas', comunicaciones: 'Aparato de comunicaciones', minas: 'Minas',
@@ -1518,6 +1581,10 @@ export const T = {
       granadasEspeciales: 'Granadas especiales', granadasExplosivas: 'Granadas explosivas', cargaDemolicion: 'Carga de demolición',
     },
     desc: {
+      ataud: 'Cada vez que se activa un agente del Círculo Canóptico, recupera hasta 1D3 heridas perdidas.',
+      cambiafases: 'Una vez por punto de inflexión, cuando le disparan a tu Geomante, la Penetración del arma baja 1 (Penetración 1 desaparece). La app lo usa sola la primera vez que haga falta.',
+      manipulador: 'Una vez por batalla, durante la activación o reacción de un agente del Círculo, tu Geomante cuenta como un cuarto nodo de obeliscos. Aún no está en la app.',
+      nodosDespiertos: 'Al empezar la partida tiras 1D3: puedes usar Animar nodos de obeliscos sin gastar PM ese número de veces.',
       balas: 'Los bólteres infierno, pistolas bólter infierno y pistolas automáticas ganan Devastadora 1.',
       faucesdaemonicas: 'Las armas de combate de los Marines Rúbrica tienen +1 Ataque; al contraatacar, Certera 1.',
       tunicas: 'Una vez por punto de inflexión y agente, un dado que iba a hacer daño crítico a un Hechicero hace daño normal.',
@@ -1564,7 +1631,7 @@ export const T = {
   // Las opciones se resumen con nuestras palabras, por su id.
   faccion: {
     titulo: { veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasVisionario: 'Elige su equipo', armasPesado: 'Elige su arma pesada', armasCombatiente: 'Elige sus armas', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
-      armasSargentoAsalto: 'Elige sus armas', armasSargento: 'Elige sus armas', armasTiradorIntercesor: 'Elige su rifle bólter', armasCombatienteIntercesor: 'Elige su arma' },
+      armasSargentoAsalto: 'Elige sus armas', armasSargento: 'Elige sus armas', armasTiradorIntercesor: 'Elige su rifle bólter', armasCombatienteIntercesor: 'Elige su arma', armasTrepatumbas: 'Elige su arma', armasCombatienteCC: 'Elige su arma' },
     tituloGenerico: 'Regla de facción: elige',
     sub: (n, i, total, unica, cuantos = 1) => `Para ${cuantos > 1 ? `los ${cuantos} ${n}` : n}${total > 1 ? ` (${i} de ${total})` : ''}.${unica && total > 1 ? ' Cada opción solo puede elegirla un agente.' : ''}`,
     pendiente: '(aún no tiene efecto en la app)',
@@ -1794,6 +1861,23 @@ export const T = {
       '3466172522:combatiente': [
         ['Fortaleza repugnante', 'Cuando le disparan, los 5+ de sus dados de defensa son éxitos críticos.'],
         ['Tóxica (regla de arma)', 'Si el enemigo tenía una ficha de Veneno tuya al empezar la acción, el arma suma 1 a ambos Daños.'],
+      ],
+      '3592724257:geomante': [
+        ['Matriz de nodos de obeliscos (regla de facción)', 'Tus nodos unidos forman la matriz: tus agentes dentro tienen Certera 1 y +1 LPA (hasta 3). Los nodos controlan marcadores de objetivo a 1″ o menos sin enemigos.'],
+        ['Control de nodo de obeliscos', 'En las acciones de misión que piden controlar un marcador (salvo Recoger marcador y Recuperar), puede medir el control desde uno de tus nodos; y puede Operar portillo con una escotilla a 1″ o menos de un nodo.', 'pendiente'],
+      ],
+      '3592724257:trepatumbas': [
+        ['Centinela armado', 'Con orden de ocultarse, tu rival no puede usar terreno ligero para dejarlo como blanco no válido (aunque sí le da cobertura).', 'pendiente'],
+        ['Firmeza', 'Al controlar marcadores cuenta siempre LPA 3, aunque su LPA haya cambiado.'],
+        ['Destierro dimensional (Aislador)', 'Después de usar el Aislador transdimensional, si hizo daño o guardó algún crítico, tira 2D6: si saca más que las heridas restantes del blanco, este queda incapacitado.'],
+      ],
+      '3592724257:reanimador': [
+        ['Reanimar', 'Una vez por punto de inflexión, cuando otro agente del Círculo a 6″ o menos y visible (o los dos en tu matriz) iba a quedar incapacitado, se queda con 1 herida, hace un Correr libre y los dos pierden 1 de LPA hasta el final de su siguiente activación.', 'pendiente'],
+      ],
+      '3592724257:combatiente': [
+        ['Defensa agresiva', 'Si lo incapacita un enemigo a 2″ o menos, tira 1D3: con 2 o más, ese enemigo sufre 1 de daño.'],
+        ['Constructo prescindible', 'No cuenta para la operación de bajas de tu rival: ni al empezar ni al quedar incapacitado.'],
+        ['Escabullirse incesantemente', 'Como gambito de estrategia, desde el 2.º punto de inflexión, si te quedan menos de tres Combatientes, despliegas otro en tu zona de descenso, apostado y con orden de ocultarse.', 'pendiente'],
       ],
       '3348911404:noble': [
         ['Degolladorez (regla de facción)', 'Tus Orkomandos (salvo el Garrapato Bomba) pueden Cargar aunque tengan orden de ocultarse, y la conservan.'],

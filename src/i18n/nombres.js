@@ -16,6 +16,7 @@ import sauriosLustria from '../data/teams/saurios-lustria.js';
 import marinesPlaga from '../data/teams/marines-plaga.js';
 import kommandos from '../data/teams/kommandos.js';
 import fellgor from '../data/teams/fellgor.js';
+import circuloCanoptico from '../data/teams/circulo-canoptico.js';
 
 export const COMANDOS = {
   'Angels of Death': 'Ángeles de la Muerte',
@@ -25,6 +26,7 @@ export const COMANDOS = {
   'Ork Kommandos': 'Orkomandos',
   'Seraphon': 'Saurios de Lustria',
   'Fellgor Ravagers': 'Expoliagores Impíos',
+  'Canoptek Circle': 'Círculo Canóptico',
 };
 
 export const AGENTES = {
@@ -89,6 +91,12 @@ export const AGENTES = {
   'Shaman': 'Chamán',
   'Toxhorn': 'Putrecuerno',
   'Vandal': 'Vándalo',
+  // Círculo Canóptico
+  'Geomancer': 'Geomante',
+  'Tomb Crawler': 'Trepatumbas Canóptico',
+  'Macrocyte Accelerator': 'Acelerador Macrocito Canóptico',
+  'Macrocyte Reanimator': 'Reanimador Macrocito Canóptico',
+  'Macrocyte Warrior': 'Combatiente Macrocito Canóptico',
   // Garra Némesis
   'Visionary': 'Visionario',
   'Fearmonger': 'Siembramiedos',
@@ -102,7 +110,7 @@ export const AGENTES = {
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, circuloCanoptico]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 
@@ -156,6 +164,9 @@ export const ARMAS = {
   'Plasma gun': 'Rifle de plasma',
   'Heavy bolter': 'Bólter pesado',
   'Missile launcher': 'Lanzamisiles',
+  // Círculo Canóptico
+  'Twin gauss reaper': 'Segador gauss doble',
+  'Transdimensional isolator': 'Aislador transdimensional',
   // como las abrevian los mods entre paréntesis
   'Blades': 'Armas',
   'Blade & Shield': 'Arma y escudo',

@@ -111,3 +111,24 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 - [ ] Modelo 3D del Combatiente: el mod de Steam (`3464059773`) no trae un modelo para él.
 - Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_FELLGOR`, "confirmar costo").
 - Supuestos a confirmar: con la ficha ganada, el agente queda con 1 herida (el texto no dice cuántas); Emboscada y Determinación temeraria siguen la fe de erratas (la carta impresa es la versión anterior); en Disparos desgarradores, "ese primer agente amigo" es el que dispara ahora; en Gong de guerra no cuenta el propio Pena de Muerte; en la regla de facción la acción del Vándalo se llama "Golpe de barrido" y en su hoja "Golpe circular" (se usa el de la hoja); un golpe cuenta para el "segundo golpe normal" solo si hace daño; Cazador sensorial usa un crítico si te queda alguno; Filos giratorios se ofrece siempre antes del primer dado y con la computadora se usa solo; Incitar furia no afecta a Putrecuerno (ignora cambios de LPA).
+
+## Círculo Canóptico / Canoptek Circle (`src/data/teams/circulo-canoptico.js`, `src/game/canoptico.js`, `src/ui/canoptico.js`)
+
+Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes gauss y tesla son los mismos escaneos).
+
+- [x] Fichas de los 5 agentes con la fe de erratas de octubre de 2026; composición fija (1 + 2 + 1 + 1 + 3); opciones de arma
+  por agente y como mucho un Aislador transdimensional (`max` en la opción; `agotadas` en `src/game/formacion.js`).
+- [x] Nodos de obeliscos como marcadores de la mesa (tipo `nodo`), con su número; matriz dibujada en 2D y 3D.
+- [x] Gambito: colocar los 3 nodos en el 1.er PI (en tu territorio) y moverlos hasta 3″ en los siguientes. Si nadie los coloca
+  (o es la computadora), se colocan solos al pasar al tiroteo.
+- [x] Matriz: Certera 1 y +1 LPA (hasta 3; se pone y se quita según dónde esté el agente); los nodos controlan marcadores de objetivo.
+- [x] Ardides: Hiperescudos, Amplificación transdinámica, Drenaalmas, Estallido de escudos y Animar nodos de obeliscos.
+- [x] Equipo: Ataúd de nanoescarabajos, Cambiafases y Nodos de obeliscos despiertos.
+- [x] Acciones: Perturbación geomántica, Sobrecarga, Sobrecarga craneal, Haz de nanoescarabajos (con la alternativa de la matriz).
+- [x] Reglas: Firmeza, Constructo prescindible, Defensa agresiva, Destierro dimensional.
+- [ ] Pendientes: Repulsión criptogravítica (cobrar 1″ al entrar en la matriz), Respuesta nodal, Esclavo para el sacrificio,
+  Manipulador de matriz, Control canóptico, Brecha molecular, Reanimar, Escabullirse incesantemente, Centinela armado y Control
+  de nodo de obeliscos.
+- [ ] Supuestos a confirmar: distancia entre nodos de borde a borde; "en la matriz" = la peana la toca; "interpuesta" = la línea
+  de centro a centro la cruza; los muros aún no cortan la matriz; tamaño del marcador (1″); coste de los ardides (1 PM).
+- [ ] La computadora no usa los ardides ni mueve los nodos.

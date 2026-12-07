@@ -18,6 +18,7 @@ import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
 import { colocarNube } from './plaga.js';
+import { cancelarToque, toqueCanoptico } from './canoptico.js';
 import { colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot, toggleOrder } from './panels.js';
 import { mayControl } from '../net/sync.js';
 import { cancelMarker, placeMarkerAt } from './ops.js';
@@ -151,7 +152,7 @@ const measuring = () => T.mover.medida(RULES.increment);
 
 // pointerdown on a token: arm a drag (it activates once the pointer moves a little)
 export function armDrag(op, ev, from3d = false) {
-  if (!op || !op.alive || state.mode === "ruler" || state.mode === "target" || despliegueActivo()) return false;
+  if (!op || !op.alive || state.mode === "ruler" || state.mode === "target" || state.mode === "canoptico" || despliegueActivo()) return false;   // canoptico: tocar la mesa (nodos), aunque sea sobre un agente
   if (state.recolocar && state.recolocar.id !== op.id) cancelarRecolocar();
   state.drag = {op, sx: op.x, sy: op.y, cx0: ev.clientX, cy0: ev.clientY, pid: ev.pointerId, from3d,
                 goal: null, path: null, total: 0, valid: false, active: false};
@@ -439,6 +440,7 @@ export function wireInput() {
     if (state.mode === "marker" && placeMarkerAt(x, y)) return;
     if (state.mode === "humo" && colocarHumo(x, y)) return;
     if (state.mode === "nube" && colocarNube(x, y)) return;
+    if (state.mode === "canoptico" && toqueCanoptico(x, y)) return;   // nodos de obeliscos, Perturbación geomántica
     if (state.mode === "ruler") {
       if (state.rulerPts.length >= 2) state.rulerPts = [];
       state.rulerPts.push([x, y]);
@@ -457,6 +459,6 @@ export function wireInput() {
     opMenuAt(OPS.find(o => o.id === gEl.getAttribute("data-oid")), ev);
   });
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") { cancelarRecolocar(); cancelMarker(); cancelMode(); renderAll(); }
+    if (ev.key === "Escape") { cancelarToque(); cancelarRecolocar(); cancelMarker(); cancelMode(); renderAll(); }
   });
 }

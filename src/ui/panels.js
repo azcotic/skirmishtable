@@ -12,6 +12,8 @@ import { conectarHumo, conectarMarcadores } from './unicas.js';
 import './plaga.js';
 import { conectarPlaga, ventilacionDe } from './plaga.js';
 import './kommandos.js';
+import './canoptico.js';
+import { ataudPendiente, conectarCanoptico, curarAtaud, perturbacion, trasCombateCC, trasDisparoCC, unicaConObjetivo } from './canoptico.js';
 import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { esPlaga } from '../game/plaga.js';
@@ -125,7 +127,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
-conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarCanoptico(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -253,7 +255,7 @@ async function disparosSecundarios(a, what, lista) {
         let line = `${T.disparo.secundario} ` + T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
         if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; }
         else if (isInjured(b)) line += T.heridas.lesionado;
-        line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die);
+        line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die) + trasDisparoCC(a, b, r, die);
         logLine(line + fairNote(n), r.dmg > 0, true);
         rolled(n, done);
         fin();
@@ -415,6 +417,7 @@ export async function doShoot() {
       if (a.wounds === 0) { a.alive = false; line += T.heridas.incapacitado; }
     }
     line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die);     // Devastadora con distancia, Aturdidora
+    line += trasDisparoCC(a, b, r, die);  // Círculo Canóptico: Destierro dimensional, Defensa agresiva, Cambiafases
     const escena = escenaCombate({ tipo: "shoot", a, b, atq: { dice: r.atk.dice, hit: r.hit }, def: { dice: r.dfn.dice, hit: effSave(b) }, antes: vidaAntes, armas: [r.w.name, null],
       veneno: [false, line.includes(T.disparo.terrotoxinas(b.name)) || line.includes(T.plaga.ficha(b.name))],
       resumen: T.escenaCombate.dispara(nombreColor(a), nombreColor(b), r.dmg) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : isInjured(b) ? T.escenaCombate.lesionado(nombreColor(b)) : "") });
@@ -552,6 +555,7 @@ export function doFight(opts = {}) {
     }
     line += textoPasos(r.pasos, a, b) + textoPasosK(r.pasos, a, b);   // Mordisco, Semilla de renacimiento y Ez lo mejor ke zabez hazer?
     line += textoPasosFellgor(r.pasos, a, b);   // Furia asesina y Cazacabezas
+    line += trasCombateCC(a, b, die);           // Defensa agresiva (Círculo Canóptico)
     sincronizarFuria(a); sincronizarFuria(b);
     const escena = escenaCombate({ tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
       veneno: [envenenados.includes(a), envenenados.includes(b)],
@@ -668,11 +672,31 @@ function comprobarVenenoPlaga() {
     if (why) tirandoVenenoPlaga = false;
   }, 0);
 }
+// Ataúd de nanoescarabajos (Círculo Canóptico): al activarse, el agente recupera hasta 1D3 heridas
+let tirandoAtaud = false;
+function comprobarAtaud() {
+  if (tirandoAtaud) return;
+  const op = OPS.find(o => ataudPendiente(o) && mayControl(o));
+  if (!op) return;
+  tirandoAtaud = true;
+  const what = { k: "ataud", by: op.id, at: op.id, tp: tray.tp };
+  setTimeout(() => {
+    const why = rollFor(what, (die, done, n) => {
+      tirandoAtaud = false;
+      if (!ataudPendiente(op)) { done(); return; }
+      const txt = curarAtaud(op, die);
+      if (txt) logLine(txt + fairNote(n), true, true);
+      rolled(n, done);
+    });
+    if (why) tirandoAtaud = false;
+  }, 0);
+}
 // El retrato del agente para su tarjeta (el mismo de su ficha 2D), o nada mientras no esté
 const retratoHtml = op => { const u = retrato(op); return u ? `<img class="opretrato" src="${u}" alt="" style="border-color:${TEAMCOL[op.team]}">` : ""; };
 export function renderCard() {
   comprobarVeneno();
   comprobarVenenoPlaga();                 // ¿alguien con terrotoxinas acaba de empezar su activación?
+  comprobarAtaud();                       // Ataúd de nanoescarabajos (Círculo Canóptico)
   comprobarInicio();                 // ¿ardides al empezar la activación?
   const c = document.getElementById("opcard");
   // todos los agentes usados: sugerir "Fin del PI" (en el marcador y en la barra de acciones)
@@ -961,6 +985,12 @@ async function usarUnica(op, id) {
     renderAll();
     return;
   }
+  if (id === "perturbacionGeomantica") {   // Perturbación geomántica (Geomante): un punto a 8″ o menos; 2D6 a cada agente a 2″
+    usandoUnica = true;
+    try { await perturbacion(op, { snapshot, rollFor, rolled, fairNote }); } finally { usandoUnica = false; }
+    renderAll();
+    return;
+  }
   if (id === "tanidoGong") {         // Tañido de gong (Pena de Muerte): su Salvación mejora 1 hasta el inicio de su siguiente activación
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); ponerEfecto(op, id, op, OPS);
@@ -1093,6 +1123,7 @@ async function usarUnica(op, id) {
     renderAll();
     return;
   }
+  if (UNICAS[id].canoptico && unicaConObjetivo(op, id, t, gastar, { rollFor, rolled, fairNote })) { renderAll(); return; }   // Círculo Canóptico
   if (id === "presagioCeleste") darPresagio(t); else ponerEfecto(op, id, t, OPS);
   gastar();
   logLine((T.unicas.log[id] || T.unicasSL.log[id])(op.name, t.name));

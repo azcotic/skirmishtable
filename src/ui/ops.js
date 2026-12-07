@@ -22,7 +22,10 @@ import { OPS } from '../engine/world.js';
 import { marcadoresDe, nuevoMarcador, quitar } from '../game/marcadores.js';
 import { options } from './options.js';
 import { bonoFinal, gradoDeBajas } from '../game/killop.js';
-import { prescindible } from '../game/kommandos.js';
+import { prescindible as garrapato } from '../game/kommandos.js';
+import { prescindibleCC } from '../game/canoptico.js';
+// Prescindible (Garrapato Bomba) y Constructo prescindible (Combatiente Macrocito del Círculo Canóptico)
+const prescindible = o => garrapato(o) || prescindibleCC(o);
 import { controlDeTodos } from '../engine/objetivos.js';
 
 const COLS = T.operaciones.cols;
