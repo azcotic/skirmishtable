@@ -16,6 +16,8 @@ import sauriosLustria from '../data/teams/saurios-lustria.js';
 import marinesPlaga from '../data/teams/marines-plaga.js';
 import kommandos from '../data/teams/kommandos.js';
 import fellgor from '../data/teams/fellgor.js';
+import exploradoresLobo from '../data/teams/exploradores-lobo.js';
+import caballerosGrises from '../data/teams/caballeros-grises.js';
 import circuloCanoptico from '../data/teams/circulo-canoptico.js';
 
 export const COMANDOS = {
@@ -25,7 +27,9 @@ export const COMANDOS = {
   'Plague Marines': 'Marines de Plaga',
   'Ork Kommandos': 'Orkomandos',
   'Seraphon': 'Saurios de Lustria',
+  'Grey Knights': 'Caballeros Grises',
   'Fellgor Ravagers': 'Expoliagores Impíos',
+  'Wolf scouts': 'Exploradores Lobo',
   'Canoptek Circle': 'Círculo Canóptico',
 };
 
@@ -80,6 +84,14 @@ export const AGENTES = {
   'Rokkit Boy': 'Chiko Kobete',
   'Slasha Snikrot': 'Rajador',
   'Snipa Boy': 'Francotiradork',
+  // Exploradores Lobo ('Gunner' ya está: Tirador)
+  'Pack Leader': 'Jefe de Manada',
+  'Fangbearer': 'Portacolmillos',
+  'Frosteye': 'Ojogélido',
+  'Trapmaster': 'Maestro Trampero',
+  'Rune Priest Skjald': 'Sacerdote Rúnico Escaldo',
+  'Hunter': 'Cazador',
+  'Fenrisian Wolf': 'Lobo Fenrisiano',
   // Expoliagores Impíos
   'Ironhorn': 'Cuernoférreo',
   'Deathknell': 'Pena de Muerte',
@@ -91,6 +103,13 @@ export const AGENTES = {
   'Shaman': 'Chamán',
   'Toxhorn': 'Putrecuerno',
   'Vandal': 'Vándalo',
+  // Caballeros Grises (comando casero, v3.1)
+  'Grey Knight Justicar': 'Justicar',
+  'Grey Knight Purifier': 'Purificador',
+  'Grey Knight Interceptor': 'Interceptor',
+  'Grey Knight Prognosticar': 'Prognosticador',
+  'Grey Knight Purgator': 'Purgador',
+  'Grey Knight Duelist': 'Duelista',
   // Círculo Canóptico
   'Geomancer': 'Geomante',
   'Tomb Crawler': 'Trepatumbas Canóptico',
@@ -110,7 +129,7 @@ export const AGENTES = {
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, circuloCanoptico]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 
@@ -154,6 +173,15 @@ export const ARMAS = {
   'Entropy': 'Entropía',
   'Plague wind': 'Viento de plaga',
   'Corrupted staff': 'Báculo corrompido',
+  // Caballeros Grises
+  'Nemesis force sword': 'Espada de fuerza némesis',
+  'Nemesis daemon hammer': 'Martillo daemon némesis',
+  'Nemesis warding stave': 'Bastón de custodia némesis',
+  'Nemesis falchions': 'Alfanjes némesis',
+  'Storm bolter': 'Bólter de tormenta',
+  'Psycannon': 'Psicañón',
+  'Incinerator': 'Incinerador',
+  'Psilencer': 'Psilenciador',
   // Garra Némesis
   'Bolt pistol': 'Pistola bólter',
   'Boltgun': 'Bólter',

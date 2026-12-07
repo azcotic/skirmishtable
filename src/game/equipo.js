@@ -27,8 +27,10 @@ const FACCION = {
   '3272457903': [{ id: 'puntas' }, { id: 'escudosEstegadon' }, { id: 'plumas' }, { id: 'idolo' }, { id: 'tambores' }],   // Saurios de Lustria
   '3466172522': [{ id: 'campanas' }, { id: 'granadasPlaga' }, { id: 'municionPlaga' }, { id: 'ventilacion' }],   // Marines de Plaga
   '3348911404': [{ id: 'rebanadoraz' }, { id: 'dinamita' }, { id: 'arpon' }, { id: 'culata' }],   // Orkomandos
+  '3604255424': [{ id: 'armasGelidas' }, { id: 'colgantes' }, { id: 'collares' }, { id: 'trofeos' }],   // Exploradores Lobo
   '3464059773': [{ id: 'adornos' }, { id: 'marcas' }, { id: 'selloCaos' }, { id: 'pintura' }],   // Expoliagores Impíos
   '3352828814': [{ id: 'pielDesollada' }, { id: 'cepoCadena' }, { id: 'trofeoAtroz' }, { id: 'inhibidores' }],   // Garra Némesis
+  '2591533422': [{ id: 'donEmperador', pendiente: true }, { id: 'bendicionSanctica', pendiente: true }, { id: 'plataVerdadera', pendiente: true }, { id: 'sellos' }],   // Caballeros Grises
   '3592724257': [{ id: 'ataud' }, { id: 'cambiafases' }, { id: 'manipulador', pendiente: true }, { id: 'nodosDespiertos' }],   // Círculo Canóptico
   '2272196183': [{ id: 'sellos' }, { id: 'relicarios' }, { id: 'escudos' }, { id: 'auspex' }],                              // Ángeles de la Muerte
 };

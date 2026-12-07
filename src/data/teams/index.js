@@ -14,9 +14,11 @@ import sauriosLustria from './saurios-lustria.js';
 import marinesPlaga from './marines-plaga.js';
 import kommandos from './kommandos.js';
 import fellgor from './fellgor.js';
+import exploradoresLobo from './exploradores-lobo.js';
+import caballerosGrises from './caballeros-grises.js';
 import circuloCanoptico from './circulo-canoptico.js';
 
-export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, circuloCanoptico];
+export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
 export const comandoPorId = id => COMANDOS.find(c => c.id === id || (c.ids || []).includes(id)) || null;
@@ -31,7 +33,7 @@ export function registrarComandos() {
     for (const [k, a] of Object.entries(c.agentes))
       KINDS[`${c.prefijo}.${k}`] = { apl: a.apl, move: a.move, save: a.save, wounds: a.wounds,
         weapons: a.armas.map(w => `${c.prefijo}.${w}`), nombre: a.nombre, lider: !!a.lider, comando: c.id,
-        habilidades: a.habilidades || [], astartes: !!a.astartes, astartesBolter: !!(a.astartes && c.astartesBolter), dobleCombate: !!a.dobleCombate, clave: k, palabras: a.palabras || [], unicas: a.unicas || [], peana: a.peana, imagen: a.imagen || null };   // palabras: HECHICERO, TZAANGOR…
+        habilidades: a.habilidades || [], astartes: !!a.astartes, astartesBolter: !!(a.astartes && c.astartesBolter), astartesPlasma: !!(a.astartes && c.astartesPlasma), dobleCombate: !!a.dobleCombate, clave: k, palabras: a.palabras || [], unicas: a.unicas || [], peana: a.peana, imagen: a.imagen || null };   // palabras: HECHICERO, TZAANGOR…
   }
   ajustesAgente.push(aplicarOpciones);
 }
@@ -169,7 +171,8 @@ export function agenteDeMuestra(side, teamId, clave) {
 }
 
 // El índice del modelo 3D de cada agente: el primer modelo libre del mod cuyo nombre empieza
-// por el del agente ("Tirador Marine Rúbrica (Cañón cosechaalmas)" para el Tirador Marine Rúbrica);
+// por el del agente ("Tirador Marine Rúbrica (Cañón cosechaalmas)" para el Tirador Marine Rúbrica),
+// mejor si entre paréntesis lleva una de sus armas;
 // si ya se usaron todos los de ese agente (dos combatientes y un solo modelo), se repite uno.
 export function modelosPara(ops, team) {
   const usados = new Set(), picks = {};
@@ -178,10 +181,12 @@ export function modelosPara(ops, team) {
     const nombre = KINDS[op.kind] && KINDS[op.kind].nombre;
     if (!nombre) continue;
     const suyo = m => m.name === nombre || m.name.startsWith(nombre + " (");
-    // si el modelo dice su arma entre paréntesis ("Trepatumbas Canóptico (Aislador transdimensional)"), mejor el que lleva la suya
-    const armaDe = m => (/((.+))$/.exec(m.name.slice(nombre.length)) || [])[1];
-    const lleva = m => { const a = armaDe(m); return !!a && (op.weapons || []).some(k => WPN[k] && WPN[k].name.startsWith(a)); };
-    let i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m) && lleva(m));
+    // mejor uno que porte su arma ("Purgador (Psicañón)" para el que lleva psicañón: Caballeros Grises)
+    const armas = (op.weapons || []).map(k => WPN[k] && WPN[k].name).filter(Boolean);
+    // (o con el arma de su paréntesis al principio: "Trepatumbas Canóptico (Segador gauss doble)" para el "Segador gauss doble (concentrado)")
+    const detalle = m => (/(([^()]+))$/.exec(m.name) || [])[1];
+    const conArma = m => armas.some(n => m.name.includes(`(${n}`) || (!!detalle(m) && n.startsWith(detalle(m))));
+    let i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m) && conArma(m));
     if (i < 0) i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m));
     if (i < 0) i = team.models.findIndex(suyo);
     if (i >= 0) { usados.add(i); picks[op.id] = i; }

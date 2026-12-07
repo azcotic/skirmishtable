@@ -138,6 +138,8 @@ export function effMove(op) {
 // Reglas que hacen ignorar los cambios por estar lesionado (p. ej. un ardid): (op) => true si lo ignora
 // Reglas que suman pulgadas a la distancia de Cargar (p. ej. Tambores de guerra): (op) => pulgadas más
 export const bonoCarga = [];
+// Reglas que suman pulgadas a la distancia de Correr (Marea de Celeridad): (op) => pulgadas más
+export const bonoCorrer = [];
 export const ignoraLesion = [];
 export const penalizaLesion = op => isInjured(op) && !ignoraLesion.some(f => f(op));
 // Reglas que cambian la defensa ya tirada (p. ej. un ardid): (dfn, defensor, w) => dfn nueva o null
@@ -161,7 +163,10 @@ export const ignoraSaturacion = [];
 // (agente) => true si la tiene. op.semillaUsada marca que ya se gastó. Se tira 1D6 con el mismo `die` de la tirada
 // (así los dos navegadores de una partida en línea llegan al mismo resultado): 4+ y se queda con 1 herida.
 export const renaceDe = [];
-export const puedeRenacer = op => !!op && !op.semillaUsada && renaceDe.some(f => f(op));
+export const puedeRenacer = op => !!op && !op.semillaUsada && (renaceDe.some(f => f(op)) || renaceSeguro.some(f => f(op)));
+// Reglas que, la primera vez en la batalla, dejan al agente con 1 herida sin tirar (Rudo veterano): (agente) => true
+export const renaceSeguro = [];
+const seguro = op => renaceSeguro.some(f => f(op));
 export const renaceCon = v => v >= 4;
 // Salvación efectiva (p. ej. Cohortes ordenadas): la mejor entre la base y la que den las reglas: (agente) => número o null
 export const ajustesSalvacion = [];
@@ -194,6 +199,7 @@ export function danarVida(est, i, dmg, die = est.die, con = null) {
   if (v.wounds > 0) return null;
   v.alive = false;
   if (!die || v.semillaUsada || !puedeRenacer({ ...est.ops[i], semillaUsada: false })) return null;
+  if (seguro(est.ops[i])) { v.semillaUsada = true; v.wounds = 1; v.alive = true; return { dado: null, ok: true, rudo: true }; }
   const dado = die(), ok = renaceCon(dado);
   v.semillaUsada = true;
   if (ok) { v.wounds = 1; v.alive = true; }
@@ -273,7 +279,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     break;
   }
   if (dfn.cover) notes.push("cover save banked");
-  for (const f of ajustesDefensa) { const d = f(dfn, b, w, { aN: aNorm, aC: aCrit, what }); if (d) { Object.assign(dfn, d); if (d.nota) notes.push(d.nota); } }
+  for (const f of ajustesDefensa) { const d = f(dfn, b, w, { aN: aNorm, aC: aCrit, what, die, save }); if (d) { Object.assign(dfn, d); if (d.nota) notes.push(d.nota); } }
   const rest = bloquear(aNorm, aCrit, dfn.norm, dfn.crit, w.dmgN, w.dmgC);
   // Asquerosamente resistentes (Marines de Plaga): cada dado de ataque que inflige 3 o más tira 1D6 y con 4+ baja 1
   // (rasgos(b).asqueroso === "siempre": Robustez enfermiza, baja 1 sin tirar, sin dejarlo por debajo de 2)
@@ -314,8 +320,11 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     else dmgTotal = Math.min(dmgTotal, b.wounds - 1);
   } else if (fr === "sin" && dmgTotal >= b.wounds && dmgTotal > 0) { dmgTotal = b.wounds - 1; furia = "gana"; }
   if (!furia && dmgTotal >= b.wounds && dmgTotal > 0 && puedeRenacer(b)) {
-    if (what.semillaDado == null) what.semillaDado = die();
-    semilla = { dado: what.semillaDado, ok: renaceCon(what.semillaDado) };
+    if (seguro(b)) semilla = { dado: null, ok: true, rudo: true };
+    else {
+      if (what.semillaDado == null) what.semillaDado = die();
+      semilla = { dado: what.semillaDado, ok: renaceCon(what.semillaDado) };
+    }
     if (semilla.ok) dmgTotal = b.wounds - 1;
   }
   return { w, hit, atk, dfn, dmg: dmgTotal, semilla, furia, notes, selfDmg, pen, cover, hotDado: hotV, atkN: aNorm, atkC: aCrit, dev, devArea, aura: !!aura, auraPosible,

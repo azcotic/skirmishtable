@@ -7,6 +7,7 @@ import { OPS } from '../engine/world.js';
 import { efectoEn } from '../game/unicas.js';
 import { ofuscado } from '../engine/shots.js';
 import { dentroDeHumo, esGranadero, rebajarPenetracion } from '../game/granadas.js';
+import { T } from '../i18n/es.js';
 import { segmentosCobertura } from '../engine/sight.js';
 
 let marcadoresDeMesa = () => [];
@@ -31,7 +32,7 @@ ajustesArma.push((w, a, b) => {
 // Ligera y portátil = terreno ligero; pesada = terreno pesado (con ocultarse, el blanco deja de ser válido).
 segmentosCobertura.push(() => marcadoresDeMesa().filter(m => TIPOS_BARRICADA[m.tipo]).map(m => {
   const h = (m.largo || 0) / 2, c = Math.cos(m.rot || 0), s = Math.sin(m.rot || 0);
-  return { id: 'M' + m.id, x1: m.x - c * h, y1: m.y - s * h, x2: m.x + c * h, y2: m.y + s * h, hard: TIPOS_BARRICADA[m.tipo] === 'pesada' };
+  return { id: 'M' + m.id, nombre: (T.marcadores[m.tipo] || m.tipo).toLowerCase(), x1: m.x - c * h, y1: m.y - s * h, x2: m.x + c * h, y2: m.y + s * h, hard: TIPOS_BARRICADA[m.tipo] === 'pesada' };
 }));
 
 // Granada de humo (src/game/granadas.js; los humos son marcadores de tipo 'humo' de tray.marcadores, que panels.js conecta aquí)

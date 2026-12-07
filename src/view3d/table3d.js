@@ -16,9 +16,9 @@ import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, rangeRings, shotEye, s
 import { engagements } from '../engine/engage.js';
 import { placeMarkerAt } from '../ui/ops.js';
 import { TTS_OPS } from '../data/tts-ops.js';
-import { hint } from '../ui/dom.js';
+import { esTactil, hint } from '../ui/dom.js';
 import { T } from '../i18n/es.js';
-import { armDrag, clickOp, opMenuAt, setBoardPicker } from '../ui/input.js';
+import { armDrag, clickOp, opMenuAt, setBoardPicker, tocarDestino } from '../ui/input.js';
 import { colocarEn, despliegueActivo } from '../ui/despliegue.js';
 import { closeOpMenu } from '../ui/opmenu.js';
 import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
@@ -473,8 +473,18 @@ function dibujarMarcador3D(g, m) {
     obj = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(hex, 0.5));
     obj.scale.setScalar(m.r); obj.position.set(m.x, 0.01, m.y);
   } else if (t.forma === "segmento") {
-    obj = new THREE.Mesh(geo("box", () => new THREE.BoxGeometry(1, 1, 1)), flatMat(hex, 0.9));
-    obj.scale.set(m.largo, 0.12, Math.max(0.2, m.r * 2)); obj.position.set(m.x, 0.07, m.y); obj.rotation.y = -(m.rot || 0);
+    // las barricadas son muros con volumen: la pesada alta y gruesa, la ligera y la portátil bajas (dan cobertura, ver sight.js);
+    // escalera y alambre siguen siendo barras bajas
+    const alto = m.tipo === "barricadaPesada" ? 1.4 : m.tipo === "barricadaLigera" || m.tipo === "barricadaPortatil" ? 0.7 : 0.12;
+    const grueso = alto > 0.12 ? 0.35 : Math.max(0.2, m.r * 2);
+    obj = new THREE.Mesh(geo("box", () => new THREE.BoxGeometry(1, 1, 1)), flatMat(hex, 0.95));
+    obj.scale.set(m.largo, alto, grueso); obj.position.set(m.x, alto / 2 + 0.01, m.y); obj.rotation.y = -(m.rot || 0);
+    if (alto > 0.12) {   // franja del color del bando en lo alto, para leer de quién es
+      const col = m.equipo === 0 || m.equipo === 1 ? parseInt(TEAMCOL[m.equipo].slice(1), 16) : hex;
+      const tapa = new THREE.Mesh(geo("box", () => new THREE.BoxGeometry(1, 1, 1)), flatMat(col, 1));
+      tapa.scale.set(m.largo, 0.08, grueso + 0.06); tapa.position.set(m.x, alto + 0.05, m.y); tapa.rotation.y = -(m.rot || 0);
+      g.add(tapa);
+    }
   } else {
     obj = new THREE.Mesh(geo("disco", () => new THREE.CylinderGeometry(1, 1, 0.04, 32)), flatMat(hex, 0.7));
     obj.scale.set(m.r, 1, m.r); obj.position.set(m.x, 0.03, m.y);
@@ -645,14 +655,18 @@ function init3D() {
     if (op && armDrag(op, ev, true)) { controls.enabled = false; ev.preventDefault(); return; }
     // en modo Apuntar no se arrastra: un toque sobre un agente lo marca como blanco (en el mapa 2D
     // lo hace el clic; aquí no hay clic sobre las fichas, así que se detecta el toque)
-    tapFicha = op && state.mode === "target" ? { id: op.id, x: ev.clientX, y: ev.clientY, pid: ev.pointerId, t: performance.now() } : null;
+    // con el dedo tampoco se arrastra (input.js, armDrag): un toque en una ficha la elige y un toque en la mesa es el destino del movimiento
+    const dedo = ev.pointerType === "touch";
+    tapFicha = op && (state.mode === "target" || dedo) ? { id: op.id, x: ev.clientX, y: ev.clientY, pid: ev.pointerId, t: performance.now(), dedo }
+             : !op && dedo ? { suelo: true, x: ev.clientX, y: ev.clientY, pid: ev.pointerId, t: performance.now(), dedo } : null;
   }, true);
   let tapFicha = null;
   window.addEventListener("pointerup", ev => {
     const t = tapFicha;
     tapFicha = null;
-    if (!t || ev.pointerId !== t.pid || state.mode !== "target") return;
+    if (!t || ev.pointerId !== t.pid || (state.mode !== "target" && !t.dedo)) return;
     if (Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 10 || performance.now() - t.t > 700) return;   // fue un giro de cámara, no un toque
+    if (t.suelo) { const p = view3D && three && groundPick(ev); if (p) tocarDestino(p[0], p[1], p[2]); return; }
     clickOp(t.id, true);
   });
   window.addEventListener("pointercancel", () => { tapFicha = null; });
@@ -1004,7 +1018,7 @@ export function flashOp3D(op) {
 }
 // The TTS models aren't on this server (third-party assets): say so instead of silently
 // showing block terrain, and offer to load them from Steam.
-const NOTE3D = T.vista.nota3d;
+const NOTE3D = esTactil ? T.vista.nota3dToque : T.vista.nota3d;
 function showModels(note) {
   const btn = document.getElementById("loadtts");
   btn.style.display = "none";

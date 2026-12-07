@@ -28,7 +28,7 @@ import { CTRL, WPN } from '../config.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
 import { UNICAS, unicasDe } from '../game/unicas.js';
-import { ajustesArma, ajustesDefensa, bloquear, clasificarAtaque, critDesde, d6, ignoraLesion, ignoraSaturacion, reduceMove, reduceNormal, reglasOp } from '../engine/dice.js';
+import { ajustesArma, ajustesDefensa, bloquear, bonoCarga, bonoCorrer, clasificarAtaque, critDesde, d6, ignoraLesion, ignoraSaturacion, isInjured, reduceMove, reduceNormal, reglasOp } from '../engine/dice.js';
 import { ignoraAturdir } from '../engine/efectos.js';
 import { ajustesCoste, cargarTrabado } from '../game/acciones.js';
 import { registrarDisparador } from '../game/disparadores.js';
@@ -36,7 +36,7 @@ import { comandoPorId, esArmaBolter, opcionesDe } from '../data/teams/index.js';
 import { KINDS, OPS, ajustarAgente } from '../engine/world.js';
 import { opGap } from '../engine/geometry.js';
 import { sightAnalysis } from '../engine/sight.js';
-import { camuflaje } from '../engine/shots.js';
+import { camuflaje, ofuscado } from '../engine/shots.js';
 import { conectarLogPlan, conectarPlan } from './saurios-plan.js';
 import './saurios-combate.js';   // Saurios de Lustria: semilla de renacimiento, mordisco, barrido, guardián, escurridizos...
 
@@ -53,6 +53,10 @@ export const ARDID = {
   furia: 'Furia predadora',
   colmillo: 'Colmillo en la brecha',
   espacio: 'Señor del Espacio y el Tiempo',
+  sombras: 'Marea de Sombras',
+  unidad: 'Marea de Unidad',
+  celeridad: 'Marea de Celeridad',
+  escalada: 'Marea de Escalada',
 };
 export const DOCTRINAS = ['devastadora', 'tactica', 'asalto'];
 
@@ -68,6 +72,9 @@ const activo = (s, nombre) => !!(tray && tray.ardides && (tray.ardides[s] || [])
 const perfil = op => (op && KINDS[op.kind]) || {};
 const aquelarre = op => perfil(op).comando === '3348897103';
 const angeles = op => perfil(op).comando === '2272196183';
+const caballeros = op => perfil(op).comando === '2591533422';
+// Fisiología transhumana y el Sello de pureza: los comparten Ángeles de la Muerte y Caballeros Grises
+const imperiales = op => angeles(op) || caballeros(op);
 const es = (op, palabra) => (perfil(op).palabras || []).includes(palabra);
 const amigos = op => OPS.filter(o => o.alive && o.deployed !== false && o.team === op.team && o.id !== op.id);
 const tiene = (w, r) => w.rules.some(x => x === r || x.startsWith(r.replace(/ \d+$/, '') + ' '));
@@ -398,10 +405,10 @@ for (const momento of ['inicioActivacion', 'finActivacion']) registrarDisparador
 registrarDisparador({
   id: 'fisiologia', ardid: 'Fisiología transhumana', momento: 'trasDefensa',
   quien: ctx => ctx.b.team,
-  condicion: ctx => angeles(ctx.b) && ctx.w.type === 'R' && ctx.r.dfn.norm > 0,
+  condicion: ctx => imperiales(ctx.b) && ctx.w.type === 'R' && ctx.r.dfn.norm > 0,
   efecto: ctx => { ctx.what.fisiologia = true; },
 });
-ajustesDefensa.push((dfn, b, w, ctx) => ctx && ctx.what && ctx.what.fisiologia && angeles(b) && dfn.norm > 0
+ajustesDefensa.push((dfn, b, w, ctx) => ctx && ctx.what && ctx.what.fisiologia && imperiales(b) && dfn.norm > 0
   ? { norm: dfn.norm - 1, crit: dfn.crit + 1, nota: 'fisiologia' } : null);
 registrarDisparador({
   id: 'choque', ardid: 'Asalto de choque', momento: 'combatir',
@@ -422,15 +429,19 @@ registrarDisparador({
 });
 
 // Sellos de pureza (una vez por PI para el comando): con 2 o más fallos entre los dados de ataque de un
-// Ángel, descarta uno y guarda otro como éxito normal. Cambia `dice` en el lugar; true si lo usó.
+// Ángel o Caballero Gris, descarta uno y guarda otro como éxito normal. Cambia `dice` en el lugar; true si lo usó.
+// Otras reglas iguales de otros comandos (Collares de dientes de lobo): (op, equipo(bando, id)) => texto del registro | null
+export const sellosExtra = [];
 export function aplicarSellos(op, dice, hit, rules) {
-  if (!tray || !angeles(op) || !equipo(op.team, 'sellos') || (tray.sellos && tray.sellos[op.team] === tray.tp)) return false;
+  if (!tray || (tray.sellos && tray.sellos[op.team] === tray.tp)) return false;
+  const otro = sellosExtra.map(f => f(op, equipo)).find(Boolean);
+  if (!otro && !(imperiales(op) && equipo(op.team, 'sellos'))) return false;
   const cd = critDesde(rules), exito = v => v !== 1 && (v >= cd || v >= hit);
   const fallos = dice.map((v, i) => exito(v) ? -1 : i).filter(i => i >= 0);
   if (fallos.length < 2) return false;
   dice[fallos[0]] = hit; dice.splice(fallos[1], 1);
   tray.sellos = tray.sellos || [null, null]; tray.sellos[op.team] = tray.tp;
-  registro(T.ardidesAM.sellos(op.name));
+  registro(otro || T.ardidesAM.sellos(op.name));
   return true;
 }
 // Escudos decorativos (una vez por PI): tras tirar el rival sus dados en un combate de un Ángel, sin
@@ -622,3 +633,34 @@ ajustesArma.push((w, a, b, modo) => {
 });
 ajustesCoste.push((op, accion) => accion === 'fallBack' && saurios(op) && perfil(op).clave === 'combatienteEslizon' ? 1 : undefined);
 camuflaje.push((t, gap) => !!t && saurios(t) && perfil(t).clave === 'camaleon' && t.order === 'conceal' && gap > 6 + 1e-9);
+
+/* ---------- Caballeros Grises (comando casero, src/data/teams/caballeros-grises.js) ----------
+ * Marea de Sombras: con orden de ocultarse y a cubierto, ofuscado ante disparos desde más de 6″.
+ * Marea de Unidad: a 3″ o menos de otro Caballero Gris que lo ve, el daño normal de 4 o más que recibe baja en 1
+ *   (el crítico, aún no).
+ * Marea de Celeridad: +1″ al Cargar y al Correr.
+ * Marea de Escalada: sus armas tienen Equilibrada en su propia activación (no al contraatacar ni al reaccionar).
+ * Y no conocerán el miedo (tiroteo): al activarse un Caballero Gris lesionado o aturdido, hasta el final de esa
+ *   activación no cuenta como lesionado ni pierde LPA por Aturdidora (si ya estaba aturdido, gana 1 PA).
+ * Fisiología transhumana y Sello de pureza: los de los Ángeles de la Muerte (arriba). */
+const veCG = (o, b) => caballeros(o) && opGap(o, b) <= 3 + 1e-9 && ven(o, b);
+ofuscado.push((ojo, b, gap, aCubierto) => !!b && caballeros(b) && activo(b.team, ARDID.sombras)
+  && b.order === 'conceal' && !!aCubierto && gap > 6 + 1e-9);
+reduceNormal.push((b, dmg) => !!b && caballeros(b) && activo(b.team, ARDID.unidad) && dmg >= 4 && amigos(b).some(o => veCG(o, b)) ? 1 : 0);
+bonoCarga.push(op => caballeros(op) && activo(op.team, ARDID.celeridad) ? 1 : 0);
+bonoCorrer.push(op => caballeros(op) && activo(op.team, ARDID.celeridad) ? 1 : 0);
+ajustesArma.push((w, a, b, modo) => !w || !a || modo === 'contraataque' || a.reaccion || !caballeros(a) || !activo(a.team, ARDID.escalada)
+  || tiene(w, 'Balanced') ? w : { ...w, rules: [...w.rules, 'Balanced'] });
+const sinMiedo = op => !!op && !!tray && caballeros(op) && op.miedoTP === tray.tp && op.miedoAct === (op.activaciones || 0);
+ignoraLesion.push(sinMiedo);
+ignoraAturdir.push(sinMiedo);
+registrarDisparador({
+  id: 'miedoCG', ardid: ARDID.miedo, momento: 'inicioActivacion',
+  quien: ctx => ctx.op.team,
+  condicion: ctx => caballeros(ctx.op) && ctx.op.alive && !ctx.op.reaccion && !sinMiedo(ctx.op) && (isInjured(ctx.op) || !!ctx.op.aturdido),
+  efecto: ctx => {
+    ctx.op.miedoTP = tray.tp; ctx.op.miedoAct = ctx.op.activaciones || 0;
+    if (ctx.op.aturdido) ctx.op.ap += 1;   // la Aturdidora ya le quitó 1 de LPA: en esta activación no cuenta
+    registro(T.ardidesCG.miedo(ctx.op.name));
+  },
+});

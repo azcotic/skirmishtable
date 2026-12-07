@@ -63,7 +63,7 @@ export function sightAnalysis(a, b) {
   const aPts = perimeterPts(a, 16, rA - INSET), bPts = perimeterPts(b, 24, rB - INSET);
   const gap = opGap(a, b), half = GRES / 2, nx = G.nx;
   const { cover } = RULES, far = gap > cover.voidWithin, obscure = far && RULES.obscure;
-  const segs = far ? segmentosCobertura.flatMap(f => f()) : [];
+  const segs = far ? segmentosCobertura.flatMap(f => f()) : [], segPorId = new Map(segs.map(s => [s.id, s]));
   // Visible: any one unblocked line (each walk stops at the first wall). Not visible
   // means nothing else to judge.
   const eyeAt = seeFrom(aPts, bPts);
@@ -133,7 +133,10 @@ export function sightAnalysis(a, b) {
     for (const [fid, e] of m) if (!be || e.d < be.d) { bf = fid; be = e; }
     if (!be) return null;
     const line = [[best.ax, best.ay], be.to];
-    const f = FEATS[bf] || {id: "terrain", kind: "wall"};
+    const sg = segPorId.get(bf);   // una barricada: se resalta entera y se nombra por su tipo
+    const f = sg ? {id: sg.nombre || "terrain", kind: "wall"} : FEATS[bf] || {id: "terrain", kind: "wall"};
+    if (sg) return {id: f.id, kind: f.kind, x: Math.min(sg.x1, sg.x2) - 0.15, y: Math.min(sg.y1, sg.y2) - 0.15,
+                    w: Math.abs(sg.x2 - sg.x1) + 0.3, h: Math.abs(sg.y2 - sg.y1) + 0.3, at: be.at, line};
     return {id: f.id, kind: f.kind, x: be.x0 - half, y: be.y0 - half, w: be.x1 - be.x0 + GRES, h: be.y1 - be.y0 + GRES,
             at: be.at, line};
   };

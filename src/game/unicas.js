@@ -21,11 +21,12 @@
 import { opGap } from '../engine/geometry.js';
 import { opcionesDe } from '../data/teams/index.js';
 import { KINDS } from '../engine/world.js';
-import { enZonaDeControl } from './acciones.js';
+import { enZonaDeControl, puede } from './acciones.js';
 import { asterismoActivo } from '../ui/saurios-plan.js';
 import { ESPECIALES, quedan } from './granadas.js';
 import { unicaConFuria } from './fellgor.js';
 import { hayVisionario, objetivosEnvenenables, puntosClarividencia, usadaEsePI } from './nemesis.js';
+import { KACHIVACHEZ, costeBrecha, esOrkorraso, kachivacheLibre, puntoBrecha } from './kommandos.js';
 
 export const UNICAS = {
   proteccionDestino: { pa: 1, objetivo: 'amigo', alcance: null, duradera: true },
@@ -42,12 +43,13 @@ export const UNICAS = {
   vitalidadPutrida: { pa: 1, objetivo: 'amigo', alcance: 3, unaPorPI: true, plaga: true },
   mayalGiratorio: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, plaga: true, combate: true },
   // Orkomandos (src/game/kommandos.js): Apoyo (+1 LPA a un Orkomando amigo; no como reacción), ¡Dakka a toda mecha! (Correr y
-  // Disparar libres; no en zona de control ni con orden de ocultarse) y las que aún necesitan marcadores o despliegue (pendiente)
+  // Disparar libres; no en zona de control ni con orden de ocultarse), Abrir brecha (marcador de Brecha junto al terreno; 1 PA
+  // menos si ya se reposicionó o cargó) y Gancho pa' trepar (cuenta como Reposicionarse: se redespliega junto a un punto de terreno)
   manozALaObra: { pa: 1, objetivo: 'amigo', alcance: 6, kommandos: true, apoyo: true, noReaccion: true, excluir: ['garrapatoBomba'] },
   ezkuchadme: { pa: 1, objetivo: 'amigo', alcance: 6, kommandos: true, apoyo: true, noReaccion: true, excluir: ['garrapatoBomba'] },
   dakkaATodaMecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, noOculto: true },
-  abrirBrecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, pendiente: true },
-  ganchoPaTrepar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, pendiente: true },
+  abrirBrecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true },
+  ganchoPaTrepar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true },
   // Expoliagores Impíos (src/game/fellgor.js, src/ui/fellgor.js). `pendiente`: cadena = motivo (T.unicas.motivo.pendiente_<motivo>)
   tanidoGong: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, fellgor: true },
   golpeCircular: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, fellgor: true },
@@ -62,6 +64,14 @@ export const UNICAS = {
   corazonada: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, nemesis: true },
   envenenarObjetivo: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, nemesis: true },
   imitacionDesconcertante: { pa: 1, objetivo: 'enemigo', alcance: 6, sinVista: true, nemesis: true },
+  // Exploradores Lobo (src/game/lobos.js, src/ui/lobos.js): Bálsamos curativos (1D3+3 a un amigo en su zona de control, una vez
+  // por punto de inflexión), Sentidos de cazador (Severa o Saturación a su carabina), Llamar a la tormenta (psíquica: mover la
+  // Tormenta u ofuscar a un amigo dentro de ella) y Colocar / Recoger la Mina de disrupción (Maestro Trampero)
+  balsamosCurativos: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
+  sentidosCazador: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
+  llamarTormenta: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
+  colocarMina: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
+  recogerMina: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, lobos: true },
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },
@@ -78,8 +88,14 @@ export const UNICAS = {
   veloCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, duradera: true, porAgente: true },
 };
 
+// Reglas que impiden acciones únicas (Depredador instintivo del Lobo Fenrisiano; Mina de disrupción ya colocada):
+// (op, id, tray) => código de motivo (T.unicas.motivo) | null
+export const vetoUnica = [];
+
 // Las acciones únicas de un agente: las de su ficha y las prestadas por Cábala psíquica
-export const unicasDe = op => [...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0)];
+// Kachivachez táktikoz: el Orkorraso tiene siempre las dos granadas especiales (una vez por punto de inflexión cada una, gratis)
+export const unicasDe = op => [...new Set([...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
+  ...(esOrkorraso(op) ? KACHIVACHEZ : [])])];
 // el alcance de la acción: Maestro del Immaterium suma 3″ a los requisitos de distancia psíquicos
 export function alcanceUnica(op, id) {
   const base = UNICAS[id].alcance;
@@ -88,6 +104,9 @@ export function alcanceUnica(op, id) {
   const tepok = UNICAS[id].sacerdote && asterismoActivo(op.team, 'tepok') ? 3 : 0;
   return base + tepok + opcionesDe(op).reduce((s, o) => s + (o.distanciaPsiquica || 0), 0);
 }
+
+// Lo que cuesta ahora en PA (Abrir brecha: 1 menos durante un movimiento)
+export const paUnica = (op, id) => id === 'abrirBrecha' ? costeBrecha(op) : UNICAS[id].pa;
 
 // Otra forma de llegar al objetivo, sin alcance ni vista (la matriz del Círculo Canóptico): (agente, objetivo, id) => true
 export const alternativasUnica = [];
@@ -110,6 +129,7 @@ export function puedeUnica(op, id, ops, tray) {
   const u = UNICAS[id], no = motivo => ({ ok: false, motivo });
   if (!u) return no('desconocida');
   if (u.pendiente) return no(typeof u.pendiente === 'string' ? 'pendiente_' + u.pendiente : 'pendiente');
+  for (const f of vetoUnica) { const m = f(op, id, tray); if (m) return no(m); }
   if (id === 'corazonada') {   // saltarse una activación: la gasta el bando, aunque el Visionario ya esté usado
     if (!op.alive) return no('fuera');
     if (!hayVisionario(op.team) || puntosClarividencia(op.team) < 1) return no('sinClarividencia');
@@ -121,14 +141,14 @@ export function puedeUnica(op, id, ops, tray) {
   if (!op.alive || !op.ready) return no('usado');
   if (op.furia && !unicaConFuria(id)) return no('furia');          // Furia asesina: solo el Golpe circular
   if (u.noOcultarse && op.order === 'conceal') return no('ocultarse');
-  if ((op.ap ?? op.apl) < u.pa) return no('sinPA');
+  if ((op.ap ?? op.apl) < paUnica(op, id)) return no('sinPA');
   if (u.combate) {   // Mayal giratorio: cuenta como Combatir (se puede en zona de control, no con orden de ocultarse; Astartes: hasta 2)
     if (op.order === 'conceal') return no('ocultarse');
     const n = (op.used || []).filter(x => x === 'fight').length;
     if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
   } else if (enZonaDeControl(op, ops).length) return no('enZonaDeControl');
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
-  if (u.granada && quedan(ops, op.team, id) <= 0) return no('sinGranadas');
+  if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'vitalidadPutrida' && op.vitalidadTP === tray.tp) return no('yaEsePI');
@@ -137,6 +157,11 @@ export function puedeUnica(op, id, ops, tray) {
   if (id === 'premonicion') { if (puntosClarividencia(op.team) < 1) return no('sinClarividencia'); if (op.premonicionTP === tray.tp) return no('yaEsePI'); }
   if (id === 'envenenarObjetivo' && !objetivosEnvenenables(op).length) return no('sinObjetivosEnvenenar');
   if (id === 'imitacionDesconcertante' && (op.imitaciones || []).length >= 3) return no('yaUsadaTodas');
+  if (id === 'abrirBrecha') { if ((op.used || []).includes('unica:abrirBrecha')) return no('yaHecha'); if (!puntoBrecha(op)) return no('sinTerreno'); }
+  if (id === 'ganchoPaTrepar') {   // cuenta como Reposicionarse: no tras Cargar o Retroceder, ni si ya se reposicionó
+    const r = puede(op, 'reposition', ops);
+    if (!r.ok) return no(r.motivo === 'sinPA' ? 'sinPA' : 'ganchoMovido');
+  }
   return { ok: true };
 }
 

@@ -22,7 +22,7 @@ import { control, esDeLaIA } from './control.js';
 let alNuevoPI = () => { const g = pmDelPI(tray.tp, tray.ini); tray.cp[0] += g[0]; tray.cp[1] += g[1]; renderTray(); };
 export const setAlNuevoPI = fn => { alNuevoPI = fn; };
 import { anunciarDespliegue, modoDespliegue, prepararDespliegue } from './despliegue.js';
-import { cancelMode, doUndo, reiniciarActivaciones, snapshot, tray, undoStack } from './panels.js';
+import { cancelMode, doUndo, reiniciarActivaciones, snapshot, tray, undoStack, ventanaArdides } from './panels.js';
 import { build3DScene, setView, three, view3D } from '../view3d/table3d.js';
 import { syncBases } from '../view3d/units.js';
 import { RULES, RULESETS, fmtIn, setRuleset } from '../rules/index.js';
@@ -147,6 +147,7 @@ export function wireControls() {
   /* ---------- tray buttons ---------- */
   document.getElementById("endtp").onclick = async () => {
     if (playOnly()) return;
+    for (const bando of [0, 1]) await ventanaArdides('finTiroteo', { bando });   // al final de la fase de tiroteo (¡Machakazloz!)
     snapshot();
     puntuarObjetivos(tray.tp);    // 1 PV por objetivo controlado al terminar el PI
     if (tray.tp >= 4 || control.sinAgentes()) { logLine(tray.tp >= 4 ? T.partida.finBatalla : T.fin.aniquilado(tray.tp)); control.alFinBatalla(tray.tp >= 4 ? "pi" : "aniquilado"); return; }

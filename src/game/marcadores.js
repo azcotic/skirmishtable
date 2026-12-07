@@ -29,8 +29,11 @@ export const TIPOS = {
   escalera:          { forma: 'segmento', r: 0.1, largo: 2, temporal: false, max: 2, color: '#b0bec5', i18n: 'marcadores.escalera' },       // confirmar con el libro
   alambre:           { forma: 'segmento', r: 0.1, largo: 3, temporal: false, max: null, color: '#78909c', i18n: 'marcadores.alambre' },     // confirmar con el libro
   ficha:             { forma: 'circulo',  r: 0.4,   temporal: false, max: null, color: '#ffffff', i18n: 'marcadores.ficha' },
+  tormenta:          { forma: 'circulo',  r: 6,     temporal: false, max: 1, color: '#5f8fb5', i18n: 'marcadores.tormenta' },        // Tormenta elemental (Exploradores Lobo): 6″
+  minaDisrupcion:    { forma: 'circulo',  r: 0.787, temporal: false, max: 1, color: '#d8b04a', i18n: 'marcadores.minaDisrupcion' }, // Mina de disrupción (Maestro Trampero)
   nodo:              { forma: 'circulo',  r: 0.5,   temporal: false, max: 3,    color: '#3ed860', i18n: 'marcadores.nodo' },       // Nodo de obeliscos (Círculo Canóptico, src/game/canoptico.js); tamaño: confirmar con el libro
   envenenado:        { forma: 'circulo',  r: 0.95,  temporal: false, max: null, color: '#8fbf3a', i18n: 'marcadores.envenenado' },   // Envenenar objetivo (Garra Némesis): datos.objetivo = id del objetivo
+  brecha:            { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#e07b39', i18n: 'marcadores.brecha' },       // Abrir brecha (Orkomandos); tamaño: confirmar con el libro
 };
 export const NOMBRES_TIPO = Object.keys(TIPOS);   // whitelist (red, guardado)
 export const MAX_MARCADORES = 60;

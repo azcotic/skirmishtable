@@ -212,6 +212,18 @@ E.fg = [
   ...[29, 31.5, 34].map(x => rect('abismo', x, 50, 1, 4)),
   ...[[25, 20, 1.6], [40, 35, 2], [28, 47, 1.4], [44, 44, 1.2]].map(([x, y, rr]) => circ('sangre', x, y, rr)), rect('sangre', 39.4, 35, 1.4, 7),
 ];
+// Exploradores Lobo: nube de tormenta con un rayo y una cabeza de lobo gris de frente, con ojos amarillos
+E.el = [
+  circ('abismo', 32, 32, 29),
+  ...[[14, 12, 9], [26, 8, 10], [40, 9, 9], [51, 14, 8]].map(([x, y, rr]) => circ('piedra', x, y, rr)),
+  ...quebrada('arcano', [[46, 14], [40, 26], [48, 28], [40, 42]], 2.2),
+  ...espejo('acero', [[32, 22], [22, 22], [14, 10], [16, 30], [12, 40], [22, 46], [32, 60]]),
+  ...espejo('ceramita', [[17, 15], [21, 22], [18, 26]]),
+  poli('pluma', [[26, 44], [38, 44], [36, 54], [32, 58], [28, 54]]),
+  elip('hierro', 32, 46, 3.4, 2.2),
+  ...espejo('estrella', [[21, 31], [28, 33], [27, 35], [22, 34]]),
+  ...espejo('hueso', [[27, 53], [28.5, 59], [29.5, 53]]),
+];
 // Círculo Canóptico: tres nodos verdes unidos por haces (la matriz) alrededor de un obelisco de metal viviente
 E.cc = [
   circ('abismo', 32, 32, 29), anillo('acero', 32, 32, 26, 29),

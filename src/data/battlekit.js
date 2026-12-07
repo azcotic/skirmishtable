@@ -13,6 +13,8 @@ export const BATTLEKIT = {
   '3466172522': 'plague-marines',     // Marines de Plaga
   '3348911404': 'kommandos',          // Orkomandos
   '3464059773': 'fellgor-ravagers',   // Expoliagores Impíos
+  '3604255424': 'wolf-scout',         // Exploradores Lobo
+  // Caballeros Grises: comando casero (no son un equipo de Kill Team 2024), sin logo en battlekit
   // Círculo Canóptico: battlekit aún no tiene su logo (se usa el emblema propio)
   // Saurios de Lustria: comando casero, sin logo en battlekit (se usa el emblema propio)
 };

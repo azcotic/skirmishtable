@@ -12,13 +12,13 @@ import { logoDe, retratoCirculoDe } from '../data/battlekit.js';
 import { conexionLenta, modeloInsignia, retratoDeFaccion, retratoDeFaccionEnCache } from '../view3d/retratos.js';
 
 // Los comandos que se ofrecen (ids del catálogo de Steam), en este orden
-export const FACCIONES = ['3352828814', '3348897103', '2272196183', '3272457903', '3466172522', '3348911404', '3464059773', '3592724257'];
+export const FACCIONES = ['3352828814', '3348897103', '2272196183', '3272457903', '3466172522', '3348911404', '3464059773', '2591533422', '3604255424', '3592724257'];
 export const facciones = () => FACCIONES.filter(id => comandoPorId(id) && TTS_TEAMS.some(t => t.id === id));
 // MB aproximados de bajar el modelo del retrato (medidos en docs/SELECCION-EQUIPO.md §1 y §3)
-const PESO_MB = { '3352828814': 3.3, '3348897103': 3.5, '2272196183': 2.4, '3272457903': 2.1, '3466172522': 4.5, '3348911404': 1.6, '3464059773': 3.0, '3592724257': 2.0 };
+const PESO_MB = { '3352828814': 3.3, '3348897103': 3.5, '2272196183': 2.4, '3272457903': 2.1, '3466172522': 4.5, '3348911404': 1.6, '3464059773': 3.0, '2591533422': 1.5, '3604255424': 2.5, '3592724257': 2.0 };
 export const pesoRetratoMB = id => PESO_MB[id] || 3;
 // el color de cada facción (solo para el respaldo de iniciales)
-const COLOR = { '3352828814': '#6a4fae', '3348897103': '#2f7fb0', '2272196183': '#3c6bb8', '3272457903': '#2f9a73', '3466172522': '#7a8a2d', '3348911404': '#4f8a2d', '3464059773': '#a8452a', '3592724257': '#2f9a4a' };
+const COLOR = { '3352828814': '#6a4fae', '3348897103': '#2f7fb0', '2272196183': '#3c6bb8', '3272457903': '#2f9a73', '3466172522': '#7a8a2d', '3348911404': '#4f8a2d', '3464059773': '#a8452a', '2591533422': '#8a96a3', '3604255424': '#5f8fb5', '3592724257': '#2f9a4a' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
 
@@ -64,7 +64,7 @@ export function precargarVecinas(lista, idx) {
 }
 
 // Emblema de cada equipo: pixel art propio (src/assets/ui/emb-*.png, scripts/ui-pixelart.mjs), inspirado en su temática
-const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3592724257': 'cc' };
+const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc' };
 export const emblemaDe = id => EMBLEMA[id] || null;
 // Emblema de un equipo: su logo de battlekit (src/data/battlekit.js) si carga; si no, el de pixel art propio que hay debajo
 const emblema = (id, clase) => { const e = emblemaDe(id), logo = logoDe(id);

@@ -5,8 +5,8 @@
  * son propias de este comando (el * remite a la ficha).
  *
  * Reglas de la ficha y del comando: src/game/kommandos.js y src/ui/kommandos.js.
- * Pendiente (ver docs/PENDIENTE.md): marcadores (Abrir brecha, Tengo un plan, fichas de Explosivos/Dinamita/Arpón),
- * Gancho pa' trepar, ¡Bum! y Explosiva (Garrapato Bomba), Prescindible, ardides ¡Ssshhhh! y ¡Machakazloz!.
+ * Pendiente (ver docs/PENDIENTE.md): Tengo un plan, chavalez (la app aún no tiene acciones de misión), fichas de la guía
+ * (Explosivos, Dinamita, Arpón) y el efecto de Prescindible en misiones.
  */
 const R = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "R", atk, hit, dmgN, dmgC, rules });
 const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, hit, dmgN, dmgC, rules });
@@ -53,12 +53,12 @@ export default {
     // Rajador
     kuchillozArrojadizoz: R("Kuchilloz arrojadizoz", 4, 3, 2, 5, ['Range 6"', "Silent"]),
     rebanadorazGemelaz:   M("Rebanadoraz gemelaz", 4, 3, 4, 5, ["Ceaseless", "Lethal 5+"]),
-    // Francotiradork (SUPUESTO: el orden de las tres filas sigue el del texto de la tarjeta)
+    // Francotiradork (oculto, inmóvil, barrido: confirmado con la tarjeta)
     akribilladorOculto:  R("Akribillador pezado kon mirilla (oculto)", 5, 3, 3, 3, ["Devastating 2", "Heavy", "Silent", "Hidden*"]),
     akribilladorInmovil: R("Akribillador pezado kon mirilla (inmóvil)", 5, 3, 3, 3, ["Devastating 2", "Heavy"]),
     akribilladorBarrido: R("Akribillador pezado kon mirilla (barrido)", 5, 3, 3, 4, ['Heavy (Dash only)', 'Torrent 1"']),
     // comunes
-    punos:            M("Puños", 3, 3, 3, 4),
+    punos:            M("Puñoz", 3, 3, 3, 4),            // así lo escriben las tarjetas de los Orkomandos
     // equipo de facción (se reparten al armar el comando: src/game/kommandos.js)
     rebanadoraEquipo: M("Rebanadora", 3, 3, 4, 5),
     dinamita:         R("Dinamita", 5, 4, 4, 5, ['Range 4"', 'Blast 1"', "Heavy (Reposition only)", "Saturate"]),
@@ -99,8 +99,8 @@ export default {
       { id: "garraEnergia",   nombre: "Piztola y garra d'energía", equipo: ["piztola", "garraEnergia"] },
     ],
   }],
-  // composición: 1 Noble + 9 selecciones. El Garrapato Bomba y el Kanijo cuentan como media selección (SUPUESTO: la
-  // nota de la tarjeta no dice cuáles; son los dos agentes pequeños). Solo el Orkorraso se repite.
+  // composición: 1 Noble + 9 selecciones. El Garrapato Bomba y el Kanijo cuentan como media selección (marcados
+  // con * en la lista de selección de comando). Solo el Orkorraso se repite.
   composicion: {
     selecciones: 10,
     medio: ["garrapatoBomba", "kanijo"],

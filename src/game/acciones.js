@@ -51,6 +51,8 @@ export const ACCIONES = Object.keys(COSTE);
 // de francotirador, bólter pesado; sus modos cuentan como la misma arma).
 export const esAstartes = op => !!(op && KINDS[op.kind] && KINDS[op.kind].astartes);
 const conBolter = op => !!(op && KINDS[op.kind] && KINDS[op.kind].astartesBolter);
+// Exploradores Lobo (astartesPlasma): el segundo disparo cuesta 1 PA más solo si los dos son con un arma de plasma
+const conPlasma = op => !!(op && KINDS[op.kind] && KINDS[op.kind].astartesPlasma);
 const armaBase = w => w ? w.name.replace(/ (.*)$/, "") : "";
 const primerDisparo = op => WPN[(op.disparadas || [])[0]];
 const veces = (op, a) => (op.used || []).filter(x => x === a).length;
@@ -74,11 +76,16 @@ export const combatirDoble = [];
 export const accionesVetadas = [];
 // Reglas que impiden elegir una orden ('engage' | 'conceal') (Eztúpido, Ezkurridizo): (op, orden) => true
 export const ordenesVetadas = [];
+// Armas cuyo blanco principal es el propio tirador (Explosiva* del Garrapato Bomba): se disparan aunque esté en la zona de
+// control de un enemigo y sin elegir blanco: (op, arma) => true
+export const disparoAutoBlanco = [];
+export const esAutoBlanco = (op, w = WPN[op && op.weapon]) => !!op && !!w && disparoAutoBlanco.some(f => f(op, w));
 export function costeAccion(op, accion, wk = op && op.weapon) {
   const w = WPN[wk];
   for (const f of ajustesCoste) { const c = f(op, accion, COSTE[accion]); if (c !== undefined) return c; }
   if (accion === "shoot" && esAstartes(op) && veces(op, "shoot") >= 1 && w && w.recargaAstartes
-    && (!conBolter(op) || armaBase(primerDisparo(op)) === armaBase(w))) return COSTE.shoot + 1;
+    && (!conBolter(op) || armaBase(primerDisparo(op)) === armaBase(w))
+    && (!conPlasma(op) || !!(primerDisparo(op) && primerDisparo(op).recargaAstartes))) return COSTE.shoot + 1;
   return COSTE[accion];
 }
 // ¿Ya hizo esta acción todas las veces que puede en esta activación?
@@ -145,7 +152,8 @@ export function puede(op, accion, ops) {
     case "shoot": {
       const w = WPN[op.weapon];
       if (!w || w.type !== "R") return no("sinArmaDistancia");
-      if (trabado) return no("enZonaDeControl");
+      const auto = esAutoBlanco(op, w);
+      if (trabado && !auto) return no("enZonaDeControl");
       if (op.order === "conceal" && !tieneRegla(w, "Silent")) return no("ocultarse");
       // Pesada: no dispara si ya se movió en esta activación (salvo el movimiento permitido)
       if (tieneRegla(w, "Heavy")) {
@@ -157,6 +165,7 @@ export function puede(op, accion, ops) {
       if ((op.vetadas || []).includes(op.weapon)) return no("psiquicaRepetida");   // Cábala psíquica: la usa otro agente
       if (conBolter(op) && !op.reaccion && veces(op, "shoot") === 1 && primerDisparo(op)
         && !esArmaBolter(primerDisparo(op)) && !esArmaBolter(w)) return no("sinBolter");
+      if (auto) return { ok: true };
       const todos = shotsFrom({ x: op.x, y: op.y, z: op.z || 0, team: op.team, op });
       if (!todos.some(s => blancoValidoCon(w, s))) {
         // hay blancos válidos, pero ninguno al alcance del arma

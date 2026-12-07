@@ -84,14 +84,36 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 - [x] Degolladorez, La hora de laz tortaz, Apoyo (¡Manoz a la obra! y Ezkuchadme), ¡Dakka a toda mecha!, Ezkurridizo, Eztúpido, Prescindible (solo operación de bajas), ¿Ez lo mejor ke zabez hazer?, Posición oculta, Ráfaga 0″ del Achicharrador.
 - [x] Ardides: ¡Dakka! ¡Dakka! ¡Dakka!, ¡Waaagh!, Ezkondidoz, Zolo ez un razguño, Aztutoz pero brutoz y No te parez.
 - [x] Equipo de facción: Rebanadoraz, Dinamita, Arpón y Culata plegable.
-- [ ] Marcadores de mesa (`src/game/marcadores.js` solo es el modelo): Abrir brecha (Orkoriete; marcador de Brecha), Tengo un plan, chavalez (Teleko), fichas de Explosivos, Dinamita y Arpón de la guía de fichas.
-- [ ] Gancho pa' trepar (Kanijo): redesplegar junto a un punto visible de un elemento de terreno.
-- [ ] Garrapato Bomba: Explosiva* (disparar en zona de control, siendo él mismo el blanco principal) y ¡Bum! (disparo libre al quedar incapacitado). Prescindible: falta su efecto en misiones y condiciones de victoria.
-- [ ] Kachivachez táktikoz (Orkorraso): granadas de humo y aturdidora una vez por punto de inflexión sin contar para los límites del equipo.
-- [ ] Ardides ¡Sssshhhh! (Correr libre fuera de activación) y ¡Machakazloz! (Combatir libre al final de la fase de tiroteo): se pueden elegir, no hacen nada aún (la descripción lo avisa).
-- [ ] No te parez solo se ofrece al activarse, no cuando el LPA cambia a mitad de la activación de otro agente.
-- [ ] En línea: Apoyo, ¡Dakka a toda mecha!, Posición oculta y el reparto de equipo de facción no viajan en el protocolo.
-- Supuestos a confirmar: costo de los ardides, 1 PM (`COSTE_ARDID_KOMMANDOS`; las cartas no lo muestran); Garrapato Bomba y Kanijo cuentan como media selección cada uno (la nota de la tarjeta no dice cuáles); orden de los tres perfiles del Akribillador pezado (oculto, inmóvil, barrido); Degolladorez conserva la orden de ocultarse al Cargar (la app normalmente la cambia a trabarse); Ezkondidoz quita el dado más bajo de los tirados; el nombre en español del Kanijo es "Kanijo Komando" (nombre de la tarjeta; la lista de composición dice "Kanijo").
+- [x] Garrapato Bomba: Explosiva* (`disparoAutoBlanco` en `src/game/acciones.js`: dispara aunque esté trabado, sin elegir blanco; él es el blanco principal sin cobertura ni ofuscado y el Área alcanza a quien esté a 1″, aunque él caiga con su propio disparo) y ¡Bum! (`bum` en `src/ui/panels.js`, dentro de `revisarFinal`). La computadora no usa las Explozivoz a propósito (solo estallan con ¡Bum!).
+- [x] Kachivachez táktikoz (Orkorraso): siempre tiene las dos granadas especiales; una vez por punto de inflexión cada una (por bando) no gasta las del comando (`tray.kachivache`). Si el comando también tiene granadas, se usa primero la gratis.
+- [x] Ardides ¡Sssshhhh! (desde la fase de estrategia: cada Orkomando que puede arrastra su Correr libre de 3″, uno tras otro; Esc lo salta; no en el primer punto de inflexión) y ¡Machakazloz! (ventana nueva `finTiroteo` al pulsar «Fin del PI»: elige un Orkomando con un enemigo en su zona de control y su blanco; Combatir libre).
+- [x] Abrir brecha (Orkoriete): marcador `brecha` en `tray.marcadores`; `sincronizarBrechas` (llamada en `renderAll`) marca como accesibles (`G.acc`, como las puertas de Volkus) las celdas de terreno de 1″ de grosor o menos a 1″ del marcador y rehace las rutas; se deshace con el deshacer y viaja en línea con los marcadores.
+- [x] Gancho pa' trepar (Kanijo): botón y luego toque en el terreno (modo `gancho`); se redespliega a 1″ o menos del punto (primero en un piso alto si cabe), fuera de zonas de control enemigas; cuenta como Reposicionarse.
+- [x] No te parez: además de al activarse, se ofrece (fuera de línea) cuando un Orkomando queda aturdido; al usarlo recupera el LPA perdido (momento `cambioLPA`).
+- [x] En línea: Apoyo (+1 LPA), Correr/Disparar libres (¡Dakka a toda mecha!), disparos de la batalla (Posición oculta), No te parez, ¡Bum! ya tirado, `op.usos` (Limitada, Dinamita, Arpón, granadas), las armas del equipo de facción de los Orkomandos, `tray.equipoFaccion` y `tray.kachivache` viajan en `src/net/protocol.js`.
+- [ ] Tengo un plan, chavalez (Teleko): la app aún no tiene acciones de Colocar marcador, Recoger marcador ni de misión con costo en PA (los marcadores del panel de operaciones se ponen gratis); queda anotada en la ficha.
+- [ ] Fichas de la guía (Explosivos, Dinamita, Arpón): no aportan nada visible por ahora.
+- [ ] Prescindible: solo la operación de bajas; falta su efecto en misiones y condiciones de victoria (la app no las modela con ese detalle).
+- [ ] En línea siguen fuera: ¡Bum!, la ventana de No te parez al quedar aturdido, ¡Sssshhhh! y ¡Machakazloz! se ofrecen solo fuera de línea o al jugador local (sin ventana para el rival ni para la computadora).
+- Supuestos de esta tanda: ¡Bum! tira siempre 2D6 (la regla deja elegir 1D6 o 2D6); el Área de ¡Bum! no incluye al propio Garrapato (ya está fuera). Brecha: lo accesible vale para todos los agentes, no solo para los que estén a 1″ del marcador; el grosor se mide en horizontal o vertical sobre la rejilla de 0,1″; el marcador se coloca solo en el punto de terreno más cercano a la peana; "durante Cargar o Reposicionarse" se aproxima a "si ya se reposicionó o cargó en esta activación cuesta 1 PA menos" (sin seguir moviendo después); radio del marcador 0,5″ (confirmar). Gancho: no comprueba que desde el sitio nuevo se vea el punto; sobre un bloque de terreno solo se sube si es un piso (nivel) de la mesa. ¡Sssshhhh!: "no ser blanco válido" se mide desde donde está cada enemigo sin mirar el alcance de sus armas; los que están en zona de control enemiga no pueden (Correr no se permite ahí). ¡Machakazloz! se ofrece a cada bando por separado antes de puntuar el punto de inflexión. No te parez al quedar aturdido se pregunta una vez por agente y punto de inflexión.
+- Confirmado con las reglas en español: Garrapato Bomba y Kanijo cuentan como media selección cada uno (marcados con * en la lista); orden de los tres perfiles del Akribillador pezado (oculto, inmóvil, barrido); el arma de puños se llama "Puñoz".
+- Supuestos a confirmar: costo de los ardides, 1 PM (`COSTE_ARDID_KOMMANDOS`; las cartas no lo muestran); Degolladorez conserva la orden de ocultarse al Cargar (la app normalmente la cambia a trabarse); Ezkondidoz quita el dado más bajo de los tirados; el nombre en español del Kanijo es "Kanijo Komando" (nombre de la tarjeta; la lista de composición dice "Kanijo").
+
+## Exploradores Lobo / Wolf Scouts (`src/data/teams/exploradores-lobo.js`, `src/game/lobos.js`, `src/ui/lobos.js`)
+
+Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agosto de 2026). Comando de Steam `3604255424` ("Wolf scouts", otro autor, mismo formato que la serie Yellowscribed); retratos y logo de battlekit (`wolf-scout`, retratos 459-466).
+
+- [x] Fichas de los 8 agentes (Jefe de Manada con 13 heridas por la errata; la tarjeta impresa dice 10), composición (1 Lobo Fenrisiano + 5, solo el Cazador se repite), recomendados.
+- [x] Tormenta elemental: gambito gratis en la pantalla de ardides de estrategia (marcador `tormenta` de 6″); Cargar con orden de ocultarse dentro de la Tormenta. Astartes a la caza: regla Astartes; el segundo disparo cuesta 1 PA más si los dos son con plasma (`astartesPlasma`).
+- [x] Rudo veterano (`renaceSeguro` en dice.js), Cirugía espiritual, Temperamento fiero, Furia de la tempestad, Depredador instintivo, Lanzar las runas (3D6 al empezar: +1 PM y Repeticiones de mando gratis), Mina de disrupción y de proximidad.
+- [x] Acciones únicas: Bálsamos curativos, Sentidos de cazador, Llamar a la tormenta (mover u ofuscar), Colocar mina y Recoger mina.
+- [x] Ardides: Mordisco de la tormenta, Luchadores salvajes, Ocultos en la tormenta, Ira tempestuosa, Tocado por Lokyar, Fisiología transhumana, Sentidos aguzados.
+- [x] Equipo de facción: Armas gélidas (Letal 4+, como dice la tarjeta actual), Colgantes rúnicos (como el Sello del Caos), Collares de dientes de lobo (como los Sellos de pureza), Trofeos y talismanes (como el Asterismo Quetzl).
+- [ ] Astucia lupina (repetir el D6 de iniciativa), Tormenta ejecutora (no existe la acción Ponerse en guardia), Sin parar (gambito del Lobo Fenrisiano), Devolver el ataque (Combatir libre al final de la activación enemiga).
+- [ ] Rudo veterano no descarta los dados de ataque que quedaban; la Mina no termina la acción del agente que la pisa; reaccionar cambiando de orden dentro de la Tormenta.
+- [ ] En línea: la Mina y Lanzar las runas tiran dados locales; la Tormenta y la Mina viajan como marcadores.
+- [ ] Sin probar en el navegador más allá del carrusel y la formación.
+- Supuestos: Cargar oculto si ya está dentro de la Tormenta al empezar; Ira tempestuosa mira solo si está dentro ahora; Mordisco se aplica siempre que combaten entre sí; Ocultos repite el fallo más bajo; Lokyar repite todos los fallos; Sentidos aguzados dura hasta el final de la activación; Bálsamos no puede curarse a sí mismo; peana del Lobo Fenrisiano redonda (medida en la miniatura).
 
 ## Expoliagores Impíos / Fellgor Ravagers (`src/data/teams/fellgor.js`, `src/game/fellgor.js`, `src/ui/fellgor.js`)
 
@@ -112,6 +134,17 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 - Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_FELLGOR`, "confirmar costo").
 - Supuestos a confirmar: con la ficha ganada, el agente queda con 1 herida (el texto no dice cuántas); Emboscada y Determinación temeraria siguen la fe de erratas (la carta impresa es la versión anterior); en Disparos desgarradores, "ese primer agente amigo" es el que dispara ahora; en Gong de guerra no cuenta el propio Pena de Muerte; en la regla de facción la acción del Vándalo se llama "Golpe de barrido" y en su hoja "Golpe circular" (se usa el de la hoja); un golpe cuenta para el "segundo golpe normal" solo si hace daño; Cazador sensorial usa un crítico si te queda alguno; Filos giratorios se ofrece siempre antes del primer dado y con la computadora se usa solo; Incitar furia no afecta a Putrecuerno (ignora cambios de LPA).
 
+## Caballeros Grises (comando casero v3.1, `src/data/teams/caballeros-grises.js`, efectos en `src/ui/ardides.js`)
+
+- Psíquico Colectivo: puntos psíquicos colectivos (PPC) y sus cuatro poderes (Resguardo hexagrámico, Mano de martillo,
+  Resurgir psíquico, Tortura mental).
+- Acciones psíquicas de cada agente: Canalizar (Justicar), Llama purificadora, Paso disforme, Premonición, Puntería
+  astral y Maestría némesis.
+- Ardides Solo en la muerte termina el deber y Hojas custodias; Marea de Unidad solo reduce el daño normal (falta el crítico).
+- Equipo: Don del Emperador, Bendición sanctica y Armadura de plata verdadera (el Sello de pureza ya funciona).
+- Máximo de un martillo daemon némesis por comando (la formación aún no lo impide).
+- Encuadre del retrato de la facción (la miniatura sale de espaldas): ajustarlo con la herramienta de retratos.
+- Sin probar en partida: los efectos de los ardides en la mesa (solo se vio la formación y la pantalla de ardides).
 ## Círculo Canóptico / Canoptek Circle (`src/data/teams/circulo-canoptico.js`, `src/game/canoptico.js`, `src/ui/canoptico.js`)
 
 Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes gauss y tesla son los mismos escaneos).

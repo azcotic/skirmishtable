@@ -231,6 +231,7 @@ export const T = {
   },
 
   ayuda: {
+    inicioToque: 'Toca un agente para seleccionarlo, elige Mover o Correr en la barra y toca el destino en la mesa; toca de nuevo el mismo punto para confirmar. La app busca la ruta rodeando o trepando el terreno y calcula su costo según las reglas.',
     inicio: 'Arrastra un agente para moverlo: la app busca la ruta rodeando o trepando el terreno y calcula su costo según las reglas. Toca un agente para seleccionarlo.',
   },
 
@@ -245,6 +246,7 @@ export const T = {
     descargarSteam: 'Descargar de Steam',
     descargarSteamMb: mb => `Descargar de Steam (${mb} MB)`,
     descargarSteamTitulo: 'Descarga a este navegador los escaneos y texturas exactos de Tabletop Simulator desde el CDN de Steam Workshop. Solo baja lo del mapa en pantalla y lo que ya está en este navegador no se vuelve a descargar. Este sitio no los aloja.',
+    nota3dToque: 'Toca un agente y luego el destino para moverlo (un segundo toque confirma) · arrastra la mesa para girarla, pellizca para acercar · la regla está en el mapa 2D.',
     nota3d: 'Arrastra un agente para moverlo · arrastra la mesa para girarla, usa la rueda para acercar y WASD para desplazarte · la regla está en el mapa 2D.',
     sinModelos: mb => `Terreno en bloques: este sitio no aloja los modelos de TTS. Descarga solo lo de este mapa directamente de Steam (${mb} MB que faltan, una sola vez).`,
     cargando: (pct, mb) => `Descargando los modelos y texturas de TTS… ${pct} % de ${mb} MB`,
@@ -427,6 +429,10 @@ export const T = {
       (shift ? ' Mantén Mayús para trepar a un piso superior.' : ''),
     deOtro: n => `${n} es del otro jugador.`,
     cancelado: 'Movimiento cancelado.',
+    // Con el dedo no se arrastra: se elige Mover o Correr en la barra y se toca el destino (src/ui/input.js, tocarDestino)
+    tocaDestino: (n, tipo, medida) => `${n}: ${T.mover.nombre[tipo] ?? tipo}, ruta ${medida}. Toca de nuevo el destino para confirmar, o toca otro punto para cambiarlo.`,
+    tocaNoLlega: motivo => `No puedes terminar ahí${motivo ? ': ' + motivo : ''}. Toca otro punto.`,
+    tocaElige: 'Elige Mover o Correr en la barra y toca el destino en la mesa.',
     deshecho: accion => `${accion} deshecho: el agente vuelve a donde estaba y recupera el PA.`,
     noDeshacer: accion => `Solo se puede deshacer ${accion} si fue lo último que hizo el agente (sin otra acción después).`,
     yaUsado: accion => `Ya usaste ${accion} en esta activación: arrastrar de nuevo lo repetiría (lo deciden los jugadores).`,
@@ -673,7 +679,10 @@ export const T = {
     veneno: ["Veneno", "Algunas armas de este comando tienen la regla Veneno. Si un ataque con ellas hace daño, el agente atacado (salvo un Marine de Plaga amigo) recibe una ficha de Veneno, si no tenía ya una. Cada vez que se activa un agente con una de tus fichas de Veneno, sufre 1 de daño."],
     asquerosamente: ["Asquerosamente resistentes", "Cuando un dado de ataque le haría 3 o más de daño a un Marine de Plaga amigo, tira 1D6: con 4 o más, ese daño baja en 1."],
     degolladorez: ["Degolladorez", "Los Orkomandos (salvo el Garrapato Bomba) pueden hacer la acción Cargar aunque tengan orden de ocultarse, y conservan esa orden después."],
+    tormentaElemental: ["Tormenta elemental", "Gambito estratégico: en cada fase de estrategia colocas (o mueves) tu marcador de Tormenta en cualquier punto de la zona de aniquilación; se hace desde la pantalla de ardides. Un agente entero a 6″ o menos en horizontal del marcador está completamente dentro de tu Tormenta, y muchas reglas del comando mejoran ahí. Además, tus Exploradores Lobo pueden Cargar con orden de ocultarse si terminan dentro de tu Tormenta (en la app: si ya están dentro al empezar la carga)."],
     furiaAsesina: ["Furia asesina", "La primera vez que un daño incapacitaría a un Expoliagor, en su lugar queda con 1 herida y recibe una ficha de Furia asesina: los dados de ataque que quedaban se descartan y, si tenía orden de ocultarse, pasa a trabarse. Con la ficha está lesionado, no puede ocultarse, ni recoger marcadores, ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta como 1 para controlar marcadores. Queda incapacitado al terminar su activación o reacción, o si recibe un segundo golpe normal en combate."],
+    astartesCG: ["Astartes", "En su activación, cada Caballero Gris puede Disparar dos veces o Combatir dos veces. Si dispara dos veces, al menos uno de los disparos tiene que ser con un arma bólter. Puede reaccionar con orden de trabarse."],
+    psiquicoColectivo: ["Psíquico Colectivo", "Al empezar cada fase de estrategia, el comando pierde los puntos psíquicos colectivos (PPC) que le quedaban y gana tantos como la mitad de sus agentes en la zona de aniquilación (redondeando hacia abajo). Un Caballero Gris puede gastar 1 PPC para usar uno de cuatro poderes (cada uno, una vez por punto de inflexión): Resguardo hexagrámico (un dado de ataque que le haría daño se ignora), Mano de martillo (sus armas de combate ganan Desgarradora e Incesante en esa activación), Resurgir psíquico (un amigo visible a 6″ o menos recupera 1D3+1 heridas) y Tortura mental (quien le dispare o combata con él repite sus críticos). (Aún sin efecto en la app: resuélvelo a mano.)"],
     matrizNodos: ["Matriz de nodos de obeliscos", "Tienes 3 marcadores de Nodo de obeliscos. En la fase de estrategia del 1.er punto de inflexión los colocas en tu territorio; en las siguientes puedes mover cada uno hasta 3″. Dos nodos a 6″ o menos se unen con una franja de 20 mm: los nodos unidos y esas franjas son tu matriz. Tus agentes del Círculo dentro de ella tienen Certera 1 en las armas de su ficha y +1 LPA (hasta 3). Además, cada nodo controla los marcadores de objetivo a 1″ o menos si ningún enemigo los disputa; si llegan nodos de los dos bandos, ninguno lo controla."],
     dones: ["Dones de Tzeentch", "Antes de la batalla, cada Hechicero recibe un Don de Tzeentch distinto, que le da una habilidad propia. Se elige en la formación: toca a un Hechicero y busca la sección Elecciones de su panel."],
   },
@@ -746,6 +755,8 @@ export const T = {
       '3466172522': { desc: 'Marines de la Guardia de la Muerte: lentos y resistentes, envenenan todo lo que tocan.', dificultad: 'media', estilo: 'Aguante y veneno' },
       '3348911404': { desc: 'Orkos astutos y muy numerosos: aparecen por todas partes con dinamita y ganas de pelea.', dificultad: 'media', estilo: 'Emboscada y combate' },
       '3464059773': { desc: 'Hombres Bestia del Caos: diez agentes frágiles pero furiosos, que arrasan en combate.', dificultad: 'media', estilo: 'Cuerpo a cuerpo' },
+      '3604255424': { desc: 'Cinco Lobos Espaciales veteranos y un Lobo Fenrisiano que cazan ocultos en su propia tormenta.', dificultad: 'alta', estilo: 'Élite y tormenta' },
+      '2591533422': { desc: 'Comando casero: seis Caballeros Grises, psíquicos de élite con armas némesis y bólter de tormenta.', dificultad: 'media', estilo: 'Élite y psíquicos' },
       '3592724257': { desc: 'Un Geomante necrón y sus constructos canópticos, potenciados por una red de nodos de obeliscos en la mesa.', dificultad: 'alta', estilo: 'Control de la mesa' },
     },
   },
@@ -819,8 +830,10 @@ export const T = {
       '2272196183': 'Marines Espaciales versátiles: disparan o combaten dos veces y adaptan su doctrina.',
       '3466172522': 'Marines de la Guardia de la Muerte: lentos, resistentes y envenenan todo lo que tocan.',
       '3464059773': 'Hombres Bestia del Caos: diez agentes frágiles pero furiosos, que no caen a la primera y arrasan en combate.',
+      '3604255424': 'Lobos Espaciales de élite con un Lobo Fenrisiano: se refuerzan dentro de su Tormenta y disparan o combaten dos veces.',
       '3592724257': 'Un Geomante necrón con sus constructos canópticos: tres nodos de obeliscos en la mesa forman una matriz que los potencia.',
       '3272457903': 'Comando casero de los Seraphon: Saurios y Kroxigor al frente, con Eslizones de apoyo.',
+      '2591533422': 'Comando casero de seis Caballeros Grises: pocos agentes, muy resistentes, con bólter de tormenta y armas némesis.',
     },
     comandoAgentes: n => `${n} ${n === 1 ? 'agente' : 'agentes'}`,
     comandoDesc: (id, n) => `${T.inicio.comandoTexto[id] || ''} · ${T.inicio.comandoAgentes(n)}`,
@@ -992,11 +1005,11 @@ export const T = {
     '¡Dakka! ¡Dakka! ¡Dakka!': 'Las armas a distancia de tus agentes Orkomando tienen Castigadora. (Costo en PM por confirmar.)',
     '¡Waaagh!': 'Las armas de combate de tus agentes Orkomando tienen Equilibrada. (Costo en PM por confirmar.)',
     'Ezkondidoz': 'Cuando un enemigo dispara a un Orkomando tuyo con orden de ocultarse, guardas uno de tus dados de defensa como éxito normal sin tirarlo (además de la salvación por cobertura). En la app se quita el dado más bajo de los tirados. (Costo en PM por confirmar.)',
-    '¡Sssshhhh!': 'Cada Orkomando tuyo que no sea blanco válido para el enemigo, o que tenga orden de ocultarse a más de 6″ de todo enemigo, puede hacer de inmediato un Correr libre. No se puede en el primer punto de inflexión. (Aún sin efecto en la app.)',
-    '¡Machakazloz!': 'Al final de la fase de tiroteo, elige un Orkomando tuyo: hace de inmediato una acción libre de Combatir. (Aún sin efecto en la app.)',
+    '¡Sssshhhh!': 'Cada Orkomando tuyo que no sea blanco válido para el enemigo, o que tenga orden de ocultarse a más de 6″ de todo enemigo, puede hacer de inmediato un Correr libre. No se puede en el primer punto de inflexión. Al usarlo, arrastra a cada uno (Esc lo salta).',
+    '¡Machakazloz!': 'Al final de la fase de tiroteo, elige un Orkomando tuyo: hace de inmediato una acción libre de Combatir. Se ofrece al pulsar «Fin del PI» si algún Orkomando tuyo tiene un enemigo en su zona de control.',
     'Zolo ez un razguño': 'Cuando un dado de ataque inflige daño normal a un Orkomando tuyo (no un Garrapato Bomba ni un Grot), ignora ese daño.',
     'Aztutoz pero brutoz': 'Cuando un Orkomando tuyo con orden de ocultarse combate en una activación en la que Cargó, al resolver el primer dado de ataque, si golpea con un éxito normal, cuenta como crítico.',
-    'No te parez': 'Cuando un Orkomando tuyo se activa (o cambia su LPA), hasta el inicio del siguiente punto de inflexión ignora cualquier cambio a su LPA. En la app se ofrece solo al activarse.',
+    'No te parez': 'Cuando un Orkomando tuyo se activa (o cambia su LPA), hasta el inicio del siguiente punto de inflexión ignora cualquier cambio a su LPA. En la app se ofrece al activarse y cuando queda aturdido (entonces recupera el LPA que perdió).',
     // Expoliagores Impíos (src/ui/fellgor.js)
     'Temperamento violento': 'Cuando un Expoliagor amigo combate o contraataca, tras tirar los dados de ataque puedes repetirlos todos (no solo algunos). Solo fuera de línea. (Costo en PM por confirmar.)',
     'Emboscada': 'Si al activarse un Expoliagor amigo su orden pasa de ocultarse a trabarse, está emboscado en esa activación: al combatir puedes guardar 1 de tus fallos como éxito normal en lugar de descartarlo, o 1 de tus éxitos normales como crítico. Un agente con ficha de Furia asesina no puede emboscar. (Sigue la fe de erratas. Costo en PM por confirmar.)',
@@ -1010,7 +1023,33 @@ export const T = {
     'Sello del Caos': 'Una vez por punto de inflexión, al disparar a un Expoliagor amigo, al empezar los dados de defensa: empeora 1 la x de Penetración (Penetración 1 se ignora) en esa secuencia.',
     'Astuto': 'Al final de la activación de un Portalacras sin ficha de Furia asesina, puedes cambiar su orden.',
     'Señor del Espacio y el Tiempo': 'Cuando un agente enemigo visible a 6″ o menos de un Sacerdote tuyo empieza su activación, su Movimiento baja 2″ hasta el final del punto de inflexión (nunca por debajo de 4″).',
+    'Mordisco de la tormenta': 'Cuando un Explorador Lobo tuyo combate contra un enemigo que está completamente dentro de tu Tormenta, las armas de combate de ese enemigo tienen 1 Ataque menos (nunca menos de 3). En la app se aplica siempre que combaten entre sí.',
+    'Luchadores salvajes': 'Cuando un Explorador Lobo tuyo termina de contraatacar, si sigue en pie y en la zona de control de ese enemigo, le haces 1D3+1 de daño.',
+    'Ocultos en la tormenta': 'Cuando disparan a un Explorador Lobo tuyo que está completamente dentro de tu Tormenta, puedes repetir uno de tus dados de defensa. La app repite el fallo más bajo.',
+    'Ira tempestuosa': 'Cuando un Explorador Lobo tuyo combate o contraataca completamente dentro de tu Tormenta (o lo estaba al empezar su activación), sus armas de combate tienen Equilibrada. La app mira si está dentro en ese momento.',
+    'Tocado por Lokyar': 'Tras tirar los dados de ataque de un Explorador Lobo tuyo (no el Lobo Fenrisiano) que combate a más de 5″ de todo otro agente amigo, puedes repetir cualquiera de ellos. La app repite todos los fallos.',
+    'Sentidos aguzados': 'Cuando un Explorador Lobo tuyo hace la acción de Disparar y elige un blanco a 6″ o menos, sus armas a distancia tienen Buscadora (Ligero) y el enemigo no puede estar ofuscado. En la app dura hasta el final de su activación.',
+    'Devolver el ataque': 'Al final de la activación de un enemigo, o después de que un enemigo haga la acción de Combatir, un Explorador Lobo tuyo puede hacer de inmediato una acción libre de Combatir, pero solo contra ese enemigo. (Aún sin efecto en la app.)',
+    // Caballeros Grises (comando casero; src/ui/ardides.js)
+    'Marea de Sombras': 'Tus Caballeros Grises con orden de ocultarse y a cubierto cuentan como ofuscados ante disparos hechos desde más de 6″.',
+    'Marea de Unidad': 'Si un Caballero Gris tuyo está a 3″ o menos de otro que lo ve, el daño de 4 o más que recibe baja en 1 (nunca por debajo de 3). En la app, solo el daño normal.',
+    'Marea de Celeridad': 'Tus Caballeros Grises suman 1″ al Cargar y al Correr.',
+    'Marea de Escalada': 'En su propia activación, las armas de tus Caballeros Grises tienen Equilibrada (no al contraatacar ni al reaccionar).',
+    'Solo en la muerte termina el deber': 'Cuando un Caballero Gris tuyo apostado queda incapacitado, sigue en la mesa hasta el final de tu siguiente activación o del punto de inflexión, y no cuenta como lesionado. (Aún sin efecto en la app: resuélvelo a mano.)',
+    'Hojas custodias': 'Cuando un Caballero Gris tuyo combate o contraataca, una vez en ese combate, un bloqueo suyo puede parar dos éxitos normales (o un crítico). (Aún sin efecto en la app: resuélvelo a mano.)',
   },
+  // Descripción propia de un ardid que otro comando tiene con el mismo nombre y otro efecto: { [id del comando]: { nombre: texto } }
+  ardidDescComando: {
+    '3604255424': {
+      'Fisiología transhumana': 'Cuando disparan a un Explorador Lobo tuyo (no el Lobo Fenrisiano), al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
+    },
+    '2591533422': {
+      'Y no conocerán el miedo': 'Al activarse un Caballero Gris tuyo lesionado o aturdido: hasta el final de esa activación no cuenta como lesionado y no pierde LPA.',
+      'Fisiología transhumana': 'Cuando disparan a un Caballero Gris tuyo, al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
+    },
+  },
+  // qué hace un ardid para un comando (id del catálogo): su texto propio o el general
+  ardidDescDe: (n, id) => ((T.ardidDescComando[id] || {})[n]) || T.ardidDesc[n],
   // ventana de ardides de tiroteo (src/ui/tirada.js, ofrecerArdides; motor en src/game/disparadores.js)
   ventanaArdid: {
     titulo: 'Ardid de tiroteo disponible',
@@ -1127,6 +1166,10 @@ export const T = {
     escudos: n => `Escudos decorativos: los dados del rival que combate con ${n} no pueden guardarse como críticos si son menores que 6.`,
     auspex: n => `Auspex: hasta el final de su activación, los enemigos a 8″ o menos de ${n} no pueden estar ofuscados.`,
   },
+  // ardides de los Caballeros Grises (src/ui/ardides.js)
+  ardidesCG: {
+    miedo: n => `Y no conocerán el miedo: hasta el final de su activación, ${n} no cuenta como lesionado ni pierde LPA.`,
+  },
   // habilidades de ficha del Aquelarre Disforme (src/ui/ardides.js)
   habilidadesAD: {
     automata: n => `Autómata hechizado: ${n} no tiene un Hechicero a 9″ o menos y resta 1 a su LPA en esta activación.`,
@@ -1136,7 +1179,8 @@ export const T = {
   marcadores: {
     objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
     mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
-    escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado', nodo: 'Nodo de obeliscos',
+    escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado', brecha: 'Brecha',
+    tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos',
   },
   granadas: {
     colocaHumo: 'Toca el mapa para colocar el humo: a 6″ o menos y donde este agente pueda verlo.',
@@ -1167,10 +1211,17 @@ export const T = {
       yaCombatio: 'Ya combatió todas las veces que puede en esta activación.',
       sinGranadas: 'Tu comando ya usó todas sus granadas especiales.',
       reaccion: 'No puede hacerla como reacción.',
+      depredador: 'El Lobo Fenrisiano solo puede Cargar, Correr, Retroceder, Combatir, Ponerse en guardia y Reposicionarse (Depredador instintivo).',
+      sinHeridos: 'No hay ningún Explorador Lobo amigo herido en su zona de control.',
+      minaColocada: 'Ya colocó su Mina de disrupción (recógela antes para volver a colocarla).',
+      sinMina: 'Su Mina de disrupción no está en su zona de control.',
       furia: 'Con una ficha de Furia asesina solo puede hacer el Golpe circular.',
       pendiente_movimiento: 'Aún no está en la app: necesita mover atravesando la zona de control de los enemigos.',
       pendiente_acciones: 'Aún no está en la app: encadena una acción libre de Combatir y otra de Disparar en zona de control.',
       pendiente_blancos: 'Aún no está en la app: necesita cambiar quién es un blanco válido.',
+      yaHecha: 'Ya la hizo en esta activación.',
+      sinTerreno: 'No hay ningún elemento de terreno en su zona de control.',
+      ganchoMovido: 'Cuenta como Reposicionarse: no puede si ya se reposicionó, cargó o retrocedió en esta activación.',
       pendiente_controlCanoptico: 'Aún no está en la app: necesita que otro agente actúe en medio de esta activación.',
       pendiente_brechaMolecular: 'Aún no está en la app: necesita cambiar cómo se mueve el agente en su siguiente acción.',
       yaEsePIAgente: 'Este agente ya la hizo en este punto de inflexión.',
@@ -1200,9 +1251,9 @@ export const T = {
     dakkaATodaMecha: { nombre: '¡Dakka a toda mecha!',
       desc: 'Haz una acción libre de Correr y una acción libre de Disparar, en cualquier orden, con una sola dakkatralladora. No se puede en la zona de control de un enemigo ni con orden de ocultarse. Tras usarla, haz el Correr y el Disparar con sus botones de siempre: no gastan PA.' },
     abrirBrecha: { nombre: 'Abrir brecha',
-      desc: 'Coloca un marcador de Brecha en tu zona de control, lo más cerca posible de un elemento de terreno: sus partes de 1″ de grosor o menos pasan a ser terreno accesible para quien esté a 1″ o menos. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos. (Pendiente: faltan los marcadores en la mesa.)' },
+      desc: 'Coloca un marcador de Brecha en tu zona de control, lo más cerca posible de un elemento de terreno: sus partes de 1″ de grosor o menos a 1″ o menos del marcador pasan a ser terreno accesible (se atraviesan sin trepar, por 1″ más). Si ya se reposicionó o cargó en esta activación, cuesta 1 PA menos. No se puede en la zona de control de un enemigo.' },
     ganchoPaTrepar: { nombre: "Gancho pa' trepar",
-      desc: 'Cuenta como Reposicionarse. Elige un punto visible de un elemento de terreno: el agente se retira y se despliega de nuevo a 1″ o menos en horizontal de ese punto, fuera de las zonas de control enemigas. (Pendiente: falta el despliegue sobre el terreno.)' },
+      desc: 'Cuenta como Reposicionarse. Elige un punto visible de un elemento de terreno: el agente se retira y se despliega de nuevo a 1″ o menos en horizontal de ese punto (arriba del terreno si cabe), fuera de las zonas de control enemigas. Toca el terreno en el mapa. No se puede en la zona de control de un enemigo ni en la misma activación que Cargar o Retroceder.' },
     // Expoliagores Impíos
     tanidoGong: { nombre: 'Tañido de gong',
       desc: 'Hasta el inicio de su siguiente activación (o hasta que quede incapacitado), cuando un agente le dispare, su Salvación mejora 1.' },
@@ -1218,6 +1269,16 @@ export const T = {
       desc: 'Acción libre de Combatir y otra de Disparar (o al revés), con la pistola automática aun en zona de control. (Pendiente.)' },
     capaOscuridad: { nombre: 'Capa de oscuridad',
       desc: 'Psíquica. Los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido. (Pendiente: falta cambiar quién es blanco válido.)' },
+    balsamosCurativos: { nombre: 'Bálsamos curativos',
+      desc: 'Elige un Explorador Lobo amigo herido en la zona de control de este agente: recupera hasta 1D3+3 heridas. Una vez por punto de inflexión; no en la zona de control de un enemigo.' },
+    sentidosCazador: { nombre: 'Sentidos de cazador',
+      desc: 'Hasta el inicio de su siguiente activación, su carabina bólter instigador tiene Severa, o bien Saturación y los enemigos no pueden estar ofuscados frente a ella. No en la zona de control de un enemigo.' },
+    llamarTormenta: { nombre: 'Llamar a la tormenta',
+      desc: 'Psíquica. Mueve tu marcador de Tormenta a cualquier punto de la mesa, o elige un Explorador Lobo amigo: hasta el inicio de la siguiente activación de este agente, mientras ese amigo esté completamente dentro de tu Tormenta y a más de 3″ del agente activo, está ofuscado. No en la zona de control de un enemigo.' },
+    colocarMina: { nombre: 'Colocar mina',
+      desc: 'Deja la Mina de disrupción en su zona de control y fuera de la de los enemigos. La primera vez que quede en la zona de control de otro agente, estalla: le resta 1 a su LPA hasta el final de su siguiente activación y le hace 2D3+3 de daño (1D3+6 si la mina está completamente a 6″ o menos de tu Tormenta). Al Maestro Trampero no le afecta.' },
+    recogerMina: { nombre: 'Recoger mina',
+      desc: 'Recoge tu Mina de disrupción si está en la zona de control de este agente, para volver a colocarla después.' },
     perturbacionGeomantica: { nombre: 'Perturbación geomántica',
       desc: 'Elige un punto a 8″ o menos de este agente (debería estar en un elemento de terreno y verse; la app no lo comprueba). Tira 2D6 por cada agente a 2″ o menos de ese punto: si saca más que sus heridas restantes, sufre la diferencia como daño. No con orden de ocultarse ni en la zona de control de un enemigo.' },
     controlCanoptico: { nombre: 'Control canóptico',
@@ -1243,6 +1304,34 @@ export const T = {
       granadaAturdidora: (a, b) => `${a} lanza una granada aturdidora a ${b}:`,
     },
     logRitual: (a, b, total, curadas) => `${a} hace el Ritual de reconstitución sobre ${b}: 2D3 = ${total}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
+  },
+  // Exploradores Lobo (src/game/lobos.js, src/ui/lobos.js)
+  lobos: {
+    gambitoNombre: 'Tormenta elemental (gambito estratégico)',
+    gambitoDesc: 'Gratis. Coloca o mueve tu marcador de Tormenta con un toque en el mapa. Tus agentes enteros a 6″ o menos de él están dentro de tu Tormenta.',
+    colocaTormenta: 'Toca el mapa para colocar tu marcador de Tormenta (6″ de radio).',
+    logTormenta: lado => `Tormenta elemental: el bando ${lado + 1} coloca su marcador de Tormenta.`,
+    logLlamar: n => `${n} llama a la tormenta: el marcador de Tormenta cambia de lugar.`,
+    llamarMover: 'Mover el marcador de Tormenta', llamarOfuscar: 'Ofuscar a un Explorador Lobo amigo dentro de la Tormenta',
+    llamarElige: 'Elige al Explorador Lobo que quedará ofuscado mientras esté dentro de tu Tormenta y a más de 3″ del agente activo.',
+    dentro: 'dentro de la Tormenta', fuera: 'fuera de la Tormenta (aún no le sirve)',
+    logVelo: (a, b) => `${a} envuelve a ${b} en la tormenta: está ofuscado mientras siga dentro de ella.`,
+    sentidosSevera: 'Severa', sentidosSaturacion: 'Saturación (y los enemigos no pueden estar ofuscados)',
+    logSentidos: (n, o) => `${n} afina sus sentidos de cazador: su carabina tiene ${o === 'severa' ? 'Severa' : 'Saturación y no hay ofuscación'} hasta su siguiente activación.`,
+    logBalsamos: (a, b, d, curadas) => `${a} aplica bálsamos curativos a ${b}: 1D3+3 = ${d + 3}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
+    colocaMina: 'Toca el mapa para dejar la Mina de disrupción: en la zona de control del Maestro Trampero y fuera de la de los enemigos.',
+    minaLejos: 'La mina tiene que quedar a 1″ o menos del Maestro Trampero y fuera de la zona de control de todo enemigo.',
+    logMina: n => `${n} deja su Mina de disrupción.`,
+    logRecoger: n => `${n} recoge su Mina de disrupción.`,
+    logMinaExplota: (n, dados, total, cerca) => `¡La Mina de disrupción estalla junto a ${n}! ${cerca ? `1D3+6 = ${dados[0]}+6` : `2D3+3 = ${dados.join('+')}+3`} = ${total} de daño y −1 a su LPA hasta el final de su siguiente activación.`,
+    logRunas: (bando, dados, pm, gratis) => `Lanzar las runas (${bando}): ${dados.join(', ')}.${pm ? ' Gana 1 PM.' : ''}${Object.keys(gratis).length ? ` Repetición de mando gratis en el punto de inflexión ${Object.entries(gratis).map(([tp, n]) => n > 1 ? `${tp} (${n} veces)` : tp).join(', ')}.` : ''}`,
+    rudo: n => `Rudo veterano: ${n} no cae y se queda con 1 herida.`,
+    luchadores: (a, b, d, dmg) => `Luchadores salvajes: ${a} castiga a ${b} (1D3+1 = ${d}+1, ${dmg} de daño).`,
+    collares: n => `Collares de dientes de lobo: ${n} cambia un fallo por un éxito normal.`,
+    logFisiologia: n => `Fisiología transhumana: ${n} guarda un éxito normal como crítico.`,
+    logAguzados: n => `Sentidos aguzados: las armas de ${n} tienen Buscadora (Ligero) y su blanco no puede estar ofuscado.`,
+    logLokyar: n => `Tocado por Lokyar: ${n} repite sus dados de ataque fallados.`,
+    logColgantes: n => `Colgantes rúnicos: la Penetración del disparo contra ${n} baja 1.`,
   },
   // Círculo Canóptico (src/game/canoptico.js, src/ui/canoptico.js)
   canoptico: {
@@ -1287,6 +1376,25 @@ export const T = {
     logNoParez: n => `No te parez: ${n} ignora los cambios a su LPA hasta el siguiente punto de inflexión.`,
     ordenVetada: (n, orden) => orden === 'conceal' ? `${n} no puede tener orden de ocultarse (Eztúpido).` : `${n} no puede tener orden de trabarse (Ezkurridizo).`,
     apoyoNada: ' No surte efecto (ya tiene Apoyo o ignora cambios a su LPA).',
+    quien: 'Orkomandos',
+    bumTirada: n => `¡Bum! de ${n}`,
+    logBum: (n, dados, ok) => ok ? `¡Bum!: ${n} cae sin haber usado sus Explozivoz y saca ${dados}: ¡estallan antes de retirarlo!`
+      : `¡Bum!: ${n} cae sin haber usado sus Explozivoz y saca ${dados}: no estallan.`,
+    bumNadie: n => `Las Explozivoz de ${n} estallan, pero no hay nadie a 1″ o menos.`,
+    ssshhhhPrimero: '¡Sssshhhh! no se puede usar en el primer punto de inflexión.',
+    ssshhhhNadie: '¡Sssshhhh!: ningún Orkomando tuyo puede hacer el Correr libre ahora (todos son blanco válido para el enemigo, están en su zona de control o no tienen orden de ocultarse lejos de él).',
+    logSsshhhh: nombres => `¡Sssshhhh!: pueden hacer un Correr libre ${nombres}.`,
+    ssshhhhPista: (n, max, i, total) => `¡Sssshhhh! (${i} de ${total}): arrastra a ${n} hasta ${max}″ (Correr libre, sin trepar). Esc o tocar otro agente lo salta.`,
+    logSsshhhhCorre: (n, d) => `¡Sssshhhh!: ${n} corre ${d.toFixed(1)}″ sin gastar PA.`,
+    machakazlozElige: 'Elige qué Orkomando hace el Combatir libre.',
+    machakazlozBlanco: n => `Elige contra quién combate ${n}.`,
+    logMachakazloz: (a, b) => `¡Machakazloz!: ${a} hace un Combatir libre contra ${b}.`,
+    logBrecha: (n, coste) => `${n} abre una brecha: el terreno fino junto al marcador se puede atravesar${coste ? '' : ' (sin gastar PA: lo hizo durante su movimiento)'}.`,
+    colocaGancho: "Gancho pa' trepar: toca un punto de un elemento de terreno que este agente vea; se redespliega a 1″ o menos de él.",
+    ganchoSinTerreno: 'Ahí no hay terreno: toca un muro, una ruina o una plataforma.',
+    ganchoNoVisible: 'Este agente no ve ese punto del terreno.',
+    ganchoSinSitio: 'No cabe a 1″ o menos de ese punto fuera de la zona de control enemiga: prueba con otro.',
+    logGancho: (n, z) => `${n} lanza su gancho y se redespliega${z > 0 ? ` arriba del terreno (${z}″ de altura)` : ' junto al terreno'}.`,
   },
   // Marines de Plaga (src/game/plaga.js)
   plaga: {
@@ -1573,6 +1681,8 @@ export const T = {
       pielDesollada: 'Piel desollada', cepoCadena: 'Cepo de cadena', trofeoAtroz: 'Trofeo atroz', inhibidores: 'Inhibidores de comunicaciones',
       campanas: 'Campanas de la plaga', granadasPlaga: 'Granadas de plaga', municionPlaga: 'Munición de plaga', ventilacion: 'Ventilación de veneno',
       adornos: 'Adornos de bronce', marcas: 'Marcas sangrantes', selloCaos: 'Sello del Caos', pintura: 'Pintura de guerra',
+      armasGelidas: 'Armas gélidas', colgantes: 'Colgantes rúnicos', collares: 'Collares de dientes de lobo', trofeos: 'Trofeos y talismanes',
+      donEmperador: 'Don del Emperador', bendicionSanctica: 'Bendición sanctica', plataVerdadera: 'Armadura de plata verdadera',
       ataud: 'Ataúd de nanoescarabajos', cambiafases: 'Cambiafases', manipulador: 'Manipulador de matriz', nodosDespiertos: 'Nodos de obeliscos despiertos',
       sellos: 'Sellos de pureza', relicarios: 'Relicarios del capítulo', escudos: 'Escudos decorativos', auspex: 'Auspex',
       puntas: 'Puntas de obsidiana', escudosEstegadon: 'Escudos de piel de estegadón', plumas: 'Plumas incandescentes', idolo: 'Ídolo de los Ancestrales', tambores: 'Tambores de guerra',
@@ -1602,10 +1712,17 @@ export const T = {
       municionPlaga: 'Los bólteres y pistolas bólter de tus Marines de Plaga tienen Severa y Veneno.',
       ventilacion: 'Cuando un enemigo se activa a 3″ o menos de un Marine de Plaga amigo: si no tiene ficha de Veneno tuya, tira 1D3 y con un 3 recibe una; si ya la tiene, sufre 1D3 de daño en lugar de 1.',
       adornos: 'Una vez por batalla cada uno, los ardides de tiroteo Furia animal y Rabia salvaje te cuestan 0 PM.',
+      armasGelidas: 'Mientras un Explorador Lobo tuyo está completamente dentro de tu Tormenta, su filopuñal tiene Letal 4+.',
+      colgantes: 'Una vez por punto de inflexión, cuando disparan a un Explorador Lobo tuyo (no el Lobo Fenrisiano) completamente dentro de tu Tormenta, la Penetración del arma baja 1 en ese disparo (Penetración 1 se ignora). La app te lo ofrece antes de la defensa.',
+      collares: 'Una vez por punto de inflexión, cuando un Explorador Lobo tuyo (no el Lobo Fenrisiano) dispara, combate o contraataca y saca dos fallos o más, descarta uno y cambia otro por un éxito normal. La app lo aplica sola.',
+      trofeos: 'Cuando un Explorador Lobo tuyo (no el Lobo Fenrisiano) combate o contraataca completamente dentro de tu Tormenta, el primer éxito normal que le hace daño hace 1 menos.',
       marcas: 'Una vez por punto de inflexión, cuando un Expoliagor amigo combate o contraataca: sufre 1 de daño y repite uno de sus dados de ataque fallados; si vuelve a fallar, sufre 1 de daño más. (Solo fuera de línea.)',
       selloCaos: 'Una vez por punto de inflexión, al disparar a un Expoliagor amigo: empeora 1 la x de Penetración en esa secuencia (Penetración 1 se ignora). (Solo fuera de línea.)',
       pintura: 'Tus Expoliagores ignoran la reducción de Movimiento por estar lesionados.',
       sellos: 'Una vez por punto de inflexión, con 2 o más fallos al atacar, descarta uno y guarda otro como éxito normal.',
+      donEmperador: 'En cada fase de estrategia, tira 3D6: por cada 6, ganas 1 PM o 1 PPC (como mucho uno de cada por punto de inflexión).',
+      bendicionSanctica: 'Una vez por batalla, un Caballero Gris tuyo puede usar un poder psíquico colectivo sin gastar PPC.',
+      plataVerdadera: 'En cada fase de estrategia, elige un Caballero Gris tuyo: hasta la siguiente, la Penetración de los ataques contra él baja en 1.',
       relicarios: 'Ira de venganza cuesta 0 PM si el agente tiene orden de trabarse.',
       escudos: 'Una vez por punto de inflexión, al combatir, los dados del rival menores que 6 no pueden guardarse como críticos.',
       auspex: 'Una vez por punto de inflexión, al disparar a un blanco ofuscado a 8″ o menos, deja de estarlo esa activación.',
@@ -1769,10 +1886,30 @@ export const T = {
     astartes: 'Astartes',
     astartesDesc: `En su activación puede Disparar dos veces o Combatir dos veces (el segundo disparo con un cañón cosechaalmas o un lanzallamas disforme cuesta 1 ${G.pa.abrev} más; no repite arma psíquica). Puede reaccionar con cualquier orden.`,
     astartesBolterDesc: `En su activación puede Disparar dos veces o Combatir dos veces. Si dispara dos veces, al menos una con un arma bólter; si las dos son con el rifle bólter de francotirador o con el bólter pesado, la segunda cuesta 1 ${G.pa.abrev} más. Puede reaccionar con cualquier orden.`,
+    astartesPlasmaDesc: `Astartes a la caza: en su activación puede Disparar dos veces o Combatir dos veces. Si dispara dos veces y las dos con un rifle o pistola de plasma, la segunda cuesta 1 ${G.pa.abrev} más; no puede elegir dos armas psíquicas. Puede reaccionar con cualquier orden.`,
     ver: 'Ver ficha',
     noImplementada: '(aún sin efecto en la app)',
     // reglas propias de cada ficha, por "<id del comando>:<clave del agente>": [nombre, texto con nuestras palabras, ¿falta implementarla?]
     reglasAgente: {
+      // Caballeros Grises (comando casero): sus acciones psíquicas, aún sin efecto (ver Psíquico Colectivo)
+      '2591533422:justicar': [
+        ['Canalizar psíquico colectivo', 'Si está en la zona de aniquilación al empezar la fase de estrategia, el comando gana 1 PPC más.', 'pendiente'],
+      ],
+      '2591533422:purificador': [
+        ['Llama purificadora (1 PA, 1 PPC)', 'Psíquica. Elige un enemigo visible a 6″ o menos y los demás enemigos visibles a 2″ o menos de él. Por cada uno tira 5D6: cada 4 o 5 le hace 1 de daño y cada 6, 1D3.', 'pendiente'],
+      ],
+      '2591533422:interceptor': [
+        ['Paso disforme (0 PA, 1 PPC)', 'Psíquica. Al Reposicionarse o Retroceder, puede teletransportarse: lo quitas y lo colocas a una distancia horizontal no mayor que su Movimiento. No al Cargar.', 'pendiente'],
+      ],
+      '2591533422:prognosticador': [
+        ['Premonición (1 PA, 1 PPC)', 'Psíquica, de apoyo. Un amigo visible a 6″ o menos cuenta como ofuscado ante disparos hechos desde más de 6″, hasta el final del punto de inflexión.', 'pendiente'],
+      ],
+      '2591533422:purgador': [
+        ['Puntería astral (1 PA, 1 PPC)', 'Psíquica. Hasta el final de su activación, su arma a distancia gana a elegir Letal 5+, Desgarradora, Saturación o Severa.', 'pendiente'],
+      ],
+      '2591533422:duelista': [
+        ['Maestría némesis (0 PA, 1 PPC)', 'Psíquica. Una vez por punto de inflexión, al combatir, puede resolver dos éxitos a la vez antes de que el rival resuelva su siguiente dado.', 'pendiente'],
+      ],
       '3352828814:visionario': [
         ['Clarividencia', 'Psíquica. Al preparar cada fase de estrategia ganas 1D3 puntos de Clarividencia, que descartas al final del punto de inflexión. En la fase de tiroteo puedes gastarlos con Corazonada (una acción única del Visionario, que puedes usar aunque ya haya actuado) y con Portento, una vez cada una por punto de inflexión. Si el Visionario está incapacitado, no ganas ni gastas puntos.'],
         ['Portento', 'Cuando un dado de ataque le inflige daño normal al Visionario, gasta 1 punto de Clarividencia para ignorar ese daño. La ventana te lo ofrece sola.'],
@@ -1885,16 +2022,16 @@ export const T = {
         ['¡Manoz a la obra! (1 PA)', 'Apoyo: un Orkomando amigo distinto (no Garrapato Bomba) a 6″ o menos y visible suma 1 a su LPA hasta el final de su siguiente activación.'],
       ],
       '3348911404:garrapatoBomba': [
-        ['Explozivoz: Explosiva*', 'Puede Disparar con esta arma en la zona de control de un enemigo; él mismo es siempre el blanco principal.', 'pendiente'],
-        ['¡Bum!', 'Si queda incapacitado sin haber usado sus explozivoz, tira 1D6 (o 2D6 si quieres): con algún 4+, hace un Disparar libre con ellos antes de retirarlo.', 'pendiente'],
+        ['Explozivoz: Explosiva*', 'Puede Disparar con esta arma aunque esté en la zona de control de un enemigo. No eliges blanco: él mismo es el blanco principal (sin cobertura ni ofuscado) y el Área alcanza a quien esté a 1″ o menos. Elige el arma y toca Disparar.'],
+        ['¡Bum!', 'Si queda incapacitado sin haber usado sus explozivoz, tira 1D6 (o 2D6 si quieres): con algún 4+, hace un Disparar libre con ellos antes de retirarlo. La app tira siempre 2D6.'],
         ['Eztúpido', 'En la fase de tiroteo no puede tener orden de ocultarse y solo puede Cargar, Combatir, Correr, Disparar y Reposicionarse.'],
         ['Prescindible', 'No cuenta para la operación de bajas (al quedar incapacitado ni al contar los agentes iniciales). Sus otros efectos en misiones: pendiente.'],
       ],
       '3348911404:orkorraso': [
-        ['Kachivachez táktikoz', 'Una vez por punto de inflexión cada una, un Orkorraso puede hacer la acción Granada de humo y otro la Granada aturdidora sin contar para los límites del equipo.', 'pendiente'],
+        ['Kachivachez táktikoz', 'Una vez por punto de inflexión cada una, un Orkorraso puede hacer la acción Granada de humo y otro la Granada aturdidora sin contar para los límites del equipo (aunque tu comando no tenga granadas).'],
       ],
       '3348911404:orkoriete': [
-        ['Abrir brecha (1 PA)', 'Marcador de Brecha: las partes de terreno de 1″ de grosor o menos pasan a ser accesibles. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos.', 'pendiente'],
+        ['Abrir brecha (1 PA)', 'Marcador de Brecha: las partes de terreno de 1″ de grosor o menos pasan a ser accesibles. Puede hacerse durante Cargar o Reposicionarse por 1 PA menos (en la app: si ya se reposicionó o cargó en esta activación, sin seguir moviendo).'],
       ],
       '3348911404:achicharrador': [
         ['Achicharrador (tromba)', 'Ráfaga 0″: no tiene blancos secundarios, pero cuenta como arma con Ráfaga para las demás reglas (por ejemplo, Fortaleza condensada).'],
@@ -1908,7 +2045,7 @@ export const T = {
       ],
       '3348911404:kanijo': [
         ['Ezkurridizo', 'No puede tener orden de trabarse. Tras cobertura no es blanco válido (con prioridad sobre Buscadora y terreno aventajado), salvo a 2″ o menos.'],
-        ["Gancho pa' trepar (1 PA)", 'Cuenta como Reposicionarse: se redespliega a 1″ en horizontal de un punto visible de un elemento de terreno.', 'pendiente'],
+        ["Gancho pa' trepar (1 PA)", 'Cuenta como Reposicionarse: se redespliega a 1″ en horizontal de un punto visible de un elemento de terreno.'],
       ],
       '3348911404:chikoKobete': [
         ['Lanzakobetez', 'Apuntado: Incesante y Pesada (solo Correr). Móvil: sin esas reglas.'],
@@ -1973,6 +2110,36 @@ export const T = {
       '3464059773:combatiente': [
         FURIA_ASESINA,
         ['Furia del guerrero', 'Mientras tenga una ficha de Furia asesina, no puede estar lesionado.'],
+      ],
+      '3604255424:jefeManada': [
+        ['Astucia lupina', 'Una vez por batalla, después de desempatar la iniciativa, si está en la zona de aniquilación, puedes repetir tu D6.', 'pendiente'],
+        ['Rudo veterano', 'La primera vez que quedaría incapacitado, en su lugar se queda con 1 herida. (La app no descarta aún los dados de ataque que quedaban.)'],
+      ],
+      '3604255424:portacolmillos': [
+        ['Cirugía espiritual', 'Si este agente está en tu comando (aunque luego caiga), tus Exploradores Lobo (salvo el Lobo Fenrisiano) ignoran los cambios a sus atributos y armas por estar lesionados.'],
+        ['Bálsamos curativos (1 PA)', 'Un Explorador Lobo amigo en su zona de control recupera hasta 1D3+3 heridas. Una vez por punto de inflexión.'],
+      ],
+      '3604255424:ojogelido': [
+        ['Tormenta ejecutora', 'Completamente dentro de tu Tormenta puede Ponerse en guardia en cualquier zona de aniquilación y aunque tenga orden de ocultarse.', 'pendiente'],
+        ['Sentidos de cazador (1 PA)', 'Hasta el inicio de su siguiente activación, su carabina tiene Severa, o Saturación y sin ofuscación del enemigo.'],
+      ],
+      '3604255424:tirador': [
+        ['Furia de la tempestad', 'Completamente dentro de tu Tormenta, su rifle de plasma tiene Castigadora y el perfil de sobrecarga pierde Sobrecalentamiento.'],
+      ],
+      '3604255424:maestroTrampero': [
+        ['Mina de disrupción', 'Lleva tu marcador de Mina de disrupción: la deja y la recoge con sus acciones Colocar mina y Recoger mina. Nunca puede quedar en la zona de control de un enemigo.'],
+        ['Mina de proximidad', 'La primera vez que la mina queda en la zona de control de otro agente, se retira: −1 a su LPA hasta el final de su siguiente activación y 2D3+3 de daño (1D3+6 si está a 6″ o menos de tu Tormenta). Al Maestro Trampero no le afecta. (Aún no termina la acción del agente que la pisa.)'],
+      ],
+      '3604255424:sacerdoteRunico': [
+        ['Lanzar las runas', 'Antes de la batalla tiras 3D6: con algún 5 o 6 ganas 1 PM, y cada 1-4 te da una Repetición de mando gratis en ese punto de inflexión. La app lo tira sola al empezar.'],
+        ['Llamar a la tormenta (1 PA)', 'Psíquica. Mueve tu marcador de Tormenta, o deja ofuscado a un Explorador Lobo amigo que esté dentro de ella y a más de 3″ del agente activo, hasta su siguiente activación.'],
+      ],
+      '3604255424:cazador': [
+        ['Temperamento fiero', 'Completamente dentro de tu Tormenta, sus armas tienen Severa.'],
+      ],
+      '3604255424:loboFenrisiano': [
+        ['Depredador instintivo', 'Solo puede Cargar, Correr, Retroceder, Combatir, Ponerse en guardia y Reposicionarse, y solo usa sus colmillos. Puede Cargar con orden de ocultarse.'],
+        ['Sin parar (gambito estratégico)', 'Una vez por batalla, si su LPA es 2 o más, hace una acción libre de Cargar, Retroceder o Reposicionarse; hasta el final de su siguiente activación tiene −1 LPA y no puede repetir esas acciones.', 'pendiente'],
       ],
       '2272196183:capitan': [
         ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga.`, 'pendiente'],

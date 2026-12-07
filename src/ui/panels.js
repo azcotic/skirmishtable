@@ -3,7 +3,7 @@
  */
 import { state } from '../state.js';
 import { CTRL, TEAMCOL, TEAMCOL_LT, TEAMNAME, WPN } from '../config.js';
-import { retrato } from '../view3d/units.js';
+import { retrato, teamOf } from '../view3d/units.js';
 import { aplicarCombate, bloquear, cerrarCombate, effSave, certera, clasificarAtaque, critDesde, decisionCombate, effHit, fightRoll, iniciarCombate,
   armaPara, distanciaRegla, isInjured, meleeKey, opcionesCombate, resolverDisparo, rollAttack, shootRoll } from '../engine/dice.js';
 import { elegirCombate, elegirDestino, elegirRepeticion, elegirSigilosos, ofrecerArdides, preguntarHabilidad } from './tirada.js';
@@ -16,6 +16,10 @@ import './canoptico.js';
 import { ataudPendiente, conectarCanoptico, curarAtaud, perturbacion, trasCombateCC, trasDisparoCC, unicaConObjetivo } from './canoptico.js';
 import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
+import { conectarLobos, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
+import { ARMA_EXPLOZIVOZ, DADOS_BUM, costeBrecha, debeBum, exitoBum, gastarKachivache, kachivacheLibre, puntoBrecha, sitioGancho, terrenoEn } from '../game/kommandos.js';
+import { nuevoMarcador } from '../game/marcadores.js';
+import { aturdidosNoParez, conectarLucharK } from './kommandos.js';
 import { esPlaga } from '../game/plaga.js';
 import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
 import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
@@ -28,7 +32,7 @@ import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
 import { alIncapacitar, armaConAvistar, conectarNemesis, corazonada, envenenarObjetivo, etiquetasNemesis, imitacion, premonicion, usarAvistar } from './nemesis.js';
 import { lpaBloqueado, unosFijos } from '../game/nemesis.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
-import { UNICAS, objetivosUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
+import { UNICAS, objetivosUnica, paUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
 import { elegirOpcion } from './tirada.js';
 import { aplicarSellos, auspexVale, automataSinHechicero, ven, quitarPrestadas, conectarRegistro, conectarArdides, dadosGuardados, gastarDestino, gastarHabilidad, habilidadDisponible, opcionesSigilosos } from './ardides.js';
 import { acechadora, garraSolar } from './saurios-plan.js';
@@ -50,7 +54,7 @@ import { renderMinis } from './minis.js';
 import { G, T, pulg } from '../i18n/es.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { peleaEnPuerta } from '../game/puertas.js';
-import { accionesLegales, agotada, alcanceArma, blancoValidoCon, buscadoraAplica, costeAccion, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
+import { accionesLegales, agotada, alcanceArma, blancoValidoCon, buscadoraAplica, costeAccion, esAutoBlanco, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
 import { alternasObligatorias, bandoEnTurno, conectarTurno, enActivacion, pistaDeTurno, porQueNoActua, puedeActuar, todosUsados } from './turno.js';
 import { control, esDeLaIA } from './control.js';
 
@@ -59,7 +63,8 @@ import { control, esDeLaIA } from './control.js';
 // en el lugar y devuelve true si se usó.
 // fijos: índices de dados que no se pueden repetir (los puestos con El destino es mi arma)
 async function repeticionDeMando(team, dados, exito, die, titulo, quien, contexto = [], inutil = false, fijos = null) {
-  if (tray.cp[team] < 1 || (!esDeLaIA(team) && silenciado(tray, team, T.repeticion.nombre))) return false;
+  const gratis = repeticionesGratis(team) > 0;   // Lanzar las runas (Exploradores Lobo): Repeticiones de mando por 0 PM
+  if ((tray.cp[team] < 1 && !gratis) || (!esDeLaIA(team) && silenciado(tray, team, T.repeticion.nombre))) return false;
   const ok = dados.map((v, k) => exito(v) || !!(fijos && fijos.has(k)));
   if (ok.every(Boolean)) return false;
   let i;
@@ -71,7 +76,7 @@ async function repeticionDeMando(team, dados, exito, die, titulo, quien, context
   if (i === null || i === undefined) return false;
   const antes = dados[i];
   dados[i] = die();
-  tray.cp[team] -= 1;
+  if (!gastarRepeticionGratis(team)) tray.cp[team] -= 1;
   logLine(T.repeticion.log(TEAMNAME[team], antes, dados[i]));
   return true;
 }
@@ -109,7 +114,7 @@ export async function ventanaArdides(momento, ctx) {
   const c = candidatos(tray, momento, ctx).filter(({ bando }) => !esDeLaIA(bando) && mayControl({ team: bando }));
   if (!c.length) return [];
   const { activar: si, silenciar: no } = await ofrecerArdides({ pm: tray.cp,
-    lista: c.map(({ d, bando }) => ({ id: d.id, nombre: d.ardid, desc: T.ardidDesc[d.ardid] || '', gratis: !!d.gratis, coste: costeDe(d, ctx), bando, quien: TEAMNAME[bando] })) });
+    lista: c.map(({ d, bando }) => ({ id: d.id, nombre: d.ardid, desc: T.ardidDescDe(d.ardid, (teamOf(bando) || {}).id) || '', gratis: !!d.gratis, coste: costeDe(d, ctx), bando, quien: TEAMNAME[bando] })) });
   const hechos = [];
   for (const { d, bando } of c) {
     if (no.includes(d.id)) silenciar(tray, bando, d.ardid);
@@ -127,7 +132,9 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
-conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarCanoptico(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarLobos(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), aMapa2D: () => vista.aMapa2D(), snapshot: () => snapshot() }); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
+conectarLucharK(o => doFight(o));   // ¡Machakazloz! (Orkomandos)
+conectarCanoptico(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D());   // Círculo Canóptico
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -199,6 +206,8 @@ function revisarFinal() {
   if (online()) return Promise.resolve();
   if (revisionFinal) return revisionFinal;
   revisionFinal = (async () => {
+    for (let sq = OPS.find(debeBum); sq; sq = OPS.find(debeBum)) await bum(sq);   // ¡Bum! (Garrapato Bomba)
+    for (const op of aturdidosNoParez()) await ventanaArdides('cambioLPA', { op });   // No te parez (Orkomandos)
     for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor) && !op.finalOfrecido) {
       op.finalOfrecido = true;
       await ventanaArdides('incapacitado', { op });
@@ -208,6 +217,29 @@ function revisarFinal() {
   return revisionFinal;
 }
 const incapacitadosPlaga = () => revisarFinal();
+// ¡Bum! (Garrapato Bomba): incapacitado sin haber usado sus Explozivoz, tira los dados; con algún 4+ las dispara centradas en
+// él antes de retirarlo (solo los blancos del Área: él ya está fuera). Solo fuera de línea, como el resto de revisarFinal.
+function bum(sq) {
+  sq.bumHecho = true;
+  return new Promise(fin => {
+    const what = { k: "bum", by: sq.id, at: sq.id, tp: tray.tp, n: sq.activaciones || 0 };
+    const why = rollFor(what, async (die, done, n) => {
+      const dados = Array.from({ length: DADOS_BUM }, () => die());
+      showRoll(dados, 4, sq.team, T.kommandos.bumTirada(sq.name));
+      const ok = exitoBum(dados);
+      logLine(T.kommandos.logBum(sq.name, dados.join(", "), ok) + fairNote(n), true, true);
+      done();
+      if (ok) {
+        sq.usos = { ...(sq.usos || {}), [ARMA_EXPLOZIVOZ]: 1 };
+        const lista = blancosSecundarios(sq, sq, WPN[ARMA_EXPLOZIVOZ], { save: false });
+        if (lista.length) await disparosSecundarios(sq, { w: ARMA_EXPLOZIVOZ, at: sq.id }, lista, true);
+        else logLine(T.kommandos.bumNadie(sq.name));
+      }
+      renderAll(); fin();
+    });
+    if (why) fin();
+  });
+}
 // Marines de Plaga: Bendición del Abuelo (antes de la ficha nueva) y regla de arma Veneno. Texto para el registro.
 function efectosPlaga(a, b, rules, dmg) {
   let extra = "";
@@ -239,10 +271,11 @@ function efectosDisparo(a, b, r, die = null) {
 }
 // Cada blanco secundario, uno tras otro: su propia tirada (sin decisiones a mitad), sin gastar
 // PA ni usos; Sobrecalentamiento solo se tiró en el principal.
-async function disparosSecundarios(a, what, lista) {
+// caido: el tirador ya está incapacitado (¡Bum! del Garrapato Bomba) y dispara igual
+async function disparosSecundarios(a, what, lista, caido = false) {
   for (const s of lista) {
     const b = OPS.find(o => o.id === s.id);
-    if (!a.alive || !b || !b.alive) continue;
+    if ((!a.alive && !caido) || !b || !b.alive) continue;
     const w2 = { k: "shoot", by: a.id, at: b.id, w: what.w, acc: s.acc, obsc: s.obsc, cover: s.cover, sec: what.at };
     await new Promise(fin => {
       const why = rollFor(w2, (die, done, n) => {
@@ -276,6 +309,11 @@ function razonNoDisparar() {
   if (!a) return null;
   let w = WPN[a.weapon];
   if (w.type !== "R") return T.disparo.armaDeCombate;
+  if (esAutoBlanco(a, w)) {               // Explosiva*: sin blanco que elegir
+    if (agotada(a, a.weapon)) return T.disparo.agotada(w.name);
+    const pa = puede(a, "shoot", OPS);
+    return pa.ok ? null : T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pa.motivo] || pa.motivo);
+  }
   if (!state.target) return T.disparo.eligeBlanco;
   const no = cannotShoot(selEye());
   if (no) return T.disparo.noPuedeLog(a.name, noShootWhy(no));
@@ -314,19 +352,23 @@ accionesHooks.porQue = id => {
   return r && !r.ok && r.motivo !== "yaHecha" ? T.reglas.noPuede(T.reglas.accion[a], T.reglas.motivo[r.motivo] || r.motivo) : null;
 };
 export async function doShoot() {
-  if (!state.sel || !state.target) return;
+  if (!state.sel) return;
   let w = WPN[state.sel.weapon];
+  // Explosiva* (Garrapato Bomba): no se elige blanco; él mismo es el principal, sin cobertura ni ofuscado, aun trabado
+  const auto = !!w && w.type === "R" && esAutoBlanco(state.sel, w);
+  if (auto) state.target = state.sel;
+  if (!state.target) return;
   if (w.type !== "R") { explicar(T.disparo.armaDeCombate); return; }
-  const no = cannotShoot(selEye());
+  const no = auto ? null : cannotShoot(selEye());
   if (no) { explicar(T.disparo.noPuedeLog(state.sel.name, noShootWhy(no))); return; }
-  refreshSight();                        // judge it as things stand now, not when targeted
-  const shot = state.lastShot;
-  if (shot) w = usarAvistar(state.sel, w, shot);   // Avistar la presa: Alcance 6″ y Buscadora si así el blanco es válido
-  if (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot))) {
+  if (!auto) refreshSight();             // judge it as things stand now, not when targeted
+  const shot = auto ? { kind: "clear", accurate: 0, obscured: false, save: false, range: 0 } : state.lastShot;
+  if (shot && !auto) w = usarAvistar(state.sel, w, shot);   // Avistar la presa: Alcance 6″ y Buscadora si así el blanco es válido
+  if (!auto && (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot)))) {
     explicar(T.disparo.noValido(state.target.name, shot ? shotWhy(shot) : T.disparo.sinBlanco));
     renderAll(); return;
   }
-  if (!blancoValidoCon(w, shot)) {        // Alcance x: más lejos que el alcance del arma
+  if (!auto && !blancoValidoCon(w, shot)) {        // Alcance x: más lejos que el alcance del arma
     explicar(T.disparo.fueraDeAlcance(state.target.name, w.name, alcanceArma(w), shot.range)); return;
   }
   if (agotada(state.sel, state.sel.weapon)) { explicar(T.disparo.agotada(w.name)); return; }
@@ -336,7 +378,7 @@ export async function doShoot() {
     explicar(T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pr.motivo])); return;
   }
   // Auspex: al elegir blanco, los enemigos a 8″ o menos no pueden estar ofuscados
-  if (!online()) await ventanaArdides('elegirBlanco', { a: state.sel, b: state.target, shot });
+  if (!online() && !auto) await ventanaArdides('elegirBlanco', { a: state.sel, b: state.target, shot });
   if (!state.sel || !state.target) return;
   // what is rolled for: the shot as this table judges it, fixed before the dice are known
   const what = {k: "shoot", by: state.sel.id, at: state.target.id, w: state.sel.weapon,
@@ -345,6 +387,7 @@ export async function doShoot() {
   const secundarios = blancosSecundarios(state.sel, state.target, w, shot);
   if (secundarios.length) logLine(T.disparo.secundarios(distanciaRegla(w.rules, "Blast") ? "area" : "rafaga",
     secundarios.map(s => OPS.find(o => o.id === s.id).name)));
+  if (auto) state.target = null;          // el blanco era él mismo: no queda apuntado
   // la tirada puede esperar decisiones del jugador: la promesa se cumple al resolverse (la IA la espera)
   let terminar;
   const hecho = new Promise(r => { terminar = r; });
@@ -423,7 +466,7 @@ export async function doShoot() {
       resumen: T.escenaCombate.dispara(nombreColor(a), nombreColor(b), r.dmg) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : isInjured(b) ? T.escenaCombate.lesionado(nombreColor(b)) : "") });
     logLine(line + fairNote(n), r.dmg > 0, !escena);   // también en un aviso en pantalla (si no hay escena de combate)
     rolled(n, done);
-    if (secundarios.length) await disparosSecundarios(a, what, secundarios);
+    if (secundarios.length) await disparosSecundarios(a, what, secundarios, auto);   // Explosiva*: el Área estalla aunque él ya cayera
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     // Ardides al terminar el Disparo (Escurridizos): solo fuera de línea
@@ -554,7 +597,7 @@ export function doFight(opts = {}) {
       line += efectosPlaga(x, y, ws, danoCombate(r.pasos, q) ? Math.max(1, perdidas) : 0);
     }
     line += textoPasos(r.pasos, a, b) + textoPasosK(r.pasos, a, b);   // Mordisco, Semilla de renacimiento y Ez lo mejor ke zabez hazer?
-    line += textoPasosFellgor(r.pasos, a, b);   // Furia asesina y Cazacabezas
+    line += textoPasosFellgor(r.pasos, a, b) + textoPasosL(r.pasos, a, b);   // Luchadores salvajes   // Furia asesina y Cazacabezas
     line += trasCombateCC(a, b, die);           // Defensa agresiva (Círculo Canóptico)
     sincronizarFuria(a); sincronizarFuria(b);
     const escena = escenaCombate({ tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
@@ -745,7 +788,7 @@ export function renderCard() {
     <div class="btnrow">${moveButtons(repoUsed, dashUsed, chargeUsed)}</div>
     <div class="btnrow">
       <button id="tgtbtn" class="${state.mode==='target'?'active':''}">${T.ficha.apuntarBoton}</button>
-      <button id="shootbtn" ${(!state.target || !state.lastShot || !(SHOT_KINDS[state.lastShot.kind].valid || buscadoraAplica(armaConAvistar(state.sel, WPN[state.sel.weapon], state.lastShot), state.lastShot)) || cannotShoot(selEye()) || WPN[state.sel.weapon].type!=="R") ? "disabled" : ""}>${T.ficha.disparar}</button>
+      <button id="shootbtn" ${(esAutoBlanco(state.sel) ? !puede(state.sel, "shoot", OPS).ok : !state.target || !state.lastShot || !(SHOT_KINDS[state.lastShot.kind].valid || buscadoraAplica(armaConAvistar(state.sel, WPN[state.sel.weapon], state.lastShot), state.lastShot)) || cannotShoot(selEye()) || WPN[state.sel.weapon].type!=="R") ? "disabled" : ""}>${T.ficha.disparar}</button>
       <button id="fightbtn" ${meleeFoes.length ? "" : "disabled"}>${T.ficha.combatir}</button>
     </div>${filaUnicas(state.sel)}`;
   c.querySelectorAll("[data-unica]").forEach(b => { b.onclick = () => usarUnica(state.sel, b.dataset.unica); });
@@ -766,6 +809,7 @@ export function renderCard() {
       }
       toqueMov = { t, en: ahora };
       state.moveType = t;
+      if (state.drag && state.drag.toque && state.drag.replan) { state.drag.replan(); renderCard(); return; }   // movimiento por toque a medias: se rehace con el nuevo tipo
       const label = T.mover.nombre[t];
       const r = state.sel ? puede(state.sel, t, OPS) : { ok: true };
       if (state.sel && state.sel.used.includes(t))
@@ -915,7 +959,7 @@ function filaUnicas(op) {
   const botones = ids.map(id => {
     const p = puedeUnica(op, id, OPS, tray), tx = T.unicas[id] || T.unicasSL[id];
     const motivo = p.ok ? tx.desc : T.unicas.motivo[p.motivo] || "";
-    return `<button data-unica="${id}" title="${motivo.replace(/"/g, "&quot;")}"${p.ok ? "" : " disabled"}>⚡ ${tx.nombre} ${UNICAS[id].pa} ${G.pa.abrev}</button>`;
+    return `<button data-unica="${id}" title="${motivo.replace(/"/g, "&quot;")}"${p.ok ? "" : " disabled"}>⚡ ${tx.nombre} ${paUnica(op, id)} ${G.pa.abrev}</button>`;
   }).join("");
   return `<div class="btnrow unicas">${botones}</div>`;
 }
@@ -929,12 +973,36 @@ export function colocarHumo(x, y) {
   if (!alcanzaHumo(op, x, y)) { hint(T.granadas.humoLejos); return true; }
   if (!ven(op, { x, y, z: 0, base: 25, team: -1, id: "humo" })) { hint(T.granadas.humoNoVisible); return true; }
   snapshot();
-  op.ap -= UNICAS.granadaHumo.pa; op.used.push("unica:granadaHumo"); op.usos = { ...(op.usos || {}), granadaHumo: ((op.usos || {}).granadaHumo || 0) + 1 };
+  op.ap -= UNICAS.granadaHumo.pa; op.used.push("unica:granadaHumo");
+  if (kachivacheLibre(op, "granadaHumo", tray)) gastarKachivache(op, "granadaHumo", tray);   // Kachivachez táktikoz: no gasta las del comando
+  else op.usos = { ...(op.usos || {}), granadaHumo: ((op.usos || {}).granadaHumo || 0) + 1 };
   const id = ((tray.marcadores || []).reduce((m, h) => Math.max(m, h.id), 0)) + 1;
   const humo = nuevoHumo(op, x, y, tray.tp, id);
   if (humo) tray.marcadores = [...(tray.marcadores || []), humo];
   humoPend = null; state.mode = null; hint(HINT0);
   logLine(T.unicas.log.granadaHumo(op.name));
+  renderAll();
+  return true;
+}
+let ganchoPend = null;    // Kanijo que está eligiendo dónde lanzar el Gancho pa' trepar
+// Toque en el mapa con el modo "gancho": un punto visible de un elemento de terreno; se redespliega a 1″ o menos de él
+export function colocarGancho(x, y) {
+  const op = ganchoPend && OPS.find(o => o.id === ganchoPend);
+  if (!op) { ganchoPend = null; return false; }
+  const p = puedeUnica(op, "ganchoPaTrepar", OPS, tray);
+  if (!p.ok) { cancelMode(); hint(T.unicas.motivo[p.motivo] || ""); return true; }
+  const t = terrenoEn(x, y);
+  if (!t) { hint(T.kommandos.ganchoSinTerreno); return true; }
+  // visible: la cara del terreno que mira al agente (un punto dentro del muro taparía la línea de visión)
+  const d = Math.hypot(op.x - t.x, op.y - t.y) || 1, cara = { x: t.x + (op.x - t.x) / d * 0.3, y: t.y + (op.y - t.y) / d * 0.3 };
+  if (!ven(op, { ...cara, z: 0, base: 25, team: -1, id: "gancho" })) { hint(T.kommandos.ganchoNoVisible); return true; }
+  const sitio = sitioGancho(op, t.x, t.y);
+  if (!sitio) { hint(T.kommandos.ganchoSinSitio); return true; }
+  snapshot();
+  op.x = sitio.x; op.y = sitio.y; op.z = sitio.z;
+  op.ap -= paUnica(op, "ganchoPaTrepar"); op.used.push("reposition", "unica:ganchoPaTrepar");   // cuenta como Reposicionarse
+  ganchoPend = null; state.mode = null; hint(HINT0);
+  logLine(T.kommandos.logGancho(op.name, sitio.z));
   renderAll();
   return true;
 }
@@ -964,6 +1032,22 @@ async function usarUnica(op, id) {
   }
   if (id === "granadaHumo") {        // Granada de humo: se elige dónde con un toque en el mapa (colocarHumo)
     humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo); vista.aMapa2D();   // el toque solo se recoge en el mapa 2D
+    return;
+  }
+  if (id === "abrirBrecha") {        // Abrir brecha (Orkoriete): marcador de Brecha junto al terreno de su zona de control
+    const pos = puntoBrecha(op);
+    if (!pos) { hint(T.unicas.motivo.sinTerreno); return; }
+    snapshot();
+    const coste = costeBrecha(op);
+    op.ap -= coste; op.used.push("unica:" + id);
+    const m = nuevoMarcador("brecha", pos.x, pos.y, { equipo: op.team, dueno: op.id }, tray.marcadores || []);
+    if (m) tray.marcadores = [...(tray.marcadores || []), m];
+    logLine(T.kommandos.logBrecha(op.name, coste));
+    renderAll();
+    return;
+  }
+  if (id === "ganchoPaTrepar") {     // Gancho pa' trepar (Kanijo): se elige el punto de terreno con un toque en el mapa
+    ganchoPend = op.id; state.mode = "gancho"; hint(T.kommandos.colocaGancho); vista.aMapa2D();
     return;
   }
   if (id === "mayalGiratorio") {     // Mayal giratorio: 1D3+2 a cada agente a 2″ o menos y visible; cuenta como Combatir
@@ -1010,6 +1094,11 @@ async function usarUnica(op, id) {
     if (why) hint(why);
     return;
   }
+  if (UNICAS[id].lobos) {            // Exploradores Lobo: Bálsamos curativos, Sentidos de cazador, Llamar a la tormenta, Mina
+    usandoUnica = true;
+    try { await usarUnicaLobos(op, id, { rollFor, fairNote, rolled, renderAll, logLine }); } finally { usandoUnica = false; }
+    return;
+  }
   if (UNICAS[id].sinObjetivo) {      // Cuerno de la manada: sin objetivo
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.cuernoTP = tray.tp;
@@ -1031,7 +1120,8 @@ async function usarUnica(op, id) {
   if (!t) return;
   const gastar = () => {
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id];
-    if (UNICAS[id].granada) op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
+    if (UNICAS[id].granada && kachivacheLibre(op, id, tray)) gastarKachivache(op, id, tray);   // Kachivachez táktikoz
+    else if (UNICAS[id].granada) op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
   };
   snapshot();
   if (id === "imitacionDesconcertante") {   // Imitación desconcertante (Ventrilokar): elegir una opción contra el enemigo
@@ -1178,6 +1268,7 @@ function terminarActivacion(op) {
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
   quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar; delete op.gratisCargar;
   if (!op.reaccion) quitarApoyo(op);   // Apoyo de los Orkomandos: acaba al terminar su siguiente activación
+  if (!op.reaccion) trasActivacionLobos(op);   // Mina de disrupción: el −1 LPA acaba al terminar su siguiente activación
   if (op.aplBase) { op.apl = op.aplBase; delete op.aplBase; }   // Autómata hechizado
   snapshot();
   // Aturdidora: termina su siguiente activación (una reacción no cuenta como activación)
@@ -1237,7 +1328,7 @@ export function setIncapacitated(op, down) {
   }
   cancelMode(); refreshSight(); renderAll();
 }
-export function cancelMode() { humoPend = null; state.mode = null; state.drag = null; state.rulerPts = []; hint(HINT0); }
+export function cancelMode() { humoPend = null; ganchoPend = null; state.mode = null; state.drag = null; state.rulerPts = []; hint(HINT0); }
 // Judge the shot at the chosen target from where the selected operative stands.
 export function refreshSight() {
   state.lastShot = state.sel && state.target && state.target.alive

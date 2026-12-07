@@ -11,6 +11,7 @@ import { parseBSON } from '../src/import/tts.js';
 const TEAMS = [
   '3348911404', '3357789238', '3352828814', '3348897103', '3352921015', '3352910203', '3352896702',
   '3352829910', '3356062570', '3464050043', '3464054760', '3464059773', '3466150755', '3466172522', '3547861860',
+  '3604255424',   // Wolf Scouts (Exploradores Lobo; otro autor, mismo formato "E {13/13} Nombre")
 ];
 // Mods de otros autores, sin el formato "w/w Nombre": qué modelo (por su nombre en el mod) es
 // cada agente, con sus heridas. Un modelo puede servir para varios agentes (el mod no los trae
@@ -50,6 +51,22 @@ const MAPEOS = {
     'Skink': [['Skink', 7]],
     'Skink Starpriest': [['Skink Starpriest', 8]],
   }, mezclar: [{ url: STORMVAULT, agentes: { 'Chameleon Skinks with Boltspitters': [['Chameleon Skink', 8]] } }] },
+  // Grey Knight Kill Team 2021: un escaneo por arma (Justicar y combatiente con cada arma némesis, y los tres
+  // artilleros), para los Caballeros Grises (comando casero, v3.1). Los combatientes se reparten entre los
+  // agentes: cada arma némesis le toca a uno, y el nombre lleva el arma para elegir el modelo que la porta.
+  '2591533422': { nombre: 'Grey Knights', agentes: {
+    'Justicar Sword': [['Grey Knight Justicar (Nemesis force sword)', 15]],
+    'Justicar Hammer': [['Grey Knight Justicar (Nemesis daemon hammer)', 15]],
+    'Justicar Stave': [['Grey Knight Justicar (Nemesis warding stave)', 15]],
+    'Justicar Falchions': [['Grey Knight Justicar (Nemesis falchions)', 15]],
+    'Grey Knight Warrior Falchions': [['Grey Knight Purifier (Nemesis falchions)', 14], ['Grey Knight Duelist (Nemesis falchions)', 14]],
+    'Grey Knight Warrior Sword': [['Grey Knight Duelist (Nemesis force sword)', 14], ['Grey Knight Purifier (Nemesis force sword)', 14]],
+    'Grey Knight Warrior Hammer': [['Grey Knight Interceptor (Nemesis daemon hammer)', 14], ['Grey Knight Purifier (Nemesis daemon hammer)', 14]],
+    'Grey Knight Warrior Stave': [['Grey Knight Prognosticar (Nemesis warding stave)', 14], ['Grey Knight Interceptor (Nemesis warding stave)', 14]],
+    'Grey Knight Gunner Psycannon': [['Grey Knight Purgator (Psycannon)', 14]],
+    'Grey Knight Gunner Incinerator': [['Grey Knight Purgator (Incinerator)', 14]],
+    'Grey Knight Gunner Psilencer': [['Grey Knight Purgator (Psilencer)', 14]],
+  } },
 };
 // Canoptek Circle KT 25: escaneos con su arma en el nombre ("Tomb Crawler, Gauss"); se pasan al formato "Agente (arma)".
 // El mod trae al Trepatumbas con 21 heridas (antes de la fe de erratas): se usan las 18 actuales.
@@ -66,7 +83,8 @@ MAPEOS['3592724257'] = { nombre: 'Canoptek Circle', agentes: {
 TEAMS.push(...Object.keys(MAPEOS));
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
-const cdn = u => u ? u.replace(/^https?:\/\/[^/]*steamusercontent[^/]*\//, `https://${CDN}/`) : null;   // other hosts kept
+// other hosts kept; imgur over https (a page served over https can't fetch http links)
+const cdn = u => u ? u.replace(/^https?:\/\/[^/]*steamusercontent[^/]*\//, `https://${CDN}/`).replace(/^http:\/\/i\.imgur\.com\//, 'https://i.imgur.com/') : null;
 const CACHE = new URL('../cache/teams/', import.meta.url);
 mkdirSync(CACHE, { recursive: true });
 
