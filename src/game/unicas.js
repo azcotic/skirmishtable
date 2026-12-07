@@ -161,7 +161,7 @@ export function puedeUnica(op, id, ops, tray) {
     if (op.order === 'conceal') return no('ocultarse');
     const n = (op.used || []).filter(x => x === 'fight').length;
     if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
-  } else if (!u.libre && enZonaDeControl(op, ops).length) return no('enZonaDeControl');
+  } else if (!u.libre && !u.cg && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí; Manipulador de matriz también
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
   if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');

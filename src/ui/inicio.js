@@ -195,9 +195,25 @@ function renderNuevo(el) {
   if (/^tfaccion/.test(paso)) {
     const t = tfac[+paso.slice(-1)], lista = facciones();
     cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx);
-    const mini = el.querySelector(".fc-mini.ahora");   // la tira de comandos se desplaza: el elegido, siempre a la vista
-    if (mini) mini.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // la tira de comandos se desplaza: el elegido, centrado (solo la tira; la página no salta)
+    const mini = el.querySelector(".fc-mini.ahora"), tira = mini && mini.parentNode;
+    if (tira) tira.scrollTo({ left: mini.offsetLeft - (tira.clientWidth - mini.offsetWidth) / 2, behavior: entradaFac ? "smooth" : "auto" });
+    // la tarjeta nueva entra por el lado hacia el que se pasó
+    const centro = entradaFac && el.querySelector(".fc-tarjeta.centro");
+    if (centro) centro.classList.add(entradaFac > 0 ? "fc-entra-der" : "fc-entra-izq");
+    entradaFac = 0;
   }
+}
+// Cambio de comando en el carrusel (flechas, vecinas, tira o deslizar): d = +1 siguiente, -1 anterior. Entra animado y,
+// en teléfonos que lo admiten, con una vibración muy corta.
+let entradaFac = 0;
+function pasarFaccion(t, idx) {
+  const n = facciones().length, nuevo = (idx % n + n) % n;
+  if (nuevo === t.idx) return render();
+  const d = idx > t.idx ? 1 : -1;
+  t.idx = nuevo; entradaFac = d;
+  try { if (navigator.vibrate) navigator.vibrate(8); } catch { /* sin vibración */ }
+  render();
 }
 function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
@@ -219,10 +235,10 @@ function accionNuevo(btn) {
       const t = tfac[s], lista = facciones();
       if (t.reglas) { if (a === "vista:formacion") t.reglas = null; else accionFormacion(a, t.reglas.b, t.reglas.ui, s, ctxPlan); return render(); }
       if (a === "fac-reglas") { t.reglas = { b: FM.borradorInicial(lista[t.idx]), ui: { ...nuevoEstadoUI(), vista: "reglas" } }; return render(); }
-      const mover = d => { t.idx = (t.idx + d + lista.length) % lista.length; render(); };
+      const mover = d => pasarFaccion(t, t.idx + d);
       if (a === "fac-ant") return mover(-1);
       if (a === "fac-sig") return mover(1);
-      if (a.startsWith("faccion:")) { t.idx = +a.slice(8); return render(); }
+      if (a.startsWith("faccion:")) return pasarFaccion(t, +a.slice(8));
       if (a.startsWith("miniatura:")) { cargarRetrato(a.slice(10), { forzar: true }); return; }
       if (a === "continuar") {
         const id = lista[t.idx];
@@ -995,14 +1011,39 @@ export function wireInicio() {
     if (ev.target.id === "avnombre") avisoUI[s].nombre = ev.target.value;
     if (ev.target.id === "fmnombre") uiForm[s].nombreTmp = ev.target.value;
   });
-  // deslizar el carrusel de facciones
-  let x0 = null;
-  el.addEventListener("pointerdown", ev => { x0 = ev.target.closest(".fac-tarjeta") ? ev.clientX : null; });
-  el.addEventListener("pointerup", ev => {
-    if (x0 === null || !/^tfaccion/.test(paso)) return;
-    const dx = ev.clientX - x0; x0 = null;
-    if (Math.abs(dx) > 50) { const t = tfac[+paso.slice(-1)], n = facciones().length; t.idx = (t.idx + (dx < 0 ? 1 : -1) + n) % n; render(); }
+  // deslizar el carrusel de facciones: la pista sigue al dedo; al soltar pasa a la vecina o vuelve a su sitio.
+  // Solo arrastres horizontales (los verticales desplazan la información). Tras arrastrar no cuenta como toque.
+  let arr = null, trasArrastre = false;
+  const soltarPista = (pasa) => {
+    const a = arr; arr = null;
+    if (!a || !a.horiz) return;
+    trasArrastre = true; setTimeout(() => { trasArrastre = false; }, 80);
+    if (pasa) { const t = tfac[+paso.slice(-1)]; return pasarFaccion(t, t.idx + (a.dx < 0 ? 1 : -1)); }
+    a.pista.style.transition = "transform .2s ease-out"; a.pista.style.transform = "";
+  };
+  el.addEventListener("pointerdown", ev => {
+    const pista = ev.isPrimary && /^tfaccion/.test(paso) && !tfac[+paso.slice(-1)].reglas && ev.target.closest(".fc-pista");
+    arr = pista ? { x0: ev.clientX, y0: ev.clientY, dx: 0, pista, horiz: null, id: ev.pointerId } : null;
   });
+  el.addEventListener("pointermove", ev => {
+    if (!arr || ev.pointerId !== arr.id) return;
+    const dx = ev.clientX - arr.x0, dy = ev.clientY - arr.y0;
+    if (arr.horiz === null) {
+      if (Math.hypot(dx, dy) < 8) return;
+      arr.horiz = Math.abs(dx) > Math.abs(dy);
+      if (!arr.horiz) { arr = null; return; }
+      try { arr.pista.setPointerCapture(ev.pointerId); } catch { /* ya soltó */ }
+      const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
+    }
+    arr.dx = dx;
+    arr.pista.style.transition = "none"; arr.pista.style.transform = `translateX(${dx}px)`;
+  });
+  el.addEventListener("pointerup", ev => {
+    if (!arr || ev.pointerId !== arr.id) return;
+    soltarPista(Math.abs(arr.dx) > Math.min(60, arr.pista.clientWidth * .15));
+  });
+  el.addEventListener("pointercancel", () => soltarPista(false));
+  el.addEventListener("click", ev => { if (trasArrastre) { trasArrastre = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
   // al volver de la herramienta de retratos (#/encuadres), se muestra de nuevo el inicio donde estaba
   window.addEventListener("hashchange", () => {
     if (volviendoDeHerramienta && !/^#\/?encuadres/.test(location.hash)) { volviendoDeHerramienta = false; el.hidden = false; }

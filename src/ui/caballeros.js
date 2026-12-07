@@ -12,10 +12,10 @@
  *   críticos (src/engine/dice.js, repiteCriticos).
  * Acciones psíquicas (1 PPC además de sus PA): Llama purificadora (Purificador), Premonición (Prognosticador), Puntería
  * astral (Purgador), Maestría némesis (Duelista: en esta activación, su primer golpe de un combate va seguido de otro) y
- * Paso disforme (Interceptor: con el botón 🪽 se teletransporta al Reposicionarse, src/ui/input.js).
+ * Paso disforme (Interceptor: con el botón 🪽 se teletransporta al Reposicionarse o Retroceder, src/ui/input.js).
  * Armadura de plata verdadera (equipo, gambito en la pantalla de ardides): la Penetración contra un agente baja 1.
  */
-import { ajustesArma, ajustesCombate, ajustesDefensa, reglasOp, repiteCriticos } from '../engine/dice.js';
+import { ajustesArma, ajustesCombate, ajustesDefensa, reglasOp, repiteCriticos, trasCombate } from '../engine/dice.js';
 import { danarAgente } from '../engine/efectos.js';
 import { opGap } from '../engine/geometry.js';
 import { ofuscado } from '../engine/shots.js';
@@ -68,7 +68,22 @@ ajustesCombate.push(est => {
   }
 });
 // Maestría némesis: en esta activación, su primer golpe en un combate va seguido de otro (src/engine/dice.js, aplicarCombate)
-reglasOp.push(op => esCG(op) && enEstaActivacion(op, op.maestria) ? { maestria: () => { op.maestria = null; } } : null);
+// (o, si la eligió al empezar un combate como defensor o al contraatacar, en ese combate: ofrecerMaestria)
+const maestriaLista = op => !!op.maestria && (op.maestria.combate ? vigentePI(op.maestria) : enEstaActivacion(op, op.maestria));
+reglasOp.push(op => esCG(op) && maestriaLista(op) ? { maestria: () => { op.maestria = null; } } : null);
+trasCombate.push(est => { for (const o of est.ops || []) if (o && o.maestria && o.maestria.combate) o.maestria = null; });
+// Al empezar un combate (src/ui/panels.js): si el Duelista puede usar la Maestría y no la tiene lista, se le pregunta a quien lo
+// controla (preguntar(bando)); así vale también al defenderse o al contraatacar.
+export async function ofrecerMaestria(op, preguntar) {
+  if (!tray || !esCG(op) || !op.alive || claveDe(op) !== 'duelista' || maestriaLista(op) || vetoPPC(op, 'maestriaNemesis', tray)) return;
+  if (!preguntar(op.team)) return;
+  const r = await elegirOpcion({ titulo: T.unicas.maestriaNemesis.nombre, quien: op.name, texto: C().maestriaPregunta, porDefecto: 'no',
+    opciones: [{ id: 'si', etiqueta: C().maestriaSi }, { id: 'no', etiqueta: C().maestriaNo }] });
+  if (r !== 'si') return;
+  op.maestria = { tp: tray.tp, combate: true }; op.maestriaTP = tray.tp;
+  pagarPPC(op, 'maestriaNemesis', tray);
+  h.registro(C().log.maestriaCombate(op.name) + C().quedan(puntosPPC(tray, op.team)));
+}
 // Armadura de plata verdadera (gambito): la Penetración contra el agente elegido baja 1 en este punto de inflexión
 const menosPenetracion = w => {
   let cambio = false;
@@ -90,7 +105,7 @@ export async function elegirPlata(s, nombreBando) {
   h.registro(C().plata.log(t.name));
   return true;
 }
-// Paso disforme (Interceptor): con el botón 🪽 se teletransporta al Reposicionarse (src/ui/input.js, planVuelo)
+// Paso disforme (Interceptor): con el botón 🪽 se teletransporta al Reposicionarse o Retroceder (src/ui/input.js, planVuelo)
 export const puedePaso = op => esCG(op) && claveDe(op) === 'interceptor' && !!tray && !vetoPPC(op, 'pasoDisforme', tray)
   && !enEstaActivacion(op, op.paso);
 export function pagarPaso(op) {

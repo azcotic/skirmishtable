@@ -373,7 +373,7 @@ export const T = {
     volarTitulo: `Volar (Vuelo inmaterial): el próximo ${G.reposicionarse.es.toLowerCase()} o ${G.cargar.es.toLowerCase()} va en línea recta, sin importar el terreno. Una vez por punto de inflexión.`,
     vueloPista: m => `Vuelo inmaterial: arrastra al agente; vuela en línea recta hasta ${pulg(m)}, sin importar el terreno. Toca 🪽 otra vez para cancelar.`,
     vueloCancelado: 'Vuelo cancelado: se mueve caminando.',
-    pasoPista: m => `Paso disforme (1 PPC): arrastra al Interceptor para Reposicionarse; se teletransporta en línea recta hasta ${pulg(m)}, sin importar el terreno. Toca 🪽 otra vez para cancelar.`,
+    pasoPista: m => `Paso disforme (1 PPC): arrastra al Interceptor para Reposicionarse o Retroceder; se teletransporta en línea recta hasta ${pulg(m)}, sin importar el terreno. Toca 🪽 otra vez para cancelar.`,
     pasoCancelado: 'Paso disforme cancelado: se mueve caminando.',
     vuela: n => `<b>${n}</b> vuela (Vuelo inmaterial).`,
     verbo: { reposition: G.reposicionarse.verbo, dash: G.correr.verbo, charge: G.cargar.verbo, fallBack: G.retroceder.verbo },
@@ -1178,6 +1178,9 @@ export const T = {
   // ardides de los Caballeros Grises (src/ui/ardides.js)
   // Psíquico Colectivo de los Caballeros Grises (src/ui/caballeros.js)
   caballeros: {
+    maestriaPregunta: 'Puede usar Maestría némesis en este combate (1 PPC, una vez por punto de inflexión): su primer golpe irá seguido de otro antes de que responda el rival.',
+    maestriaSi: 'Usar Maestría némesis (1 PPC)',
+    maestriaNo: 'No usarla',
     logPPC: (b, n, pm) => `${b} tiene ${n} ${n === 1 ? 'punto psíquico colectivo' : 'puntos psíquicos colectivos'} (PPC) en este punto de inflexión${pm ? '; Don del Emperador: +1 PM' : ''}.`,
     tagPPC: n => `${n} PPC`,
     quedan: n => ` (Quedan ${n} PPC.)`,
@@ -1202,6 +1205,7 @@ export const T = {
       resurgir: (a, b, d, cur) => `${a} usa Resurgir psíquico sobre ${b}: 1D3+1 = ${d + 1}, recupera ${cur} ${cur === 1 ? 'herida' : 'heridas'}.`,
       llamaPurificadora: n => `${n} lanza una Llama purificadora.`,
       maestriaNemesis: n => `${n} usa Maestría némesis: en esta activación, su primer golpe de un combate va seguido de otro.`,
+      maestriaCombate: n => `${n} usa Maestría némesis: en este combate, su primer golpe va seguido de otro.`,
       pasoDisforme: n => `<b>${n}</b> se teletransporta (Paso disforme).`,
     },
   },
@@ -1248,7 +1252,7 @@ export const T = {
     pasoDisforme: { nombre: 'Paso disforme',
       desc: 'Psíquica (0 PA, 1 PPC). Al Reposicionarse o Retroceder puede teletransportarse hasta su Movimiento en horizontal. No al Cargar. Se usa con el botón 🪽 antes de arrastrarlo.' },
     maestriaNemesis: { nombre: 'Maestría némesis',
-      desc: 'Psíquica (0 PA, 1 PPC). Una vez por punto de inflexión, al combatir, resuelve dos éxitos a la vez antes de que el rival resuelva su siguiente dado. Úsala antes de combatir en esta activación.' },
+      desc: 'Psíquica (0 PA, 1 PPC). Una vez por punto de inflexión, al combatir, resuelve dos éxitos a la vez antes de que el rival resuelva su siguiente dado. Úsala antes de combatir en su activación; al defenderse o contraatacar, la app te la ofrece al empezar el combate.' },
     acc: 'Acción única psíquica',
     premonicion: { nombre: 'Premonición', desc: 'Psíquica. Gasta 1 punto de Clarividencia para ganar 1 PM. No se puede en la zona de control de un enemigo ni más de una vez por punto de inflexión.' },
     corazonada: { nombre: 'Corazonada', desc: 'Psíquica. Cuando te toca activar a un agente amigo, gasta 1 punto de Clarividencia para saltarte esa activación (una vez por punto de inflexión).' },
