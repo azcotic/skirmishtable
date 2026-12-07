@@ -373,9 +373,12 @@ export const T = {
     volarTitulo: `Volar (Vuelo inmaterial): el próximo ${G.reposicionarse.es.toLowerCase()} o ${G.cargar.es.toLowerCase()} va en línea recta, sin importar el terreno. Una vez por punto de inflexión.`,
     vueloPista: m => `Vuelo inmaterial: arrastra al agente; vuela en línea recta hasta ${pulg(m)}, sin importar el terreno. Toca 🪽 otra vez para cancelar.`,
     vueloCancelado: 'Vuelo cancelado: se mueve caminando.',
+    pasoPista: m => `Paso disforme (1 PPC): arrastra al Interceptor para Reposicionarse; se teletransporta en línea recta hasta ${pulg(m)}, sin importar el terreno. Toca 🪽 otra vez para cancelar.`,
+    pasoCancelado: 'Paso disforme cancelado: se mueve caminando.',
     vuela: n => `<b>${n}</b> vuela (Vuelo inmaterial).`,
     verbo: { reposition: G.reposicionarse.verbo, dash: G.correr.verbo, charge: G.cargar.verbo, fallBack: G.retroceder.verbo },
     motivo: {
+      pasoCarga: 'Paso disforme no sirve para Cargar',
       occupied: 'ocupado',
       blocked: 'bloqueado',
       chargeNoFoe: `una carga debe terminar en la ${G.zonaControl.es} de un enemigo`,
@@ -926,12 +929,12 @@ export const T = {
     turno: n => `Turno de ${n}: elige qué hacer con uno de tus éxitos.`,
     exitos: (c, dc, n, dn) => `${c} ${c === 1 ? 'crítico' : 'críticos'} (${dc} daño) · ${n} ${n === 1 ? 'normal' : 'normales'} (${dn} daño)`,
     golpe: (con, d) => `💥 Golpear con un ${con === 'crit' ? 'crítico' : 'normal'} (${d} de daño)`,
-    bloqueo: (con, contra) => {
+    bloqueo: (con, contra, hojas = false) => {
       const uno = c => c === 'crit' ? 'crítico' : 'normal';
       const suyos = Array.isArray(contra)
         ? (contra[0] === contra[1] ? `sus 2 ${contra[0] === 'crit' ? 'críticos' : 'normales'}` : `su crítico y su normal`)
         : `su ${uno(contra)}`;
-      return `🛡 Bloquear ${suyos} con tu ${uno(con)}${Array.isArray(contra) ? ' (Escudo)' : ''}`;
+      return `🛡 Bloquear ${suyos} con tu ${uno(con)}${hojas ? ' (Hojas custodias)' : Array.isArray(contra) ? ' (Escudo)' : ''}`;
     },
     nota: 'Se turnan, empezando por el atacante. Un normal bloquea un normal; un crítico bloquea cualquiera (contra un arma Brutal solo se bloquea con críticos).',
   },
@@ -1021,11 +1024,11 @@ export const T = {
     'Devolver el ataque': 'Al final de la activación de un enemigo, o después de que un enemigo haga la acción de Combatir, un Explorador Lobo tuyo puede hacer de inmediato una acción libre de Combatir, pero solo contra ese enemigo. (Aún sin efecto en la app.)',
     // Caballeros Grises (comando casero; src/ui/ardides.js)
     'Marea de Sombras': 'Tus Caballeros Grises con orden de ocultarse y a cubierto cuentan como ofuscados ante disparos hechos desde más de 6″.',
-    'Marea de Unidad': 'Si un Caballero Gris tuyo está a 3″ o menos de otro que lo ve, el daño de 4 o más que recibe baja en 1 (nunca por debajo de 3). En la app, solo el daño normal.',
+    'Marea de Unidad': 'Si un Caballero Gris tuyo está a 3″ o menos de otro que lo ve, el daño de 4 o más que recibe baja en 1 (nunca por debajo de 3).',
     'Marea de Celeridad': 'Tus Caballeros Grises suman 1″ al Cargar y al Correr.',
     'Marea de Escalada': 'En su propia activación, las armas de tus Caballeros Grises tienen Equilibrada (no al contraatacar ni al reaccionar).',
-    'Solo en la muerte termina el deber': 'Cuando un Caballero Gris tuyo apostado queda incapacitado, sigue en la mesa hasta el final de tu siguiente activación o del punto de inflexión, y no cuenta como lesionado. (Aún sin efecto en la app: resuélvelo a mano.)',
-    'Hojas custodias': 'Cuando un Caballero Gris tuyo combate o contraataca, una vez en ese combate, un bloqueo suyo puede parar dos éxitos normales (o un crítico). (Aún sin efecto en la app: resuélvelo a mano.)',
+    'Solo en la muerte termina el deber': 'Cuando un Caballero Gris tuyo apostado queda incapacitado, sigue en la mesa hasta el final de tu siguiente activación o del punto de inflexión, y no cuenta como lesionado.',
+    'Hojas custodias': 'Cuando un Caballero Gris tuyo combate o contraataca, una vez en ese combate, un bloqueo suyo puede parar dos éxitos normales (o, con un normal, un crítico).',
   },
   // Descripción propia de un ardid que otro comando tiene con el mismo nombre y otro efecto: { [id del comando]: { nombre: texto } }
   ardidDescComando: {
@@ -1163,6 +1166,15 @@ export const T = {
     quedan: n => ` (Quedan ${n} PPC.)`,
     bendicion: ' (Bendición sanctica: sin gastar PPC.)',
     punteriaRegla: { 'Lethal 5+': 'Letal 5+', Rending: 'Desgarradora', Saturate: 'Saturación', Severe: 'Severa' },
+    don: { titulo: 'Don del Emperador', texto: 'Sacaste un 6 en los 3D6: elige qué ganas en este punto de inflexión.',
+      ppc: '1 punto psíquico colectivo (PPC)', pm: '1 punto de mando (PM)',
+      log: (b, q) => `Don del Emperador: ${b} gana 1 ${q === 'pm' ? 'PM' : 'PPC'}.` },
+    bendicionPregunta: 'Tienes la Bendición sanctica (una vez por batalla): puedes usar este poder sin gastar PPC.',
+    bendicionSi: 'Usar la Bendición sanctica (0 PPC)', bendicionNo: 'Pagar 1 PPC y guardar la Bendición',
+    resguardoCombate: n => `Resguardo hexagrámico: el rival de ${n} pierde un éxito al empezar el combate.`,
+    plata: { nombre: 'Armadura de plata verdadera', desc: 'Gambito: elige un Caballero Gris; en este punto de inflexión, la Penetración de los ataques contra él baja 1.',
+      titulo: 'Armadura de plata verdadera', texto: 'Elige el Caballero Gris que la lleva en este punto de inflexión.',
+      log: n => `Armadura de plata verdadera: la Penetración contra ${n} baja 1 en este punto de inflexión.` },
     llamaUno: (n, dados, d) => `${n}: ${[].concat(dados).join(', ')} → ${d} de daño.`,
     log: {
       resguardo: n => `${n} invoca un Resguardo hexagrámico: hasta el final del punto de inflexión ignora un dado de ataque de cada disparo.`,
@@ -1172,10 +1184,15 @@ export const T = {
       premonicionCG: (a, b) => `${a} usa Premonición sobre ${b}: cuenta como ofuscado ante disparos desde más de 6″.`,
       resurgir: (a, b, d, cur) => `${a} usa Resurgir psíquico sobre ${b}: 1D3+1 = ${d + 1}, recupera ${cur} ${cur === 1 ? 'herida' : 'heridas'}.`,
       llamaPurificadora: n => `${n} lanza una Llama purificadora.`,
+      maestriaNemesis: n => `${n} usa Maestría némesis: en esta activación, su primer golpe de un combate va seguido de otro.`,
+      pasoDisforme: n => `<b>${n}</b> se teletransporta (Paso disforme).`,
     },
   },
   ardidesCG: {
     miedo: n => `Y no conocerán el miedo: hasta el final de su activación, ${n} no cuenta como lesionado ni pierde LPA.`,
+    hojas: n => `Hojas custodias: una vez en este combate, ${n} puede bloquear dos éxitos normales (o un crítico con un normal).`,
+    ultimoDeber: n => `Solo en la muerte termina el deber: ${n} sigue en la mesa con 1 herida hasta el final de la siguiente activación de su bando.`,
+    ultimoDeberFin: n => `${n} cae: su deber ha terminado.`,
   },
   // habilidades de ficha del Aquelarre Disforme (src/ui/ardides.js)
   habilidadesAD: {
@@ -1198,7 +1215,7 @@ export const T = {
   unicas: {
     // Caballeros Grises (src/ui/caballeros.js): poderes colectivos (0 PA, 1 PPC) y acciones psíquicas (1 PPC además de sus PA)
     resguardo: { nombre: 'Resguardo hexagrámico',
-      desc: 'Poder colectivo (0 PA, 1 PPC). Hasta el final del punto de inflexión, cuando le disparan, un dado de ataque que le haría daño se ignora. (En combate, aún no.)' },
+      desc: 'Poder colectivo (0 PA, 1 PPC). Hasta el final del punto de inflexión, cuando le disparan, un dado de ataque que le haría daño se ignora; en combate, el rival pierde un éxito al empezar.' },
     manoMartillo: { nombre: 'Mano de martillo',
       desc: 'Poder colectivo (0 PA, 1 PPC). Hasta el final de su activación, sus armas de combate tienen Desgarradora e Incesante.' },
     resurgir: { nombre: 'Resurgir psíquico',
@@ -1212,9 +1229,9 @@ export const T = {
     punteriaAstral: { nombre: 'Puntería astral',
       desc: 'Psíquica (1 PPC). Hasta el final de su activación, su arma a distancia gana la regla que elijas: Letal 5+, Desgarradora, Saturación o Severa.' },
     pasoDisforme: { nombre: 'Paso disforme',
-      desc: 'Psíquica (0 PA, 1 PPC). Al Reposicionarse o Retroceder puede teletransportarse hasta su Movimiento en horizontal. No al Cargar. (Aún sin efecto en la app.)' },
+      desc: 'Psíquica (0 PA, 1 PPC). Al Reposicionarse o Retroceder puede teletransportarse hasta su Movimiento en horizontal. No al Cargar. Se usa con el botón 🪽 antes de arrastrarlo.' },
     maestriaNemesis: { nombre: 'Maestría némesis',
-      desc: 'Psíquica (0 PA, 1 PPC). Una vez por punto de inflexión, al combatir, resuelve dos éxitos a la vez antes de que el rival resuelva su siguiente dado. (Aún sin efecto en la app.)' },
+      desc: 'Psíquica (0 PA, 1 PPC). Una vez por punto de inflexión, al combatir, resuelve dos éxitos a la vez antes de que el rival resuelva su siguiente dado. Úsala antes de combatir en esta activación.' },
     acc: 'Acción única psíquica',
     premonicion: { nombre: 'Premonición', desc: 'Psíquica. Gasta 1 punto de Clarividencia para ganar 1 PM. No se puede en la zona de control de un enemigo ni más de una vez por punto de inflexión.' },
     corazonada: { nombre: 'Corazonada', desc: 'Psíquica. Cuando te toca activar a un agente amigo, gasta 1 punto de Clarividencia para saltarte esa activación (una vez por punto de inflexión).' },
@@ -1243,6 +1260,7 @@ export const T = {
       sinMina: 'Su Mina de disrupción no está en su zona de control.',
       furia: 'Con una ficha de Furia asesina solo puede hacer el Golpe circular.',
       pendiente_manual: 'Aún no está en la app: resuélvela a mano.',
+      pendiente_paso: 'Se usa al moverlo: toca el botón 🪽 y arrastra al Interceptor para Reposicionarse.',
       sinPPC: 'No quedan puntos psíquicos colectivos (PPC).',
       pendiente_movimiento: 'Aún no está en la app: necesita mover atravesando la zona de control de los enemigos.',
       pendiente_acciones: 'Aún no está en la app: encadena una acción libre de Combatir y otra de Disparar en zona de control.',
@@ -1693,9 +1711,9 @@ export const T = {
       selloCaos: 'Una vez por punto de inflexión, al disparar a un Expoliagor amigo: empeora 1 la x de Penetración en esa secuencia (Penetración 1 se ignora). (Solo fuera de línea.)',
       pintura: 'Tus Expoliagores ignoran la reducción de Movimiento por estar lesionados.',
       sellos: 'Una vez por punto de inflexión, con 2 o más fallos al atacar, descarta uno y guarda otro como éxito normal.',
-      donEmperador: 'En cada fase de estrategia, tira 3D6: por cada 6, ganas 1 PM o 1 PPC (como mucho uno de cada por punto de inflexión).',
+      donEmperador: 'En cada fase de estrategia, tira 3D6: con un 6 eliges 1 PM o 1 PPC; con dos o más, ganas los dos.',
       bendicionSanctica: 'Una vez por batalla, un Caballero Gris tuyo puede usar un poder psíquico colectivo sin gastar PPC.',
-      plataVerdadera: 'En cada fase de estrategia, elige un Caballero Gris tuyo: hasta la siguiente, la Penetración de los ataques contra él baja en 1.',
+      plataVerdadera: 'Gambito en la pantalla de ardides de estrategia: elige un Caballero Gris tuyo; en ese punto de inflexión, la Penetración de los ataques contra él baja en 1.',
       relicarios: 'Ira de venganza cuesta 0 PM si el agente tiene orden de trabarse.',
       escudos: 'Una vez por punto de inflexión, al combatir, los dados del rival menores que 6 no pueden guardarse como críticos.',
       auspex: 'Una vez por punto de inflexión, al disparar a un blanco ofuscado a 8″ o menos, deja de estarlo esa activación.',

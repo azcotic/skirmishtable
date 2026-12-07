@@ -81,8 +81,8 @@ export const UNICAS = {
   llamaPurificadora: { pa: 1, objetivo: 'enemigo', alcance: 6, cg: true },
   premonicionCG: { pa: 1, objetivo: 'amigo', alcance: 6, cg: true },
   punteriaAstral: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, cg: true },
-  pasoDisforme: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'manual', cg: true },
-  maestriaNemesis: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'manual', cg: true },
+  pasoDisforme: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'paso', cg: true },   // se usa al moverlo (botón 🪽, input.js)
+  maestriaNemesis: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, cg: true },
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },

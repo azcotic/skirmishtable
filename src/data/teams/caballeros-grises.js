@@ -7,10 +7,9 @@
  * Los modelos 3D vienen del catálogo de Steam (src/data/tts-teams.js, id "2591533422": Grey Knight Kill Team
  * 2021), un escaneo por arma.
  *
- * Efectos: Astartes; Psíquico Colectivo (PPC, poderes colectivos y acciones psíquicas: src/game/caballeros.js y
- * src/ui/caballeros.js); los ardides Mareas, Y no conocerán el miedo y Fisiología transhumana, y el Sello de pureza
- * (src/ui/ardides.js). Pendiente (ver docs/PENDIENTE.md): Paso disforme, Maestría némesis, los ardides Solo en la
- * muerte termina el deber y Hojas custodias y la Armadura de plata verdadera. Un solo martillo por comando (max).
+ * Efectos: Astartes; Psíquico Colectivo (PPC, poderes colectivos y acciones psíquicas, Paso disforme y Maestría némesis:
+ * src/game/caballeros.js y src/ui/caballeros.js); los ocho ardides y el Sello de pureza (src/ui/ardides.js); el equipo de
+ * facción completo; un solo martillo por comando (max).
  */
 const R = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "R", atk, hit, dmgN, dmgC, rules });
 const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, hit, dmgN, dmgC, rules });
