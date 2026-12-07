@@ -190,6 +190,8 @@ function renderNuevo(el) {
   if (/^tfaccion/.test(paso)) {
     const t = tfac[+paso.slice(-1)], lista = facciones();
     cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx);
+    const mini = el.querySelector(".fc-mini.ahora");   // la tira de comandos se desplaza: el elegido, siempre a la vista
+    if (mini) mini.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 }
 function accionNuevo(btn) {
