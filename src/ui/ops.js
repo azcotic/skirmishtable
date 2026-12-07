@@ -25,7 +25,7 @@ import { prescindible as garrapato } from '../game/kommandos.js';
 import { prescindibleCC } from '../game/canoptico.js';
 // Prescindible (Garrapato Bomba) y Constructo prescindible (Combatiente Macrocito del Círculo Canóptico)
 const prescindible = o => garrapato(o) || prescindibleCC(o);
-import { controlDe, controlDeTodos, enRangoDe } from '../engine/objetivos.js';
+import { controlDe, controlDeTodos, enRangoDe, enRangoMision } from '../engine/objetivos.js';
 import { OBJECTIVES } from '../engine/world.js';
 import { COL_ASES, accionDeOp, alNuevoPI, aplicarAccion, decidirOp, misionNueva, motivoAccion, objetivosParaAccion, puntuarFinPI, pvAsesinato, pvCrit, sumarCrit } from '../game/misiones.js';
 import { MAZO_2025, OPS_CRITICAS } from '../data/misiones.js';
@@ -321,8 +321,8 @@ export function decidirCritica(quien, dado) {
 }
 
 /* ---------- acciones de misión (Asegurar, Saquear, Transmitir): cualquier agente, solo si la crítica las da ---------- */
-// los objetivos que `op` tiene en su zona de control y que su bando controla (ids)
-export const objetivosControlados = op => OBJECTIVES.filter(o => enRangoDe(op, o) && controlDe(o, OPS).controla === op.team).map(o => o.id);
+// los objetivos que `op` tiene en su zona de control (o que alguna regla le deja medir desde otro sitio) y que su bando controla (ids)
+export const objetivosControlados = op => OBJECTIVES.filter(o => (enRangoDe(op, o) || enRangoMision.some(f => f(op, o))) && controlDe(o, OPS).controla === op.team).map(o => o.id);
 // las acciones de la crítica para cualquier agente, y sus vetos (al conectar la interfaz: los módulos se cargan en ciclo)
 export function registrarAccionesMision() {
   unicasExtra.push(() => { const a = accionDeOp(misionActual().op); return a ? [a] : []; });

@@ -16,6 +16,9 @@ import { dist, opR } from './geometry.js';
 //  (Arrancadle la piel del Robapieles)
 export const aplExtraObjetivo = [];
 export const excluidoDeObjetivos = [];
+// enRangoMision: (agente, objetivo) => true si, para las acciones de misión, el agente cuenta como en su zona de control aunque
+//  no lo esté (Control de nodo de obeliscos del Geomante: mide desde uno de sus nodos)
+export const enRangoMision = [];
 // controlForzado: (objetivo, apl, ops) => 0 | 1 | null para fijar quién lo controla, o undefined para no cambiar nada
 // (los Nodos de obeliscos del Círculo Canóptico)
 export const controlForzado = [];

@@ -2095,7 +2095,7 @@ export const T = {
       ],
       '3592724257:geomante': [
         ['Matriz de nodos de obeliscos (regla de facción)', 'Tus nodos unidos forman la matriz: tus agentes dentro tienen Certera 1 y +1 LPA (hasta 3). Los nodos controlan marcadores de objetivo a 1″ o menos sin enemigos.'],
-        ['Control de nodo de obeliscos', 'En las acciones de misión que piden controlar un marcador (salvo Recoger marcador y Recuperar), puede medir el control desde uno de tus nodos; y puede Operar portillo con una escotilla a 1″ o menos de un nodo. (La app aún no tiene acciones de misión ni Operar portillo: se aplicará cuando existan.)', 'pendiente'],
+        ['Control de nodo de obeliscos', 'En las acciones de misión que piden controlar un marcador (salvo Recoger marcador y Recuperar), puede medir el control desde uno de tus nodos; y puede Operar portillo con una escotilla a 1″ o menos de un nodo. Ya vale para Asegurar, Saquear y Transmitir; Operar portillo aún no está en la app.'],
       ],
       '3592724257:trepatumbas': [
         ['Centinela armado', 'Con orden de ocultarse, tu rival no puede usar terreno ligero para dejarlo como blanco no válido (aunque sí le da cobertura).'],
