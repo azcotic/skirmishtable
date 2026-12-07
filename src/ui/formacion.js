@@ -234,8 +234,9 @@ function vistaEquipo(b, ui) {
   const lista = ui.eqTab === 'faccion' ? fac : uni;
   const tarjetas = lista.map(e => {
     const on = b.equipo.includes(e.id);
-    return `<button class="fm2-tarjeta${on ? ' llevado' : ''}${ui.eqSel === e.id ? ' sel' : ''}" data-a="eqsel:${e.id}" aria-pressed="${ui.eqSel === e.id}">
-      <i class="fm2-ic grande"><i class="ico ico-${e.id.startsWith('granadas') ? 'granada' : fac.includes(e) ? 'faccion' : 'caja'}"></i></i><b>${esc(E.nombre[e.id] || e.id)}</b>${on ? '<em>✓</em>' : ''}</button>`;
+    // lo llevado lleva su propio botón × (quitar de un toque, sin abrir el detalle ni bajar hasta «Quitar»)
+    return `<div class="fm2-tw"><button class="fm2-tarjeta${on ? ' llevado' : ''}${ui.eqSel === e.id ? ' sel' : ''}" data-a="eqsel:${e.id}" aria-pressed="${ui.eqSel === e.id}">
+      <i class="fm2-ic grande"><i class="ico ico-${e.id.startsWith('granadas') ? 'granada' : fac.includes(e) ? 'faccion' : 'caja'}"></i></i><b>${esc(E.nombre[e.id] || e.id)}</b>${on ? '<em>✓</em>' : ''}</button>${on ? `<button class="fm2-quitar" data-a="equipo:${e.id}" aria-label="${M.quitar}: ${esc(E.nombre[e.id] || e.id)}" title="${M.quitar}">×</button>` : ''}</div>`;
   }).join('');
   const sel = ui.eqSel && [...fac, ...uni].find(e => e.id === ui.eqSel);
   let det = `<p class="fm2-nota">${M.toca}</p>`;
@@ -245,8 +246,8 @@ function vistaEquipo(b, ui) {
     const reparto = fam && on ? `<h4 class="fm2-sec">${M.reparto}</h4><div class="fm2-ops">${[2, 1, 0].map(m =>
       `<button class="fm2-op${b.granadas[fam[0]] === m ? ' activa' : ''}" data-a="gran:${fam[0]}:${m}">${esc(fam[1].opcion(m))}</button>`).join('')}</div>` : '';
     det = `<h3>${esc(E.nombre[sel.id] || sel.id)}</h3><p class="fm2-nota">${fac.includes(sel) ? M.deFaccion : M.deUniversal}${sel.pendiente ? ' · ' + Q().aunNo : ''}</p>
-      <p class="fm2-texto">${esc(E.desc[sel.id] || '')}</p>${reparto}
-      <button class="fm2-btn ${on ? 'peligro' : 'oro'} ancho" data-a="equipo:${sel.id}"${lleno ? ' disabled' : ''}>${on ? M.quitar : M.llevar}</button>${lleno ? `<p class="fm2-nota">${M.tope}</p>` : ''}`;
+      <button class="fm2-btn ${on ? 'peligro' : 'oro'} ancho" data-a="equipo:${sel.id}"${lleno ? ' disabled' : ''}>${on ? M.quitar : M.llevar}</button>${lleno ? `<p class="fm2-nota">${M.tope}</p>` : ''}
+      <p class="fm2-texto">${esc(E.desc[sel.id] || '')}</p>${reparto}`;
   }
   const pest = [['faccion', M.faccion, fac.length], ['universal', M.universal, uni.length]].filter(x => x[2])
     .map(([t, nom]) => `<button role="tab" class="fm2-tab${ui.eqTab === t ? ' activa' : ''}" data-a="eqtab:${t}" aria-selected="${ui.eqTab === t}">${nom}</button>`).join('');
