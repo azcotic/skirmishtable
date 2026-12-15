@@ -79,7 +79,7 @@ function abanico(conAgente) {
   if (!document.getElementById("mv-charge")) delete legal.charge;
   const ord = RULES.orders && document.getElementById("ordbtn") ? { fija: document.getElementById("ordbtn").classList.contains("fijada") } : null;
   const r = relevancia({
-    listo: !!s.ready, oculto: !!ord && s.order === "conceal", trabado: enZonaDeControl(s, OPS).length > 0, legal,
+    listo: !!s.ready, oculto: !!ord && s.order === "conceal", trabado: enZonaDeControl(s, OPS).length > 0, disparaTrabado: !!(s.contundente && s.gratisDisparar), legal,
     armaDistancia: s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target,
     nArmas: s.weapons.length, habilidades: activables().length, objetos: 0, orden: ord });
   // Si acaba de mover, correr o cargar (y no hizo nada después), ese mismo botón pasa a ser «Revertir»

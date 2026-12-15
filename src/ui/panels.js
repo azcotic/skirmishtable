@@ -850,6 +850,9 @@ export function renderCard() {
     };
   }
   c.querySelector("#tgtbtn").onclick = () => { state.mode = state.mode === "target" ? null : "target";
+    // Apuntar con un arma de combate en mano (p. ej. tras Combatir): pasa sola a la primera arma de disparo
+    const s = state.sel, wd = state.mode === "target" && s && WPN[s.weapon] && WPN[s.weapon].type !== "R" && s.weapons.find(k => WPN[k] && WPN[k].type === "R");
+    if (wd) { s.weapon = wd; refreshSight(); }
     hint(state.mode === "target" ? T.seleccion.apuntando : HINT0); renderAll(); };
   c.querySelector("#shootbtn").onclick = doShoot;
   // online: los agentes del otro jugador se ven, no se manejan; activaciones alternas: tampoco

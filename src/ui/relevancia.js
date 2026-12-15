@@ -7,6 +7,7 @@
  *   listo        el agente puede actuar (apostado)
  *   oculto       tiene la orden de ocultarse: no apunta, no dispara, no combate ni carga
  *   trabado      hay un enemigo en su zona de control
+ *   disparaTrabado  aun trabado puede disparar (Ataque contundente: Disparar libre pendiente)
  *   legal        { reposition, dash, fallBack, charge, shoot, fight }: { ok, motivo } (accionesLegales);
  *                una acción ausente es que las reglas de esta partida no la tienen
  *   armaDistancia  tiene algún arma de disparo
@@ -43,8 +44,9 @@ export function relevancia(e) {
   if (mover.length) hay.mover = mover.every(m => m.estado === "atenuado") ? "atenuado" : "ok";
   // Cargar: nunca oculto; las reglas deciden lo demás
   if (!e.oculto && L.charge && estadoLegal(L.charge)) hay.cargar = estadoLegal(L.charge);
-  // Apuntar: solo si puede disparar (no oculto, con arma de distancia, sin enemigo en su zona de control)
-  const puedeApuntar = !e.oculto && !e.trabado && e.armaDistancia;
+  // Apuntar: solo si puede disparar (no oculto, con arma de distancia, sin enemigo en su zona de control salvo que una regla
+  // lo permita: `disparaTrabado`, Ataque contundente del Portalacras con su Disparar libre pendiente)
+  const puedeApuntar = !e.oculto && (!e.trabado || !!e.disparaTrabado) && e.armaDistancia;
   if (puedeApuntar) hay.apuntar = estadoLegal(L.shoot) || "atenuado";
   // Disparar (confirmar): solo con Apuntar ya elegido y un blanco
   if (puedeApuntar && e.conBlanco) hay.disparar = estadoLegal(L.shoot) || "atenuado";
