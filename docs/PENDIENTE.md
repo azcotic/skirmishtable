@@ -145,7 +145,12 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 - [x] Reglas de ficha: Furia del guerrero, Dones tóxicos, A latigazos, Golpes demoledores, Cazador sensorial, Cazacabezas, Berserker (no dispara), Campeón (dos Combatir), Salvaje, Filos giratorios, Gong de guerra, Astuto, Tañido de gong, Golpe circular, Incitar furia, Rejuvenecimiento apoplético.
 - [x] Ardides: Temperamento violento, Emboscada, Disparos desgarradores, Determinación temeraria, Rabia salvaje, Furia animal; equipo: Adornos de bronce, Marcas sangrantes, Sello del Caos, Pintura de guerra.
 - [ ] ¡Al ataque! (gambito del Cuernoférreo): la app aún no tiene gambitos.
-- [ ] Torbellino de cuchillas (Flujogrey): necesita mover atravesando zonas de control enemigas y dañar a quien se cruza.
+- [x] Torbellino de cuchillas (Flujogrey): movimiento libre (`ganchos.recolocar` con `atraviesa` y `trepa`; `planRoute(..., sinZonas)`)
+  de Movimiento + 2″ que cruza zonas de control enemigas sin terminar en ellas; al soltarlo gasta los 2 PA, cuenta como
+  Reposicionarse y tira 1D3+1 para cada enemigo cuya zona tocó la ruta (`zonasAtravesadas`). SUPUESTOS: cuenta también la zona
+  del enemigo en la que empezaba (el movimiento sale de ella, así que la atraviesa); no se puede en la misma activación que
+  Cargar o Retroceder, ni empezando en zona de control (como cualquier acción única); Esc lo cancela sin gastar PA. En línea:
+  la tirada es compartida (`rollFor`); el arrastre es local, como el resto de movimientos libres.
 - [x] Ataque contundente (Portalacras): 1 PA; da un Combatir y un Disparar libres (`gratisCombatir` / `gratisDisparar`) que se hacen
   con los botones de siempre, en cualquier orden; con la pistola automática el Disparar libre vale en zona de control, solo contra un
   enemigo en ella (gancho `disparaEnZona` de `shots.js`, `blancoFueraDeZona` de `acciones.js`). Viaja en línea. SUPUESTOS: se

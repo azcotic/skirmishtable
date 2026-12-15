@@ -57,7 +57,7 @@ export const UNICAS = {
   golpeCircular: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, fellgor: true },
   incitarFuria: { pa: 1, objetivo: 'amigo', alcance: 3, excluir: ['chaman', 'cuernoferreo'], fellgor: true },
   rejuvenecimiento: { pa: 1, objetivo: 'amigo', alcance: 6, herido: true, sinFuria: true, fellgor: true },
-  torbellinoCuchillas: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, pendiente: 'movimiento', fellgor: true },
+  torbellinoCuchillas: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, fellgor: true },
   ataqueContundente: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, libre: true, fellgor: true },
   capaOscuridad: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, fellgor: true },
   // Garra Némesis (src/game/nemesis.js, src/ui/nemesis.js): premonicion y corazonada gastan puntos de Clarividencia del Visionario;
@@ -198,6 +198,8 @@ export function puedeUnica(op, id, ops, tray) {
   if (id === 'envenenarObjetivo' && !objetivosEnvenenables(op).length) return no('sinObjetivosEnvenenar');
   if (id === 'imitacionDesconcertante' && (op.imitaciones || []).length >= 3) return no('yaUsadaTodas');
   if (id === 'ataqueContundente' && (op.used || []).includes('unica:' + id)) return no('yaHecha');
+  // Torbellino de cuchillas: es un Reposicionarse (libre): no en la misma activación que Cargar o Retroceder
+  if (id === 'torbellinoCuchillas' && (op.used || []).some(u => u === 'charge' || u === 'fallBack')) return no('torbellinoMovido');
   if (id === 'abrirBrecha') { if ((op.used || []).includes('unica:abrirBrecha')) return no('yaHecha'); if (!puntoBrecha(op)) return no('sinTerreno'); }
   if (id === 'ganchoPaTrepar') {   // cuenta como Reposicionarse: no tras Cargar o Retroceder, ni si ya se reposicionó
     const r = puede(op, 'reposition', ops);

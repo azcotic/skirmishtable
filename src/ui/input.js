@@ -37,8 +37,10 @@ import { pagarPaso, puedePaso } from './caballeros.js';
  * state.recolocar = { id, max, lejos }: el agente se arrastra hasta max pulgadas, sin gastar PA ni contar como
  * acción, y si lejos, debe quedar a más de esas pulgadas de los enemigos. Se gasta al soltarlo; Esc la omite. */
 // valida(aqui, op) -> código de motivo | null; alTerminar(): al soltarlo o cancelar; texto y log: los de quien lo pide
-ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null }) => {
-  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log };
+// atraviesa: la ruta puede cruzar zonas de control enemigas (no terminar en ellas); trepa: puede escalar en todo el recorrido;
+// alAterrizar(op, ruta): al soltarlo, tras moverlo (antes de alTerminar)
+ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null, atraviesa = false, trepa = false, alAterrizar = null }) => {
+  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log, atraviesa, trepa, alAterrizar };
   state.sel = op; state.target = null;
   hint(texto || T.saurios.pista(op.name, max, lejos));
   renderAll();
@@ -46,7 +48,7 @@ ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto =
 function planLibre(d, gx, gy, gl) {
   const op = d.op, R = opR(op), rc = state.recolocar;
   d.libre = true;
-  const raw = planRoute(op, gx, gy, 0, -1, rc.max, false, gl);
+  const raw = planRoute(op, gx, gy, 0, rc.trepa ? rc.max : -1, rc.max, false, gl, !!rc.atraviesa);
   if (!raw) { d.path = null; d.goal = [gx, gy]; d.total = 0; d.valid = false; d.why = "blocked"; d.foes = []; renderOverlay(); return; }
   const c = clampPath(raw, rc.max), end = c.path[c.path.length - 1];
   d.path = c.path; d.total = c.total; d.goal = [end[0], end[1]]; d.clamped = c.clamped; d.partial = !!raw.partial;
@@ -69,6 +71,7 @@ function aterrizarLibre(d) {
   state.recolocar = null;
   logLine(rc && rc.log ? rc.log(d.op.name, d.total) : T.saurios.recoloca(d.op.name, d.total));
   hint(HINT0);
+  if (rc && rc.alAterrizar) rc.alAterrizar(d.op, d.path || []);
   renderAll();
   if (rc && rc.alTerminar) rc.alTerminar();
 }

@@ -29,7 +29,8 @@ import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } fr
 import { marcadoresDe, trasActivacion } from '../game/marcadores.js';
 import './fellgor.js';
 import { conectarFellgor, filosGiratorios, recordarOrden, registrarDisparo, sinUnaPenetracion, textoPasosFellgor, ventanaCombateFellgor } from './fellgor.js';
-import { caeAlTerminar, claveDe, esFellgor, ganarFuria, golpeCircular, rejuvenecimiento, sincronizarFuria } from '../game/fellgor.js';
+import { EXTRA_TORBELLINO, caeAlTerminar, claveDe, danoTorbellino, esFellgor, ganarFuria, golpeCircular, rejuvenecimiento, sincronizarFuria,
+  zonasAtravesadas } from '../game/fellgor.js';
 import { alcanzaHumo, chequeoAturdimiento, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
 import { alIncapacitar, armaConAvistar, conectarNemesis, corazonada, envenenarObjetivo, etiquetasNemesis, imitacion, premonicion, usarAvistar } from './nemesis.js';
@@ -39,7 +40,7 @@ import { UNICAS, objetivosUnica, paUnica, ponerEfecto, puedeUnica, unicasDe } fr
 import { botonMision, usarAccionMision } from './misiones.js';
 import { elegirOpcion } from './tirada.js';
 import { finUltimoDeber, aplicarSellos, auspexVale, automataSinHechicero, ven, quitarPrestadas, conectarRegistro, conectarArdides, dadosGuardados, gastarDestino, gastarHabilidad, habilidadDisponible, opcionesSigilosos, sostenerUltimoDeber } from './ardides.js';
-import { acechadora, garraSolar } from './saurios-plan.js';
+import { acechadora, ganchos, garraSolar } from './saurios-plan.js';
 import { opGap, opR } from '../engine/geometry.js';
 import { nearestFree, opLayer, useBase } from '../engine/movement.js';
 import { SHOT_KINDS, cannotShoot, judgeShot, shotsFrom } from '../engine/shots.js';
@@ -1122,6 +1123,27 @@ async function usarUnica(op, id) {
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); ponerEfecto(op, id, op, OPS);
     logLine(T.fellgor.tanidoLog(op.name));
     renderAll();
+    return;
+  }
+  if (id === "torbellinoCuchillas") {   // Torbellino de cuchillas (Flujogrey): Reposicionarse libre de Movimiento + 2″ atravesando
+    // zonas de control enemigas; los 2 PA se pagan al soltarlo y cada enemigo cuya zona cruzó recibe 1D3+1 (Esc lo cancela sin gastar)
+    if (!ganchos.recolocar) return;
+    const max = RULES.moves.primary.allow(op) + EXTRA_TORBELLINO;
+    ganchos.recolocar({ op, max, lejos: null, atraviesa: true, trepa: true, texto: T.fellgor.torbellinoPista(op.name, max),
+      log: (n, d) => T.fellgor.torbellinoMueve(n, d),
+      alAterrizar: (o, ruta) => {
+        o.ap -= paUnica(o, id); o.used.push("unica:" + id, "reposition");
+        const cruzados = zonasAtravesadas(o, ruta, OPS);
+        if (!cruzados.length) { logLine(T.fellgor.torbellinoNadie); return; }
+        const what = { k: "torbellino", by: o.id, tp: tray.tp, n: o.activaciones || 0 };
+        const why = rollFor(what, (die, done, n) => {
+          const res = danoTorbellino(cruzados, () => Math.ceil(die() / 2), die);
+          logLine(T.fellgor.torbellino(o.name) + " " + res.map(r => T.fellgor.golpeUno(r.op.name, r.d3, r.dano) + (r.op.alive ? "" : T.heridas.incapacitado)).join(" ") + fairNote(n), true, true);
+          for (const r of res) if (!r.op.alive) alIncapacitar(o, r.op);
+          rolled(n, done);
+        });
+        if (why) hint(why);
+      } });
     return;
   }
   if (id === "capaOscuridad") {      // Capa de oscuridad (Chamán): efecto sobre él mismo; lo lee capaCubre (src/ui/fellgor.js)
