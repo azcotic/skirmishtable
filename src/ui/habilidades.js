@@ -43,7 +43,7 @@ function tarjetas() {
 export function renderHabilidades() {
   const box = panel();
   if (!box) return;
-  const vis = abierto && document.body.classList.contains("apaisado");
+  const vis = abierto && (document.body.classList.contains("apaisado") || document.body.classList.contains("vertical"));   // de pie también (styles.css)
   box.hidden = !vis;
   if (!vis) { ultimo = ""; return; }
   const lista = tarjetas();

@@ -930,22 +930,22 @@ body.apaisado .acciones, body.apaisado .acciones.con-agente { left: 50%; transfo
   max-height: none; display: flex; flex-direction: row; flex-wrap: nowrap; gap: 5px; justify-content: safe center; align-items: center; min-height: 0; overflow-x: auto; overflow-y: hidden;
   scrollbar-width: none; direction: ltr; padding: 3px 5px; background: rgba(20, 17, 14, .55); border-radius: 36px; }
 body.apaisado .acciones:empty { display: none; }
-body.apaisado .acciones:not(.especial) .accion { flex: none; width: 54px; height: 54px; min-height: 0; padding: 0; border-radius: 50%; font-size: 0; gap: 0;
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion { flex: none; width: 54px; height: 54px; min-height: 0; padding: 0; border-radius: 50%; font-size: 0; gap: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
   background: rgba(29, 25, 20, .9); border: 2px solid #4a4238; }
-body.apaisado .acciones:not(.especial) .accion > * { display: none; }
-body.apaisado .acciones:not(.especial) .accion::before { content: attr(data-ico); font-size: 20px; line-height: 1; font-family: system-ui, sans-serif; }
-body.apaisado .acciones:not(.especial) .accion::after { content: attr(data-corto); font-size: 9px; line-height: 1.1; margin-top: 2px; font-family: "Big Shoulders", "Arial Narrow", sans-serif; font-weight: 700; }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion > * { display: none; }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion::before { content: attr(data-ico); font-size: 20px; line-height: 1; font-family: system-ui, sans-serif; }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion::after { content: attr(data-corto); font-size: 9px; line-height: 1.1; margin-top: 2px; font-family: "Big Shoulders", "Arial Narrow", sans-serif; font-weight: 700; }
 /* naranja y azul quedan reservados a las órdenes: los botones principales y el activo usan tonos neutros */
-body.apaisado .acciones .accion.fuerte { border-color: #c9bfae; }
-body.apaisado .acciones .accion[aria-disabled=true] { opacity: .45; }
-body.apaisado .acciones .accion.active { background: #e8e2d8; color: #14110e; }
+:is(body.apaisado, body.vertical) .acciones .accion.fuerte { border-color: #c9bfae; }
+:is(body.apaisado, body.vertical) .acciones .accion[aria-disabled=true] { opacity: .45; }
+:is(body.apaisado, body.vertical) .acciones .accion.active { background: #e8e2d8; color: #14110e; }
 /* el botón de Orden: propio, más ancho y con el color de la orden vigente (naranja = trabarse, azul = ocultarse) */
-body.apaisado .acciones:not(.especial) .accion.orden { width: 76px; border-radius: 27px; border-width: 3px; color: #fff; }
-body.apaisado .acciones:not(.especial) .accion.orden.engage { border-color: var(--ord-trabarse); background: rgba(245, 146, 42, .3); }
-body.apaisado .acciones:not(.especial) .accion.orden.conceal { border-color: var(--ord-ocultarse); background: rgba(47, 127, 224, .32); }
-body.apaisado .acciones:not(.especial) .accion.orden.elegir { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55); }
-body.apaisado .acciones:not(.especial) .accion.orden.fijada { opacity: .75; }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden { width: 76px; border-radius: 27px; border-width: 3px; color: #fff; }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.engage { border-color: var(--ord-trabarse); background: rgba(245, 146, 42, .3); }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.conceal { border-color: var(--ord-ocultarse); background: rgba(47, 127, 224, .32); }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.elegir { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55); }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.fijada { opacity: .75; }
 /* mientras se despliega, la lista de agentes por colocar ocupa la derecha (despliegue.js): compacta (miniatura pequeña, solo el nombre corto) y plegable con un asa */
 body.apaisado .acciones.especial { left: auto; transform: none; right: calc(var(--seg-d) + 8px); bottom: calc(var(--seg-b) + 8px); width: 136px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overflow-x: hidden;
   max-height: calc(100dvh - 64px - var(--seg-b) - 8px); background: rgba(20, 17, 14, .8); border-radius: 12px; padding: 4px; justify-content: flex-start; max-width: none; }
@@ -1067,12 +1067,12 @@ body.apaisado .du-etq { top: 62px; }
   --hud-texto-sombra: 1px 1px 0 #020617, 0 0 4px rgba(0, 0, 0, .9);
   --hud-blur: blur(6px);
 }
-body.apaisado .menubtn, body.apaisado .acciones:not(.especial) .accion { background: linear-gradient(#2c3c52, #0b121c); border: 2px solid var(--hud-borde); box-shadow: var(--hud-orbe); text-shadow: var(--hud-texto-sombra); }
+body.apaisado .menubtn, :is(body.apaisado, body.vertical) .acciones:not(.especial) .accion { background: linear-gradient(#2c3c52, #0b121c); border: 2px solid var(--hud-borde); box-shadow: var(--hud-orbe); text-shadow: var(--hud-texto-sombra); }
 body.apaisado .menubtn[aria-expanded=true] { border-color: var(--hud-oro); color: var(--hud-oro); }
-body.apaisado .acciones:not(.especial) .accion.fuerte { border-color: var(--hud-oro-tenue); background: linear-gradient(#5a4a22, #1a1408); }
-body.apaisado .acciones .accion.active { background: linear-gradient(#ffe08a, #b8892a); color: #1a1408; border-color: var(--hud-oro); text-shadow: none; }
-body.apaisado .acciones:not(.especial) .accion.orden.engage { background: linear-gradient(#f5922a, #6b3a08); border-color: #ffd9a6; }
-body.apaisado .acciones:not(.especial) .accion.orden.conceal { background: linear-gradient(#4b94ee, #0f2f63); border-color: #b9d6ff; }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.fuerte { border-color: var(--hud-oro-tenue); background: linear-gradient(#5a4a22, #1a1408); }
+:is(body.apaisado, body.vertical) .acciones .accion.active { background: linear-gradient(#ffe08a, #b8892a); color: #1a1408; border-color: var(--hud-oro); text-shadow: none; }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.engage { background: linear-gradient(#f5922a, #6b3a08); border-color: #ffd9a6; }
+:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.conceal { background: linear-gradient(#4b94ee, #0f2f63); border-color: #b9d6ff; }
 body.apaisado .acciones, body.apaisado .filapista, body.apaisado .menupanel, body.apaisado .habpanel:not([hidden]), body.apaisado .hudbot button.hbug {
   background: var(--hud-panel); border-color: var(--hud-borde); -webkit-backdrop-filter: var(--hud-blur); backdrop-filter: var(--hud-blur); }
 body.apaisado .menupanel, body.apaisado .habpanel:not([hidden]) { background: var(--hud-panel-fuerte); border-radius: var(--hud-radio); }
@@ -1106,22 +1106,22 @@ dialog.tirada, dialog.ficha { max-width: calc(100vw - max(24px, env(safe-area-in
    principal, y «Fin» en la esquina. Superpuesto y semitransparente sobre el mapa a pantalla completa: ni bandas ni
    tiras de texto fijas. Cada botón lleva sus coordenadas en --dx/--dy/--w (px desde el centro de «Fin»).
    ====================================================================================== */
-body.apaisado .acciones.abanico { position: fixed; left: auto; top: auto; transform: none; right: calc(var(--seg-d) + 8px + 28px); bottom: calc(var(--seg-b) + 8px + 28px);
+:is(body.apaisado, body.vertical) .acciones.abanico { position: fixed; left: auto; top: auto; transform: none; right: calc(var(--seg-d) + 8px + 28px); bottom: calc(var(--seg-b) + 8px + 28px);
   width: 0; height: 0; min-height: 0; max-width: none; padding: 0; overflow: visible; display: block; background: none; border: 0; border-radius: 0;
   -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
-body.apaisado .acciones.abanico .accion, body.apaisado .acciones.abanico .accion.orden { position: absolute; right: calc(var(--dx) * 1px - var(--w) * .5px); bottom: calc(var(--dy) * 1px - var(--w) * .5px);
+:is(body.apaisado, body.vertical) .acciones.abanico .accion, :is(body.apaisado, body.vertical) .acciones.abanico .accion.orden { position: absolute; right: calc(var(--dx) * 1px - var(--w) * .5px); bottom: calc(var(--dy) * 1px - var(--w) * .5px);
   width: calc(var(--w) * 1px); height: calc(var(--w) * 1px); border-radius: 50%; border-width: 2px; opacity: .92; animation: abrir .16s ease-out; }
 @keyframes abrir { from { opacity: 0; transform: scale(.6); } }
-body.apaisado .acciones.abanico .accion::before { font-size: calc(var(--w) * .38px); }
-body.apaisado .acciones.abanico .accion::after { font-size: 9px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-body.apaisado .acciones.abanico .accion.principal::after { font-size: 11px; }
-body.apaisado .acciones.abanico .accion.principal { opacity: 1; border-color: var(--hud-oro); box-shadow: var(--hud-orbe), 0 0 14px rgba(255, 209, 92, .45); }
-body.apaisado .acciones.abanico .accion.fin { background: linear-gradient(#ffd15c, #a8741a); border-color: #ffe9b0; color: #1a1408; text-shadow: none; opacity: 1; }
-body.apaisado .acciones.abanico .accion.fin.sugerido { box-shadow: var(--hud-orbe), 0 0 0 3px rgba(255, 255, 255, .6); }
-body.apaisado .acciones.abanico .accion.volver { background: linear-gradient(#3a4658, #121a26); }
-body.apaisado .acciones.abanico .accion[aria-disabled=true] { opacity: .4; }
-body.apaisado:has(.habpanel:not([hidden])) .acciones.abanico { display: none; }
-body.apaisado .acciones.abanico:empty { display: none; }
+:is(body.apaisado, body.vertical) .acciones.abanico .accion::before { font-size: calc(var(--w) * .38px); }
+:is(body.apaisado, body.vertical) .acciones.abanico .accion::after { font-size: 9px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+:is(body.apaisado, body.vertical) .acciones.abanico .accion.principal::after { font-size: 11px; }
+:is(body.apaisado, body.vertical) .acciones.abanico .accion.principal { opacity: 1; border-color: var(--hud-oro); box-shadow: var(--hud-orbe), 0 0 14px rgba(255, 209, 92, .45); }
+:is(body.apaisado, body.vertical) .acciones.abanico .accion.fin { background: linear-gradient(#ffd15c, #a8741a); border-color: #ffe9b0; color: #1a1408; text-shadow: none; opacity: 1; }
+:is(body.apaisado, body.vertical) .acciones.abanico .accion.fin.sugerido { box-shadow: var(--hud-orbe), 0 0 0 3px rgba(255, 255, 255, .6); }
+:is(body.apaisado, body.vertical) .acciones.abanico .accion.volver { background: linear-gradient(#3a4658, #121a26); }
+:is(body.apaisado, body.vertical) .acciones.abanico .accion[aria-disabled=true] { opacity: .4; }
+:is(body.apaisado, body.vertical):has(.habpanel:not([hidden])) .acciones.abanico { display: none; }
+:is(body.apaisado, body.vertical) .acciones.abanico:empty { display: none; }
 /* nada de texto fijo sobre el mapa: la ayuda, la nota de la vista 3D y los botones de «+ tarjeta» no se muestran */
 body.apaisado .filapista .hint, body.apaisado .viewbar, body.apaisado .scadd { display: none !important; }
 /* la pista breve (dom.js, pistaBreve): una línea unos segundos, o el motivo de un botón atenuado junto al abanico */

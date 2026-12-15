@@ -19,7 +19,7 @@ const despliegueActivo = () => enDespliegue(OPS);
 import { mayPlay } from '../net/sync.js';
 import { RULES, fmtIn } from '../rules/index.js';
 import { flashOp3D } from '../view3d/table3d.js';
-import { modelIndex, teamOf } from '../view3d/units.js';
+import { modelIndex, retrato, teamOf } from '../view3d/units.js';
 import { flashOp2D, renderAll } from './board.js';
 import { capName, logLine } from './dom.js';
 import { cancelMode, defaultMoveType, snapshot, tray } from './panels.js';
@@ -52,7 +52,12 @@ function square(op) {
   return `<button class="hsq ${st}${state.sel && state.sel.id === op.id ? " sel" : ""}" data-oid="${op.id}" ` +
     `style="--tc:${TEAMCOL[op.team]};--hp:${hp.toFixed(3)}" ` +
     `aria-label="${esc(T.hud.aria(op.id, op.name, STATUS_LABEL[st], op.alive ? op.wounds : null, op.maxW))}">` +
-    (st === "dead" ? SOFT_X : "") + `</button>`;
+    retratoDe(op) + (st === "dead" ? SOFT_X : "") + `</button>`;
+}
+// teléfono de pie (body.vertical): la fila de iniciativa lleva el retrato de cada agente (styles.css lo oculta en los demás modos)
+function retratoDe(op) {
+  const r = retrato(op);
+  return r ? `<img class="hsq-cara" src="${esc(r)}" alt="" loading="lazy" draggable="false">` : `<span class="hsq-cara hsq-letra">${esc(op.id)}</span>`;
 }
 function side(s) {
   const ops = OPS.filter(o => o.team === s), left = ops.filter(o => o.alive && o.ready).length;

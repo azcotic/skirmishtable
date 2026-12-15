@@ -2832,4 +2832,8 @@ export const T = {
       'Prueba: arrastra un agente en la mesa 3D; trepa los muros y entra en los rincones donde cabe. Arrastra la mesa vacía para girarla; Cenital la mira desde arriba.',
     ],
   },
+  // ---------- diseño de la interfaz (bloque propio): acciones agrupadas del escritorio y tarjeta del agente del teléfono ----------
+  disenoUI: {
+    grupos: { mover: 'Mover', atacar: 'Atacar', habilidades: 'Habilidades', orden: 'Orden' },
+  },
 };

@@ -24,9 +24,16 @@ let avisado = false, listo = false;   // listo: tras el primer ajuste (aún no h
 // "auto" y "horizontal": con la pantalla acostada y de poco alto; "vertical": nunca
 export const esApaisado = () => options.orientacion !== "vertical" && ACOSTADO.matches;
 
+// Teléfono de pie (body.vertical): arriba la fila de iniciativa con los retratos (hud.js), el tablero a pantalla
+// completa, abajo a la izquierda la tarjeta del agente y abajo a la derecha el mismo abanico de acciones del modo
+// acostado (acciones.js). Las pestañas (registro, misión, más) siguen en la tira de abajo y abren la hoja.
+export const esVertical = () => DE_PIE.matches && !esApaisado();
+
 function ajustar() {
-  const antes = document.body.classList.contains("apaisado");
+  const antes = document.body.classList.contains("apaisado"), antesV = document.body.classList.contains("vertical");
   document.body.classList.toggle("apaisado", esApaisado());
+  document.body.classList.toggle("vertical", esVertical());
+  if (antesV !== document.body.classList.contains("vertical")) { renderAcciones(); if (listo) renderAll(); }
   if (options.orientacion === "horizontal" && DE_PIE.matches) {
     if (!avisado) { avisado = true; aviso(T.opciones.orientacion.avisoGirar, false, { siempre: true, ms: 6000, clave: "girar" }); }
   } else avisado = false;
