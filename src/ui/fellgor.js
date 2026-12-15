@@ -26,7 +26,9 @@ import { ajustesCoste, vetoAccion } from '../game/acciones.js';
 import { disparaEnZona, firmaBlancos, sinBlancoEnCobertura } from '../engine/shots.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { efectoEn } from '../game/unicas.js';
-import { ALCANCE_CAPA, ALCANCE_LATIGAZOS, claveDe, esFellgor } from '../game/fellgor.js';
+import { ALCANCE_CAPA, ALCANCE_LATIGAZOS, claveDe, cuernoferreoDe, elegiblesAlAtaque, esFellgor, grupoAlAtaque } from '../game/fellgor.js';
+import { RULES } from '../rules/index.js';
+import { ganchos } from './saurios-plan.js';
 import { ven } from './ardides.js';
 import { elegirOpcion } from './tirada.js';
 
@@ -286,3 +288,40 @@ registrarDisparador({
   condicion: ctx => esFellgor(ctx.op) && claveDe(ctx.op) === 'portalacras' && ctx.op.alive && !ctx.op.furia,
   efecto: ctx => { ctx.op.order = ctx.op.order === 'conceal' ? 'engage' : 'conceal'; registro(T.orden.log(ctx.op.name, ctx.op.order)); },
 });
+
+/* ---------- ¡Al ataque! (gambito estratégico del Cuernoférreo) ----------
+ * En la pantalla de ardides de estrategia (src/ui/inicio.js), una vez por punto de inflexión, si el Cuernoférreo está en la mesa y
+ * sin ficha de Furia asesina: eliges un Expoliagor amigo a 6″ o menos y visible; ese y cada otro Expoliagor amigo a 2″ o menos de
+ * él y visible para él hacen un Correr libre, uno tras otro, en el orden que elijas (Esc o tocar a otro agente salta ese Correr).
+ * Los que están en zona de control de un enemigo no pueden Correr. Solo lo usa el jugador (la computadora no). */
+export const tieneAlAtaque = s => !!cuernoferreoDe(s, OPS);
+export const alAtaqueUsado = s => !!(tray && tray.alAtaque && tray.alAtaque[s] === tray.tp);
+export const puedeAlAtaque = s => { const c = cuernoferreoDe(s, OPS); return !!c && !c.furia && !alAtaqueUsado(s) && elegiblesAlAtaque(c, OPS, ven).length > 0; };
+const enZonaEnemiga = o => OPS.some(e => vivo(e) && e.team !== o.team && opGap(o, e) <= CTRL + 1e-9);
+export async function alAtaque(s) {
+  if (!puedeAlAtaque(s) || !ganchos.recolocar) return false;
+  const F = T.fellgor, c = cuernoferreoDe(s, OPS), eleg = elegiblesAlAtaque(c, OPS, ven);
+  const id = await elegirOpcion({ titulo: F.alAtaqueNombre, quien: c.name, texto: F.alAtaqueElige, porDefecto: null,
+    opciones: eleg.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}` })) });
+  const e = eleg.find(o => o.id === id);
+  if (!e) return false;
+  tray.alAtaque = tray.alAtaque || [null, null]; tray.alAtaque[s] = tray.tp;
+  let quedan = grupoAlAtaque(e, OPS, ven);
+  registro(F.alAtaqueLog(c.name, quedan.map(o => o.name).join(', ')));
+  for (;;) {
+    const libres = quedan.filter(o => vivo(o) && !enZonaEnemiga(o));
+    if (!libres.length) break;
+    let sig = libres[0];
+    if (libres.length > 1) {
+      const k = await elegirOpcion({ titulo: F.alAtaqueNombre, quien: c.name, texto: F.alAtaqueSiguiente, porDefecto: 'fin',
+        opciones: [...libres.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}` })), { id: 'fin', etiqueta: F.alAtaqueFin }] });
+      sig = libres.find(o => o.id === k);
+      if (!sig) break;
+    }
+    quedan = quedan.filter(o => o !== sig);
+    const max = RULES.moves.secondary.allow(sig);
+    await new Promise(fin => ganchos.recolocar({ op: sig, max, lejos: null, alTerminar: fin, texto: F.alAtaquePista(sig.name, max),
+      log: (n, d) => F.alAtaqueCorre(n, d) }));
+  }
+  return true;
+}

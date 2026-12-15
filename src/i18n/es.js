@@ -1600,6 +1600,14 @@ export const T = {
     torbellinoMueve: (n, d) => `${n} se reposiciona con un torbellino de cuchillas (${pulg(d)}).`,
     torbellino: n => `Torbellino de cuchillas de ${n}:`,
     torbellinoNadie: 'El torbellino de cuchillas no atravesó la zona de control de ningún enemigo.',
+    alAtaqueNombre: '¡Al ataque! (gambito estratégico)',
+    alAtaqueDesc: 'Gratis, una vez por punto de inflexión, si tu Cuernoférreo no tiene ficha de Furia asesina. Elige un Expoliagor amigo a 6″ o menos de él y visible: ese y cada otro Expoliagor amigo a 2″ o menos suyo y visible hacen un Correr libre, en el orden que elijas. Se mueven arrastrándolos en el mapa.',
+    alAtaqueElige: 'Elige al Expoliagor amigo (a 6″ o menos del Cuernoférreo y visible) que encabeza la carga.',
+    alAtaqueSiguiente: '¿Quién hace ahora su Correr libre?',
+    alAtaqueFin: 'Terminar',
+    alAtaqueLog: (c, nombres) => `¡Al ataque!: ${c} lanza a la manada; pueden hacer un Correr libre: ${nombres}.`,
+    alAtaquePista: (n, max) => `¡Al ataque!: arrastra a ${n} hasta ${pulg(max)} (Correr libre). Esc o tocar a otro agente lo salta.`,
+    alAtaqueCorre: (n, d) => `¡Al ataque!: ${n} corre ${pulg(d)}.`,
     viruelas: (n, d) => `Bomba de viruelas: ${n} sufre ${d} de daño.`,
     capaLog: n => `${n} invoca una capa de oscuridad: hasta el inicio de su siguiente activación, los Expoliagores amigos visibles a 3″ o menos de él, con orden de ocultarse y a cubierto, no son blanco válido.`,
     contundenteFuera: n => `En zona de control, el Ataque contundente solo puede disparar con la pistola automática a un enemigo que esté en ella, y ${n} no lo está.`,
@@ -2200,7 +2208,7 @@ export const T = {
       ],
       '3464059773:cuernoferreo': [
         FURIA_ASESINA,
-        ['¡Al ataque! (gambito estratégico)', 'Si no tiene ficha de Furia asesina: elige un Expoliagor amigo a 6″ o menos y visible; ese y cada otro Expoliagor amigo a 2″ o menos suyos y visibles pueden hacer una acción libre de Correr, en el orden que elijas.', 'pendiente'],
+        ['¡Al ataque! (gambito estratégico)', 'Si no tiene ficha de Furia asesina: elige un Expoliagor amigo a 6″ o menos y visible; ese y cada otro Expoliagor amigo a 2″ o menos suyos y visibles pueden hacer una acción libre de Correr, en el orden que elijas. Se usa en la pantalla de ardides de estrategia.'],
       ],
       '3464059773:penaDeMuerte': [
         FURIA_ASESINA,

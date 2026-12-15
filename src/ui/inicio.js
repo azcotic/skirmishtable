@@ -13,6 +13,7 @@ import { T } from '../i18n/es.js';
 import { REPARTO_INICIAL, repartirGranadas } from '../game/granadas.js';
 import { repartirEquipo as repartirEquipoOrkos } from '../game/kommandos.js';
 import { bandoLobos, lanzarRunasInicio, pedirTormenta } from './lobos.js';
+import { alAtaque, alAtaqueUsado, puedeAlAtaque, tieneAlAtaque } from './fellgor.js';
 import { MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { loadMap } from './controls.js';
@@ -490,7 +491,9 @@ function contenido() {
       // Tormenta elemental (Exploradores Lobo): gambito estratégico gratis, colocar o mover el marcador de Tormenta
       const gambito = (bandoLobos(lado) ? opcion("tormenta", esc(T.lobos.gambitoNombre), esc(T.lobos.gambitoDesc), { activa: !!(tray.tormentaPI && tray.tormentaPI[lado] === tray.tp), deshabilitada: !mio }) : "")
         // Armadura de plata verdadera (Caballeros Grises): gambito, elegir el agente que la lleva
-        + (bandoConPlata(lado) ? opcion("plata", esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "");
+        + (bandoConPlata(lado) ? opcion("plata", esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "")
+        // ¡Al ataque! (Expoliagores Impíos): gambito del Cuernoférreo, Correr libre para un grupo de Expoliagores
+        + (tieneAlAtaque(lado) ? opcion("fg:alataque", esc(T.fellgor.alAtaqueNombre), esc(T.fellgor.alAtaqueDesc), { activa: alAtaqueUsado(lado), deshabilitada: !mio || !puedeAlAtaque(lado) }) : "");
       const html = gambito + (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
         const usado = usados.includes(n);
         // qué hace (si lo sabemos) y, para El destino es mi arma, los dados que guardó
@@ -681,6 +684,12 @@ function elegir(v) {
         return pedirTormenta(lado, () => { tray.tormentaPI = tray.tormentaPI || [null, null]; tray.tormentaPI[lado] = tray.tp; const el = pantalla(); if (el) el.hidden = false; render(); });
       }
       if (v === "destino:tirar") return lanzarDestino(ordenArdides[paso === "ardidesA" ? 0 : 1]);
+      if (v === "fg:alataque") {            // ¡Al ataque! (Expoliagores Impíos): Correr libres, arrastrando en el mapa
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado }) || !puedeAlAtaque(lado)) return;
+        snapshot(); cerrar();
+        return alAtaque(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v === "cc:escabullirse") {        // Escabullirse incesantemente: un Combatiente vuelve a su zona de descenso
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;

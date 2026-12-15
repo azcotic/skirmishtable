@@ -144,7 +144,11 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 - [x] Furia asesina en el motor (`resolverDisparo`, `danarVida`, `danarAgente`): ganar la ficha en lugar de caer, lesionado, sin ocultarse, sin acciones únicas (salvo Golpe circular), incapacitación por golpe crítico, segundo golpe normal, daño crítico al disparar, daño normal de 2 dados y al terminar su activación o reacción.
 - [x] Reglas de ficha: Furia del guerrero, Dones tóxicos, A latigazos, Golpes demoledores, Cazador sensorial, Cazacabezas, Berserker (no dispara), Campeón (dos Combatir), Salvaje, Filos giratorios, Gong de guerra, Astuto, Tañido de gong, Golpe circular, Incitar furia, Rejuvenecimiento apoplético.
 - [x] Ardides: Temperamento violento, Emboscada, Disparos desgarradores, Determinación temeraria, Rabia salvaje, Furia animal; equipo: Adornos de bronce, Marcas sangrantes, Sello del Caos, Pintura de guerra.
-- [ ] ¡Al ataque! (gambito del Cuernoférreo): la app aún no tiene gambitos.
+- [x] ¡Al ataque! (gambito del Cuernoférreo): botón en la pantalla de ardides de estrategia (como la Tormenta elemental). Se
+  elige el agente y cada miembro del grupo hace su Correr libre arrastrándolo (`ganchos.recolocar`), en el orden que elija el
+  jugador. SUPUESTOS: una vez por punto de inflexión; el propio Cuernoférreo puede ser el elegido; quien esté en zona de control
+  enemiga no corre; el Correr libre no escala (como los demás movimientos libres). La computadora no lo usa. En línea se ven los
+  movimientos, pero el «ya usado» (`tray.alAtaque`) es local.
 - [x] Torbellino de cuchillas (Flujogrey): movimiento libre (`ganchos.recolocar` con `atraviesa` y `trepa`; `planRoute(..., sinZonas)`)
   de Movimiento + 2″ que cruza zonas de control enemigas sin terminar en ellas; al soltarlo gasta los 2 PA, cuenta como
   Reposicionarse y tira 1D3+1 para cada enemigo cuya zona tocó la ruta (`zonasAtravesadas`). SUPUESTOS: cuenta también la zona
