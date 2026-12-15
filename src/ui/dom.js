@@ -42,44 +42,53 @@ export function logRemote(html, hit) {
 // `corto`: versión de una línea para el teléfono horizontal (la pista no se recorta); el texto completo queda en el título
 // Teléfono horizontal: ninguna tira de texto fija sobre el mapa. La pista sale como una etiqueta de una línea unos segundos
 // y se va; con opt.cerca queda sobre el abanico de acciones (el motivo de un botón atenuado, al tocarlo).
+// Sale en la misma pila de avisos breves del borde (aviso, abajo), y reemplaza a la pista anterior.
 let pistaT = null, pistaUltima = "";
 export function pistaBreve(t, opt = {}) {
   if (!t) return;
-  let el = document.getElementById("pistabreve");
-  if (!el) { el = document.createElement("div"); el.id = "pistabreve"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-  el.textContent = t; el.className = "pistabreve" + (opt.cerca ? " cerca" : ""); el.hidden = false;
+  const ms = opt.ms || 3500;
+  aviso(String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), false, { siempre: true, ms, clave: "pista", clase: "pista" });
   clearTimeout(pistaT);
-  pistaT = setTimeout(() => { el.hidden = true; pistaUltima = ""; }, opt.ms || 3500);
+  pistaT = setTimeout(() => { pistaUltima = ""; }, ms);
 }
 export function hint(t, corto) {
   const h = document.getElementById("hint");
-  const apaisado = document.body.classList.contains("apaisado");
+  // teléfono acostado o de pie: la pista no queda fija sobre el mapa, sale como aviso breve
+  const apaisado = document.body.classList.contains("apaisado") || document.body.classList.contains("vertical");
   h.textContent = corto && apaisado ? corto : t;
   if (corto) h.title = t; else h.removeAttribute("title");
   const txt = corto && apaisado ? corto : t;
   if (apaisado && txt && txt !== T.ayuda.inicio && txt !== pistaUltima) { pistaUltima = txt; pistaBreve(txt); }
 }
 
-// Un aviso en el centro de la pantalla que se queda hasta que lo cierras (tocándolo o con ✕):
-// el resultado de los dados, que en el teléfono no se ve porque el registro está en su pestaña.
+// Avisos breves apilados en el borde de arriba (styles.css, .avisos): el resultado de los dados, que en el
+// teléfono no se ve porque el registro está en su pestaña, y las explicaciones. Se van solos (más tiempo cuanto
+// más largos) y no reciben toques: la mesa de debajo sigue respondiendo; solo la ✕ los cierra antes.
 // En escritorio, con el panel lateral a la vista, solo si el panel está plegado.
-// alCerrar: al cerrarlo, las cajas de dados se cierran también (dicebox.js lo pone).
+// alCerrar: al cerrarlo con la ✕, las cajas de dados se cierran también (dicebox.js lo pone).
 export const avisoHooks = { alCerrar: () => {} };
 const ANCHO = typeof matchMedia === "function" ? matchMedia("(min-width: 1024px)") : { matches: false };
 // opt.siempre: también en escritorio con el panel a la vista (las explicaciones de por qué no se puede algo);
-// opt.ms: se cierra solo a los ms; opt.clave: reemplaza al aviso anterior con esa clave (no se apilan)
+// opt.ms: se cierra a los ms (si no, según el largo); opt.clave: reemplaza al aviso anterior con esa clave (no se apilan);
+// opt.clase: una clase propia en lugar de «explica» (p. ej. la pista breve)
 export function aviso(html, golpe = false, opt = {}) {
   const caja = document.getElementById("avisos");
   if (!caja) return;
   const main = document.querySelector(".main");
   if (!opt.siempre && ANCHO.matches && main && !main.classList.contains("folded")) return;
+  // teléfono de pie: justo debajo de la fila de iniciativa (la barra de arriba cambia de alto)
+  const stage = document.body.classList.contains("vertical") && document.querySelector(".stage");
+  caja.style.top = stage ? Math.round(stage.getBoundingClientRect().top + 52) + "px" : "";
   if (opt.clave) for (const v of caja.querySelectorAll(`.aviso[data-clave="${opt.clave}"]`)) v.remove();
   const a = document.createElement("div");
-  a.className = "aviso" + (golpe ? " golpe" : "") + (opt.siempre ? " explica" : "");
+  a.className = "aviso" + (golpe ? " golpe" : "") + (opt.clase ? " " + opt.clase : opt.siempre ? " explica" : "");
+  a.setAttribute("role", "status");
   if (opt.clave) a.dataset.clave = opt.clave;
-  if (opt.ms) setTimeout(() => { if (a.isConnected) { a.classList.add("saliendo"); setTimeout(() => a.remove(), 250); } }, opt.ms);
   a.innerHTML = `<button class="aviso-cerrar" aria-label="${T.dados.cerrarAviso}">✕</button>${html}`;
-  a.onclick = () => { a.classList.add("saliendo"); setTimeout(() => a.remove(), 250); avisoHooks.alCerrar(); };
+  const ms = opt.ms || Math.max(4500, Math.min(9000, 2500 + 45 * a.textContent.length));
+  const quitar = () => { if (!a.isConnected || a.classList.contains("saliendo")) return; a.classList.add("saliendo"); setTimeout(() => a.remove(), 250); };
+  setTimeout(quitar, ms);
+  a.querySelector(".aviso-cerrar").onclick = ev => { ev.stopPropagation(); quitar(); avisoHooks.alCerrar(); };
   caja.prepend(a);
   while (caja.children.length > 3) caja.lastElementChild.remove();
 }
