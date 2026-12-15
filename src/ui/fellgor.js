@@ -168,7 +168,12 @@ export async function ventanaCombateFellgor(op, k, roll, hit, w, die) {
   const F = T.fellgor;
   let cambio = false;
   const cd = critDesde(w.rules), exito = v => v !== 1 && (v >= cd || v >= hit);
-  if (activo(op.team, ARDID_F.violento) && roll.dice.length && await si_no(ARDID_F.violento, op.name, F.violentoTexto, F.violentoSi) === 'si') {
+  // cada pregunta empieza con lo que sacó (los dados cambian entre una y otra)
+  const conDados = texto => {
+    const c = roll.dice.filter(v => v !== 1 && v >= cd).length, n = roll.dice.filter(v => exito(v) && v < cd).length;
+    return `${F.tusDados(roll.dice, hit, c, n)} ${texto}`;
+  };
+  if (activo(op.team, ARDID_F.violento) && roll.dice.length && await si_no(ARDID_F.violento, op.name, conDados(F.violentoTexto), F.violentoSi) === 'si') {
     roll.dice = roll.dice.map(() => die());
     registro(F.violentoLog(op.name)); cambio = true;
   }
@@ -178,7 +183,7 @@ export async function ventanaCombateFellgor(op, k, roll, hit, w, die) {
     if (fallo >= 0 && hit < cd) opciones.push({ id: 'fallo', etiqueta: F.emboscadaFallo });
     if (normal >= 0) opciones.push({ id: 'normal', etiqueta: F.emboscadaNormal });
     if (opciones.length) {
-      const id = await elegirOpcion({ titulo: ARDID_F.emboscada, quien: op.name, texto: F.emboscadaTexto, porDefecto: 'no',
+      const id = await elegirOpcion({ titulo: ARDID_F.emboscada, quien: op.name, texto: conDados(F.emboscadaTexto), porDefecto: 'no',
         opciones: [...opciones, { id: 'no', etiqueta: F.no }] });
       if (id === 'fallo') { roll.dice[fallo] = Math.min(6, hit); registro(F.emboscadaLog(op.name, false)); cambio = true; }
       else if (id === 'normal') { roll.dice[normal] = cd; registro(F.emboscadaLog(op.name, true)); cambio = true; }
@@ -186,7 +191,7 @@ export async function ventanaCombateFellgor(op, k, roll, hit, w, die) {
   }
   if (equipo(op.team, 'marcas') && !(tray.marcas && tray.marcas[op.team] === tray.tp)) {
     const fallo = roll.dice.findIndex(v => !exito(v));
-    if (fallo >= 0 && await si_no(F.marcasTitulo, op.name, F.marcasTexto, F.marcasSi) === 'si') {
+    if (fallo >= 0 && await si_no(F.marcasTitulo, op.name, conDados(F.marcasTexto), F.marcasSi) === 'si') {
       tray.marcas = tray.marcas || [null, null]; tray.marcas[op.team] = tray.tp;
       danarAgente(op, 1, die);
       const nuevo = die(); roll.dice[fallo] = nuevo;

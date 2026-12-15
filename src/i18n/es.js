@@ -1583,6 +1583,10 @@ export const T = {
   // Expoliagores Impíos (src/game/fellgor.js, src/ui/fellgor.js)
   fellgor: {
     no: 'No',
+    // lo que sacó en sus dados de ataque, para decidir las ventanas del combate (Temperamento violento, Emboscada, Marcas)
+    tusDados: (dados, hit, c, n) => { const f = dados.length - c - n;
+      return `Tus dados: ${dados.join(' · ')} (impactas con ${hit}+) → ${c} ${c === 1 ? 'crítico' : 'críticos'}, ` +
+        `${n} ${n === 1 ? 'normal' : 'normales'}, ${f} ${f === 1 ? 'fallo' : 'fallos'}.`; },
     violentoTexto: 'Temperamento violento: repite todos tus dados de ataque (no puedes repetir solo algunos).',
     violentoSi: 'Repetir todos los dados',
     violentoLog: n => `Temperamento violento: ${n} repite todos sus dados de ataque.`,
