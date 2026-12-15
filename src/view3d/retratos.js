@@ -13,7 +13,7 @@
  */
 import { ENCUADRES } from '../data/retrato-encuadres.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
-import { FACCION_INSIGNIA } from '../data/faccion-insignia.js';
+import { FACCION_INSIGNIA, GIRO_INSIGNIA } from '../data/faccion-insignia.js';
 import { nombreES } from '../i18n/nombres.js';
 import { comandoPorId } from '../data/teams/index.js';
 // units.js y models.js se importan aquí aunque ellos importen este archivo: solo se usan dentro de funciones, así que el ciclo es
@@ -291,7 +291,8 @@ export function conexionLenta() {
 // Los enlaces de Steam de un modelo del catálogo (peana y piezas: malla, textura o bundle)
 export const urlsDeModelo = modelo => [modelo.base, ...(modelo.parts || [])]
   .flatMap(x => x ? Object.values(x).filter(v => typeof v === "string" && /^https?:/.test(v)) : []);
-const claveCuerpo = (id, m) => hash(`faccion|${id}|${m.clave}|cuerpo3`);
+const giroDe = (id, m) => (modeloInsignia(id) || {}).clave === m.clave ? GIRO_INSIGNIA[id] || 0 : 0;   // solo la insignia
+const claveCuerpo = (id, m) => hash(`faccion|${id}|${m.clave}|cuerpo3${giroDe(id, m) ? '|g' + giroDe(id, m) : ''}`);
 const fallos = new Set();               // figuras cuyo modelo no se pudo bajar (no se reintenta solo)
 let cola = Promise.resolve();           // un solo modelo a la vez: no se sostienen dos texturas grandes a la vez
 // La figura de un agente del comando para su retrato de cuerpo entero: { equipo, modelo, clave } o null (sin modelo en
@@ -333,7 +334,7 @@ export function retratoCuerpo(idComando, m, { forzar = false } = {}) {
         for (let i = 0; i < 100 && !texturasListas(plantilla); i++) await new Promise(r => setTimeout(r, 400));
         if (texturasListas(plantilla)) {
           const g = encuadreGuardado(idComando, m.clave) ? frenteDe(idComando, m.clave) : undefined;
-          url = renderizar(plantilla, esc => encuadreCuerpo(esc, g === undefined ? frenteAuto(esc) : g), TAM_CUERPO);
+          url = renderizar(plantilla, esc => encuadreCuerpo(esc, g === undefined ? (frenteAuto(esc) + giroDe(idComando, m)) % 360 : g), TAM_CUERPO);
         }
       }
     } catch (e) { url = null; }

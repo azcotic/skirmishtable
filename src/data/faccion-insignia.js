@@ -17,3 +17,10 @@ export const FACCION_INSIGNIA = {
   "2591533422": "Grey Knight Justicar (Nemesis force sword)",   // Caballeros Grises
   "3592724257": "Geomancer",                 // Círculo Canóptico
 };
+/**
+ * Giro extra (grados) sobre el frente que se adivina solo (frenteAuto, por dónde pesan mochila y capa) cuando la
+ * insignia sale de espaldas o de lado en el carrusel: { [id del comando]: grados }. Solo números.
+ */
+export const GIRO_INSIGNIA = {
+  "2591533422": 180,                          // Caballeros Grises: el Justicar salía de espaldas
+};
