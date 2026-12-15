@@ -74,7 +74,7 @@ body.vertical .abajo .filapista { position: fixed; z-index: 7; left: calc(var(--
 body.vertical .abajo .filapista > * { pointer-events: auto; }
 body.vertical .abajo .filapista .hint, body.vertical .abajo .filapista .pasel, body.vertical #dadoflot { display: none !important; }
 body.vertical .abajo .filapista #volarsel, body.vertical .abajo .filapista #fichasel, body.vertical .abajo .filapista #quitarsel { order: 1; width: 44px; height: 44px; min-height: 44px; padding: 0; }
-body.vertical .abajo .filapista .minicard { order: 2; flex: 1 0 100%; }
+body.vertical .abajo .filapista .minicard { order: 2; flex: 1 0 100%; pointer-events: none; }   /* solo informa: los toques pasan a la mesa */
 body.vertical .minicard:not([hidden]) { display: flex; align-items: flex-start; gap: 6px; padding: 6px; border-radius: 10px;
   background: rgba(8, 14, 24, .9); border: 1px solid rgba(180, 210, 255, .28); box-shadow: 0 4px 14px rgba(0, 0, 0, .55); }
 body.vertical .mc-cara { width: 46px; height: 46px; }
@@ -96,7 +96,7 @@ body.vertical .acciones.abanico .accion { border-image: none; }
 body.vertical .acciones.abanico:empty { display: none; }
 /* despliegue: la lista de agentes por colocar, abajo a la derecha, compacta */
 body.vertical .abajo .acciones.especial { position: fixed; z-index: 8; right: calc(var(--seg-d) + 6px); bottom: calc(var(--tira) + 6px); width: 172px;
-  max-height: 46dvh; background: rgba(8, 14, 24, .9); border: 1px solid rgba(180, 210, 255, .28); border-radius: 10px; padding: 4px; }
+  max-height: 34dvh; background: rgba(8, 14, 24, .9); border: 1px solid rgba(180, 210, 255, .28); border-radius: 10px; padding: 4px; }
 /* acciones únicas (✦ Habilidades): un panel sobre la parte de abajo de la mesa */
 body.vertical .habpanel:not([hidden]) { display: flex; flex-direction: column; position: absolute; z-index: 9; left: 8px; right: 8px; bottom: 8px; max-height: 62%;
   background: rgba(8, 14, 24, .92); border: 1px solid rgba(180, 210, 255, .28); border-radius: 12px; overflow: hidden; }
@@ -104,7 +104,8 @@ body.vertical .habpanel:not([hidden]) { display: flex; flex-direction: column; p
 .hsq-cara { display: none; }
 body.vertical .hudtop { height: 46px; padding: 0 6px; gap: 6px; justify-content: space-between; overflow-x: auto; scrollbar-width: none;
   background: rgba(8, 14, 24, .72); border-radius: 0; }
-body.vertical .hside { gap: 4px; flex: none; }
+body.vertical .hside { gap: 4px; flex: none; pointer-events: none; }
+body.vertical .hside button { pointer-events: auto; }
 body.vertical .hsqs { gap: 3px; }
 body.vertical button.hsq { width: 32px; height: 32px; border-width: 2px; flex: none; }
 body.vertical .hsq-cara { display: block; position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); border-radius: 50%; object-fit: cover; background: #26301f;
