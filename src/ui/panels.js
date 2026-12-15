@@ -1060,6 +1060,13 @@ async function usarUnica(op, id) {
     humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo); vista.aMapa2D();   // el toque solo se recoge en el mapa 2D
     return;
   }
+  if (id === "optica") {             // Óptica (Francotirador Eliminador): sus blancos no están ofuscados hasta su siguiente activación
+    snapshot();
+    op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); ponerEfecto(op, id, op, OPS);
+    logLine(T.unicas.log[id](op.name));
+    renderAll();
+    return;
+  }
   if (id === "abrirBrecha") {        // Abrir brecha (Orkoriete): marcador de Brecha junto al terreno de su zona de control
     const pos = puntoBrecha(op);
     if (!pos) { hint(T.unicas.motivo.sinTerreno); return; }

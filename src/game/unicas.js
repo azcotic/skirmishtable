@@ -38,6 +38,9 @@ export const UNICAS = {
   granadaHumo: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, granada: true },
   granadaAturdidora: { pa: 1, objetivo: 'enemigo', alcance: 6, granada: true },
   flujoTemporal: { pa: 1, objetivo: 'amigo', alcance: 6, pendiente: true },
+  // Ángeles de la Muerte: Óptica (Francotirador Eliminador): hasta el inicio de su siguiente activación, sus blancos no cuentan
+  // como ofuscados (src/ui/unicas.js); no en zona de control enemiga
+  optica: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true },
   // Marines de Plaga (src/game/plaga.js): Miasma venenoso y Vitalidad pútrida (psíquicas) y Mayal giratorio (cuenta como Combatir)
   miasmaVenenoso: { pa: 1, objetivo: 'enemigo', alcance: 7, plaga: true },
   vitalidadPutrida: { pa: 1, objetivo: 'amigo', alcance: 3, unaPorPI: true, plaga: true },

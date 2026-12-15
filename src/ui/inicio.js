@@ -36,7 +36,7 @@ import { OPS, rosterInit } from '../engine/world.js';
 import { agenteDeMuestra, comandoPorId, eleccionesDe, modelosPara, pesoAgente, plantillaDefs, puedeAnadir, seleccionesMax,
   validarComando } from '../data/teams/index.js';
 import { abrirFicha } from './ficha.js';
-import { ARDID, DOCTRINAS, idoloAncestrales, dadosGuardados, doctrina, elegirDoctrina, elegirFlexible, guardarDestino, guerraDoctrinas, quitarDestino, tacticasDeBando } from './ardides.js';
+import { ARDID, DOCTRINAS, costeHeroico, devolverHeroico, idoloAncestrales, dadosGuardados, doctrina, elegirDoctrina, elegirFlexible, guardarDestino, guerraDoctrinas, quitarDestino, tacticasDeBando, usarHeroico } from './ardides.js';
 import { ARDID_GN, pedirOscuridad } from './nemesis.js';
 import { ARDID_K, pedirSsshhhh } from './kommandos.js';
 import { prepararClarividencia } from '../game/nemesis.js';
@@ -475,9 +475,9 @@ function contenido() {
       const t = teamOf(lado), lista = (t && ARDIDES[t.id] && ARDIDES[t.id].tiroteo) || [];
       const usados = (tray.ardidesT && tray.ardidesT[lado]) || [];
       const html = (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
-        const usado = usados.includes(n);
-        return opcion("ardidT:" + n, esc(n), `${T.ardidDescDe(n, t.id) ? esc(T.ardidDescDe(n, t.id)) + "<br>" : ""}${usado ? E.ardidUsado : E.ardidCoste}`,
-          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID)) });
+        const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardidesT");
+        return opcion("ardidT:" + n, esc(n), `${T.ardidDescDe(n, t.id) ? esc(T.ardidDescDe(n, t.id)) + "<br>" : ""}${usado ? E.ardidUsado : coste < base ? T.ardidesAM.heroicoCoste : E.ardidCoste}`,
+          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste)) });
       }).join("")) + `<p class="pant-nota">${E.repeticionNota}</p>`;
       const otro = control.ia === null ? `<button class="pant-secundario" id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
       return { titulo: `${E.titulo(tray.tp)} · ${E.tiroteoTitulo}`, sub: E.tiroteoSub(esc(bando(lado)), tray.cp[lado]), html,
@@ -492,12 +492,12 @@ function contenido() {
         // Armadura de plata verdadera (Caballeros Grises): gambito, elegir el agente que la lleva
         + (bandoConPlata(lado) ? opcion("plata", esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "");
       const html = gambito + (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
-        const usado = usados.includes(n);
+        const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardides");
         // qué hace (si lo sabemos) y, para El destino es mi arma, los dados que guardó
-        const desc = `${T.ardidDescDe(n, t.id) ? esc(T.ardidDescDe(n, t.id)) + "<br>" : ""}${usado ? E.ardidUsado : E.ardidCoste}` +
+        const desc = `${T.ardidDescDe(n, t.id) ? esc(T.ardidDescDe(n, t.id)) + "<br>" : ""}${usado ? E.ardidUsado : coste < base ? T.ardidesAM.heroicoCoste : E.ardidCoste}` +
           (usado && n === ARDID.destino ? ` · ${T.destino.guardados(dadosGuardados(lado))}` : "");
         const op = opcion("ardid:" + n, esc(n), desc,
-          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, costeEstrategia(lado, n, COSTE_ARDID))) });
+          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, coste)) });
         // Doctrina de combate: una vez usado, se elige la doctrina
         if (usado && n === ARDID.destino) {   // los dos dados: se lanzan con un botón y se ven en pantalla
           const d = dadosGuardados(lado);
@@ -754,14 +754,20 @@ function irArdides(p) {
 }
 // Usar un ardid (−1 PM) o devolverlo si fue sin querer (+1 PM).
 // clave: "ardides" (de estrategia) o "ardidesT" (de tiroteo), los usados en este punto de inflexión
+// Lo que cuesta un ardid: [normal, ahora] (ahora 0 si lo paga Líder heroico del Capitán de los Ángeles de la Muerte)
+function costesArdid(lado, n, clave) {
+  const base = clave === "ardides" ? costeEstrategia(lado, n, COSTE_ARDID) : n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID;
+  return [base, costeHeroico(lado, n, base, clave === "ardidesT")];
+}
 function alternarArdid(lado, n, clave = "ardides") {
   if (!mayControl({ team: lado })) return;
   tray[clave] = tray[clave] || [[], []];
   const usados = tray[clave][lado];
   snapshot();
-  const coste = clave === "ardides" ? costeEstrategia(lado, n, COSTE_ARDID) : n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID;
+  const [base, coste] = costesArdid(lado, n, clave);
   if (usados.includes(n)) {
     usados.splice(usados.indexOf(n), 1); tray.cp[lado] += (tray.costeArdid && tray.costeArdid[lado + n]) ?? COSTE_ARDID;
+    devolverHeroico(lado, n);
     if (n === ARDID_P.nube) quitarNube(lado);
     if (n === ARDID_P.nurgletes) quitarNurgletes(lado);
     if (n === ARDID.doctrina) { guerraDoctrinas(lado, null); elegirDoctrina(lado, null); }
@@ -776,6 +782,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID_P.nurgletes && !objetivosNurgletes(lado).length) { hint(T.plaga.sinNurgletes); return; }
     if (n === ARDID_K.ssshhhh && tray.tp <= 1) { hint(T.kommandos.ssshhhhPrimero); return; }   // no en el primer punto de inflexión
     usados.push(n); tray.cp[lado] -= coste;
+    if (coste < base) usarHeroico(lado, n);   // Líder heroico (Capitán)
     tray.costeArdid = { ...(tray.costeArdid || {}), [lado + n]: coste };
     if (n === ARDID_C.respuesta && clave === "ardidesT") { cerrar(); respuestaNodal(lado).then(() => renderAll()); }
     if (n === ARDID_C.animar) {   // Animar nodos de obeliscos: en lugar de activar, mover los nodos; luego activa el rival
@@ -867,7 +874,7 @@ function empezarYa() {
   // los agentes de cada bando: el comando de prueba con sus fichas reales (o fichas simples)
   // con sus elecciones de facción (5.º dato de cada agente)
   tray.tacticas = [0, 1].map(s => eleccion.tacticas[s][0] && eleccion.tacticas[s][1] ? [...eleccion.tacticas[s]] : null);
-  tray.flex = [null, null]; tray.guerra = [[], []]; tray.guerraPI = [null, null];
+  tray.flex = [null, null]; tray.guerra = [[], []]; tray.guerraPI = [null, null]; tray.heroicoTP = [null, null]; tray.heroicoArdid = [null, null];
   iniciarPlan(tray, [0, 1].map(s => eleccion.comando[s] === COMANDO_SAURIOS && (eleccion.saurios || [])[s] ? { asterismo: eleccion.saurios[s][0], formacion: eleccion.saurios[s][1] } : null));   // Gran Plan de los Saurios
   tray.equipoFaccion = [0, 1].map(s => separar(comandoPorId(eleccion.comando[s]), eleccion.equipo[s] || []).faccion);
   tray.equipoUniversal = [0, 1].map(s => separar(comandoPorId(eleccion.comando[s]), eleccion.equipo[s] || []).universal);

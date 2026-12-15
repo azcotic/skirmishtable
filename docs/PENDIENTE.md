@@ -13,7 +13,8 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 - [x] Ardides de estrategia: Doctrina de combate, Y no conocerán el miedo e Indomitus.
 - [x] Tácticas de capítulo (primaria y secundaria, las 8) y Tácticas flexibles. Veterano del Capítulo de los Sargentos.
 - [x] Reglas de ficha: Aura de hierro (se aplica sola con el primer dado normal), Guerra según las doctrinas, Capa de camuflaje.
-- [ ] Reglas de ficha sin efecto aún: Líder heroico (Capitán), Granadero (faltan las granadas del equipo universal) y la acción Óptica del Francotirador.
+- [x] Reglas de ficha: Líder heroico (Capitán), Granadero (`esGranadero` en `src/game/granadas.js`: frag y perforante sin gastar los usos del comando, +1 a Impactar) y la acción Óptica del Francotirador (`optica` en `UNICAS`; sus disparos ignoran la ofuscación hasta el inicio de su siguiente activación, `sinOfuscar` en `src/ui/unicas.js`).
+  Supuestos: Líder heroico se aplica solo, al primer ardid que cumpla en cada punto de inflexión (Doctrina de combate en la fase de estrategia o cualquier ardid de tiroteo, en la ventana o en la pantalla de ardides); no se puede reservar para más tarde; si se devuelve el ardid, el Capitán lo recupera. "En la zona de aniquilación" = desplegado y en pie. `tray.heroicoTP` viaja en línea; el efecto de Óptica (`op.fx`) vive en el navegador de quien la usa, como el resto de acciones con efecto duradero.
 - [ ] Móviles: la acción Cargar ya se permite en zona de control, pero la ruta no sale de esa zona (movimiento).
 - [x] Sigilosos y Aura de hierro preguntan al jugador (fuera de línea y contra la computadora); en línea se aplican solas. Las habilidades con ventana se declaran en los datos del agente (`habilidades`, ver `habilidadesDe` en `src/ui/ardides.js`).
 - [x] Ardides de tiroteo del Aquelarre Disforme y de los Ángeles de la Muerte con ventana (`src/game/disparadores.js`, solo fuera de línea). Faltan los de la Garra Némesis (fotos).

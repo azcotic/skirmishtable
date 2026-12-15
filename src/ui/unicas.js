@@ -49,3 +49,6 @@ ajustesArma.push((w, a, b, modo) => {
 
 // Granadero Intercesor de Asalto: +1 a Impactar con sus granadas (Impactar 3+ pasa a 2+; nunca mejor que 2+)
 ajustesArma.push((w, a) => w && w.granada && esGranadero(a) && w.hit > 2 ? { ...w, hit: w.hit - 1 } : w);
+
+// Óptica (Francotirador Eliminador): hasta el inicio de su siguiente activación, al disparar, sus blancos no cuentan como ofuscados
+ajustesArma.push((w, a, b, modo) => w && modo === 'disparo' && w.type === 'R' && !w.sinOfuscar && efectoEn(a, 'optica', OPS) ? { ...w, sinOfuscar: true } : w);

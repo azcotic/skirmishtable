@@ -18,7 +18,7 @@
  *   al disparar a más de 6″ (devastadora), a 6″ o menos (táctica) o al combatir (asalto).
  * - Y no conocerán el miedo: sus agentes lesionados no empeoran Impactar ni Movimiento.
  * - Indomitus: si les disparan y sacan dos fallos o más en defensa, uno pasa a éxito normal.
- * - Tácticas flexibles: cambia la táctica de capítulo secundaria (pendiente: aún no hay tácticas).
+ * - Tácticas flexibles: cambia la táctica de capítulo secundaria hasta el final del punto de inflexión (tray.flex).
  *
  * Los tres primeros del Aquelarre cambian el arma con la que se tira (ajustesArma, src/engine/dice.js): los dos
  * navegadores de una partida en línea los aplican igual. El destino pide una decisión a mitad de
@@ -30,7 +30,7 @@ import { elegirOpcion } from './tirada.js';
 import { UNICAS, unicasDe } from '../game/unicas.js';
 import { ajustesArma, ajustesDefensa, bloquear, bonoCarga, bonoCorrer, clasificarAtaque, critDesde, d6, ignoraLesion, ignoraSaturacion, isInjured, reduceCritico, reduceMove, reduceNormal, reglasOp } from '../engine/dice.js';
 import { ignoraAturdir } from '../engine/efectos.js';
-import { ajustesCoste, cargarTrabado } from '../game/acciones.js';
+import { ajustesCoste, cargarTrabado, enZonaDeControl } from '../game/acciones.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { comandoPorId, esArmaBolter, opcionesDe } from '../data/teams/index.js';
 import { KINDS, OPS, ajustarAgente } from '../engine/world.js';
@@ -388,8 +388,39 @@ reduceNormal.push(b => !!b && aquelarre(b) && es(b, 'tzaangor')
  * Ira de venganza: al reaccionar un Ángel, una acción de 1 PA más, gratis y distinta (con Relicarios del
  *   capítulo y orden de trabarse, cuesta 0 PM).
  * Equipo de facción (tray.equipoFaccion[bando]): 'sellos', 'relicarios', 'escudos', 'auspex'. */
+/* ---------- Líder heroico (Capitán) ----------
+ * Una vez por punto de inflexión, si el Capitán está en la zona de aniquilación (en la mesa, en pie) y fuera de la zona de
+ * control de los enemigos: un ardid de tiroteo de su comando no cuesta PM, o Doctrina de combate (estrategia) no cuesta PM.
+ * SUPUESTO: se aplica solo al primer ardid que cumpla (no se puede guardar para más tarde); Ajustar doctrina es de tiroteo, así
+ * que también entra. tray.heroicoTP[bando] = punto de inflexión en que se usó (viaja en línea); tray.heroicoArdid[bando] = cuál. */
+const capitanDe = s => OPS.find(o => o.alive && o.deployed !== false && o.team === s && angeles(o) && perfil(o).clave === 'capitan');
+export function heroicoDisponible(s) {
+  const c = tray && capitanDe(s);
+  return !!c && !(tray.heroicoTP && tray.heroicoTP[s] === tray.tp) && !enZonaDeControl(c, OPS).length;
+}
+// Lo que cuesta un ardid con Líder heroico: los de tiroteo, cualquiera; los de estrategia, solo Doctrina de combate
+export const costeHeroico = (s, nombre, base, tiroteo) => base > 0 && (tiroteo || nombre === ARDID.doctrina) && heroicoDisponible(s) ? 0 : base;
+export function usarHeroico(s, nombre) {
+  tray.heroicoTP = tray.heroicoTP || [null, null]; tray.heroicoArdid = tray.heroicoArdid || [null, null];
+  tray.heroicoTP[s] = tray.tp; tray.heroicoArdid[s] = nombre;
+  registro(T.ardidesAM.heroico((capitanDe(s) || {}).name || '', nombre));
+}
+// Devolver el ardid que se pagó con Líder heroico: el Capitán lo recupera
+export function devolverHeroico(s, nombre) {
+  if (!tray.heroicoTP || tray.heroicoTP[s] !== tray.tp || (tray.heroicoArdid || [])[s] !== nombre) return;
+  tray.heroicoTP[s] = null; tray.heroicoArdid[s] = null;
+}
+// Los ardides de tiroteo con ventana de los Ángeles: Líder heroico los deja gratis (base: su costo normal)
+const conHeroico = (d, base = () => 1) => ({ ...d,
+  coste: ctx => costeHeroico(d.quien(ctx), d.ardid, base(ctx), true),
+  efecto: ctx => {
+    const s = d.quien(ctx);
+    if (base(ctx) > 0 && heroicoDisponible(s)) usarHeroico(s, d.ardid);
+    return d.efecto(ctx);
+  } });
+
 const ADOC = { devastadora: 'Devastadora', tactica: 'Táctica', asalto: 'Asalto' };
-for (const momento of ['inicioActivacion', 'finActivacion']) registrarDisparador({
+for (const momento of ['inicioActivacion', 'finActivacion']) registrarDisparador(conHeroico({
   id: 'ajustar-' + momento, ardid: 'Ajustar doctrina', momento,
   quien: ctx => ctx.op.team,
   condicion: ctx => angeles(ctx.op) && ctx.op.alive && activo(ctx.op.team, ARDID.doctrina),
@@ -401,16 +432,16 @@ for (const momento of ['inicioActivacion', 'finActivacion']) registrarDisparador
     elegirDoctrina(s, id);
     registro(A.log(ctx.op.name, ADOC[id]));
   },
-});
-registrarDisparador({
+}));
+registrarDisparador(conHeroico({
   id: 'fisiologia', ardid: 'Fisiología transhumana', momento: 'trasDefensa',
   quien: ctx => ctx.b.team,
   condicion: ctx => imperiales(ctx.b) && ctx.w.type === 'R' && ctx.r.dfn.norm > 0,
   efecto: ctx => { ctx.what.fisiologia = true; },
-});
+}));
 ajustesDefensa.push((dfn, b, w, ctx) => ctx && ctx.what && ctx.what.fisiologia && imperiales(b) && dfn.norm > 0
   ? { norm: dfn.norm - 1, crit: dfn.crit + 1, nota: 'fisiologia' } : null);
-registrarDisparador({
+registrarDisparador(conHeroico({
   id: 'choque', ardid: 'Asalto de choque', momento: 'combatir',
   quien: ctx => ctx.a.team,
   condicion: ctx => angeles(ctx.a) && (ctx.a.used || []).includes('charge') && !ctx.a.reaccion,
@@ -419,14 +450,13 @@ registrarDisparador({
     if (!tiene(p.w, 'Shock')) { p.w = { ...p.w, rules: [...p.w.rules, 'Shock'] }; ctx.est.wa = p.w; }
     p.plus1 = true;
   },
-});
-registrarDisparador({
+}));
+registrarDisparador(conHeroico({
   id: 'ira', ardid: 'Ira de venganza', momento: 'reaccion',
   quien: ctx => ctx.op.team,
-  coste: ctx => equipo(ctx.op.team, 'relicarios') && ctx.op.order === 'engage' ? 0 : 1,
   condicion: ctx => angeles(ctx.op),
   efecto: ctx => { ctx.op.ap += 1; ctx.op.iraTP = tray.tp; registro(T.ardidesAM.ira(ctx.op.name)); },
-});
+}, ctx => equipo(ctx.op.team, 'relicarios') && ctx.op.order === 'engage' ? 0 : 1));
 
 // Sellos de pureza (una vez por PI para el comando): con 2 o más fallos entre los dados de ataque de un
 // Ángel o Caballero Gris, descarta uno y guarda otro como éxito normal. Cambia `dice` en el lugar; true si lo usó.

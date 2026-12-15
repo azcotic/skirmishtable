@@ -994,7 +994,7 @@ export const T = {
     'Rebaño salvaje': 'Las armas de combate de tus Tzaangor tienen Certera 1; y también Severa si un amigo los asiste o combaten a 6″ o menos de un Hechicero amigo que los vea.',
     'Doctrina de combate': 'Elige una doctrina: tus agentes tienen Equilibrada al disparar a más de 6″ (devastadora), a 6″ o menos (táctica) o al combatir (asalto).',
     'Y no conocerán el miedo': 'Tus agentes lesionados no empeoran sus atributos ni los de sus armas.',
-    'Tácticas flexibles': 'Cambia tu táctica de capítulo secundaria hasta el final del punto de inflexión. (Aún no tiene efecto en la app: faltan las tácticas de capítulo.)',
+    'Tácticas flexibles': 'Cambia tu táctica de capítulo secundaria hasta el final del punto de inflexión: al usarlo, eliges la nueva en esta misma pantalla.',
     'Ajustar doctrina': 'Durante la activación de un Ángel de la Muerte amigo, antes o después de una acción: si usaste Doctrina de combate este punto de inflexión, cambias la doctrina elegida.',
     'Fisiología transhumana': 'Cuando disparan a un Ángel de la Muerte amigo, al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
     'Asalto de choque': 'Cuando un Ángel de la Muerte amigo combate en una activación en la que Cargó, al empezar a resolver los dados de ataque: su arma de combate tiene Choque y el primer golpe de la secuencia hace 1 de daño más (hasta 7).',
@@ -1180,6 +1180,8 @@ export const T = {
     sellos: n => `Sellos de pureza: ${n} descarta un fallo y guarda otro como éxito normal.`,
     escudos: n => `Escudos decorativos: los dados del rival que combate con ${n} no pueden guardarse como críticos si son menores que 6.`,
     auspex: n => `Auspex: hasta el final de su activación, los enemigos a 8″ o menos de ${n} no pueden estar ofuscados.`,
+    heroico: (n, ardid) => `Líder heroico: gracias a ${n}, ${ardid} no cuesta ${G.pm.abrev} (una vez por punto de inflexión).`,
+    heroicoCoste: `Gratis con Líder heroico (una vez por punto de inflexión)`,
   },
   // ardides de los Caballeros Grises (src/ui/ardides.js)
   // Psíquico Colectivo de los Caballeros Grises (src/ui/caballeros.js)
@@ -1408,8 +1410,12 @@ export const T = {
     hazNanoescarabajos: { nombre: 'Haz de nanoescarabajos',
       desc: 'Un agente del Círculo herido a 6″ o menos y visible (o, si los dos están en tu matriz, cualquiera dentro de ella) recupera hasta 3D3 heridas. Una vez por punto de inflexión.' },
     flujoTemporal: { nombre: 'Flujo temporal',
-      desc: 'Psíquica. Coloca un marcador junto a un agente amigo a 6″ o menos; al final de su siguiente activación vuelve a aparecer junto al marcador. (Pendiente: faltan los marcadores en la mesa.)' },
+      desc: 'Psíquica. Elige otro agente amigo a 6″ o menos y visible: deja un marcador de Flujo temporal donde está. Al final de su siguiente activación, vuelve a aparecer en el marcador (si el sitio está libre y fuera de la zona de control de los enemigos) y el marcador se retira. No en la zona de control de un enemigo.' },
+    // Ángeles de la Muerte
+    optica: { nombre: 'Óptica',
+      desc: 'Hasta el inicio de su siguiente activación, cuando dispare, sus blancos no pueden estar ofuscados. No en la zona de control de un enemigo.' },
     log: {
+      optica: a => `${a} ajusta su óptica: sus blancos no estarán ofuscados hasta su siguiente activación.`,
       manozALaObra: (a, b) => `${a} anima a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
       ezkuchadme: (a, b) => `${a} da órdenes a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
       dakkaATodaMecha: a => `${a} se lanza a toda mecha: tiene un Correr y un Disparar libres.`,
@@ -2277,7 +2283,7 @@ export const T = {
         ['Sin parar (gambito estratégico)', 'Una vez por batalla, si su LPA es 2 o más, hace una acción libre de Cargar, Retroceder o Reposicionarse; hasta el final de su siguiente activación tiene −1 LPA y no puede repetir esas acciones.', 'pendiente'],
       ],
       '2272196183:capitan': [
-        ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga.`, 'pendiente'],
+        ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga. La app lo aplica sola al primer ardid que cumpla.`],
         ['Aura de hierro', 'Una vez por batalla, cuando un dado de ataque le inflige daño normal, puede ignorarlo: la app te pregunta en ese momento (en línea o contra la computadora se aplica sola con el primero).'],
       ],
       '2272196183:sargentoAsalto': [
@@ -2293,7 +2299,7 @@ export const T = {
       ],
       '2272196183:francotirador': [
         ['Capa de camuflaje', 'Al dispararle ignora Saturación; siempre tiene la táctica Sigilosos (si ya la tenías, usa sus dos opciones).'],
-        ['Óptica (1 PA)', 'Hasta el inicio de su siguiente activación, al disparar los enemigos no pueden estar ofuscados. No puede hacerla en la zona de control enemiga.', 'pendiente'],
+        ['Óptica (1 PA)', 'Hasta el inicio de su siguiente activación, al disparar los enemigos no pueden estar ofuscados. No puede hacerla en la zona de control enemiga.'],
       ],
     },
   },
