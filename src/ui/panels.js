@@ -30,7 +30,8 @@ import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } fr
 import { marcadoresDe, trasActivacion } from '../game/marcadores.js';
 import './fellgor.js';
 import { conectarFellgor, filosGiratorios, recordarOrden, registrarDisparo, sinUnaPenetracion, textoPasosFellgor, ventanaCombateFellgor } from './fellgor.js';
-import { caeAlTerminar, claveDe, esFellgor, ganarFuria, golpeCircular, rejuvenecimiento, sincronizarFuria } from '../game/fellgor.js';
+import { EXTRA_TORBELLINO, bombaViruelas, caeAlTerminar, claveDe, danoTorbellino, danoViruelas, esFellgor, ganarFuria, golpeCircular, rejuvenecimiento, sincronizarFuria,
+  zonasAtravesadas } from '../game/fellgor.js';
 import { alcanzaHumo, chequeoAturdimiento, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
 import { alIncapacitar, armaConAvistar, conectarNemesis, corazonada, envenenarObjetivo, etiquetasNemesis, imitacion, premonicion, usarAvistar } from './nemesis.js';
@@ -40,12 +41,12 @@ import { UNICAS, objetivosUnica, paUnica, ponerEfecto, puedeUnica, unicasDe } fr
 import { botonMision, usarAccionMision } from './misiones.js';
 import { elegirOpcion } from './tirada.js';
 import { finUltimoDeber, aplicarSellos, auspexVale, automataSinHechicero, ven, quitarPrestadas, conectarRegistro, conectarArdides, dadosGuardados, gastarDestino, gastarHabilidad, habilidadDisponible, opcionesSigilosos, sostenerUltimoDeber } from './ardides.js';
-import { acechadora, garraSolar } from './saurios-plan.js';
+import { acechadora, ganchos, garraSolar } from './saurios-plan.js';
 import { opGap, opR } from '../engine/geometry.js';
 import { nearestFree, opLayer, useBase } from '../engine/movement.js';
 import { SHOT_KINDS, cannotShoot, judgeShot, shotsFrom } from '../engine/shots.js';
 import { KINDS, OPS } from '../engine/world.js';
-import { ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
+import { danarAgente, ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
   veneno } from '../engine/efectos.js';
 import { SHOT_COL, renderAll } from './board.js';
 import { HINT0, aviso, fmtDice, hint, logLine } from './dom.js';
@@ -639,7 +640,8 @@ export function doFight(opts = {}) {
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga) y Predisposición homicida (Garra Némesis)
     await trasLucha(a, b, { gratis });   // Barrido del martillo, Ejemplo depredador
     await salvaje(a, gratis);             // Salvaje (Triturador)
-    if (!online() && a.alive) await ventanaArdides('trasCombatir', { op: a, b });   // Devolver el ataque (Exploradores Lobo)
+    // Devolver el ataque (Exploradores Lobo) y Asalto despiadado (Expoliagores): una sola ventana para los dos
+    if (!online() && a.alive) { await ventanaArdides('trasCombatir', { op: a, a, b }); renderAll(); }
     terminar();
   });
   if (why) { hint(T.combate.aunNo(why)); terminar(); }
@@ -944,7 +946,7 @@ function shotWhy(s) {
   if (s.kind === "clear") return P.clear;
   if (s.kind === "cover") return s.vantage ? P.coverVantage(c.id) : P.cover(c.id, RULES.cover.range, s.accurate);
   if (s.kind === "obscured") return P.obscured(o.id, c && c.id);
-  if (s.kind === "concealed") return s.escurridizo ? P.escurridizo(c.id) : P.concealed(c.id);
+  if (s.kind === "concealed") return s.escurridizo === "capa" ? P.capa((c || {}).id || "") : s.escurridizo ? P.escurridizo(c.id) : P.concealed(c.id);
   if (s.kind === "engaged") return P.engaged(s.engagedBy.name);
   return P.hidden;
 }
@@ -1137,6 +1139,34 @@ async function usarUnica(op, id) {
     renderAll();
     return;
   }
+  if (id === "torbellinoCuchillas") {   // Torbellino de cuchillas (Flujogrey): Reposicionarse libre de Movimiento + 2″ atravesando
+    // zonas de control enemigas; los 2 PA se pagan al soltarlo y cada enemigo cuya zona cruzó recibe 1D3+1 (Esc lo cancela sin gastar)
+    if (!ganchos.recolocar) return;
+    const max = RULES.moves.primary.allow(op) + EXTRA_TORBELLINO;
+    ganchos.recolocar({ op, max, lejos: null, atraviesa: true, trepa: true, texto: T.fellgor.torbellinoPista(op.name, max),
+      log: (n, d) => T.fellgor.torbellinoMueve(n, d),
+      alAterrizar: (o, ruta) => {
+        o.ap -= paUnica(o, id); o.used.push("unica:" + id, "reposition");
+        const cruzados = zonasAtravesadas(o, ruta, OPS);
+        if (!cruzados.length) { logLine(T.fellgor.torbellinoNadie); return; }
+        const what = { k: "torbellino", by: o.id, tp: tray.tp, n: o.activaciones || 0 };
+        const why = rollFor(what, (die, done, n) => {
+          const res = danoTorbellino(cruzados, () => Math.ceil(die() / 2), die);
+          logLine(T.fellgor.torbellino(o.name) + " " + res.map(r => T.fellgor.golpeUno(r.op.name, r.d3, r.dano) + (r.op.alive ? "" : T.heridas.incapacitado)).join(" ") + fairNote(n), true, true);
+          for (const r of res) if (!r.op.alive) alIncapacitar(o, r.op);
+          rolled(n, done);
+        });
+        if (why) hint(why);
+      } });
+    return;
+  }
+  if (id === "capaOscuridad") {      // Capa de oscuridad (Chamán): efecto sobre él mismo; lo lee capaCubre (src/ui/fellgor.js)
+    snapshot();
+    op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id]; ponerEfecto(op, id, op, OPS);
+    logLine(T.fellgor.capaLog(op.name));
+    refreshSight(); renderAll();
+    return;
+  }
   if (id === "golpeCircular") {      // Golpe circular (Vándalo): 1D3+1 a cada otro agente a 2″ o menos y visible
     snapshot();
     const what = { k: "golpeCircular", by: op.id, tp: tray.tp, n: op.activaciones || 0 };
@@ -1181,6 +1211,7 @@ async function usarUnica(op, id) {
   const gastar = () => {
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id];
     if (UNICAS[id].granada && kachivacheLibre(op, id, tray)) gastarKachivache(op, id, tray);   // Kachivachez táktikoz
+    else if (UNICAS[id].granada && bombaViruelas(op, id)) { /* Bomba de viruelas: no gasta las del comando */ }
     else if (UNICAS[id].granada) op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
   };
   snapshot();
@@ -1240,7 +1271,11 @@ async function usarUnica(op, id) {
     const why = rollFor(what, (die, done, n) => {
       gastar();
       const res = chequeoAturdimiento(t, OPS, die);
-      logLine(T.unicas.log[id](op.name, t.name) + " " + res.map(r => T.granadas.chequeo(r.op.name, r.dado, r.aturdido)).join(" ") + fairNote(n), true, true);
+      // Bomba de viruelas (Putrecuerno): el enemigo que saca 3+ sufre además la mitad del dado, hacia arriba
+      const viruelas = bombaViruelas(op) ? res.filter(r => r.op.team !== op.team && danoViruelas(r.dado) > 0) : [];
+      for (const r of viruelas) { danarAgente(r.op, danoViruelas(r.dado), die); if (!r.op.alive) alIncapacitar(op, r.op); }
+      logLine(T.unicas.log[id](op.name, t.name) + " " + res.map(r => T.granadas.chequeo(r.op.name, r.dado, r.aturdido)
+        + (viruelas.includes(r) ? " " + T.fellgor.viruelas(r.op.name, danoViruelas(r.dado)) + (r.op.alive ? "" : T.heridas.incapacitado) : "")).join(" ") + fairNote(n), true, true);
       rolled(n, done);
     });
     if (why) hint(why);
@@ -1356,7 +1391,15 @@ function terminarActivacion(op) {
   garraSolar(op);                    // Formación Garra Solar (Saurios de Lustria)
   op.ready = false; op.ap = op.apl; op.used = []; op.reaccion = false; op.disparadas = []; op.ecosActivo = false;
   if (state.sel === op) state.moveType = "reposition";
-  logLine(T.activacion.termina(op.name)); cancelMode(); renderAll();
+  logLine(T.activacion.termina(op.name));
+  // Impulso sangriento (Expoliagores Impíos): al terminar quien lo usó, su bando vuelve a activar, solo al agente elegido
+  const imp = tray.impulso;
+  if (imp && imp.tp === tray.tp && imp.de === op.id && !imp.activo) {
+    const sig = OPS.find(o => o.id === imp.sig);
+    if (sig && sig.alive && sig.ready) { ultimoBando = 1 - op.team; imp.activo = true; logLine(T.fellgor.impulsoTurno(sig.name)); }
+    else delete tray.impulso;
+  } else if (imp && (imp.sig === op.id || imp.tp !== tray.tp)) delete tray.impulso;
+  cancelMode(); renderAll();
   const p = pistaDeTurno();          // activaciones alternas: a quién le toca ahora
   if (p) hint(p);
   if (caeFuria) control.alComprobarFin();

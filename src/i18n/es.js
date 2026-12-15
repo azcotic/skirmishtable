@@ -137,7 +137,7 @@ const PI = G.puntoInflexion.abrev, PM = G.pm.abrev, PV = G.pv.abrev, PA_ = G.pa.
 
 /* ---------- textos de la interfaz ---------- */
 // Furia asesina (regla de facción de los Expoliagores Impíos), como regla de ficha de cada agente
-const FURIA_ASESINA = ['Furia asesina', 'Si un Expoliagor sin ficha iba a quedar incapacitado, no cae: queda con 1 herida (supuesto: el texto no dice cuántas), gana una ficha de Furia asesina, se descartan los dados de ataque que queden y una orden de ocultarse pasa a trabarse. Con ficha está lesionado, no puede ocultarse ni recoger marcadores ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta 1 para controlar marcadores (aún no hay marcadores). Solo queda incapacitado si termina su activación o reacción; si un enemigo le golpea con un crítico al combatir, o con dos golpes normales (aunque sean de acciones distintas); o si le dispara y le hace daño crítico o daño normal con 2 o más dados. Para tu rival, un Expoliagor que gana una ficha cuenta como incapacitado a efectos de puntos (aún no se cuenta en la operación de bajas).'];
+const FURIA_ASESINA = ['Furia asesina', 'Si un Expoliagor sin ficha iba a quedar incapacitado, no cae: queda con 1 herida (supuesto: el texto no dice cuántas), gana una ficha de Furia asesina, se descartan los dados de ataque que queden y una orden de ocultarse pasa a trabarse. Con ficha está lesionado, no puede ocultarse ni recoger marcadores ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta 1 para controlar marcadores. Solo queda incapacitado si termina su activación o reacción; si un enemigo le golpea con un crítico al combatir, o con dos golpes normales (aunque sean de acciones distintas); o si le dispara y le hace daño crítico o daño normal con 2 o más dados. Para tu rival, un Expoliagor que gana una ficha cuenta como incapacitado en la operación de asesinato, y al terminar la batalla los que tengan ficha quedan incapacitados.'];
 
 export const T = {
   app: {
@@ -476,6 +476,7 @@ export const T = {
       obscured: (id, cubre) => `terreno pesado ${id} en medio${cubre ? `; además a cubierto (${cubre})` : ''}`,
       concealed: id => `tiene orden de ocultarse 🕵️ y está a cubierto (${id})`,
       escurridizo: id => `Ezkurridizo: tras cobertura (${id}) no es blanco válido a más de 2″`,
+      capa: id => `Capa de oscuridad: con orden de ocultarse y a cubierto${id ? ` (${id})` : ''} no es blanco válido`,
       engaged: n => `en combate con ${n}`,
       hidden: 'todas las líneas están bloqueadas por muros o terreno pesado',
     },
@@ -1030,10 +1031,10 @@ export const T = {
     'Emboscada': 'Si al activarse un Expoliagor amigo su orden pasa de ocultarse a trabarse, está emboscado en esa activación: al combatir puedes guardar 1 de tus fallos como éxito normal en lugar de descartarlo, o 1 de tus éxitos normales como crítico. Un agente con ficha de Furia asesina no puede emboscar. (Sigue la fe de erratas. Costo en PM por confirmar.)',
     'Disparos desgarradores': 'Cuando un Expoliagor amigo dispara a un enemigo al que ya disparó otro Expoliagor amigo en este punto de inflexión, sus armas a distancia tienen Incesante; si le dispararon dos o más Expoliagores distintos, tienen Implacable. (Costo en PM por confirmar.)',
     'Determinación temeraria': 'Cuando un enemigo dispara a un Expoliagor amigo usado, guardas 1 de tus dados de defensa como éxito normal sin tirarlo (además de la salvación por cobertura, si la hay). (Sigue la fe de erratas. Costo en PM por confirmar.)',
-    'Asalto despiadado': 'Tras una acción de Combatir de un Expoliagor amigo que ya no está en la zona de control de ningún enemigo: acción libre de Cargar, de no más de 3″ de movimiento, aunque ya hubiera cargado en esa activación. (Aún sin efecto automático en la app: resuélvelo a mano. Costo en PM por confirmar.)',
+    'Asalto despiadado': 'Tras una acción de Combatir de un Expoliagor amigo que ya no está en la zona de control de ningún enemigo: acción libre de Cargar, de no más de 3″ de movimiento, aunque ya hubiera cargado en esa activación. La app te lo ofrece al terminar el combate; luego haz el Cargar con su botón (no gasta PA). (Costo en PM por confirmar.)',
     'Rabia salvaje': 'Cuando se activa un Expoliagor amigo: suma 1″ a su Movimiento hasta el final de su activación. (Costo en PM por confirmar.)',
     'Furia animal': 'Cuando un Expoliagor amigo combate o contraataca y golpeas con un éxito crítico: ese golpe hace 1 de daño adicional. (Costo en PM por confirmar.)',
-    'Impulso sangriento': 'Durante la activación de un Expoliagor amigo, cuando incapacita a un enemigo en su zona de control: elige a otro Expoliagor amigo apostado a 3″ o menos del enemigo caído y visible para él; cuando el primero quede usado, puedes activar al otro antes de que active tu oponente. (Aún sin efecto automático en la app: resuélvelo a mano. Costo en PM por confirmar.)',
+    'Impulso sangriento': 'Durante la activación de un Expoliagor amigo, cuando incapacita a un enemigo en su zona de control: elige a otro Expoliagor amigo apostado a 3″ o menos del enemigo caído y visible para él; cuando el primero quede usado, puedes activar al otro antes de que active tu oponente. La app te lo ofrece cuando cae el enemigo y, al terminar el primero, te deja activar solo al elegido. (Costo en PM por confirmar.)',
     'Gong de guerra': 'Un dado de ataque que va a hacer daño crítico a un Expoliagor amigo a 3″ o menos de un Pena de Muerte sin ficha de Furia asesina puede hacer daño normal en su lugar.',
     'Sello del Caos': 'Una vez por punto de inflexión, al disparar a un Expoliagor amigo, al empezar los dados de defensa: empeora 1 la x de Penetración (Penetración 1 se ignora) en esa secuencia.',
     'Astuto': 'Al final de la activación de un Portalacras sin ficha de Furia asesina, puedes cambiar su orden.',
@@ -1291,8 +1292,7 @@ export const T = {
       pendiente_manual: 'Aún no está en la app: resuélvela a mano.',
       pendiente_paso: 'Se usa al moverlo: toca el botón 🪽 y arrastra al Interceptor para Reposicionarse.',
       sinPPC: 'No quedan puntos psíquicos colectivos (PPC).',
-      pendiente_movimiento: 'Aún no está en la app: necesita mover atravesando la zona de control de los enemigos.',
-      pendiente_blancos: 'Aún no está en la app: necesita cambiar quién es un blanco válido.',
+      torbellinoMovido: 'Cuenta como Reposicionarse: no puede en la misma activación que Cargar o Retroceder.',
       yaHecha: 'Ya la hizo en esta activación.',
       sinTerreno: 'No hay ningún elemento de terreno en su zona de control.',
       ganchoMovido: 'Cuenta como Reposicionarse: no puede si ya se reposicionó, cargó o retrocedió en esta activación.',
@@ -1379,11 +1379,11 @@ export const T = {
     rejuvenecimiento: { nombre: 'Rejuvenecimiento apoplético',
       desc: 'Elige un Expoliagor amigo sin ficha de Furia asesina, a 6″ o menos y visible: recupera hasta 2D3 heridas perdidas; si ha incapacitado a un enemigo luchando en esta batalla, recupera 6 en su lugar.' },
     torbellinoCuchillas: { nombre: 'Torbellino de cuchillas',
-      desc: 'Acción libre de Reposicionarse con +2″ que atraviesa la zona de control de los enemigos y les inflige 1D3+1 a cada uno. (Pendiente: falta el movimiento a través de zonas de control.)' },
+      desc: 'Acción libre de Reposicionarse con +2″ que atraviesa la zona de control de los enemigos y les inflige 1D3+1 a cada uno. Tras usarla, arrastra al agente (o toca dos veces el destino); no puede terminar en la zona de control de un enemigo. Los 2 PA se gastan al soltarlo; Esc lo cancela.' },
     ataqueContundente: { nombre: 'Ataque contundente',
       desc: 'Acción libre de Combatir y otra de Disparar, en el orden que quieras: tras usarla, hazlas con sus botones de siempre (no gastan PA). Con la pistola automática puede disparar aun en zona de control, a un enemigo que esté en ella. Se puede usar en zona de control.' },
     capaOscuridad: { nombre: 'Capa de oscuridad',
-      desc: 'Psíquica. Los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido. (Pendiente: falta cambiar quién es blanco válido.)' },
+      desc: 'Psíquica. Los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido (ni con Buscadora), hasta el inicio de la siguiente activación del Chamán. No se puede en la zona de control de un enemigo.' },
     balsamosCurativos: { nombre: 'Bálsamos curativos',
       desc: 'Elige un Explorador Lobo amigo herido en la zona de control de este agente: recupera hasta 1D3+3 heridas. Una vez por punto de inflexión; no en la zona de control de un enemigo.' },
     sentidosCazador: { nombre: 'Sentidos de cazador',
@@ -1605,7 +1605,8 @@ export const T = {
     furiaGana: n => `<b>${n}</b> no cae: gana una ficha de Furia asesina (queda con 1 herida) y se descartan los dados que quedaban.`,
     furiaCae: n => `<b>${n}</b> pierde su furia y queda incapacitado.`,
     furiaTermina: n => `<b>${n}</b> termina con su ficha de Furia asesina: queda incapacitado.`,
-    furiaSinOcultarse: 'Con una ficha de Furia asesina este agente no puede tener orden de ocultarse.',
+    furiaFinBatalla: n => `<b>${n}</b> acaba la batalla con su ficha de Furia asesina: queda incapacitado.`,
+    furiaSinOcultarse:'Con una ficha de Furia asesina este agente no puede tener orden de ocultarse.',
     cazacabezas: (n, d3, c) => `Cazacabezas: ${n} saca ${d3} (1D3)${c ? ` y recupera ${c} ${c === 1 ? 'herida' : 'heridas'}` : ''}; su Daño crítico sube ${d3}.`,
     salvajeTitulo: 'Salvaje',
     salvajeTexto: 'Combate gratis a continuación contra cualquier enemigo en tu zona de control.',
@@ -1620,6 +1621,25 @@ export const T = {
     incitarIgnora: n => `${n} ignora cualquier cambio a su LPA.`,
     incitarFin: n => `${n} termina de estar incitado: recupera su LPA.`,
     contundenteLog: n => `${n} prepara un ataque contundente: tiene un Combatir y un Disparar libres (con la pistola automática puede disparar en zona de control).`,
+    torbellinoPista: (n, max) => `Torbellino de cuchillas: arrastra a ${n} hasta ${pulg(max)}; puede atravesar zonas de control enemigas, pero no terminar en ellas (Esc para cancelar).`,
+    torbellinoMueve: (n, d) => `${n} se reposiciona con un torbellino de cuchillas (${pulg(d)}).`,
+    torbellino: n => `Torbellino de cuchillas de ${n}:`,
+    torbellinoNadie: 'El torbellino de cuchillas no atravesó la zona de control de ningún enemigo.',
+    alAtaqueNombre: '¡Al ataque! (gambito estratégico)',
+    alAtaqueDesc: 'Gratis, una vez por punto de inflexión, si tu Cuernoférreo no tiene ficha de Furia asesina. Elige un Expoliagor amigo a 6″ o menos de él y visible: ese y cada otro Expoliagor amigo a 2″ o menos suyo y visible hacen un Correr libre, en el orden que elijas. Cada uno se mueve en el mapa, uno tras otro.',
+    alAtaqueElige: 'Elige al Expoliagor amigo (a 6″ o menos del Cuernoférreo y visible) que encabeza la carga.',
+    alAtaqueSiguiente: '¿Quién hace ahora su Correr libre?',
+    alAtaqueFin: 'Terminar',
+    alAtaqueLog: (c, nombres) => `¡Al ataque!: ${c} lanza a la manada; pueden hacer un Correr libre: ${nombres}.`,
+    alAtaquePista: (n, max) => `¡Al ataque!: arrastra a ${n} hasta ${pulg(max)} (Correr libre). Esc o tocar a otro agente lo salta.`,
+    alAtaqueCorre: (n, d) => `¡Al ataque!: ${n} corre ${pulg(d)}.`,
+    asaltoLog: n => `Asalto despiadado: ${n} puede hacer un Cargar libre de 3″ como mucho (aunque ya hubiera cargado).`,
+    impulsoElige: 'Elige al Expoliagor amigo apostado (a 3″ o menos del enemigo caído y visible para él) que activarás a continuación.',
+    impulsoLog: (a, b) => `Impulso sangriento: cuando ${a} termine su activación, activarás a ${b} antes que tu oponente.`,
+    impulsoTurno: n => `Impulso sangriento: tu bando vuelve a activar; activa ahora a ${n}.`,
+    impulsoSolo: n => `Impulso sangriento: ahora solo puede activar ${n}.`,
+    viruelas: (n, d) => `Bomba de viruelas: ${n} sufre ${d} de daño.`,
+    capaLog: n => `${n} invoca una capa de oscuridad: hasta el inicio de su siguiente activación, los Expoliagores amigos visibles a 3″ o menos de él, con orden de ocultarse y a cubierto, no son blanco válido.`,
     contundenteFuera: n => `En zona de control, el Ataque contundente solo puede disparar con la pistola automática a un enemigo que esté en ella, y ${n} no lo está.`,
   },
   // acciones únicas y habilidades de los Sacerdotes de los Saurios de Lustria (src/ui/sacerdotes-sl.js, panels.js)
@@ -2218,18 +2238,18 @@ export const T = {
       ],
       '3464059773:cuernoferreo': [
         FURIA_ASESINA,
-        ['¡Al ataque! (gambito estratégico)', 'Si no tiene ficha de Furia asesina: elige un Expoliagor amigo a 6″ o menos y visible; ese y cada otro Expoliagor amigo a 2″ o menos suyos y visibles pueden hacer una acción libre de Correr, en el orden que elijas.', 'pendiente'],
+        ['¡Al ataque! (gambito estratégico)', 'Si no tiene ficha de Furia asesina: elige un Expoliagor amigo a 6″ o menos y visible; ese y cada otro Expoliagor amigo a 2″ o menos suyos y visibles pueden hacer una acción libre de Correr, en el orden que elijas. Se usa en la pantalla de ardides de estrategia.'],
       ],
       '3464059773:penaDeMuerte': [
         FURIA_ASESINA,
-        ['Portaicono', 'No le afecta la LPA 1 por Furia asesina para controlar marcadores, y su LPA cuenta 1 más al determinarlo.', 'pendiente'],
+        ['Portaicono', 'No le afecta la LPA 1 por Furia asesina para controlar marcadores, y su LPA cuenta 1 más al determinarlo.'],
         ['Gong de guerra', 'Cuando un dado de ataque va a hacer daño crítico a otro Expoliagor amigo a 3″ o menos, y este agente no tiene ficha de Furia asesina, puedes hacer que haga daño normal: la app te lo ofrece en la ventana de daño.'],
         ['Tañido de gong (1 PA)', 'Hasta el inicio de su siguiente activación, cuando le disparen, su Salvación mejora 1.'],
       ],
       '3464059773:flujogrey': [
         FURIA_ASESINA,
         ['Filos giratorios', 'Al combatir o contraatacar sin ficha de Furia asesina, puede resolver uno de sus éxitos antes del orden normal; debe usarse para bloquear. La app te lo ofrece antes de empezar a resolver los dados.'],
-        ['Torbellino de cuchillas (2 PA)', 'Reposicionarse gratis con +2″, atravesando zonas de control enemigas: 1D3+1 de daño a cada enemigo cuya zona atraviesa.', 'pendiente'],
+        ['Torbellino de cuchillas (2 PA)', 'Reposicionarse gratis con +2″, atravesando zonas de control enemigas: 1D3+1 de daño a cada enemigo cuya zona atraviesa.'],
       ],
       '3464059773:portalacras': [
         FURIA_ASESINA,
@@ -2249,18 +2269,18 @@ export const T = {
       '3464059773:triturador': [
         FURIA_ASESINA,
         ['Cazador sensorial*', 'Al combatir contra un agente usado, la primera vez que golpeas con un crítico en esa secuencia, resuelves enseguida otro de tus éxitos como golpe (la app usa un crítico si te queda alguno).'],
-        ['Berserker', 'No puede hacer acciones de Disparar (ni siquiera Ponerse en guardia, que aún no está en la app). Recoger marcador y las acciones de misión (salvo Abrir brecha y Operar portillo) le cuestan 1 PA más.', 'pendiente'],
+        ['Berserker', 'No puede hacer acciones de Disparar (ni siquiera Ponerse en guardia, que aún no está en la app). Recoger marcador y las acciones de misión (salvo Abrir brecha y Operar portillo) le cuestan 1 PA más.'],
         ['Salvaje', 'La primera vez que hace Combatir en cada activación, si no queda incapacitado, hace otro Combatir gratis a continuación contra cualquier enemigo en su zona de control, por encima de las restricciones de acción.'],
       ],
       '3464059773:chaman': [
         FURIA_ASESINA,
         ['Rejuvenecimiento apoplético (1 PA)', 'Un Expoliagor amigo sin ficha de Furia asesina, visible a 6″ o menos, recupera hasta 2D3 heridas; si ha incapacitado a un enemigo luchando, recupera 6. No se puede en zona de control enemiga.'],
-        ['Capa de oscuridad (1 PA)', 'Psíquica. Hasta el inicio de su siguiente activación, los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido.', 'pendiente'],
+        ['Capa de oscuridad (1 PA)', 'Psíquica. Hasta el inicio de su siguiente activación, los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido.'],
       ],
       '3464059773:putrecuerno': [
         FURIA_ASESINA,
         ['Dones tóxicos', 'Ignora cualquier cambio a su LPA y la regla de arma Choque de los enemigos. Cuando un dado de ataque le hace daño normal de 3 o más, tira 1D6: con 5+, ese daño baja 1.'],
-        ['Bomba de viruelas', 'Puede usar granadas aturdidoras sin gastar los usos del comando; cuando un enemigo hace el chequeo de aturdimiento por su granada y saca 3+, sufre además la mitad del resultado (redondeando hacia arriba) de daño.', 'pendiente'],
+        ['Bomba de viruelas', 'Puede usar granadas aturdidoras sin gastar los usos del comando; cuando un enemigo hace el chequeo de aturdimiento por su granada y saca 3+, sufre además la mitad del resultado (redondeando hacia arriba) de daño. Tiene siempre el botón de Granada aturdidora.'],
       ],
       '3464059773:vandalo': [
         FURIA_ASESINA,

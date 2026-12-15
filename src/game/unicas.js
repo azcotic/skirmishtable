@@ -25,7 +25,7 @@ import { KINDS } from '../engine/world.js';
 import { enZonaDeControl, puede } from './acciones.js';
 import { asterismoActivo } from '../ui/saurios-plan.js';
 import { ESPECIALES, quedan } from './granadas.js';
-import { unicaConFuria } from './fellgor.js';
+import { bombaViruelas, unicaConFuria } from './fellgor.js';
 import { hayVisionario, objetivosEnvenenables, puntosClarividencia, usadaEsePI } from './nemesis.js';
 import { KACHIVACHEZ, costeBrecha, esOrkorraso, kachivacheLibre, puntoBrecha } from './kommandos.js';
 
@@ -54,15 +54,16 @@ export const UNICAS = {
   dakkaATodaMecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, noOculto: true },
   abrirBrecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true },
   ganchoPaTrepar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true },
-  // Expoliagores Impíos (src/game/fellgor.js, src/ui/fellgor.js). `pendiente`: cadena = motivo (T.unicas.motivo.pendiente_<motivo>)
+  // Expoliagores Impíos (src/game/fellgor.js, src/ui/fellgor.js). Torbellino de cuchillas: Reposicionarse libre (se paga al
+  // soltar al agente). Ataque contundente: Combatir y Disparar libres, también en zona de control (`libre`). Capa de
+  // oscuridad: efecto sobre el propio Chamán (src/ui/fellgor.js, capaCubre).
   tanidoGong: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, fellgor: true },
   golpeCircular: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, fellgor: true },
   incitarFuria: { pa: 1, objetivo: 'amigo', alcance: 3, excluir: ['chaman', 'cuernoferreo'], fellgor: true },
   rejuvenecimiento: { pa: 1, objetivo: 'amigo', alcance: 6, herido: true, sinFuria: true, fellgor: true },
-  torbellinoCuchillas: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, pendiente: 'movimiento', fellgor: true },
-  // Ataque contundente: Combatir y Disparar libres (panels.js), también en zona de control (`libre`)
+  torbellinoCuchillas: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, fellgor: true },
   ataqueContundente: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, libre: true, fellgor: true },
-  capaOscuridad: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'blancos', fellgor: true },
+  capaOscuridad: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, fellgor: true },
   // Garra Némesis (src/game/nemesis.js, src/ui/nemesis.js): premonicion y corazonada gastan puntos de Clarividencia del Visionario;
   // envenenarObjetivo pone una ficha en un marcador de objetivo; imitacionDesconcertante: un enemigo a 6″ (sin exigir vista)
   premonicion: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, nemesis: true },
@@ -135,7 +136,7 @@ export const unicasExtra = [];
 // Las acciones únicas de un agente: las de su ficha y las prestadas por Cábala psíquica
 // Kachivachez táktikoz: el Orkorraso tiene siempre las dos granadas especiales (una vez por punto de inflexión cada una, gratis)
 export const unicasDe = op => [...new Set([...unicasExtra.flatMap(f => f(op) || []), ...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
-  ...(esOrkorraso(op) ? KACHIVACHEZ : [])])];
+  ...(esOrkorraso(op) ? KACHIVACHEZ : []), ...(bombaViruelas(op) ? ['granadaAturdidora'] : [])])];   // Bomba de viruelas (Putrecuerno)
 // el alcance de la acción: Maestro del Immaterium suma 3″ a los requisitos de distancia psíquicos
 export function alcanceUnica(op, id) {
   const base = UNICAS[id].alcance;
@@ -198,7 +199,7 @@ export function puedeUnica(op, id, ops, tray) {
   } else if (!u.libre && !u.cg && !(u.mision && misionEnZona.some(f => f(op))) && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí; Manipulador de matriz también
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
   if (u.mision && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // la misma acción de misión, una vez por activación
-  if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
+  if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray) && !bombaViruelas(op, id)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'vitalidadPutrida' && op.vitalidadTP === tray.tp) return no('yaEsePI');
@@ -208,6 +209,8 @@ export function puedeUnica(op, id, ops, tray) {
   if (id === 'envenenarObjetivo' && !objetivosEnvenenables(op).length) return no('sinObjetivosEnvenenar');
   if (id === 'imitacionDesconcertante' && (op.imitaciones || []).length >= 3) return no('yaUsadaTodas');
   if (id === 'ataqueContundente' && (op.used || []).includes('unica:' + id)) return no('yaHecha');
+  // Torbellino de cuchillas: es un Reposicionarse (libre): no en la misma activación que Cargar o Retroceder
+  if (id === 'torbellinoCuchillas' && (op.used || []).some(u => u === 'charge' || u === 'fallBack')) return no('torbellinoMovido');
   if (id === 'abrirBrecha') { if ((op.used || []).includes('unica:abrirBrecha')) return no('yaHecha'); if (!puntoBrecha(op)) return no('sinTerreno'); }
   if (id === 'ganchoPaTrepar') {   // cuenta como Reposicionarse: no tras Cargar o Retroceder, ni si ya se reposicionó
     const r = puede(op, 'reposition', ops);

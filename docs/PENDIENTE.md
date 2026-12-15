@@ -150,19 +150,47 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 - [x] Furia asesina en el motor (`resolverDisparo`, `danarVida`, `danarAgente`): ganar la ficha en lugar de caer, lesionado, sin ocultarse, sin acciones únicas (salvo Golpe circular), incapacitación por golpe crítico, segundo golpe normal, daño crítico al disparar, daño normal de 2 dados y al terminar su activación o reacción.
 - [x] Reglas de ficha: Furia del guerrero, Dones tóxicos, A latigazos, Golpes demoledores, Cazador sensorial, Cazacabezas, Berserker (no dispara), Campeón (dos Combatir), Salvaje, Filos giratorios, Gong de guerra, Astuto, Tañido de gong, Golpe circular, Incitar furia, Rejuvenecimiento apoplético.
 - [x] Ardides: Temperamento violento, Emboscada, Disparos desgarradores, Determinación temeraria, Rabia salvaje, Furia animal; equipo: Adornos de bronce, Marcas sangrantes, Sello del Caos, Pintura de guerra.
-- [ ] ¡Al ataque! (gambito del Cuernoférreo): la app aún no tiene gambitos.
-- [ ] Torbellino de cuchillas (Flujogrey): necesita mover atravesando zonas de control enemigas y dañar a quien se cruza.
+- [x] ¡Al ataque! (gambito del Cuernoférreo): botón en la pantalla de ardides de estrategia (como la Tormenta elemental). Se
+  elige el agente y cada miembro del grupo hace su Correr libre arrastrándolo (`ganchos.recolocar`), en el orden que elija el
+  jugador. SUPUESTOS: una vez por punto de inflexión; el propio Cuernoférreo puede ser el elegido; quien esté en zona de control
+  enemiga no corre; el Correr libre no escala (como los demás movimientos libres). La computadora no lo usa. En línea se ven los
+  movimientos, pero el «ya usado» (`tray.alAtaque`) es local.
+- [x] Torbellino de cuchillas (Flujogrey): movimiento libre (`ganchos.recolocar` con `atraviesa` y `trepa`; `planRoute(..., sinZonas)`)
+  de Movimiento + 2″ que cruza zonas de control enemigas sin terminar en ellas; al soltarlo gasta los 2 PA, cuenta como
+  Reposicionarse y tira 1D3+1 para cada enemigo cuya zona tocó la ruta (`zonasAtravesadas`). SUPUESTOS: cuenta también la zona
+  del enemigo en la que empezaba (el movimiento sale de ella, así que la atraviesa); no se puede en la misma activación que
+  Cargar o Retroceder, ni empezando en zona de control (como cualquier acción única); Esc lo cancela sin gastar PA. En línea:
+  la tirada es compartida (`rollFor`); el arrastre es local, como el resto de movimientos libres.
 - [x] Ataque contundente (Portalacras): 1 PA; da un Combatir y un Disparar libres (`gratisCombatir` / `gratisDisparar`) que se hacen
   con los botones de siempre, en cualquier orden; con la pistola automática el Disparar libre vale en zona de control, solo contra un
   enemigo en ella (gancho `disparaEnZona` de `shots.js`, `blancoFueraDeZona` de `acciones.js`). Viaja en línea. SUPUESTOS: se
   puede usar en zona de control (si no, la parte del disparo no tendría sentido) y una vez por activación; las acciones libres
   cuentan como hechas (un Combatir normal después ya no se puede, como con ¡Dakka a toda mecha!); si el Combatir libre queda
   pendiente, el primer Combatir que haga es el libre.
-- [ ] Capa de oscuridad (Chamán): hay que poder cambiar quién es un blanco válido (`shots.js`).
-- [ ] Bomba de viruelas (Putrecuerno): granadas aturdidoras sin gastar los usos del comando y daño extra con el chequeo de aturdimiento.
-- [ ] Portaicono (Pena de Muerte), LPA 1 de la Furia asesina para controlar marcadores y el sobrecosto de PA del Berserker al recoger marcador o en acciones de misión: necesitan marcadores en la mesa.
-- [ ] Asalto despiadado (Carga libre de hasta 3″) e Impulso sangriento (activar otro agente a continuación): aparecen en la lista de ardides pero sin efecto automático.
-- [ ] Para el rival, el Expoliagor que gana una ficha cuenta como incapacitado (puntos de la operación de bajas): hoy la operación solo cuenta los que caen de verdad. Tampoco se incapacita a los que tengan ficha al terminar la batalla.
+- [x] Capa de oscuridad (Chamán): efecto duradero sobre el Chamán (`ponerEfecto`); el gancho `sinBlancoEnCobertura` de `shots.js`
+  (que ahora acepta un código de motivo) deja de ver como blanco válido a los Expoliagores amigos a 3″ o menos, visibles para él,
+  con orden de ocultarse y a cubierto; `firmaBlancos` renueva la memoria de `shotsFrom` al empezar o acabar. En línea viajan los
+  efectos (`fx`) y las `activaciones` de cada agente. SUPUESTOS: el propio Chamán también cuenta; gana a Buscadora y al terreno
+  aventajado (dice "no puede ser blanco válido"); no se puede en zona de control enemiga (como las demás acciones únicas).
+- [x] Bomba de viruelas (Putrecuerno): tiene siempre la acción Granada aturdidora, que no gasta los usos del comando
+  (`bombaViruelas`); cada enemigo que en el chequeo saca 3+ sufre la mitad del dado, hacia arriba (`danoViruelas`). SUPUESTOS:
+  la tiene aunque el comando no haya elegido granadas especiales y sin límite de usos (como el Granadero); el daño solo afecta a
+  enemigos (los amigos a 1″ del blanco también hacen el chequeo, pero no sufren el daño). Viaja en línea con la tirada compartida.
+- [x] Portaicono (Pena de Muerte: +1 LPA y sin el límite de la Furia), LPA 1 de la Furia asesina para controlar marcadores
+  (`aplExtraObjetivo` con `aplExtraMarcadores`; los marcadores de misión de `misionjuego.js` ahora también usan
+  `aplExtraObjetivo` y `excluidoDeObjetivos`, lo que arregla de paso el Portaicono del Ventrilokar y Arrancadle la piel) y el
+  sobrecosto del Berserker (`paExtraUnica`: +1 PA a todas las acciones de misión, Recoger marcador incluido). SUPUESTO: "Operar
+  portillo" no existe en la app; con ficha la LPA cuenta 1 aunque estuviera incitada o aturdida.
+- [x] Asalto despiadado: ventana nueva `trasCombatir` (al acabar un Combatir en `doFight`); da `gratisCargar` (Cargar libre de 3″
+  como mucho, como Predisposición homicida). Impulso sangriento: ventana `incapacitado`; al terminar la activación del primero su
+  bando vuelve a activar y solo puede activar al elegido (`tray.impulso`, `turno.js`). Solo fuera de línea, como las demás
+  ventanas. SUPUESTOS: Asalto despiadado solo en la activación del agente (no al contraatacar); para Impulso, el enemigo cuenta
+  como "en su zona de control" si estaba a 1″ o menos del que lo incapacitó al caer (también con un disparo); "decidir no
+  activarlo" no existe: si no quieres, actívalo y termina su activación.
+- [x] Para el rival, el Expoliagor con ficha cuenta como incapacitado en la operación de asesinato (`cuentaComoBaja` en
+  `caidos` de `src/ui/ops.js`); al terminar la batalla (4.º PI o un bando sin agentes) los que tengan ficha quedan incapacitados.
+  SUPUESTO: las operaciones tácticas que miran bajas (y lo que cuenta la pantalla final) siguen contando solo los que caen de
+  verdad; se incapacitan después de puntuar la operación crítica del último PI.
 - [ ] Todas las ventanas nuevas (Temperamento violento, Emboscada, Marcas sangrantes, Sello del Caos, Filos giratorios, Salvaje, Gong de guerra y las tiradas de Golpe circular, Rejuvenecimiento y Cazacabezas fuera de la tirada) son solo fuera de línea; en línea la Furia asesina sí viaja con el disparo y el combate.
 - [ ] Modelo 3D del Combatiente: el mod de Steam (`3464059773`) no trae un modelo para él.
 - Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_FELLGOR`, "confirmar costo").

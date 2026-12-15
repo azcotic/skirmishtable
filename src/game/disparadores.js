@@ -7,8 +7,8 @@
  *
  * Momentos: inicioActivacion, antesAtaque, trasAtaque, antesDefensa, recibirDano, combatir,
  * moverCargar, finActivacion, incapacitado, finTiroteo (al pulsar Fin del PI, ctx = { bando }), cambioLPA (a un agente le
- * acaban de bajar el LPA, p. ej. aturdido; ctx = { op }), trasCombatir (un agente acaba de hacer Combatir; ctx = { op: quien
- * combatió, b: su rival }).
+ * acaban de bajar el LPA, p. ej. aturdido; ctx = { op }), trasCombatir (terminó una acción de Combatir; ctx = { op: quien
+ * combatió, a: el mismo, b: su rival }).
  *
  * El silencio ("No avisar hasta el próximo punto de inflexión") se guarda por bando y por ardid en
  * tray.silencio[bando] y se borra al empezar el siguiente punto de inflexión.

@@ -11,7 +11,8 @@
  * Ardides de estrategia (tray.ardides[bando], valen todo el punto de inflexión): Temperamento violento, Emboscada,
  *   Disparos desgarradores y Determinación temeraria. SUPUESTO: Emboscada y Determinación temeraria siguen la fe de erratas
  *   (la carta impresa es la versión anterior).
- * Ardides de tiroteo (src/game/disparadores.js): Rabia salvaje y Furia animal. PENDIENTES: Asalto despiadado e Impulso sangriento.
+ * Ardides de tiroteo (src/game/disparadores.js): Rabia salvaje, Furia animal, Asalto despiadado e Impulso sangriento.
+ * Acciones y gambito: Capa de oscuridad (blancos válidos), Ataque contundente (disparo en zona de control), ¡Al ataque!.
  * Equipo de facción (tray.equipoFaccion[bando]): adornos, marcas, selloCaos, pintura.
  * Todo lo que pide decisiones a mitad de una tirada solo ocurre fuera de línea (como el resto de las ventanas).
  */
@@ -23,10 +24,14 @@ import { aplicarCombate, ajustesArma, ajustesDefensa, ajustesSalvacion, clasific
   opcionesCombate, reglasOp, sumaMove, trasCombate } from '../engine/dice.js';
 import { danarAgente, ignoraAturdir } from '../engine/efectos.js';
 import { ajustesCoste, vetoAccion } from '../game/acciones.js';
-import { disparaEnZona } from '../engine/shots.js';
+import { disparaEnZona, firmaBlancos, sinBlancoEnCobertura } from '../engine/shots.js';
 import { registrarDisparador } from '../game/disparadores.js';
-import { efectoEn } from '../game/unicas.js';
-import { ALCANCE_LATIGAZOS, claveDe, esFellgor } from '../game/fellgor.js';
+import { UNICAS, efectoEn, paExtraUnica } from '../game/unicas.js';
+import { ALCANCE_CAPA, ALCANCE_LATIGAZOS, aplExtraMarcadores, candidatosImpulso, claveDe, cuernoferreoDe, elegiblesAlAtaque, esFellgor, grupoAlAtaque,
+  paExtraBerserker } from '../game/fellgor.js';
+import { aplExtraObjetivo } from '../engine/objetivos.js';
+import { RULES } from '../rules/index.js';
+import { ganchos } from './saurios-plan.js';
 import { ven } from './ardides.js';
 import { elegirOpcion } from './tirada.js';
 
@@ -60,6 +65,11 @@ ignoraAturdir.push(op => esFellgor(op) && claveDe(op) === 'putrecuerno');
 ignoraLesionMove.push(op => esFellgor(op) && equipo(op.team, 'pintura'));
 // Berserker (Triturador): no realiza acciones de Disparar
 vetoAccion.push((op, accion) => accion === 'shoot' && esFellgor(op) && claveDe(op) === 'triturador' ? 'berserker' : null);
+// Marcadores: con ficha de Furia asesina la LPA cuenta 1 para controlarlos; el Pena de Muerte (Portaicono) no tiene ese límite y
+// cuenta 1 más (src/engine/objetivos.js y los marcadores de misión de misionjuego.js)
+aplExtraObjetivo.push(op => aplExtraMarcadores(op));
+// Berserker (Triturador): Recoger marcador y las acciones de misión cuestan 1 PA más (salvo Abrir brecha y Operar portillo)
+paExtraUnica.push((op, id) => paExtraBerserker(op, !!(UNICAS[id] && UNICAS[id].mision), id));
 // Ataque contundente (Portalacras): con su Disparar libre y la pistola automática puede disparar en zona de control, a un
 // enemigo en ella (op.contundente lo pone la acción; panels.js, usarUnica)
 disparaEnZona.push(op => !!op && op.contundente && op.gratisDisparar && esFellgor(op) && claveDe(op) === 'portalacras'
@@ -76,6 +86,15 @@ export function domadorQueLoFrena(op) {
     && !OPS.some(e => vivo(e) && e.team !== d.team && e.id !== op.id && opGap(d, e) <= CTRL + 1e-9) && ven(d, op)) || null;
 }
 ajustesCoste.push((op, accion) => accion === 'fallBack' && domadorQueLoFrena(op) ? 3 : undefined);   // 2 PA y 1 más
+
+/* ---------- Capa de oscuridad (Chamán) ----------
+ * Mientras dure el efecto (hasta el inicio de la siguiente activación del Chamán), un Expoliagor amigo a 3″ o menos de él y
+ * visible para él, con orden de ocultarse y a cubierto, no es blanco válido (ni con Buscadora ni desde terreno aventajado). */
+const chamanesConCapa = () => OPS.filter(ch => vivo(ch) && esFellgor(ch) && efectoEn(ch, 'capaOscuridad', OPS));
+export const capaCubre = b => !!b && esFellgor(b) && vivo(b) && b.order === 'conceal'
+  && chamanesConCapa().some(ch => ch.team === b.team && opGap(ch, b) <= ALCANCE_CAPA + 1e-9 && (ch.id === b.id || ven(ch, b)));
+sinBlancoEnCobertura.push(b => capaCubre(b) ? 'capa' : false);
+firmaBlancos.push(() => chamanesConCapa().map(ch => ch.id).join(''));
 
 /* ---------- armas ---------- */
 export function registrarDisparo(a, b) {          // Disparos desgarradores: quién ha disparado a este agente en este punto de inflexión
@@ -277,3 +296,77 @@ registrarDisparador({
   condicion: ctx => esFellgor(ctx.op) && claveDe(ctx.op) === 'portalacras' && ctx.op.alive && !ctx.op.furia,
   efecto: ctx => { ctx.op.order = ctx.op.order === 'conceal' ? 'engage' : 'conceal'; registro(T.orden.log(ctx.op.name, ctx.op.order)); },
 });
+
+/* ---------- Asalto despiadado ----------
+ * Tras una acción de Combatir de un Expoliagor amigo en su activación, si ya no está en la zona de control de ningún enemigo:
+ * Cargar libre de 3″ como mucho, aunque ya hubiera cargado (gratisCargar: lo leen puede() e input.js, como Predisposición
+ * homicida). Ventana 'trasCombatir' de doFight (panels.js), solo fuera de línea. */
+registrarDisparador({
+  id: 'asalto', ardid: ARDID_F.asalto, momento: 'trasCombatir', coste: () => COSTE_ARDID_FELLGOR,
+  quien: ctx => ctx.a ? ctx.a.team : null,
+  condicion: ctx => esFellgor(ctx.a) && vivo(ctx.a) && ctx.a.ready && !ctx.a.reaccion && !ctx.a.gratisCargar && !enZonaEnemiga(ctx.a),
+  efecto: ctx => { ctx.a.gratisCargar = true; registro(T.fellgor.asaltoLog(ctx.a.name)); },
+});
+
+/* ---------- Impulso sangriento ----------
+ * Durante la activación de un Expoliagor amigo, cuando incapacita a un enemigo en su zona de control: eliges a otro Expoliagor
+ * amigo apostado a 3″ o menos del caído y visible para él. Al terminar la activación del primero, le toca otra vez a su bando y
+ * solo puede activar a ese (tray.impulso; panels.js, terminarActivacion, y turno.js, porQueNoActua). Solo fuera de línea. */
+const asesinoDe = v => v && v.incapacitadoPor ? OPS.find(o => o.id === v.incapacitadoPor) || null : null;
+registrarDisparador({
+  id: 'impulso', ardid: ARDID_F.impulso, momento: 'incapacitado', coste: () => COSTE_ARDID_FELLGOR,
+  quien: ctx => { const k = asesinoDe(ctx.op); return k ? k.team : null; },
+  condicion: ctx => {
+    const k = asesinoDe(ctx.op);
+    return !!k && esFellgor(k) && k.alive && k.ready && !k.reaccion && !ctx.op.alive && opGap(k, ctx.op) <= CTRL + 1e-9
+      && !!tray && !(tray.impulso && tray.impulso.de === k.id) && candidatosImpulso(k, ctx.op, OPS, ven).length > 0;
+  },
+  efecto: async ctx => {
+    const k = asesinoDe(ctx.op), cands = candidatosImpulso(k, ctx.op, OPS, ven);
+    let s = cands[0];
+    if (cands.length > 1) {
+      const id = await elegirOpcion({ titulo: ARDID_F.impulso, quien: k.name, texto: T.fellgor.impulsoElige, porDefecto: s.id,
+        opciones: cands.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}` })) });
+      s = cands.find(o => o.id === id) || s;
+    }
+    tray.impulso = { team: k.team, de: k.id, sig: s.id, tp: tray.tp };
+    registro(T.fellgor.impulsoLog(k.name, s.name));
+  },
+});
+
+/* ---------- ¡Al ataque! (gambito estratégico del Cuernoférreo) ----------
+ * En la pantalla de ardides de estrategia (src/ui/inicio.js), una vez por punto de inflexión, si el Cuernoférreo está en la mesa y
+ * sin ficha de Furia asesina: eliges un Expoliagor amigo a 6″ o menos y visible; ese y cada otro Expoliagor amigo a 2″ o menos de
+ * él y visible para él hacen un Correr libre, uno tras otro, en el orden que elijas (Esc o tocar a otro agente salta ese Correr).
+ * Los que están en zona de control de un enemigo no pueden Correr. Solo lo usa el jugador (la computadora no). */
+export const tieneAlAtaque = s => !!cuernoferreoDe(s, OPS);
+export const alAtaqueUsado = s => !!(tray && tray.alAtaque && tray.alAtaque[s] === tray.tp);
+export const puedeAlAtaque = s => { const c = cuernoferreoDe(s, OPS); return !!c && !c.furia && !alAtaqueUsado(s) && elegiblesAlAtaque(c, OPS, ven).length > 0; };
+const enZonaEnemiga = o => OPS.some(e => vivo(e) && e.team !== o.team && opGap(o, e) <= CTRL + 1e-9);
+export async function alAtaque(s) {
+  if (!puedeAlAtaque(s) || !ganchos.recolocar) return false;
+  const F = T.fellgor, c = cuernoferreoDe(s, OPS), eleg = elegiblesAlAtaque(c, OPS, ven);
+  const id = await elegirOpcion({ titulo: F.alAtaqueNombre, quien: c.name, texto: F.alAtaqueElige, porDefecto: null,
+    opciones: eleg.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}` })) });
+  const e = eleg.find(o => o.id === id);
+  if (!e) return false;
+  tray.alAtaque = tray.alAtaque || [null, null]; tray.alAtaque[s] = tray.tp;
+  let quedan = grupoAlAtaque(e, OPS, ven);
+  registro(F.alAtaqueLog(c.name, quedan.map(o => o.name).join(', ')));
+  for (;;) {
+    const libres = quedan.filter(o => vivo(o) && !enZonaEnemiga(o));
+    if (!libres.length) break;
+    let sig = libres[0];
+    if (libres.length > 1) {
+      const k = await elegirOpcion({ titulo: F.alAtaqueNombre, quien: c.name, texto: F.alAtaqueSiguiente, porDefecto: 'fin',
+        opciones: [...libres.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}` })), { id: 'fin', etiqueta: F.alAtaqueFin }] });
+      sig = libres.find(o => o.id === k);
+      if (!sig) break;
+    }
+    quedan = quedan.filter(o => o !== sig);
+    const max = RULES.moves.secondary.allow(sig);
+    await new Promise(fin => ganchos.recolocar({ op: sig, max, lejos: null, alTerminar: fin, texto: F.alAtaquePista(sig.name, max),
+      log: (n, d) => F.alAtaqueCorre(n, d) }));
+  }
+  return true;
+}

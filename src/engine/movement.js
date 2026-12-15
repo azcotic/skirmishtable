@@ -769,10 +769,11 @@ const routeIn = (z, sx, sy, gx, gy, lo, hi, cap, sl, gl) => withZones(z, () => {
 // layer gl (default: the one it stands on) under the control range rules, increments
 // straightened; arguments as findPath. charge = the move is a Charge. Control ranges
 // are kept per layer: an enemy on an upper floor doesn't fence off the table beneath it.
-export function planRoute(op, gx, gy, lo, hi, cap, charge, gl) {
+// sinZonas: the route may cross enemy control ranges (Torbellino de cuchillas); where it ends is the caller's business.
+export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false) {
   const sx = op.x, sy = op.y, R = NAV_R, sl = opLayer(op);
   if (gl === undefined) gl = sl;
-  if (!RULES.moves.charge) return routeIn(null, sx, sy, gx, gy, lo, hi, cap, sl, gl);   // no Charge (Infinity): base contact is a move
+  if (!RULES.moves.charge || sinZonas) return routeIn(null, sx, sy, gx, gy, lo, hi, cap, sl, gl);   // no Charge (Infinity): base contact is a move
   const foes = OPS.filter(o => o.alive && o.team !== op.team && o.id !== op.id);
   const reach = o => R + opR(o) + CTRL;                           // centre distance of "within control range"
   const within = (o, x, y, l) => opLayer(o) === l && dist(x, y, o.x, o.y) <= reach(o) + 1e-9;

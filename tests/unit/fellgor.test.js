@@ -212,11 +212,6 @@ describe('acciones únicas', () => {
     expect(effSave(pm)).toBe(3);
     expect(effSave(dom)).toBe(5);
   });
-  it('las acciones pendientes avisan por qué', () => {
-    expect(puedeUnica(fl, 'torbellinoCuchillas', OPS, tray).motivo).toBe('pendiente_movimiento');
-    expect(T.unicas.motivo.pendiente_movimiento).toBeTruthy();
-    expect(T.unicas.motivo.pendiente_blancos).toBeTruthy();
-  });
 });
 
 describe('reglas de ficha', () => {

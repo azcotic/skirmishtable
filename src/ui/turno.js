@@ -48,6 +48,12 @@ export function porQueNoActua(op) {
   const a = enActivacion();
   if (a && a !== op) return T.turno.terminaPrimero(`${a.id} ${queEs(a)}`);
   if (a) return null;
+  // Impulso sangriento (Expoliagores Impíos): su bando vuelve a activar, pero solo al agente elegido
+  const imp = fuente.tray.impulso;
+  if (imp && imp.activo && imp.tp === fuente.tray.tp && op.team === imp.team && op.id !== imp.sig) {
+    const sig = OPS.find(o => o.id === imp.sig);
+    if (sig && sig.alive && sig.ready) return T.fellgor.impulsoSolo(`${sig.id} ${queEs(sig)}`);
+  }
   const t = turnoDeActivacion(OPS, fuente.tray.ini ?? 0, fuente.ultimo());
   if (t !== null && op.team !== t) return T.turno.noEsTuTurno(TEAMNAME[t]);
   return null;

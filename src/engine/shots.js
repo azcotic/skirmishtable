@@ -65,8 +65,12 @@ export const ofuscado = [];
 // Reglas que le quitan al blanco la cobertura de terreno ligero (Inmenso): (blanco) => true
 export const sinCoberturaLigera = [];
 // Reglas por las que un blanco tras cobertura no es blanco válido, con prioridad sobre Buscadora y terreno aventajado
-// (Ezkurridizo del Kanijo): (blanco, distancia en pulgadas) => true
+// (Ezkurridizo del Kanijo; Capa de oscuridad del Chamán): (blanco, distancia en pulgadas) => true, o un código del motivo
+// (judgeShot lo deja en `escurridizo`)
 export const sinBlancoEnCobertura = [];
+// Lo que cambia esas reglas aparte de posiciones y órdenes (un efecto que empieza o se acaba): () => texto. Entra en la
+// clave de la memoria de shotsFrom, para que no devuelva blancos de antes.
+export const firmaBlancos = [];
 // Reglas por las que un blanco con orden de ocultarse tras terreno solo ligero sigue siendo blanco válido (conserva la salvación por
 // cobertura): Centinela armado del Trepatumbas (Círculo Canóptico). (blanco) => true
 export const validoEnCoberturaLigera = [];
@@ -86,7 +90,7 @@ export function judgeShot(eye, target) {
   // a Concealed target in light cover, seen past from a Vantage Point
   const vantage = inCover && conceal && onVantage && !s.hardCover;
   const centinela = inCover && conceal && !s.hardCover && !!s.coverBy && validoEnCoberturaLigera.some(f => f(target));
-  const escurridizo = inCover && sinBlancoEnCobertura.some(f => f(target, s.gap));
+  const escurridizo = inCover && (sinBlancoEnCobertura.map(f => f(target, s.gap)).find(Boolean) || false);
   let kind;
   if (engagedBy) kind = "engaged";
   else if (!s.visible) kind = "hidden";
@@ -106,7 +110,7 @@ export function judgeShot(eye, target) {
 let memo = {g: null, key: null, shots: []};
 export function shotsFrom(eye) {
   const foes = OPS.filter(o => o.alive && o.team !== eye.team);
-  const key = RULES.id + "|" + firmaSegmentos() + "|" + eye.x.toFixed(3) + "," + eye.y.toFixed(3) + "," + (eye.z || 0) + "," + (eye.op ? eye.op.id : "") + "|" +
+  const key = RULES.id + "|" + firmaSegmentos() + "|" + firmaBlancos.map(f => f()).join(",") + "|" + eye.x.toFixed(3) + "," + eye.y.toFixed(3) + "," + (eye.z || 0) + "," + (eye.op ? eye.op.id : "") + "|" +
     OPS.map(o => `${o.id}${o.alive ? "" : "x"}@${o.x.toFixed(3)},${o.y.toFixed(3)},${o.z || 0},${o.order},${o.team}`).join(";");
   if (memo.g === G && memo.key === key) return memo.shots;
   memo = {g: G, key, shots: foes.map(o => judgeShot(eye, o))};
