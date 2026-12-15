@@ -9,7 +9,7 @@
  *    ficha, se descartan los dados de ataque que queden y una orden de ocultarse pasa a trabarse.
  *  - Con ficha: está lesionado (el Combatiente no puede estarlo), no puede tener orden de ocultarse, no puede recoger
  *    marcadores, hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo) y para
- *    controlar marcadores su LPA cuenta 1 (marcadores: pendiente). Solo queda incapacitado si termina su activación o
+ *    controlar marcadores su LPA cuenta 1 (aplExtraMarcadores). Solo queda incapacitado si termina su activación o
  *    reacción, o por los golpes y disparos descritos (src/engine/dice.js: resolverDisparo, danarVida).
  * Los números del motor viven en src/engine/dice.js y efectos.js; aquí van las reglas que no dependen de una tirada.
  */

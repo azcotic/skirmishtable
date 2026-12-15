@@ -170,7 +170,11 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
   (`bombaViruelas`); cada enemigo que en el chequeo saca 3+ sufre la mitad del dado, hacia arriba (`danoViruelas`). SUPUESTOS:
   la tiene aunque el comando no haya elegido granadas especiales y sin límite de usos (como el Granadero); el daño solo afecta a
   enemigos (los amigos a 1″ del blanco también hacen el chequeo, pero no sufren el daño). Viaja en línea con la tirada compartida.
-- [ ] Portaicono (Pena de Muerte), LPA 1 de la Furia asesina para controlar marcadores y el sobrecosto de PA del Berserker al recoger marcador o en acciones de misión: necesitan marcadores en la mesa.
+- [x] Portaicono (Pena de Muerte: +1 LPA y sin el límite de la Furia), LPA 1 de la Furia asesina para controlar marcadores
+  (`aplExtraObjetivo` con `aplExtraMarcadores`; los marcadores de misión de `misionjuego.js` ahora también usan
+  `aplExtraObjetivo` y `excluidoDeObjetivos`, lo que arregla de paso el Portaicono del Ventrilokar y Arrancadle la piel) y el
+  sobrecosto del Berserker (`paExtraUnica`: +1 PA a todas las acciones de misión, Recoger marcador incluido). SUPUESTO: "Operar
+  portillo" no existe en la app; con ficha la LPA cuenta 1 aunque estuviera incitada o aturdida.
 - [x] Asalto despiadado: ventana nueva `trasCombatir` (al acabar un Combatir en `doFight`); da `gratisCargar` (Cargar libre de 3″
   como mucho, como Predisposición homicida). Impulso sangriento: ventana `incapacitado`; al terminar la activación del primero su
   bando vuelve a activar y solo puede activar al elegido (`tray.impulso`, `turno.js`). Solo fuera de línea, como las demás

@@ -137,7 +137,7 @@ const PI = G.puntoInflexion.abrev, PM = G.pm.abrev, PV = G.pv.abrev, PA_ = G.pa.
 
 /* ---------- textos de la interfaz ---------- */
 // Furia asesina (regla de facción de los Expoliagores Impíos), como regla de ficha de cada agente
-const FURIA_ASESINA = ['Furia asesina', 'Si un Expoliagor sin ficha iba a quedar incapacitado, no cae: queda con 1 herida (supuesto: el texto no dice cuántas), gana una ficha de Furia asesina, se descartan los dados de ataque que queden y una orden de ocultarse pasa a trabarse. Con ficha está lesionado, no puede ocultarse ni recoger marcadores ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta 1 para controlar marcadores (aún no hay marcadores). Solo queda incapacitado si termina su activación o reacción; si un enemigo le golpea con un crítico al combatir, o con dos golpes normales (aunque sean de acciones distintas); o si le dispara y le hace daño crítico o daño normal con 2 o más dados. Para tu rival, un Expoliagor que gana una ficha cuenta como incapacitado a efectos de puntos (aún no se cuenta en la operación de bajas).'];
+const FURIA_ASESINA = ['Furia asesina', 'Si un Expoliagor sin ficha iba a quedar incapacitado, no cae: queda con 1 herida (supuesto: el texto no dice cuántas), gana una ficha de Furia asesina, se descartan los dados de ataque que queden y una orden de ocultarse pasa a trabarse. Con ficha está lesionado, no puede ocultarse ni recoger marcadores ni hacer acciones únicas (salvo Golpe circular) ni de misión (salvo Abrir brecha y Operar portillo), y su LPA cuenta 1 para controlar marcadores. Solo queda incapacitado si termina su activación o reacción; si un enemigo le golpea con un crítico al combatir, o con dos golpes normales (aunque sean de acciones distintas); o si le dispara y le hace daño crítico o daño normal con 2 o más dados. Para tu rival, un Expoliagor que gana una ficha cuenta como incapacitado en la operación de asesinato, y al terminar la batalla los que tengan ficha quedan incapacitados.'];
 
 export const T = {
   app: {
@@ -1602,7 +1602,7 @@ export const T = {
     torbellino: n => `Torbellino de cuchillas de ${n}:`,
     torbellinoNadie: 'El torbellino de cuchillas no atravesó la zona de control de ningún enemigo.',
     alAtaqueNombre: '¡Al ataque! (gambito estratégico)',
-    alAtaqueDesc: 'Gratis, una vez por punto de inflexión, si tu Cuernoférreo no tiene ficha de Furia asesina. Elige un Expoliagor amigo a 6″ o menos de él y visible: ese y cada otro Expoliagor amigo a 2″ o menos suyo y visible hacen un Correr libre, en el orden que elijas. Se mueven arrastrándolos en el mapa.',
+    alAtaqueDesc: 'Gratis, una vez por punto de inflexión, si tu Cuernoférreo no tiene ficha de Furia asesina. Elige un Expoliagor amigo a 6″ o menos de él y visible: ese y cada otro Expoliagor amigo a 2″ o menos suyo y visible hacen un Correr libre, en el orden que elijas. Cada uno se mueve en el mapa, uno tras otro.',
     alAtaqueElige: 'Elige al Expoliagor amigo (a 6″ o menos del Cuernoférreo y visible) que encabeza la carga.',
     alAtaqueSiguiente: '¿Quién hace ahora su Correr libre?',
     alAtaqueFin: 'Terminar',
@@ -2218,7 +2218,7 @@ export const T = {
       ],
       '3464059773:penaDeMuerte': [
         FURIA_ASESINA,
-        ['Portaicono', 'No le afecta la LPA 1 por Furia asesina para controlar marcadores, y su LPA cuenta 1 más al determinarlo.', 'pendiente'],
+        ['Portaicono', 'No le afecta la LPA 1 por Furia asesina para controlar marcadores, y su LPA cuenta 1 más al determinarlo.'],
         ['Gong de guerra', 'Cuando un dado de ataque va a hacer daño crítico a otro Expoliagor amigo a 3″ o menos, y este agente no tiene ficha de Furia asesina, puedes hacer que haga daño normal: la app te lo ofrece en la ventana de daño.'],
         ['Tañido de gong (1 PA)', 'Hasta el inicio de su siguiente activación, cuando le disparen, su Salvación mejora 1.'],
       ],
@@ -2245,7 +2245,7 @@ export const T = {
       '3464059773:triturador': [
         FURIA_ASESINA,
         ['Cazador sensorial*', 'Al combatir contra un agente usado, la primera vez que golpeas con un crítico en esa secuencia, resuelves enseguida otro de tus éxitos como golpe (la app usa un crítico si te queda alguno).'],
-        ['Berserker', 'No puede hacer acciones de Disparar (ni siquiera Ponerse en guardia, que aún no está en la app). Recoger marcador y las acciones de misión (salvo Abrir brecha y Operar portillo) le cuestan 1 PA más.', 'pendiente'],
+        ['Berserker', 'No puede hacer acciones de Disparar (ni siquiera Ponerse en guardia, que aún no está en la app). Recoger marcador y las acciones de misión (salvo Abrir brecha y Operar portillo) le cuestan 1 PA más.'],
         ['Salvaje', 'La primera vez que hace Combatir en cada activación, si no queda incapacitado, hace otro Combatir gratis a continuación contra cualquier enemigo en su zona de control, por encima de las restricciones de acción.'],
       ],
       '3464059773:chaman': [

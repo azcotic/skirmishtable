@@ -26,8 +26,10 @@ import { danarAgente, ignoraAturdir } from '../engine/efectos.js';
 import { ajustesCoste, vetoAccion } from '../game/acciones.js';
 import { disparaEnZona, firmaBlancos, sinBlancoEnCobertura } from '../engine/shots.js';
 import { registrarDisparador } from '../game/disparadores.js';
-import { efectoEn } from '../game/unicas.js';
-import { ALCANCE_CAPA, ALCANCE_LATIGAZOS, candidatosImpulso, claveDe, cuernoferreoDe, elegiblesAlAtaque, esFellgor, grupoAlAtaque } from '../game/fellgor.js';
+import { UNICAS, efectoEn, paExtraUnica } from '../game/unicas.js';
+import { ALCANCE_CAPA, ALCANCE_LATIGAZOS, aplExtraMarcadores, candidatosImpulso, claveDe, cuernoferreoDe, elegiblesAlAtaque, esFellgor, grupoAlAtaque,
+  paExtraBerserker } from '../game/fellgor.js';
+import { aplExtraObjetivo } from '../engine/objetivos.js';
 import { RULES } from '../rules/index.js';
 import { ganchos } from './saurios-plan.js';
 import { ven } from './ardides.js';
@@ -63,6 +65,11 @@ ignoraAturdir.push(op => esFellgor(op) && claveDe(op) === 'putrecuerno');
 ignoraLesionMove.push(op => esFellgor(op) && equipo(op.team, 'pintura'));
 // Berserker (Triturador): no realiza acciones de Disparar
 vetoAccion.push((op, accion) => accion === 'shoot' && esFellgor(op) && claveDe(op) === 'triturador' ? 'berserker' : null);
+// Marcadores: con ficha de Furia asesina la LPA cuenta 1 para controlarlos; el Pena de Muerte (Portaicono) no tiene ese límite y
+// cuenta 1 más (src/engine/objetivos.js y los marcadores de misión de misionjuego.js)
+aplExtraObjetivo.push(op => aplExtraMarcadores(op));
+// Berserker (Triturador): Recoger marcador y las acciones de misión cuestan 1 PA más (salvo Abrir brecha y Operar portillo)
+paExtraUnica.push((op, id) => paExtraBerserker(op, !!(UNICAS[id] && UNICAS[id].mision), id));
 // Ataque contundente (Portalacras): con su Disparar libre y la pistola automática puede disparar en zona de control, a un
 // enemigo en ella (op.contundente lo pone la acción; panels.js, usarUnica)
 disparaEnZona.push(op => !!op && op.contundente && op.gratisDisparar && esFellgor(op) && claveDe(op) === 'portalacras'
