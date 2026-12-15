@@ -64,6 +64,9 @@ export const sinCoberturaLigera = [];
 // Reglas por las que un blanco tras cobertura no es blanco válido, con prioridad sobre Buscadora y terreno aventajado
 // (Ezkurridizo del Kanijo): (blanco, distancia en pulgadas) => true
 export const sinBlancoEnCobertura = [];
+// Reglas por las que un blanco con orden de ocultarse tras terreno solo ligero sigue siendo blanco válido (conserva la salvación por
+// cobertura): Centinela armado del Trepatumbas (Círculo Canóptico). (blanco) => true
+export const validoEnCoberturaLigera = [];
 export function judgeShot(eye, target) {
   const shooter = eye.op || eye;
   const s = sightAnalysis(eye, target);
@@ -79,11 +82,12 @@ export function judgeShot(eye, target) {
   const conceal = !!(RULES.orders && target.order === "conceal");
   // a Concealed target in light cover, seen past from a Vantage Point
   const vantage = inCover && conceal && onVantage && !s.hardCover;
+  const centinela = inCover && conceal && !s.hardCover && !!s.coverBy && validoEnCoberturaLigera.some(f => f(target));
   const escurridizo = inCover && sinBlancoEnCobertura.some(f => f(target, s.gap));
   let kind;
   if (engagedBy) kind = "engaged";
   else if (!s.visible) kind = "hidden";
-  else if (escurridizo || (inCover && conceal && !vantage)) kind = "concealed";
+  else if (escurridizo || (inCover && conceal && !vantage && !centinela)) kind = "concealed";
   else kind = obscured ? "obscured" : inCover ? "cover" : "clear";
   const accurate = inCover && !conceal && onVantage ? V.accurate.filter(h => drop >= h - 1e-9).length : 0;
   const line = !s.visible ? null

@@ -40,16 +40,21 @@ import { ARDID, DOCTRINAS, idoloAncestrales, dadosGuardados, doctrina, elegirDoc
 import { ARDID_GN, pedirOscuridad } from './nemesis.js';
 import { ARDID_K, pedirSsshhhh } from './kommandos.js';
 import { prepararClarividencia } from '../game/nemesis.js';
-import { ppcAlEmpezarPI } from './caballeros.js';
+import { bandoConPlata, elegirPlata, plataElegida, ppcAlEmpezarPI } from './caballeros.js';
+import { ARDID_C, animarNodos, colocarNodosSolos, costeAnimar, escabullirse, escabullirseSolo, faltanNodos, gambitoNodos, gastarAnimar, juegaCC,
+  prepararNodosDespiertos, puedeEscabullirse, respuestaNodal, estrategiaIA } from './canoptico.js';
+import { esCC } from '../game/canoptico.js';
+import { pasarTurno } from './panels.js';
 import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
 import { ventanaInicioPI } from './sacerdotes-sl.js';
 import { d6 } from '../engine/dice.js';
 import { showRoll } from './dicetray.js';
 import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
+import { elegirTacticaSecreta, faltanGambitos, gambitosIA, gambitosMisionHTML, revelarCritica, tacticaIA, usarGambitoMision } from './misiones.js';
 import { pausarRetratos2D, setPick } from '../view3d/units.js';
 import { precarga, precargar, precargarMapa } from '../view3d/models.js';
 import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
-import { bandoEnTurno } from './turno.js';
+import { bandoEnTurno, enActivacion, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
@@ -62,14 +67,14 @@ import { guardarEquipo } from '../game/equiposGuardados.js';
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
-const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "resumen"];
+const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
 // plantilla: los agentes elegidos de cada bando (claves); config: el nombre de la configuración
 // faccion: por bando, lo elegido en las elecciones de facción de su comando (src/data/teams):
 // { [índice del agente en la plantilla]: { [id de la elección]: id de la opción } }
-const eleccion = { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null };
+const eleccion = { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } };
 // Lo que falta o hay que elegir en un bando: una entrada por agente y elección que le toca
 function porElegir(s) {
   if (!eleccion.plantilla[s]) return [];
@@ -129,7 +134,7 @@ function trasConfig(s) {
  * Con ?inicio=antiguo se usa el flujo de siempre (pantallas de más abajo). */
 const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antiguo/.test(location.search));
 let flujo = false;
-const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "resumen"];
+const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "mision", "resumen"];
 const PASOS_NUEVOS = /^t(modo|faccion|formacion|aviso|carga)\d?$/;
 const tmodo = { modo: "ia", mapa: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
 const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
@@ -191,9 +196,25 @@ function renderNuevo(el) {
   if (/^tfaccion/.test(paso)) {
     const t = tfac[+paso.slice(-1)], lista = facciones();
     cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx);
-    const mini = el.querySelector(".fc-mini.ahora");   // la tira de comandos se desplaza: el elegido, siempre a la vista
-    if (mini) mini.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // la tira de comandos se desplaza: el elegido, centrado (solo la tira; la página no salta)
+    const mini = el.querySelector(".fc-mini.ahora"), tira = mini && mini.parentNode;
+    if (tira) tira.scrollTo({ left: mini.offsetLeft - (tira.clientWidth - mini.offsetWidth) / 2, behavior: entradaFac ? "smooth" : "auto" });
+    // la tarjeta nueva entra por el lado hacia el que se pasó
+    const centro = entradaFac && el.querySelector(".fc-tarjeta.centro");
+    if (centro) centro.classList.add(entradaFac > 0 ? "fc-entra-der" : "fc-entra-izq");
+    entradaFac = 0;
   }
+}
+// Cambio de comando en el carrusel (flechas, vecinas, tira o deslizar): d = +1 siguiente, -1 anterior. Entra animado y,
+// en teléfonos que lo admiten, con una vibración muy corta.
+let entradaFac = 0;
+function pasarFaccion(t, idx) {
+  const n = facciones().length, nuevo = (idx % n + n) % n;
+  if (nuevo === t.idx) return render();
+  const d = idx > t.idx ? 1 : -1;
+  t.idx = nuevo; entradaFac = d;
+  try { if (navigator.vibrate) navigator.vibrate(8); } catch { /* sin vibración */ }
+  render();
 }
 function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
@@ -215,10 +236,10 @@ function accionNuevo(btn) {
       const t = tfac[s], lista = facciones();
       if (t.reglas) { if (a === "vista:formacion") t.reglas = null; else accionFormacion(a, t.reglas.b, t.reglas.ui, s, ctxPlan); return render(); }
       if (a === "fac-reglas") { t.reglas = { b: FM.borradorInicial(lista[t.idx]), ui: { ...nuevoEstadoUI(), vista: "reglas" } }; return render(); }
-      const mover = d => { t.idx = (t.idx + d + lista.length) % lista.length; render(); };
+      const mover = d => pasarFaccion(t, t.idx + d);
       if (a === "fac-ant") return mover(-1);
       if (a === "fac-sig") return mover(1);
-      if (a.startsWith("faccion:")) { t.idx = +a.slice(8); return render(); }
+      if (a.startsWith("faccion:")) return pasarFaccion(t, +a.slice(8));
       if (a.startsWith("miniatura:")) { cargarRetrato(a.slice(10), { forzar: true }); return; }
       if (a === "continuar") {
         const id = lista[t.idx];
@@ -280,6 +301,15 @@ const opcion = (v, titulo, desc = "", { activa = false, deshabilitada = false, e
   `<span class="pant-op-t">${titulo}</span>${desc ? `<span class="pant-op-d">${desc}</span>` : ""}${extra}</button>`;
 
 // El Gran Plan de un bando de Saurios: su Formación y los Asterismos activos (se ve en la fase de estrategia)
+// Gambito de los Nodos de obeliscos (Círculo Canóptico): colocarlos (1.er PI) o moverlos hasta 3″ (los siguientes)
+function gambitoNodosHTML(lado, mio) {
+  if (!juegaCC(lado)) return "";
+  const N = T.canoptico, colocar = faltanNodos(lado);
+  const escab = puedeEscabullirse(lado) ? opcion("cc:escabullirse", N.escabullirseNombre, N.escabullirseDesc, { deshabilitada: !mio }) : "";
+  if (!colocar && tray.tp <= 1) return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3><p class="pant-nota">${N.colocados}</p>${escab}</div>`;
+  return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3>` +
+    opcion("nodos:gambito", colocar ? N.gambitoColocar : N.gambitoMover, colocar ? N.gambitoColocarDesc : N.gambitoMoverDesc, { deshabilitada: !mio }) + escab + "</div>";
+}
 function notaPlan(lado) {
   const f = formacion(lado);
   if (!f) return "";
@@ -398,6 +428,19 @@ function contenido() {
     case "despliegue": return { titulo: I.despliegueTitulo, sub: I.despliegueSub, html:
       opcion("turnos", I.turnos, I.turnosDesc, { activa: eleccion.despliegue === "turnos" }) +
       opcion("azar", I.azar, I.azarDesc, { activa: eleccion.despliegue === "azar" }) };
+    case "mision": {   // operaciones preliminares (1D3 al empezar) u operaciones aprobadas 2025; y el modo sencillo aparte
+      const M = T.mision, e = eleccion.mision || (eleccion.mision = { modo: "preliminar", sencillo: false });
+      return { titulo: M.pasoTitulo, sub: M.pasoSub, html:
+        opcion("preliminar", M.preliminar, M.preliminarDesc, { activa: e.modo === "preliminar", extra: `<span class="pant-pronto">${M.recomendado}</span>` }) +
+        opcion("aprobadas", M.aprobadas, M.aprobadasDesc, { activa: e.modo === "aprobadas" }) +
+        `<div class="pant-grupo">${opcion("sencillo", (e.sencillo ? "☑ " : "☐ ") + M.sencillo, M.sencilloDesc, { activa: e.sencillo })}</div>` +
+        // operaciones aprobadas: cada bando elige su táctica en secreto (en línea, cada uno en su 1.er PI)
+        (e.modo === "aprobadas" && eleccion.modo !== "linea" ? `<div class="pant-grupo"><h3>${M.tacPaso}</h3><p class="pant-nota">${M.tacPasoNota}</p>` +
+          [0, 1].map(s => eleccion.modo === "ia" && s === 1
+            ? opcion("tacia", esc(M.tacDe(nombreComando(eleccion.comando[s]))), M.tacIA, { deshabilitada: true })
+            : opcion("tac:" + s, esc(M.tacDe(nombreComando(eleccion.comando[s]))), (e.tac || [])[s] ? M.tacElegida : M.tacToca, { activa: !!(e.tac || [])[s] })).join("") + "</div>" : ""),
+        principal: `<button class="pant-jugar" id="pantmisionok">${M.continuar}</button>` };
+    }
     case "resumen": return { titulo: I.resumenTitulo, sub: "", html:
       `<dl class="pant-resumen">` +
       `<dt>${I.rModo}</dt><dd>${eleccion.modo === "linea" ? I.linea : eleccion.modo === "ia" ? I.contraIA : I.solo}</dd>` +
@@ -408,7 +451,8 @@ function contenido() {
         return z && z[0] && z[1] ? `<dt>${T.saurios.resumenPlan(s)}</dt><dd>${esc(T.saurios.asterismo[z[0]].nombre)}</dd><dt>${T.saurios.resumenFormacion(s)}</dt><dd>${esc(T.saurios.formacion[z[1]].nombre)}</dd>` : ""; }).join("") +
       [0, 1].map(s => { const c = comandoPorId(eleccion.comando[s]), t = eleccion.tacticas[s];
         return c && c.tacticas && t[0] && t[1] ? `<dt>${T.tacticas.resumen(s)}</dt><dd>${esc(c.tacticas.find(x => x.id === t[0]).nombre)} · ${esc(c.tacticas.find(x => x.id === t[1]).nombre)}</dd>` : ""; }).join("") +
-      `<dt>${I.rDespliegue}</dt><dd>${eleccion.despliegue === "azar" ? I.azar : I.turnos}</dd></dl>`,
+      `<dt>${I.rDespliegue}</dt><dd>${eleccion.despliegue === "azar" ? I.azar : I.turnos}</dd>` +
+      `<dt>${T.mision.resumen}</dt><dd>${T.mision.resumenValor((eleccion.mision || {}).modo, (eleccion.mision || {}).sencillo)}</dd></dl>`,
       principal: `<button class="pant-jugar" id="pantjugar">${I.jugar}</button>` };
     case "listo": return { titulo: I.listoTitulo, sub: I.listoSub, html:
       `<p class="pant-nota">${I.opcionales}</p>` +
@@ -433,7 +477,7 @@ function contenido() {
       const html = (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
         const usado = usados.includes(n);
         return opcion("ardidT:" + n, esc(n), `${T.ardidDescDe(n, t.id) ? esc(T.ardidDescDe(n, t.id)) + "<br>" : ""}${usado ? E.ardidUsado : E.ardidCoste}`,
-          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n)) });
+          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID)) });
       }).join("")) + `<p class="pant-nota">${E.repeticionNota}</p>`;
       const otro = control.ia === null ? `<button class="pant-secundario" id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
       return { titulo: `${E.titulo(tray.tp)} · ${E.tiroteoTitulo}`, sub: E.tiroteoSub(esc(bando(lado)), tray.cp[lado]), html,
@@ -444,7 +488,9 @@ function contenido() {
       const t = teamOf(lado), lista = (t && ARDIDES[t.id] && ARDIDES[t.id].estrategia) || [];
       const usados = (tray.ardides && tray.ardides[lado]) || [];
       // Tormenta elemental (Exploradores Lobo): gambito estratégico gratis, colocar o mover el marcador de Tormenta
-      const gambito = bandoLobos(lado) ? opcion("tormenta", esc(T.lobos.gambitoNombre), esc(T.lobos.gambitoDesc), { activa: !!(tray.tormentaPI && tray.tormentaPI[lado] === tray.tp), deshabilitada: !mio }) : "";
+      const gambito = (bandoLobos(lado) ? opcion("tormenta", esc(T.lobos.gambitoNombre), esc(T.lobos.gambitoDesc), { activa: !!(tray.tormentaPI && tray.tormentaPI[lado] === tray.tp), deshabilitada: !mio }) : "")
+        // Armadura de plata verdadera (Caballeros Grises): gambito, elegir el agente que la lleva
+        + (bandoConPlata(lado) ? opcion("plata", esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "");
       const html = gambito + (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
         const usado = usados.includes(n);
         // qué hace (si lo sabemos) y, para El destino es mi arma, los dados que guardó
@@ -472,9 +518,10 @@ function contenido() {
       const ultimo = paso === "ardidesB";
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
+      const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
       return { titulo: `${E.titulo(tray.tp)} · ${E.ardidesTitulo}`,
-        sub: mio ? E.ardidesSub(esc(bando(lado)), tray.cp[lado]) : E.esperaArdides(esc(TEAMNAME[lado])), html: notaPlan(lado) + html,
-        principal: mio ? `<button class="pant-jugar" id="pantardidesok"${faltaLanzar ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : ultimo ? E.aTiroteo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" };
+        sub: mio ? E.ardidesSub(esc(bando(lado)), tray.cp[lado]) : E.esperaArdides(esc(TEAMNAME[lado])), html: notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + html,
+        principal: mio ? `<button class="pant-jugar" id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo ? E.aTiroteo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" };
     }
     case "fin": {
       const F = T.fin, r = resultadoFinal();
@@ -482,11 +529,14 @@ function contenido() {
         `<span class="pant-fin-nombre">${esc(bando(s))}${esDeLaIA(s) ? ` <small>${F.computadora}</small>` : ""}</span>` +
         `<b>${tray.vp[s]} ${G.pv.abrev}</b><span>${F.enPie(r.enPie[s], r.total[s])} · ${F.bajas(r.bajas[s])} · ${T.operaciones.gradoCorto(gradoActual(s))}</span>` +
         desglose(desglosePV(s)) + `</div>`;
-      // de dónde salen sus PV: objetivos (por PI), bajas, bono por el grado más alto y lo anotado a mano
+      // de dónde salen sus PV: operación crítica, táctica (a mano), asesinato (nota y extra), primaria y modo sencillo
       function desglose(d) {
-        const partes = [F.dObjetivos(d.objetivos, d.porPI), F.dBajas(d.bajas)];
+        const partes = [F.dCritica(d.op ? T.mision.ops[d.op].nombre : "—", d.critica), F.dBajas(d.nota)];
         if (d.bono) partes.push(F.dBono(d.bono));
-        if (d.aMano) partes.push(F.dAMano(d.aMano));
+        if (d.asesinato - d.nota - d.bono > 0) partes.push(F.dAMano(d.asesinato - d.nota - d.bono));
+        if (d.tactica || d.tac) partes.push(F.dTactica(d.tac ? T.mision.ops[d.tac].nombre : "—", d.tactica));
+        if (d.primCol !== null && d.primCol !== undefined) partes.push(F.dPrimaria(d.primaria, T.mision.colNombre[d.primCol]));
+        if (d.sencillo) partes.push(F.dObjetivos(d.objetivos, d.porPI));
         return `<ul class="pant-fin-desglose">${partes.map(p => `<li>${p}</li>`).join("")}</ul>`;
       }
       return { titulo: F.titulo, sub: r.motivo === "aniquilado" ? F.aniquilado(tray.tp) : F.trasPI(tray.tp),
@@ -597,7 +647,17 @@ function elegir(v) {
       else if (v.startsWith("ver:")) { abrirFicha(agenteDeMuestra(s, c.id, v.slice(4))); return; }
       return render();
     }
-    case "despliegue": eleccion.despliegue = v; return ir("resumen");
+    case "despliegue": eleccion.despliegue = v; return ir("mision");
+    case "mision": {
+      const e = eleccion.mision || (eleccion.mision = { modo: "preliminar", sencillo: false });
+      if (v.startsWith("tac:")) {   // la táctica de un bando, en secreto («Pásale el teléfono a…»)
+        const s = +v.slice(4);
+        return elegirTacticaSecreta(s, id => { e.tac = e.tac || [null, null]; e.tac[s] = id; }, eleccion.comando[s],
+          { pasar: eleccion.modo !== "ia", nombre: nombreComando(eleccion.comando[s]) }).then(() => render());
+      }
+      if (v === "sencillo") e.sencillo = !e.sencillo; else if (v === "preliminar" || v === "aprobadas") e.modo = v;
+      return render();
+    }
     case "iniciativa":
       if (v === "tirar") {
         tirada = { dados: [tirarD6(), tirarD6()] };
@@ -608,6 +668,12 @@ function elegir(v) {
       return fijarIniciativa(+v.slice(3));
     case "ardidesA": case "ardidesB":
       if (v.startsWith("ardid:")) return alternarArdid(ordenArdides[paso === "ardidesA" ? 0 : 1], v.slice(6));
+      if (v === "plata") {              // Armadura de plata verdadera: elegir el agente
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        snapshot();
+        return elegirPlata(lado, TEAMNAME[lado]).then(() => { renderAll(); render(); });
+      }
       if (v === "tormenta") {           // Tormenta elemental: se coloca con un toque en el mapa y se vuelve a esta pantalla
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -615,6 +681,23 @@ function elegir(v) {
         return pedirTormenta(lado, () => { tray.tormentaPI = tray.tormentaPI || [null, null]; tray.tormentaPI[lado] = tray.tp; const el = pantalla(); if (el) el.hidden = false; render(); });
       }
       if (v === "destino:tirar") return lanzarDestino(ordenArdides[paso === "ardidesA" ? 0 : 1]);
+      if (v === "cc:escabullirse") {        // Escabullirse incesantemente: un Combatiente vuelve a su zona de descenso
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        snapshot(); cerrar();
+        return escabullirse(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
+      if (v === "nodos:gambito") {          // Nodos de obeliscos (Círculo Canóptico): se colocan o mueven tocando el mapa
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        snapshot(); cerrar();
+        return gambitoNodos(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
+      if (v.startsWith("mis:")) {           // gambitos de la misión (operaciones aprobadas), en secreto
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        return usarGambitoMision(lado, v).then(() => { renderAll(); render(); });
+      }
       if (v.startsWith("flex:")) {          // Tácticas flexibles: la nueva secundaria
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -655,9 +738,11 @@ function fijarIniciativa(s) {
   tray.cp[0] += g[0]; tray.cp[1] += g[1];
   idoloAncestrales(0); idoloAncestrales(1);   // Ídolo de los Ancestrales (Saurios de Lustria)
   for (const [b, n] of prepararClarividencia()) logLine(T.nemesis.logClarividencia(TEAMNAME[b], n));   // Clarividencia (Visionario de la Garra Némesis)
-  for (const l of ppcAlEmpezarPI(b => TEAMNAME[b])) logLine(l);   // Psíquico Colectivo (Caballeros Grises)
+  ppcAlEmpezarPI(b => TEAMNAME[b], logLine, b => mayControl({ team: b }) && !esDeLaIA(b), () => { renderAll(); render(); });   // Psíquico Colectivo (Caballeros Grises)
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
   ordenArdides = [s, 1 - s];
+  if (tray.tp === 1) revelarCritica(s);   // la operación crítica: 1D3 de quien tiene la iniciativa (o carta del mazo 2025)
+  if (control.ia !== null) gambitosIA(control.ia);   // la computadora: su primaria y los gambitos de su misión
   renderAll();
   irArdides("ardidesA");
 }
@@ -674,7 +759,7 @@ function alternarArdid(lado, n, clave = "ardides") {
   tray[clave] = tray[clave] || [[], []];
   const usados = tray[clave][lado];
   snapshot();
-  const coste = clave === "ardides" ? costeEstrategia(lado, n, COSTE_ARDID) : COSTE_ARDID;
+  const coste = clave === "ardides" ? costeEstrategia(lado, n, COSTE_ARDID) : n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID;
   if (usados.includes(n)) {
     usados.splice(usados.indexOf(n), 1); tray.cp[lado] += (tray.costeArdid && tray.costeArdid[lado + n]) ?? COSTE_ARDID;
     if (n === ARDID_P.nube) quitarNube(lado);
@@ -683,11 +768,24 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID.flexibles) elegirFlexible(lado, null);
     logLine(T.estrategia.logDevuelto(TEAMNAME[lado], n));
     if (n === ARDID.destino) quitarDestino(lado);
+  } else if (n === ARDID_C.respuesta && clave === "ardidesT" && !(bandoEnTurno() === lado && (!enActivacion() || esCC(enActivacion())))) {
+    hint(T.canoptico.respuestaCuando); return;
+  } else if (n === ARDID_C.animar && clave === "ardidesT" && bandoEnTurno() !== lado) {
+    hint(T.canoptico.animarTurno); return;
   } else if (puedeUsarArdid(tray.cp, tray[clave], lado, n, coste)) {
     if (n === ARDID_P.nurgletes && !objetivosNurgletes(lado).length) { hint(T.plaga.sinNurgletes); return; }
     if (n === ARDID_K.ssshhhh && tray.tp <= 1) { hint(T.kommandos.ssshhhhPrimero); return; }   // no en el primer punto de inflexión
     usados.push(n); tray.cp[lado] -= coste;
     tray.costeArdid = { ...(tray.costeArdid || {}), [lado + n]: coste };
+    if (n === ARDID_C.respuesta && clave === "ardidesT") { cerrar(); respuestaNodal(lado).then(() => renderAll()); }
+    if (n === ARDID_C.animar) {   // Animar nodos de obeliscos: en lugar de activar, mover los nodos; luego activa el rival
+      if (coste === 0) gastarAnimar(lado);
+      cerrar();
+      animarNodos(lado).then(() => {
+        if (coste === 0) tray.ardidesT[lado] = tray.ardidesT[lado].filter(x => x !== n);   // Nodos despiertos: se puede volver a usar
+        pasarTurno(lado); renderAll(); hint(pistaDeTurno() || T.ayuda.inicio); control.alTerminarActivacion();
+      });
+    }
     if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
     if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
     if (n === ARDID_K.ssshhhh) { cerrar(); pedirSsshhhh(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
@@ -722,6 +820,8 @@ export function abrirArdidesTiroteo() {
 }
 async function aTiroteo() {
   cerrar();
+  for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -776,12 +876,14 @@ function empezarYa() {
   loadMap(eleccion.mapa);
   repartirEquipoOrkos(OPS, tray.equipoFaccion);   // Orkomandos: Rebanadoraz, Dinamita, Arpón y Culata plegable
   lanzarRunasInicio(TEAMNAME);                    // Exploradores Lobo: Lanzar las runas (3D6 antes de la batalla)
+  prepararNodosDespiertos(() => 1 + Math.floor(Math.random() * 3));   // Círculo Canóptico: 1D3 usos de Animar nodos sin coste
   repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);
   for (const s of [0, 1]) {   // el arma de cada agente, si la formación cambió la primera (índice del agente -> clave de arma)
     const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);
     if (c) for (const [i, w] of Object.entries((eleccion.armas || [])[s] || {})) if (ops[i] && c.armas[w]) ops[i].weapon = `${c.prefijo}.${w}`;
   }   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
-  reiniciarPuntos();                 // hoja de PV en blanco (grado de bajas incluido)
+  const em = eleccion.mision || {}, tacs = [0, 1].map(s => (em.tac || [])[s] || (control.ia === s ? tacticaIA(s, eleccion.comando[s]) : null));
+  reiniciarPuntos(em.modo, em.sencillo, tacs);   // hoja de PV en blanco y la misión elegida
   // cada agente con el modelo 3D que le corresponde
   for (const s of [0, 1]) {
     const picks = modelosPara(OPS.filter(o => o.team === s), teamOf(s));
@@ -801,7 +903,7 @@ export function abrirInicio() {
   pausarRetratos2D(true);   // las fichas de la partida de fondo no bajan nada mientras se elige
   partidaIniciada = false; ultimaEleccion = null;   // el menú principal: la partida anterior se abandona
   try { localStorage.removeItem(KEY_PARTIDA); } catch (e) {}
-  Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null });
+  Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } });
   flujo = nuevoFlujo();
   paso = flujo ? "tmodo" : "modo"; pila.length = 0;
   if (flujo) {
@@ -912,6 +1014,7 @@ export function wireInicio() {
     }
     if (b.id === "pantgranadas") { const s = +paso.slice(-1); return ir(s === 0 ? "comando1" : "despliegue"); }
     if (b.id === "pantjugar") return empezar();
+    if (b.id === "pantmisionok") return ir("resumen");
     if (b.id === "pantmesa") return cerrar();
     if (b.id === "pantnueva") return abrirInicio();
     if (b.id === "pantlistoarmar") {               // comando armado a mano
@@ -946,14 +1049,39 @@ export function wireInicio() {
     if (ev.target.id === "avnombre") avisoUI[s].nombre = ev.target.value;
     if (ev.target.id === "fmnombre") uiForm[s].nombreTmp = ev.target.value;
   });
-  // deslizar el carrusel de facciones
-  let x0 = null;
-  el.addEventListener("pointerdown", ev => { x0 = ev.target.closest(".fac-tarjeta") ? ev.clientX : null; });
-  el.addEventListener("pointerup", ev => {
-    if (x0 === null || !/^tfaccion/.test(paso)) return;
-    const dx = ev.clientX - x0; x0 = null;
-    if (Math.abs(dx) > 50) { const t = tfac[+paso.slice(-1)], n = facciones().length; t.idx = (t.idx + (dx < 0 ? 1 : -1) + n) % n; render(); }
+  // deslizar el carrusel de facciones: la pista sigue al dedo; al soltar pasa a la vecina o vuelve a su sitio.
+  // Solo arrastres horizontales (los verticales desplazan la información). Tras arrastrar no cuenta como toque.
+  let arr = null, trasArrastre = false;
+  const soltarPista = (pasa) => {
+    const a = arr; arr = null;
+    if (!a || !a.horiz) return;
+    trasArrastre = true; setTimeout(() => { trasArrastre = false; }, 80);
+    if (pasa) { const t = tfac[+paso.slice(-1)]; return pasarFaccion(t, t.idx + (a.dx < 0 ? 1 : -1)); }
+    a.pista.style.transition = "transform .2s ease-out"; a.pista.style.transform = "";
+  };
+  el.addEventListener("pointerdown", ev => {
+    const pista = ev.isPrimary && /^tfaccion/.test(paso) && !tfac[+paso.slice(-1)].reglas && ev.target.closest(".fc-pista");
+    arr = pista ? { x0: ev.clientX, y0: ev.clientY, dx: 0, pista, horiz: null, id: ev.pointerId } : null;
   });
+  el.addEventListener("pointermove", ev => {
+    if (!arr || ev.pointerId !== arr.id) return;
+    const dx = ev.clientX - arr.x0, dy = ev.clientY - arr.y0;
+    if (arr.horiz === null) {
+      if (Math.hypot(dx, dy) < 8) return;
+      arr.horiz = Math.abs(dx) > Math.abs(dy);
+      if (!arr.horiz) { arr = null; return; }
+      try { arr.pista.setPointerCapture(ev.pointerId); } catch { /* ya soltó */ }
+      const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
+    }
+    arr.dx = dx;
+    arr.pista.style.transition = "none"; arr.pista.style.transform = `translateX(${dx}px)`;
+  });
+  el.addEventListener("pointerup", ev => {
+    if (!arr || ev.pointerId !== arr.id) return;
+    soltarPista(Math.abs(arr.dx) > Math.min(60, arr.pista.clientWidth * .15));
+  });
+  el.addEventListener("pointercancel", () => soltarPista(false));
+  el.addEventListener("click", ev => { if (trasArrastre) { trasArrastre = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
   // al volver de la herramienta de retratos (#/encuadres), se muestra de nuevo el inicio donde estaba
   window.addEventListener("hashchange", () => {
     if (volviendoDeHerramienta && !/^#\/?encuadres/.test(location.hash)) { volviendoDeHerramienta = false; el.hidden = false; }

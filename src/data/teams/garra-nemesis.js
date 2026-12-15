@@ -11,6 +11,7 @@ const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, h
 export default {
   id: "3352828814",                 // id del mod en el catálogo de Steam (src/data/tts-teams.js)
   nombre: "Garra Némesis",
+  arquetipos: ["Infiltración", "Buscar y destruir"],   // arquetipos de operación táctica: oficial (por confirmar en sus reglas de equipo en español)
   prefijo: "gn",
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.

@@ -20,6 +20,7 @@ import { threatMap, threatsAt } from '../engine/threat.js';
 import { effMove, isInjured } from '../engine/dice.js';
 import { combate, disparo } from '../game/probabilidades.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
+import { aBordeNeutral, aZona, enTerritorio } from '../game/misiones.js';
 
 export const PESOS = {
   dano: 1,            // por punto de daño esperado
@@ -38,6 +39,15 @@ export const PESOS = {
   sostener: 4,        // por quedarse oculto dentro de un objetivo que ya controla
   cubierto: 1.5,      // terminar oculto a cubierto cuando no hay nada mejor
   azar: 0.6,          // ruido para no ser idéntica cada partida
+  // misión (ctx.mis, src/ui/misionjuego.js contextoIA; docs/IA.md «Misiones»)
+  accionMision: 6,    // terminar controlando un objetivo donde puede hacer una acción de misión, con PA para hacerla
+  recoger: 4,         // terminar junto a un marcador que puede recoger, con PA para hacerlo
+  rastrear: 3,        // Rastrear: oculto, sin peligro de disparo, a 6″ o menos de un enemigo (fuera de su zona de control)
+  cargaRiesgo: 0.5,   // quien lleva un marcador teme el riesgo un 50 % más
+  desbandada: 3,      // Desbandada: por baja hecha a 6″ o menos de la zona de despliegue rival (x2 si tenía 12+ heridas)
+  dominar: 2,         // Dominación: por baja (la ficha la da quien incapacita)
+  robar: 2,           // Robar inteligencia: por baja (deja un marcador de Inteligencia)
+  barrer: 2,          // Barrer y despejar: por baja de un enemigo que disputa un objetivo
 };
 
 // sin las armas que se disparan a sí mismo (Explosiva* del Garrapato Bomba): la IA no las usa a propósito
@@ -45,8 +55,61 @@ const ARMAS_DIST = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "R" &&
 const ARMAS_CC = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "M");
 const alcance = w => { const r = (w.rules || []).find(x => x.startsWith("Range ")); return r ? parseFloat(r.slice(6)) : Infinity; };
 
+/* ---------- la misión (docs/IA.md «Misiones») ----------
+ * `mis` lo arma la interfaz (contextoIA en src/ui/misionjuego.js) solo con lo que el bando de la IA puede saber: la crítica,
+ * su táctica y lo que está a la vista, nunca los secretos del rival. Todo es barato: unas pocas distancias por destino. */
+// Lo que vale incapacitar a `e` desde (x, y) para su táctica (se multiplica por la probabilidad de incapacitarlo)
+export function bonoBaja(op, x, y, e, mis) {
+  const b = mis && mis.bajas;
+  if (!b) return 0;
+  let v = 0;
+  if (b.desbandada && aZona(mis.geo, e.team, x, y, opR(op)) <= 6 + 1e-9) v += PESOS.desbandada * ((e.maxW || 0) >= 12 ? 2 : 1);
+  if (b.dominar) v += PESOS.dominar;
+  if (b.robar) v += PESOS.robar;
+  if (b.barrer && enObjetivo(e)) v += PESOS.barrer;
+  return v;
+}
+// La meta de misión de `op` (adónde acercarse): la que más pesa por cercanía. -> { x, y, peso, motivo, tac } | null
+function metaMision(op, mis) {
+  if (!mis) return null;
+  let mejor = null, vm = 0;
+  for (const k of mis.metas) {
+    if (k.op && k.op !== op.id) continue;
+    const v = k.peso / (1 + dist(op.x, op.y, k.x, k.y) / 8);
+    if (v > vm) { vm = v; mejor = k; }
+  }
+  return mejor && { ...mejor, valor: vm };
+}
+// La meta de `op`: la de la misión si pesa más que ir al objetivo más cercano sin controlar (peso 1)
+function metaDe(op, mis) {
+  const o = objetivoMeta(op), mm = metaMision(op, mis);
+  const vo = o ? 1 / (1 + dist(op.x, op.y, o.x, o.y) / 8) : 0;
+  return mm && mm.valor > vo ? mm : o;
+}
+// Lo que vale para la misión terminar en (x, y) con `pa` PA libres y la orden `orden`. vo: valorObjetivos ahí; rg: riesgo.
+// -> { puntos, motivo: 'accion' | 'recoger' | 'territorio' | 'rastrear' | null, tac }
+export function valorMision(op, x, y, vo, rg, pa, orden, mis) {
+  const r = { puntos: 0, motivo: null, tac: false };
+  if (!mis) return r;
+  const pon = (p, motivo, tac) => { r.puntos += p; if (!r.motivo) { r.motivo = motivo; r.tac = tac; } };
+  if (pa >= 1 && mis.tp >= 2) {
+    const de = vo.obj && vo.sostiene ? mis.accionables[vo.obj.id] : null;
+    if (de) pon(PESOS.accionMision, 'accion', de === 'tac');
+    else if (!mis.lleva.includes(op.id) && mis.recoger.some(k => dist(x, y, k.x, k.y) - opR(op) - 0.4 <= CTRL + 1e-9)) pon(PESOS.recoger, 'recoger', false);
+  }
+  const t = mis.territorio;
+  if (t && (!t.op || t.op === op.id) && enTerritorio(mis.geo, 1 - op.team, x, y, opR(op)) && (!t.borde || (pa >= 1 && aBordeNeutral(mis.geo, x, y) > 5.4)))
+    pon(t.peso, 'territorio', true);
+  if (mis.rastrear && orden === "conceal" && rg && rg.expuesto === 0) {
+    const yo = { ...op, x, y };
+    if (OPS.some(e => e.alive && e.team !== op.team && e.deployed !== false && opGap(yo, e) <= 6 + 1e-9 && opGap(yo, e) > CTRL)) pon(PESOS.rastrear, 'rastrear', true);
+  }
+  if (rg && mis.lleva.includes(op.id)) r.puntos -= rg.puntos * PESOS.cargaRiesgo;
+  return r;
+}
+
 // El mejor disparo de `op` desde (x, y): {blanco, arma, r, puntos} o null
-export function mejorDisparo(op, x, y) {
+export function mejorDisparo(op, x, y, mis = null) {
   let mejor = null;
   const eye = { x, y, z: op.z || 0, team: op.team, op: { ...op, x, y, order: "engage" } };
   if (foesNear(x, y, op.team, op.id, opR(op)).length) return null;          // trabado: no dispara
@@ -61,7 +124,7 @@ export function mejorDisparo(op, x, y) {
         { cubierto: !!sh.save, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(op) });
       const romper = valorRomper(op, e, x, y);
       const puntos = PESOS.dano * r.esperado + PESOS.incapacitar * r.incapacitar + (isInjured(e) ? PESOS.rematar * r.incapacitar : 0)
-        + PESOS.romper * romper * r.incapacitar;
+        + PESOS.romper * romper * r.incapacitar + bonoBaja(op, x, y, e, mis) * r.incapacitar;
       if (!mejor || puntos > mejor.puntos) mejor = { blanco: e, arma: k, r, puntos, romper };
     }
   }
@@ -170,10 +233,12 @@ export function valorRomper(op, e, x = op.x, y = op.y) {
 // Los planes de un agente, cada uno con sus puntos y razones
 // ctx.corredor: este agente tiene el papel de ir a ganar objetivos (decidirActivacion): acercarse vale el triple, teme la
 // mitad el riesgo de avanzar, y disparar quieto o esconderse lejos de los objetivos le vale poco.
+// ctx.mis: la misión que ve su bando (valorMision, bonoBaja, metaDe); sin ella, solo objetivos y bajas.
 export function planesDe(op, rng = Math.random, ctx = {}) {
   const planes = [];
   if (!op.alive || !op.ready) return planes;
-  const corre = !!ctx.corredor, kA = corre ? 3 : 1, kR = corre ? 0.5 : 1;
+  const corre = !!ctx.corredor, kA = corre ? 3 : 1, kR = corre ? 0.5 : 1, mis = ctx.mis || null;
+  const pa = op.ap ?? op.apl;   // PA que le quedan (al activarse, su LPA)
   const mapa = (() => { try { return threatMap(op); } catch (e) { return null; } })();
   const comoTrabado = { ...op, order: "engage" };
   const ruido = () => PESOS.azar * (rng() - 0.5);
@@ -187,7 +252,7 @@ export function planesDe(op, rng = Math.random, ctx = {}) {
         { atacanteLesionado: isInjured(op), blancoLesionado: isInjured(e) });
       const puntos = PESOS.dano * r.alBlanco.esperado + PESOS.incapacitar * r.alBlanco.incapacitar
         - PESOS.recibido * r.alAtacante.esperado - PESOS.incapacitar * 0.5 * r.alAtacante.incapacitar
-        + PESOS.romper * valorRomper(op, e) * r.alBlanco.incapacitar + ruido();
+        + (PESOS.romper * valorRomper(op, e) + bonoBaja(op, op.x, op.y, e, mis)) * r.alBlanco.incapacitar + ruido();
       planes.push({ op, tipo: "combatir", orden: "engage", pasos: [{ accion: "fight", blanco: e }], puntos,
         razon: { blanco: e, romper: valorRomper(op, e), esperado: r.alBlanco.esperado, incapacitar: r.alBlanco.incapacitar, recibido: r.alAtacante.esperado } });
     }
@@ -195,35 +260,40 @@ export function planesDe(op, rng = Math.random, ctx = {}) {
 
   // 2. disparar desde donde está
   if (!cerca.length && puede(comoTrabado, "shoot", OPS).ok) {
-    const d = mejorDisparo(op, op.x, op.y);
+    const d = mejorDisparo(op, op.x, op.y, mis);
     if (d) planes.push({ op, tipo: "disparar", orden: "engage", pasos: [{ accion: "shoot", blanco: d.blanco, arma: d.arma }],
       puntos: d.puntos * (corre ? 0.4 : 1) - riesgo(mapa, op.x, op.y).puntos * 0.5 + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r } });
   }
 
   // 3. moverse (y disparar si puede), ir a un objetivo o ponerse a cubierto
   if (!cerca.length && op.apl >= 1) {
-    const vistos = new Set(), meta = objetivoMeta(op);
+    const vistos = new Set(), meta = metaDe(op, mis);
     let avance = null;   // el mejor "reposicionarse y correr hacia la meta" (uno por agente: correr cuesta pensarlo)
     for (const p of destinos(op, "reposition", vistos)) {
       const rg0 = riesgo(mapa, p.x, p.y), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, p.x, p.y), obj = vo.obj, ac = valorAcercar(op, meta, p.x, p.y) * kA;
       if (meta && !obj && op.apl >= 2 && (!avance || ac > avance.ac)) avance = { p, ac };
-      const d = op.apl >= 2 ? mejorDisparo(op, p.x, p.y) : null;
-      if (d) planes.push({ op, tipo: "moverYDisparar", orden: "engage",
-        pasos: [{ accion: "reposition", x: p.x, y: p.y }, { accion: "shoot", blanco: d.blanco, arma: d.arma }],
-        puntos: d.puntos - rg.puntos + vo.puntos + ac * (corre ? 0.8 : 0.5) + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r, riesgo: rg, objetivo: obj, obj: vo } });
+      const d = op.apl >= 2 ? mejorDisparo(op, p.x, p.y, mis) : null;
+      if (d) {
+        const vm = valorMision(op, p.x, p.y, vo, rg, pa - 2, "engage", mis);
+        planes.push({ op, tipo: "moverYDisparar", orden: "engage",
+          pasos: [{ accion: "reposition", x: p.x, y: p.y }, { accion: "shoot", blanco: d.blanco, arma: d.arma }],
+          puntos: d.puntos - rg.puntos + vo.puntos + vm.puntos + ac * (corre ? 0.8 : 0.5) + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r, riesgo: rg, objetivo: obj, obj: vo, mision: vm } });
+      }
+      const vm = valorMision(op, p.x, p.y, vo, rg, pa - 1, "conceal", mis);
       if (obj) planes.push({ op, tipo: "objetivo", orden: "conceal", pasos: [{ accion: "reposition", x: p.x, y: p.y }],
-        puntos: vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) - rg.puntos + ruido(), razon: { objetivo: obj, riesgo: rg, obj: vo } });
+        puntos: vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) + vm.puntos - rg.puntos + ruido(), razon: { objetivo: obj, riesgo: rg, obj: vo, mision: vm } });
       planes.push({ op, tipo: "cubrirse", orden: "conceal", pasos: [{ accion: "reposition", x: p.x, y: p.y }],
-        puntos: PESOS.cubierto + vo.puntos + ac - rg.puntos + ruido(), razon: { riesgo: rg, obj: vo, meta: ac > 0 ? meta : null } });
+        puntos: PESOS.cubierto + vo.puntos + vm.puntos + ac - rg.puntos + ruido(), razon: { riesgo: rg, obj: vo, meta: ac > 0 ? meta : null, mision: vm } });
     }
     // avanzar: reposicionarse y correr hacia un objetivo lejano (2 PA)
     if (avance) {
       const q = correrHacia(op, meta, avance.p.x, avance.p.y);
       if (q) {
         const rg0 = riesgo(mapa, q.x, q.y), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, q.x, q.y);
+        const vm = valorMision(op, q.x, q.y, vo, rg, pa - 2, "conceal", mis);
         planes.push({ op, tipo: "avanzar", orden: "conceal", pasos: [{ accion: "reposition", x: avance.p.x, y: avance.p.y }, { accion: "dash", x: q.x, y: q.y }],
-          puntos: PESOS.cubierto * 0.5 + valorAcercar(op, meta, q.x, q.y) * kA + vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) - rg.puntos + ruido(),
-          razon: { riesgo: rg, obj: vo, meta } });
+          puntos: PESOS.cubierto * 0.5 + valorAcercar(op, meta, q.x, q.y) * kA + vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) + vm.puntos - rg.puntos + ruido(),
+          razon: { riesgo: rg, obj: vo, meta, mision: vm } });
       }
     }
   }
@@ -245,16 +315,18 @@ export function planesDe(op, rng = Math.random, ctx = {}) {
       const vo = valorObjetivos(op, p[0], p[1]), romper = valorRomper(op, e, p[0], p[1]);
       planes.push({ op, tipo: "cargar", orden: "engage", pasos: [{ accion: "charge", x: p[0], y: p[1], blanco: e }, { accion: "fight", blanco: e }],
         puntos: PESOS.dano * r.alBlanco.esperado + PESOS.incapacitar * r.alBlanco.incapacitar - PESOS.recibido * r.alAtacante.esperado
-          + vo.puntos + PESOS.romper * romper * r.alBlanco.incapacitar + ruido(),
+          + vo.puntos + (PESOS.romper * romper + bonoBaja(op, p[0], p[1], e, mis)) * r.alBlanco.incapacitar + ruido(),
         razon: { blanco: e, romper, obj: vo, esperado: r.alBlanco.esperado, incapacitar: r.alBlanco.incapacitar, recibido: r.alAtacante.esperado } });
     }
   }
 
   // 5. no hacer nada útil: quedarse oculto donde está
   // (si ya sostiene un objetivo, quedarse oculto dentro de él vale más)
-  const sostiene = !!objetivoControladoPor(op);
+  // (y si desde donde está puede hacer una acción de misión, quedarse a hacerla)
+  const sostiene = !!objetivoControladoPor(op), rgAqui = riesgo(mapa, op.x, op.y);
+  const vmAqui = cerca.length ? { puntos: 0, motivo: null } : valorMision(op, op.x, op.y, mis ? valorObjetivos(op, op.x, op.y) : {}, rgAqui, pa, "conceal", mis);
   planes.push({ op, tipo: "esperar", orden: "conceal", pasos: [],
-    puntos: PESOS.cubierto * 0.5 + (sostiene ? PESOS.sostener : 0) - (corre && !sostiene ? 3 : 0) - riesgo(mapa, op.x, op.y).puntos + ruido(), razon: { sostiene } });
+    puntos: PESOS.cubierto * 0.5 + (sostiene ? PESOS.sostener : 0) - (corre && !sostiene && !vmAqui.motivo ? 3 : 0) + vmAqui.puntos - rgAqui.puntos + ruido(), razon: { sostiene, mision: vmAqui } });
   return planes;
 }
 
@@ -270,10 +342,11 @@ export function corredoresDe(team) {
   const n = Math.min(porGanar.length + 1, Math.ceil(vivos.length / 2));
   return new Set(libres.sort((a, b) => cerca(a) - cerca(b)).slice(0, n).map(o => o.id));
 }
-export function decidirActivacion(team, rng = Math.random, excluir = []) {
+// `mis`: la misión que ve su bando (contextoIA, src/ui/misionjuego.js), o null
+export function decidirActivacion(team, rng = Math.random, excluir = [], mis = null) {
   let mejor = null;
   const corredores = corredoresDe(team);
   for (const op of OPS.filter(o => o.alive && o.team === team && o.ready && !excluir.includes(o.id)))
-    for (const p of planesDe(op, rng, { corredor: corredores.has(op.id) })) if (!mejor || p.puntos > mejor.puntos) mejor = p;
+    for (const p of planesDe(op, rng, { corredor: corredores.has(op.id), mis })) if (!mejor || p.puntos > mejor.puntos) mejor = p;
   return mejor;
 }

@@ -6,6 +6,7 @@
 
 import { BASE_SIZES, WPN } from "../config.js";
 import { limpiar as limpiarMarcadores } from "../game/marcadores.js";
+import { OCULTO, limpiarMision, ocultarSecretos } from "../game/misiones.js";
 import { ARMA_ARPON, ARMA_DINAMITA, ARMA_REBANADORA, COMANDO as COMANDO_ORKOS, KACHIVACHEZ } from "../game/kommandos.js";
 import { DEFAULT_ROSTER, KINDS, MAX_SIDE, ajustarAgente, mkOp, opName } from "../engine/world.js";
 
@@ -69,7 +70,24 @@ export function updateProblem(prev, next, seat) {
   // Primary and score; markers are anyone's (players trust each other there)
   const a = prev.mission, b = next.mission;
   if (a && b) {
-    if (b.set !== a.set || b.crit !== a.crit) return "only the host sets the season and Crit Op";
+    // la crítica de la misión la decide quien tenga la iniciativa del 1.er PI (puede ser el invitado): solo una vez
+    const ma = a.mision || {}, mb = b.mision || {};
+    if (ma.op && mb.op !== ma.op) return "the Crit Op is already decided";
+    if ((mb.modo || "preliminar") !== (ma.modo || "preliminar") || !!mb.sencillo !== !!ma.sencillo) return "only the host sets the mission";
+    // la táctica, la primaria y los gambitos de misión de cada bando solo los elige su jugador (y una vez elegidos no cambian).
+    // Lo secreto viaja como OCULTO hasta que se revela (sync.js): el OCULTO del otro bando es «lo que ya tiene», y pasar de
+    // OCULTO al valor real es revelarlo.
+    const val = (x, k, s) => (x[k] || [])[s] ?? null;
+    const suyo = (k, s) => JSON.stringify(val(mb, k, s)) !== JSON.stringify(val(ma, k, s));
+    for (const k of ["tac", "prim"]) {
+      // (volver a null es una partida nueva)
+      if (suyo(k, other) && val(mb, k, other) != null && val(mb, k, other) !== OCULTO) return "the other side's ops belong to the other player";
+      if (val(ma, k, seat) != null && val(mb, k, seat) != null && val(ma, k, seat) !== OCULTO && val(mb, k, seat) !== OCULTO && suyo(k, seat))
+        return "a secret op is already chosen";
+    }
+    for (const k of ["enviado", "reclamo", "reinicio"]) if (val(mb, k, other) != null && val(mb, k, other) !== OCULTO && suyo(k, other)) return "the other side's gambits belong to the other player";
+    const decidida = !ma.op && !!mb.op;
+    if (b.set !== a.set && !decidida || b.crit !== a.crit && !decidida) return "only the host sets the season and Crit Op";
     const mineOnly = k => JSON.stringify((b[k] || [])[other]) !== JSON.stringify((a[k] || [])[other]);
     if (["tac", "primary", "score"].some(mineOnly)) return "the other side's ops and score belong to the other player";
     if ((b.noteEdit || "own") !== (a.noteEdit || "own")) return "only the host sets who edits status cards";
@@ -110,7 +128,14 @@ export function cleanMission(m, catalog) {
     .map(k => ({ id: k.id, k: k.k, x: k.x, y: k.y })) : [];
   return { set, crit: idx(m && m.crit, s.crit.length), tac: pair(m && m.tac, s.tac.length),
            primary: pair(m && m.primary, 3), score, pvObj, ...(markers.length ? { markers } : {}),
+           mision: limpiarMision(m && m.mision),   // la operación crítica, sus marcas y PV automáticos (src/game/misiones.js)
            notes: [0, 1].map(i => cleanNotes(m && m.notes && m.notes[i])), noteEdit: m && m.noteEdit === "any" ? "any" : "own" };
+}
+// What a player's browser sends: its own side's secret Tac Op, Primary and Reboot pick as OCULTO until they're revealed
+// (src/game/misiones.js ocultarSecretos). The other browser never gets them early; the sender keeps the real ones.
+export function hideSecrets(g, seat) {
+  if (!g || !g.mission || !g.mission.mision || (seat !== 0 && seat !== 1)) return g;
+  return { ...g, mission: { ...g.mission, mision: ocultarSecretos(g.mission.mision, seat) } };
 }
 // A side's status cards: up to 12, each three short lines of the players' own text.
 const NOTE_LEN = { h: 30, m: 24, s: 90 };
@@ -145,6 +170,12 @@ const armasDe = (o, l) => {
 // and a cleaned name. Null when nothing usable arrived.
 const OP_ID = /^[AB][1-9]\d?$/;
 export const opTeam = id => typeof id === "string" && OP_ID.test(id) ? (id[0] === "A" ? 0 : 1) : null;
+// Control canóptico (src/game/canoptico.js): { de: id del Geomante, prev: { ready, ap, apl, used } }
+function controlCC(c) {
+  if (!c || typeof c !== "object" || typeof c.de !== "string" || !/^[A-Z]\d{1,2}$/.test(c.de) || !c.prev || typeof c.prev !== "object") return undefined;
+  const n = v => Number.isInteger(v) ? Math.max(0, Math.min(9, v)) : 0;
+  return { de: c.de, prev: { ready: !!c.prev.ready, ap: n(c.prev.ap), apl: n(c.prev.apl), used: Array.isArray(c.prev.used) ? c.prev.used.filter(u => ACTS.includes(u)).slice(0, 12) : [] } };
+}
 export function cleanOps(incoming, local) {
   if (!Array.isArray(incoming)) return null;
   const byId = new Map(local.map(l => [l.id, l])), seen = new Set(), out = [];
@@ -185,7 +216,14 @@ export function cleanOps(incoming, local) {
       disparosBatalla: Number.isInteger(o.disparosBatalla) ? Math.max(0, Math.min(99, o.disparosBatalla)) : undefined,
       noParezTP: Number.isInteger(o.noParezTP) ? o.noParezTP : undefined, bumHecho: o.bumHecho ? true : undefined,
       usos: cleanUsos(o.usos),
-      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) : l.apl,
+      // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
+      lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
+      defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
+      ataudTP: Number.isInteger(o.ataudTP) ? o.ataudTP : undefined, reanimadoTP: Number.isInteger(o.reanimadoTP) ? o.reanimadoTP : undefined,
+      // dos agentes que actúan a la vez (Rebaño mutante, Control canóptico) y lo que el constructo recupera al acabar su acción libre
+      grupo: typeof o.grupo === "string" && /^[a-zA-Z0-9-]{1,16}$/.test(o.grupo) ? o.grupo : undefined,
+      controlCanoptico: controlCC(o.controlCanoptico),
+      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) + (o.lpaMatriz ? 1 : 0) - (o.reanimarAPL ? 1 : 0) : l.apl,
       disparadas: Array.isArray(o.disparadas) ? o.disparadas.filter(k => typeof k === "string" && Object.hasOwn(WPN, k)).slice(0, 8) : [],
       base: BASE_SIZES.includes(o.base) ? o.base : undefined,
       weapon: armas.includes(o.weapon) ? o.weapon : armas.includes(l.weapon) ? l.weapon : armas[0],
@@ -238,6 +276,18 @@ export function cleanTray(t, d) {
   // Kachivachez táktikoz (Orkomandos): en qué punto de inflexión usó cada bando cada granada gratis
   if (Array.isArray(t.kachivache)) out.kachivache = [0, 1].map(i => Object.fromEntries(KACHIVACHEZ
     .filter(k => t.kachivache[i] && Number.isInteger(t.kachivache[i][k])).map(k => [k, t.kachivache[i][k]])));
+  // Círculo Canóptico (src/ui/canoptico.js): usos por bando y punto de inflexión, Manipulador de matriz activo
+  const tpPar = v => [0, 1].map(i => Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 && v[i] < 100 ? v[i] : null);
+  for (const k of ["reanimarTP", "escabullirseTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);
+  if (Array.isArray(t.nodosDespiertos)) out.nodosDespiertos = [0, 1].map(i => Number.isInteger(t.nodosDespiertos[i]) ? Math.max(0, Math.min(3, t.nodosDespiertos[i])) : 0);
+  if (Array.isArray(t.manipuladorUsado)) out.manipuladorUsado = [0, 1].map(i => !!t.manipuladorUsado[i]);
+  if (t.cambiafases && typeof t.cambiafases === "object") out.cambiafases = Object.fromEntries([0, 1].filter(i => Number.isInteger(t.cambiafases[i])).map(i => [i, t.cambiafases[i]]));
+  const idOp = v => typeof v === "string" && /^[A-Z]\d{1,2}$/.test(v) ? v : null;
+  if (t.manipulador && typeof t.manipulador === "object" && idOp(t.manipulador.op) && idOp(t.manipulador.de) && (t.manipulador.equipo === 0 || t.manipulador.equipo === 1))
+    out.manipulador = { equipo: t.manipulador.equipo, op: t.manipulador.op, de: t.manipulador.de };
+  else if (t.manipulador === null) out.manipulador = null;
+  if (t.nodosMovidos && Number.isInteger(t.nodosMovidos.tp) && Array.isArray(t.nodosMovidos.ids))
+    out.nodosMovidos = { tp: t.nodosMovidos.tp, ids: t.nodosMovidos.ids.filter(Number.isInteger).slice(0, 4) };
   // marcadores de la mesa (humo, nube, fichas, objetivos colocados...): src/game/marcadores.js
   if (Array.isArray(t.marcadores)) out.marcadores = limpiarMarcadores(t.marcadores);
   for (const clave of ["ardides", "ardidesT"])   // de estrategia y de tiroteo

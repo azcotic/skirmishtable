@@ -71,6 +71,7 @@ const ARGS = {
   'ardidDescDe': ['Fisiología transhumana', '2591533422'],
   'partida.notaFina': ['Volkus AO 1', 30, 22, 'despliegue', 40, ''],
   'partida.notaMuros': ['Gallowdark', 30, 22, 'despliegue', 12, 2, 'fuente'],
+  'mision.finPI': [2, 'Garra Némesis', 1, 'Aquelarre Disforme', 0, 3, 1],
 };
 // algunos textos son varias líneas (un array): se comprueban juntas
 const unir = s => Array.isArray(s) ? s.join(' ') : s;

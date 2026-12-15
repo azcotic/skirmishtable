@@ -16,8 +16,9 @@ import kommandos from './kommandos.js';
 import fellgor from './fellgor.js';
 import exploradoresLobo from './exploradores-lobo.js';
 import caballerosGrises from './caballeros-grises.js';
+import circuloCanoptico from './circulo-canoptico.js';
 
-export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo];
+export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
 export const comandoPorId = id => COMANDOS.find(c => c.id === id || (c.ids || []).includes(id)) || null;
@@ -182,7 +183,9 @@ export function modelosPara(ops, team) {
     const suyo = m => m.name === nombre || m.name.startsWith(nombre + " (");
     // mejor uno que porte su arma ("Purgador (Psicañón)" para el que lleva psicañón: Caballeros Grises)
     const armas = (op.weapons || []).map(k => WPN[k] && WPN[k].name).filter(Boolean);
-    const conArma = m => armas.some(n => m.name.includes(`(${n}`));
+    // (o con el arma de su paréntesis al principio: "Trepatumbas Canóptico (Segador gauss doble)" para el "Segador gauss doble (concentrado)")
+    const detalle = m => (/(([^()]+))$/.exec(m.name) || [])[1];
+    const conArma = m => armas.some(n => m.name.includes(`(${n}`) || (!!detalle(m) && n.startsWith(detalle(m))));
     let i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m) && conArma(m));
     if (i < 0) i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m));
     if (i < 0) i = team.models.findIndex(suyo);

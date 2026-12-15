@@ -25,8 +25,27 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 
 - [x] Ardides de estrategia del Aquelarre Disforme: descripción y efecto.
 - [x] Ardides de tiroteo: salen en una ventana en su momento; el botón manual "Ardides" queda de respaldo.
-- [ ] Ponerse en guardia, acciones psíquicas y acciones de misión.
-- [ ] Misiones: operación crítica y táctica, y puntos por objetivos. Hoy solo puntúa sola la operación de bajas.
+- [ ] Ponerse en guardia y acciones psíquicas. Acciones de misión: hechas todas las de las críticas y tácticas, más Recoger / Dejar marcador.
+- [x] Misiones, modo preliminar: operación de asesinato + crítica con 1D3 (Asegurar, Saquear, Transmisión), puntuación automática, mazo animado, botón «◎ Misión» y modo sencillo opcional (ver `PLAN-MISIONES.md`).
+- [x] Misiones, aprobadas 2025: las 9 críticas, las 12 tácticas y la primaria se puntúan solas (etapas 2 a 7 de `PLAN-MISIONES.md`).
+- [ ] Misiones: nombres en español **por confirmar** con el PDF oficial (no salen en las Reglas breves ni en el compendio de torneos):
+  las 12 operaciones tácticas (Desbandada, Barrer y despejar, Dominación, Plantar estandarte, Mártires, Enviado, Plantar
+  dispositivos, Robar inteligencia, Rastrear al enemigo, Flanco, Recuperación, Explorar movimientos del enemigo), los
+  arquetipos (Buscar y destruir, Seguridad, Infiltración, Reconocimiento) y las acciones nuevas (Mover el orbe, Compilar
+  datos, Enviar datos, Descargar, Reiniciar, Despejar, Plantar estandarte, Plantar dispositivo, Recuperar, Explorar,
+  Recoger marcador, Dejar marcador).
+- [ ] Misiones: arquetipos **por confirmar** en sus reglas de equipo: Aquelarre Disforme (puesto Buscar y destruir +
+  Reconocimiento), Expoliagores Impíos (Buscar y destruir + Infiltración), Círculo Canóptico (Reconocimiento + Seguridad),
+  Garra Némesis (Infiltración + Buscar y destruir).
+- [x] Misiones: marcas y marcadores de misión en la **mesa 3D** (aro de control, transmisión, chapitas, marcadores sueltos,
+  guía de territorio y lo que lleva cada agente); el objetivo cargado sigue al agente en 2D y en 3D.
+- [ ] Células de energía: falta el límite de 6″ al recolocar a quien lleva un objetivo.
+- [x] Misiones en línea: la táctica, la primaria y la elección de Reiniciar viajan como «?» hasta revelarse; cada navegador
+  puntúa lo de su táctica oculta al recibir la jugada (`PLAN-MISIONES.md`).
+- [ ] Misiones en línea: probarlo con dos navegadores de verdad (solo se probó la lógica en Node); los PV de la bandeja
+  pueden tardar una jugada en reflejar la primaria del rival al final. Las cartas a mano del panel viejo (`mission.tac`,
+  `mission.primary`) siguen viajando sin ocultar.
+- [ ] Misiones: cartas de iniciativa (±N y repetir) y el mazo 2026.
 - [ ] Vuelo inmaterial: no impedir atravesar una escotilla abierta.
 - [ ] Apéndice mutante y Cazadores de reliquias: sin efecto hasta tener acciones de misión y marcadores. Flujo temporal y Pergaminos de hechicería también pendientes.
 - [ ] Opciones de arma con límite por comando (por ejemplo, una pistola de llamas disformes en el Aquelarre Disforme).
@@ -35,6 +54,10 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 
 ## 3. IA
 
+- [x] Jugar la misión: va a los objetivos donde puede hacer la acción de su crítica o su táctica, recoge marcadores, entra
+  en territorio rival, rastrea y valora las bajas de su táctica, sin leer los secretos del rival (`IA.md`, «Misiones»).
+- [ ] Misión, lo que falta en la IA: Explorar movimientos (no busca blancos a más de 6″), Dejar marcador a propósito, elegir
+  bien qué objetivo reclamar o reiniciar y pensar varias activaciones por delante (llegar en el PI 1 a donde actuará en el 2).
 - [ ] Usar ardides, Retroceder, el doble disparo y combate de los Astartes, y el vuelo.
 - [ ] Contar los blancos secundarios de Área y Ráfaga al elegir a quién disparar.
 - [ ] Pensar sin congelar la pantalla (1 a 3 s hoy), con opción de un botón "Siguiente" para ir a su ritmo.
@@ -93,7 +116,7 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 - [x] En línea: Apoyo (+1 LPA), Correr/Disparar libres (¡Dakka a toda mecha!), disparos de la batalla (Posición oculta), No te parez, ¡Bum! ya tirado, `op.usos` (Limitada, Dinamita, Arpón, granadas), las armas del equipo de facción de los Orkomandos, `tray.equipoFaccion` y `tray.kachivache` viajan en `src/net/protocol.js`.
 - [ ] Tengo un plan, chavalez (Teleko): la app aún no tiene acciones de Colocar marcador, Recoger marcador ni de misión con costo en PA (los marcadores del panel de operaciones se ponen gratis); queda anotada en la ficha.
 - [ ] Fichas de la guía (Explosivos, Dinamita, Arpón): no aportan nada visible por ahora.
-- [ ] Prescindible: solo la operación de bajas; falta su efecto en misiones y condiciones de victoria (la app no las modela con ese detalle).
+- [x] Prescindible: no cuenta para la operación de asesinato ni para las tácticas que miran bajas (Mártires, Dominación, Desbandada, Robar inteligencia, Barrer y despejar), y no puede ser enviado.
 - [ ] En línea siguen fuera: ¡Bum!, la ventana de No te parez al quedar aturdido, ¡Sssshhhh! y ¡Machakazloz! se ofrecen solo fuera de línea o al jugador local (sin ventana para el rival ni para la computadora).
 - Supuestos de esta tanda: ¡Bum! tira siempre 2D6 (la regla deja elegir 1D6 o 2D6); el Área de ¡Bum! no incluye al propio Garrapato (ya está fuera). Brecha: lo accesible vale para todos los agentes, no solo para los que estén a 1″ del marcador; el grosor se mide en horizontal o vertical sobre la rejilla de 0,1″; el marcador se coloca solo en el punto de terreno más cercano a la peana; "durante Cargar o Reposicionarse" se aproxima a "si ya se reposicionó o cargó en esta activación cuesta 1 PA menos" (sin seguir moviendo después); radio del marcador 0,5″ (confirmar). Gancho: no comprueba que desde el sitio nuevo se vea el punto; sobre un bloque de terreno solo se sube si es un piso (nivel) de la mesa. ¡Sssshhhh!: "no ser blanco válido" se mide desde donde está cada enemigo sin mirar el alcance de sus armas; los que están en zona de control enemiga no pueden (Correr no se permite ahí). ¡Machakazloz! se ofrece a cada bando por separado antes de puntuar el punto de inflexión. No te parez al quedar aturdido se pregunta una vez por agente y punto de inflexión.
 - Confirmado con las reglas en español: Garrapato Bomba y Kanijo cuentan como media selección cada uno (marcados con * en la lista); orden de los tres perfiles del Akribillador pezado (oculto, inmóvil, barrido); el arma de puños se llama "Puñoz".
@@ -136,15 +159,47 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 
 ## Caballeros Grises (comando casero v3.1, `src/data/teams/caballeros-grises.js`, `src/game/caballeros.js`, `src/ui/caballeros.js`)
 
-Ya funcionan: PPC (con Canalizar del Justicar y Don del Emperador), los cuatro poderes colectivos, Llama purificadora,
-Premonición, Puntería astral, Bendición sanctica, Sello de pureza, las Mareas, Y no conocerán el miedo, Fisiología transhumana
-y el máximo de un martillo daemon némesis.
-
-- Paso disforme (teletransporte del Interceptor) y Maestría némesis (dos éxitos a la vez al combatir).
-- Resguardo hexagrámico en combate (contra disparos ya funciona).
-- Ardides Solo en la muerte termina el deber y Hojas custodias; Marea de Unidad solo reduce el daño normal (falta el crítico).
-- Armadura de plata verdadera (gambito: elegir un agente y bajar la Penetración contra él).
-- SUPUESTOS: Don del Emperador decide solo (un 6: +1 PPC; dos o más: además +1 PM); la Bendición sanctica se usa sola cuando no
-  quedan PPC; los poderes no se pueden usar en la zona de control de un enemigo (como las demás acciones únicas).
+Todas sus reglas tienen efecto. SUPUESTOS a revisar:
+- Resguardo hexagrámico en combate: el rival pierde un éxito al empezar (un crítico si tiene).
+- Maestría némesis: en su activación se activa antes de combatir; al defenderse o contraatacar, la app la ofrece al empezar el combate. Se aplica a su primer golpe (no a un bloqueo).
+- Paso disforme al Reposicionarse o Retroceder, con el botón 🪽 del Vuelo inmaterial.
+- Solo en la muerte termina el deber: el agente sigue incapacitado, así que el daño que reciba en ese tiempo se ignora (como en el ardid oficial de 2021); se retira al acabar la siguiente activación de su bando.
+- Armadura de plata verdadera dura el punto de inflexión en que se elige.
+- Los poderes y acciones psíquicas sí se pueden usar en la zona de control de un enemigo: sus reglas no lo prohíben.
 - Encuadre del retrato de la facción (la miniatura sale de espaldas): ajustarlo con la herramienta de retratos.
-- Sin probar en partida (solo comprobado que los módulos cargan y que las tres recomendaciones son válidas).
+- Sin probar en partida: solo se comprobó en Node la secuencia de combate (Hojas custodias, Maestría, Marea de Unidad).
+
+## Círculo Canóptico / Canoptek Circle (`src/data/teams/circulo-canoptico.js`, `src/game/canoptico.js`, `src/ui/canoptico.js`)
+
+Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes gauss y tesla son los mismos escaneos).
+
+- [x] Fichas de los 5 agentes con la fe de erratas de octubre de 2026; composición fija (1 + 2 + 1 + 1 + 3); opciones de arma
+  por agente y como mucho un Aislador transdimensional (`max` en la opción; `agotadas` en `src/game/formacion.js`).
+- [x] Nodos de obeliscos como marcadores de la mesa (tipo `nodo`), con su número; matriz dibujada en 2D y 3D.
+- [x] Gambito: colocar los 3 nodos en el 1.er PI (en tu territorio) y moverlos hasta 3″ en los siguientes. Si nadie los coloca
+  (o es la computadora), se colocan solos al pasar al tiroteo.
+- [x] Matriz: Certera 1 y +1 LPA (hasta 3; se pone y se quita según dónde esté el agente); los nodos controlan marcadores de objetivo.
+- [x] Ardides: Hiperescudos, Amplificación transdinámica, Drenaalmas, Estallido de escudos y Animar nodos de obeliscos.
+- [x] Equipo: Ataúd de nanoescarabajos, Cambiafases y Nodos de obeliscos despiertos.
+- [x] Acciones: Perturbación geomántica, Sobrecarga, Sobrecarga craneal, Haz de nanoescarabajos (con la alternativa de la matriz).
+- [x] Reglas: Firmeza, Constructo prescindible, Defensa agresiva, Destierro dimensional.
+- [x] Repulsión criptogravítica (SUPUESTO: se mira la línea recta hasta el destino), Respuesta nodal (botón Ardides en tu turno),
+  Esclavo para el sacrificio (disparo y combate), Manipulador de matriz (acción de 0 PA), Control canóptico (el constructo y el
+  Geomante comparten activación; una acción de 1 PA y 2″ como mucho), Brecha molecular (su siguiente movimiento va en línea
+  recta), Reanimar (se usa solo, en disparos; luego Correr libre), Escabullirse incesantemente (gambito desde el 2.º PI) y
+  Centinela armado.
+- [x] Control de nodo de obeliscos: el Geomante puede hacer Asegurar, Saquear y Transmitir en un objetivo que su bando controla y
+  que está a 1″ o menos de uno de sus nodos (gancho enRangoMision de src/engine/objetivos.js, usado en src/ui/ops.js).
+- [ ] Control de nodo de obeliscos con Operar portillo (escotilla a 1″ o menos de un nodo): cuando exista esa acción.
+- [x] Confirmado por el usuario (7-dic-2026): distancia entre nodos de borde a borde; "en la matriz" = la peana la toca;
+  "interpuesta" = la línea de centro a centro la cruza; marcador de 1″; ardides de 1 PM.
+- [x] Muros (preguntas y respuestas del equipo): la matriz no se mide a través de un muro (dos nodos con un muro entre ellos no
+  se unen) y un nodo no se mueve atravesándolo. Solo en Gallowdark (terreno 'wall' con noclimb, sin escotillas). SUPUESTO: las
+  escotillas no cortan la matriz.
+- [x] La computadora: coloca y mueve sus nodos (cada uno hacia un objetivo distinto), usa Hiperescudos y Amplificación
+  transdinámica (guarda 1 PM), Esclavo para el sacrificio y Estallido de escudos (si el golpe lo incapacita o le sobran PM),
+  Reanimar y Escabullirse incesantemente. No usa Repulsión, Drenaalmas, Animar nodos ni Respuesta nodal.
+- [x] En línea: Control canóptico (y el Rebaño mutante) transmiten el grupo y lo que el constructo recupera.
+- [x] Movimientos libres (Reanimar y los de otros comandos) con toques en 2D y 3D; tocar otro agente los omite.
+- [x] Probado en el navegador (7-dic-2026): Manipulador, Esclavo, Reanimar con su Correr, Repulsión, Respuesta nodal, Centinela
+  armado y la computadora con el Círculo.

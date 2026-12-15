@@ -140,7 +140,7 @@ export function elegirCombate(est, { nombres, opciones }) {
   };
   const etiqueta = o => o.tipo === "golpe"
     ? C.golpe(o.con, o.con === "crit" ? est.pools[i].w.dmgC : est.pools[i].w.dmgN)
-    : C.bloqueo(o.con, o.contra);
+    : C.bloqueo(o.con, o.contra, !!o.hojas);
   const botones = opciones.map(o => `<button class="topc ${o.tipo}" data-v='${JSON.stringify(o)}'>${esc(etiqueta(o))}</button>`).join("");
   return preguntar(`<h2>${esc(C.titulo)}</h2><p class="tquien">${esc(C.turno(nombres[i]))}</p>
     ${pool(0)}${pool(1)}<div class="topciones">${botones}</div><p class="tnota">${esc(C.nota)}</p>`,

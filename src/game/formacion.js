@@ -149,6 +149,9 @@ export function gruposDeElecciones(b) {
   return grupos;
 }
 export const elegidoGrupo = (b, g) => elegidoDe(b, g.miembros[0]);
+// opciones que ya no se pueden elegir para x: las de una elección "única" ya tomadas y las que llegaron a su `max` por comando
+export const agotadas = (b, x) => { const ya = tomadas(b, x);
+  return x.e.opciones.filter(o => (x.e.unica && ya.includes(o.id)) || (o.max && ya.filter(id => id === o.id).length >= o.max)).map(o => o.id); };
 export function elegirOpcion(b, grupo, id) {
   if (!grupo.e.opciones.some(o => o.id === id)) return false;
   if (grupo.e.unica && grupo.miembros.some(x => tomadas(b, x).includes(id))) return false;

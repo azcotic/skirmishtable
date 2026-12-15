@@ -19,7 +19,8 @@ import { hint, logEl, logHooks, logLine, logRemote } from '../ui/dom.js';
 import { renderMinis } from '../ui/minis.js';
 import { doUndo, refreshSight, snapshot, tray, undoStack } from '../ui/panels.js';
 import { minis, onMinisChange, setMinisSides } from '../view3d/units.js';
-import { cleanDiceTrays, cleanMinis, cleanMission, cleanOps, cleanStrings, cleanTray, newRoomCode, parseRoomHash, pickSeat, updateProblem } from './protocol.js';
+import { cleanDiceTrays, cleanMinis, cleanMission, cleanOps, cleanStrings, cleanTray, hideSecrets, newRoomCode, parseRoomHash, pickSeat, updateProblem } from './protocol.js';
+import { OCULTO, fusionarSecretos, ocultarSecretos } from '../game/misiones.js';
 import { exportDice, onDiceChange, renderDice, setDiceTray } from '../ui/dicetray.js';
 import { onOpsChange, opsState, renderOps, setOpsState } from '../ui/ops.js';
 import { TTS_OPS } from '../data/tts-ops.js';
@@ -98,6 +99,33 @@ export function exportGame() {
 const sig = g => JSON.stringify(g);
 // what goes on the wire: an imported map travels with its definition (guests don't have it)
 export function outGame(g = exportGame()) { return imported(g.map) ? { ...g, mapDef: MAPS[g.map] } : g; }
+// what this browser sends to the others: without its side's unrevealed secrets (Tac Op, Primary, Reboot pick)
+const wire = (g = exportGame()) => hideSecrets(outGame(g), net.seat);
+
+/* ---------- this side's secrets: kept here, never sent until revealed ---------- */
+const SECRET = "skirmishtable.secreto.";
+const KEYS = ["tac", "prim", "reinicio"];
+const isSeat = s => s === 0 || s === 1;
+// a copy in this tab, so a reload doesn't lose them (the host only ever has OCULTO for them)
+function keepSecrets() {
+  if (!online() || !isSeat(net.seat)) return;
+  const m = opsState.mision;
+  if (!m) return;
+  const mine = Object.fromEntries(KEYS.map(k => [k, m[k] ? m[k][net.seat] : null]));
+  try { sessionStorage.setItem(SECRET + net.code, JSON.stringify(mine)); } catch (e) {}
+}
+// what this side knows of its own secrets: the game it has now, or the copy in this tab
+function mySecrets() {
+  const m = opsState.mision || {}, s = net.seat;
+  let saved = {};
+  try { saved = JSON.parse(sessionStorage.getItem(SECRET + net.code)) || {}; } catch (e) {}
+  const ok = v => v !== null && v !== undefined && v !== OCULTO;
+  return Object.fromEntries(KEYS.map(k => {
+    const v = m[k] ? m[k][s] : null;
+    return [k, [0, 1].map(i => i !== s ? null : ok(v) ? v : ok(saved[k]) ? saved[k] : null)];
+  }));
+}
+let autoSends = 0;   // updates sent on our own after applying a game (our side's catch-up): a cap so two browsers never ping-pong
 
 export function applyGame(g) {
   if (!g || typeof g !== "object") return;
@@ -125,8 +153,20 @@ export function applyGame(g) {
     if (JSON.stringify(m) !== JSON.stringify(minis.sides)) setMinisSides(m);
     renderMinis();
     if (g.dice) setDiceTray(cleanDiceTrays(g.dice));
-    if (g.mission) setOpsState(cleanMission(g.mission, TTS_OPS));
-    renderAll();
+    let arrived = null;
+    if (g.mission) {
+      const ms = cleanMission(g.mission, TTS_OPS);
+      arrived = sig(ms.mision);
+      // our side's secrets come back as OCULTO (we never sent them): keep the ones we know
+      if (online() && isSeat(net.seat)) fusionarSecretos(ms.mision, mySecrets(), net.seat);
+      setOpsState(ms);
+    }
+    renderAll();   // (before painting, the mission catches up on what the other browser couldn't do: misionjuego.js)
+    // a player whose browser added something the other couldn't (its own secret Tac Op's points, a reveal, Reboot's
+    // inert objective) sends it back once
+    if (arrived !== null && net.role === "guest" && isSeat(net.seat) && sig(ocultarSecretos(opsState.mision, net.seat)) !== arrived) {
+      if (autoSends < 2) { autoSends++; queueMicrotask(() => { lastSig = ""; flush(); }); }
+    } else autoSends = 0;
   } finally {
     applying = false; logHooks.mute = false;
     lastSig = sig(exportGame()); outbox = [];
@@ -162,10 +202,12 @@ function flush() {
   if (s === lastSig && !fair.pending()) { outbox = []; return; }   // nothing changed: log lines were local feedback; a roll still to send goes even if it changed nothing
   if (net.role === "host") {
     net.v++;
-    send({ t: "state", v: net.v, game: outGame(g), log: outbox, from: selfId, rolls: fair.take() });
+    keepSecrets();
+    send({ t: "state", v: net.v, game: wire(g), log: outbox, from: selfId, rolls: fair.take() });
     saveHost();
   } else if (net.hostId && mayPlay()) {
-    send({ t: "update", base: net.v, game: outGame(g), log: outbox, rolls: fair.take() }, net.hostId);
+    keepSecrets();
+    send({ t: "update", base: net.v, game: wire(g), log: outbox, rolls: fair.take() }, net.hostId);
   }
   lastSig = s; outbox = [];
 }
@@ -210,7 +252,7 @@ function hostMessage(m, from) {
     delete net.peers[from];
     const seat = pickSeat(net.peers, net.seat, m.want);
     net.peers[from] = seat;
-    send({ t: "welcome", seat, v: net.v, game: outGame(), log: recentLog() }, from);
+    send({ t: "welcome", seat, v: net.v, game: wire(), log: recentLog() }, from);
     if ((net.seat === 0 || net.seat === 1) && seat === 1 - net.seat) fair.pair(from, net.seat);   // the other player: roll together from now on
     note(`<b>Online:</b> a player joined — ${seat === null ? "watching" : "playing " + SIDE[seat]}.`);
     sendRoster();
@@ -224,7 +266,7 @@ function hostMessage(m, from) {
     else if (from === fair.peer()) why = fair.verify(prev, m.game, m.rolls);
     if (why) {
       if (Array.isArray(m.rolls) && m.rolls.length) note(`<b>Online:</b> ${seatName(seat)}'s roll wasn't used: ${esc(why)}.`);
-      send({ t: "state", v: net.v, game: outGame(), resync: why }, from); return;
+      send({ t: "state", v: net.v, game: wire(), resync: why }, from); return;
     }
     const kinds = fair.kinds(m.rolls);
     snapshot();                             // the host's undo covers everyone's actions
@@ -232,7 +274,7 @@ function hostMessage(m, from) {
     if (kinds.length) undoStack.length = 0;   // a shared roll (shot, fight or dice box) can't be undone
     addLines(m.log);
     net.v++;
-    send({ t: "state", v: net.v, game: outGame(), log: m.log, from, rolls: Array.isArray(m.rolls) ? m.rolls : [] });
+    send({ t: "state", v: net.v, game: wire(), log: m.log, from, rolls: Array.isArray(m.rolls) ? m.rolls : [] });
     saveHost();
     renderFair();
   } else if (m.t === "undo") {

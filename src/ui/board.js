@@ -15,6 +15,7 @@ import { engagements } from '../engine/engage.js';
 import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
 import { coneShadows, sightCone, visibilityPolygon } from '../engine/sight.js';
 import { BH, BW, DECOR, DROPZONES, MAP, OBJECTIVES, OPS, OVERHEAD, TERRAIN } from '../engine/world.js';
+import { controlDe } from '../engine/objetivos.js';
 import { pump } from '../net/sync.js';
 import { NS, el, lienzo, svg, derecho } from './dom.js';
 import { transformRaiz } from './vista2d.js';
@@ -24,6 +25,7 @@ import { zonaActiva } from './despliegue.js';
 import { refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { sincronizarBrechas } from '../game/kommandos.js';
 import { TIPOS, objetivosDeMapa } from '../game/marcadores.js';
+import { ANCHO_MATRIZ, cerrarControles, matrizDe, sincronizarLPA } from '../game/canoptico.js';
 import { options } from './options.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { THREAT_COL, dragThreat, threatImageURL, threatLabel, threatLevel } from './threat.js';
@@ -31,7 +33,7 @@ export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across
 import { sync3DOps, sync3DOverlay, three, view3D } from '../view3d/table3d.js';
 import { retrato } from '../view3d/units.js';
 
-let gStatic, gObj, gOps, gOverlay, gTags;
+let gStatic, gObj, gOps, gOverlay, gTags, gMis;
 // how climbing this terrain is priced under the current ruleset
 function climbText(z) {
   const M = RULES.moves, can = [["reposition", M.primary], ["dash", M.secondary], ["charge", M.charge]]
@@ -147,6 +149,7 @@ export function buildStatic() {
   gOverlay = el("g", {"pointer-events":"none"});
   gOps = el("g", {});
   gTags = el("g", {"pointer-events":"none"});   // shot tags, above the tokens
+  gMis = el("g", {"pointer-events":"none", class:"mis-capa"});   // marcadores de misión sueltos y cargados (src/ui/misiones.js)
 }
 // Fine maps: the terrain grid drawn as merged cell rectangles, one SVG path per kind
 // and height so thousands of footprint cells stay a handful of DOM nodes.
@@ -209,12 +212,8 @@ function renderFineTerrain() {
 function renderObjectives() {
   gObj.innerHTML = "";
   for (const o of OBJECTIVES) {
-    const contest = [0, 0];
-    for (const op of OPS) {
-      if (!op.alive) continue;
-      if (dist(op.x, op.y, o.x, o.y) - opR(op) - OBJ_R <= CTRL + 1e-9) contest[op.team] += op.apl;
-    }
-    const owner = contest[0] > contest[1] ? 0 : contest[1] > contest[0] ? 1 : -1;
+    const cd = controlDe(o, OPS), contest = cd.apl;   // el mismo control que puntúa (con los objetivos cargados)
+    const owner = cd.controla === 0 || cd.controla === 1 ? cd.controla : -1;
     el("circle", {cx:px(o.x), cy:px(o.y), r:px(OBJ_R), fill:"#cbbfa4", stroke:"#8a7c60", "stroke-width":2}, gObj);
     el("circle", {cx:px(o.x), cy:px(o.y), r:px(OBJ_R)+4, fill:"none",
       stroke: owner===-1 ? "#8a7c60" : TEAMCOL[owner], "stroke-width": owner===-1?1:3,
@@ -222,8 +221,57 @@ function renderObjectives() {
     el("text", {x:px(o.x), y:px(o.y)+4, "text-anchor":"middle", fill:"#5a5040",
       "font-family":"'JetBrains Mono',monospace", "font-size":10, "font-weight":600}, gObj)
       .textContent = owner===-1 ? "—" : T.terreno.objetivo(contest[owner]);
+    // marcas de las operaciones (src/ui/misiones.js): transmitiendo (anillo dorado que late) y chapitas (asegurado,
+    // saqueado, orbe, datos, inerte, descargado, dispositivos, mártires, barrido / despejado)
+    const mk = marcasObjetivo.de(o.id);
+    if (!mk) continue;
+    const cx = px(o.x), cy = px(o.y), R = px(OBJ_R);
+    const chapa = (dx, fill, glifo, titulo, color = "#14110e") => {
+      const g = el("g", {class: "obj-marca", "pointer-events": "none"}, gObj);
+      el("circle", {cx: cx + dx, cy: cy - R - 2, r: 11, fill, stroke: "#14110e", "stroke-width": 1.5}, g);
+      el("text", {x: cx + dx, y: cy - R + 3, "text-anchor": "middle", fill: color, "font-size": 13, "font-weight": 800}, g).textContent = glifo;
+      g.appendChild(document.createElementNS(NS, "title")).textContent = titulo;
+    };
+    if (mk.transmite) el("circle", {cx, cy, r: R + 10, fill: "none", stroke: "#e2b23c", "stroke-width": 3, "stroke-dasharray": "5 4", class: "obj-transmite", "pointer-events": "none"}, gObj);
+    const ch = mk.chapas || [];   // chapitas en fila sobre el objetivo: asegurado, transmitiendo, saqueado, orbe, datos…
+    ch.forEach((c, k) => chapa((k - (ch.length - 1) / 2) * 24, c.fill === 'bando0' ? TEAMCOL[0] : c.fill === 'bando1' ? TEAMCOL[1] : c.fill, c.glifo, c.titulo, c.color));
+  }
+  pintarMarcadoresMision();
+}
+// marcadores de misión en la mesa (estandarte, Inteligencia, Recuperación) y lo que lleva cada agente
+function pintarMarcadoresMision() {
+  if (!gMis) return;
+  gMis.innerHTML = "";
+  if (gMis.parentNode && gMis.parentNode.lastChild !== gMis) gMis.parentNode.appendChild(gMis);   // encima de las fichas
+  const col = f => f === 'bando0' ? TEAMCOL[0] : f === 'bando1' ? TEAMCOL[1] : f;
+  const gu = marcasObjetivo.guias();   // tu táctica: el territorio rival y la línea de los flancos
+  if (gu) {
+    const z = gu.zona;
+    const r = el("rect", {x: px(z.x), y: px(z.y), width: px(z.w), height: px(z.h), fill: TEAMCOL[gu.bando], "fill-opacity": 0.07,
+      stroke: TEAMCOL[gu.bando], "stroke-width": 2, "stroke-dasharray": "10 8", "stroke-opacity": 0.55, class: "mis-territorio"}, gMis);
+    r.appendChild(document.createElementNS(NS, "title")).textContent = gu.texto;
+    if (gu.linea) el("line", {x1: px(gu.linea[0]), y1: px(gu.linea[1]), x2: px(gu.linea[2]), y2: px(gu.linea[3]), stroke: TEAMCOL[gu.bando],
+      "stroke-width": 3, "stroke-dasharray": "4 6", "stroke-opacity": 0.8, class: "mis-flanco"}, gMis);
+  }
+  for (const k of marcasObjetivo.sueltos()) {
+    const g = el("g", {class: "mis-suelto"}, gMis), x = px(k.x), y = px(k.y), r = 10;
+    el("polygon", {points: `${x},${y - r} ${x + r},${y} ${x},${y + r} ${x - r},${y}`, fill: col(k.fill), stroke: "#14110e", "stroke-width": 1.5}, g);
+    el("text", {x, y: y + 4, "text-anchor": "middle", fill: k.color || "#14110e", "font-size": 11, "font-weight": 800}, g).textContent = k.glifo;
+    g.appendChild(document.createElementNS(NS, "title")).textContent = k.titulo;
+  }
+  for (const k of marcasObjetivo.cargados()) {
+    const o = OPS.find(p => p.id === k.lleva);
+    if (!o || !o.alive) continue;
+    const R = px(opR(o)), x = px(o.x) - R * 0.8, y = px(o.y) - R * 0.8 - k.i * 14;
+    const g = el("g", {class: "mis-cargado"}, gMis);
+    el("rect", {x: x - 8, y: y - 8, width: 16, height: 16, rx: 3, fill: col(k.fill), stroke: "#14110e", "stroke-width": 1.5}, g);
+    el("text", {x, y: y + 4, "text-anchor": "middle", fill: k.color || "#14110e", "font-size": 11, "font-weight": 800}, g).textContent = k.glifo;
+    g.appendChild(document.createElementNS(NS, "title")).textContent = k.titulo;
   }
 }
+// quién pone marcas en los objetivos (src/ui/misiones.js): (idObjetivo) => { asegurado, transmite, saqueado } | null
+// sueltos(): [{ x, y, glifo, fill, titulo }] y cargados(): [{ lleva: id del agente, i, glifo, fill, titulo }]
+export const marcasObjetivo = { de: () => null, sueltos: () => [], cargados: () => [], guias: () => null };
 // la chapita del número: círculo = aliado, rombo = enemigo (no depende del color); con `texto` lleva el número del agente
 function chapaBando(g, x, y, op, fill, texto) {
   const o = op.ready ? 1 : 0.55, ali = !esquemaTelefono() || esAliado(op.team);
@@ -268,6 +316,15 @@ function renderOps() {
       "clip-path":"circle(50%)", "pointer-events":"none"}, gOps), px(m.x), px(m.y)).appendChild(
       document.createElementNS(NS, "title")).textContent = t.name;
   }
+  // Matriz de nodos de obeliscos (Círculo Canóptico): franjas de 20 mm entre nodos a 6″ o menos, bajo los nodos
+  for (const s of [0, 1]) {
+    const mat = matrizDe(tray.marcadores, s, OPS, tray.manipulador);
+    for (const [a, b] of mat.enlaces) {
+      el("line", {x1:px(a.x), y1:px(a.y), x2:px(b.x), y2:px(b.y), stroke:"#0a1418", "stroke-width":px(ANCHO_MATRIZ) + 3, opacity:.5, "stroke-linecap":"round", "pointer-events":"none"}, gOps);
+      el("line", {x1:px(a.x), y1:px(a.y), x2:px(b.x), y2:px(b.y), stroke:"#3ed860", "stroke-width":px(ANCHO_MATRIZ), opacity:.35, "pointer-events":"none"}, gOps);
+      el("line", {x1:px(a.x), y1:px(a.y), x2:px(b.x), y2:px(b.y), stroke:TEAMCOL[s], "stroke-width":1.5, "stroke-dasharray":"6 4", opacity:.9, "pointer-events":"none"}, gOps);
+    }
+  }
   // marcadores de la mesa (tray.marcadores: humo, nube, depósitos, barricadas...): un solo dibujo para todos.
   // Los objetivos del mapa se dibujan aparte (OBJECTIVES), así que aquí se saltan los de tipo 'objetivo'.
   for (const m of tray.marcadores || []) {
@@ -280,6 +337,15 @@ function renderOps() {
       ? el("line", {...seg, stroke:m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color, "stroke-width":Math.max(5, px(m.r * 2) + 1), "stroke-dasharray":m.tipo === "escalera" ? "6 4" : null}, gOps)
       : el("circle", {cx:px(m.x), cy:px(m.y), r:px(m.r), fill:t.color, opacity:.45, stroke:t.color, "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
     nodo.appendChild(document.createElementNS(NS, "title")).textContent = T.marcadores[m.tipo] || m.tipo;
+    if (m.tipo === "nodo") {   // Nodo de obeliscos: aro del color del bando y un obelisco verde encima
+      const cx = px(m.x), cy = px(m.y), r = px(m.r);
+      el("circle", {cx, cy, r, fill:"#0a1418", stroke:m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color, "stroke-width":2.5, "pointer-events":"none"}, gOps);
+      el("polygon", {points:`${cx},${cy - r * .85} ${cx + r * .42},${cy} ${cx},${cy + r * .85} ${cx - r * .42},${cy}`, fill:"#3ed860", stroke:"#b8ffc8", "stroke-width":1, "pointer-events":"none"}, gOps)
+        .appendChild(document.createElementNS(NS, "title")).textContent = T.marcadores.nodo;
+      // su número (Nodo 1, 2, 3: como en la ventana para moverlos)
+      const n = (tray.marcadores || []).filter(x => x.tipo === "nodo" && x.equipo === m.equipo).indexOf(m) + 1;
+      derecho(el("text", {x:cx + r * 1.1, y:cy - r * .6, "font-size":Math.max(10, r * 1.1), "font-weight":700, fill:"#0a1418", stroke:"#b8ffc8", "stroke-width":3, "paint-order":"stroke", "pointer-events":"none"}, gOps), cx + r * 1.1, cy - r * .6).textContent = n;
+    }
   }
   // engaged pairs: a red ring round both models and a line between them
   for (const [a, b] of engagements()) {
@@ -630,12 +696,22 @@ export function renderTray() {
 }
 // Con la opción de objetivos colocables, los marcadores de tipo 'objetivo' se suman a los del mapa; sin ella,
 // solo valen los del mapa. Se mantiene OBJECTIVES (motor) en su sitio, sin tocar el motor.
+// (lista de objetivos) => lista ajustada (src/ui/misionjuego.js)
+export const ajusteObjetivos = [];
 function sincronizarObjetivos() {
   const base = (MAP && MAP.objectives) || [];
-  const quiero = options.objetivosColocables === 'si' ? objetivosDeMapa(base, tray.marcadores) : JSON.parse(JSON.stringify(base));
+  let quiero = options.objetivosColocables === 'si' ? objetivosDeMapa(base, tray.marcadores) : JSON.parse(JSON.stringify(base));
+  for (const f of ajusteObjetivos) quiero = f(quiero);   // objetivos cargados (Células de energía): van con quien los lleva
   if (JSON.stringify(quiero) !== JSON.stringify(OBJECTIVES)) OBJECTIVES.splice(0, OBJECTIVES.length, ...quiero);
 }
+// lo que se revisa antes de cada pintado (la misión: notas de asesinato, bajas, marcadores cargados; src/ui/ops.js)
+export const antesDePintar = [];
 export function renderAll(cursor) {
+  for (const f of antesDePintar) f();
+  // Círculo Canóptico: +1 LPA a sus agentes en la matriz de nodos de obeliscos (se pone y se quita según dónde estén)
+  sincronizarLPA(OPS, [0, 1].map(s => matrizDe(tray.marcadores, s, OPS, tray.manipulador)));
+  const geo = cerrarControles(OPS);   // Control canóptico: el constructo ya hizo su acción libre; se vuelve al Geomante
+  if (geo && geo.alive && geo.ready && state.sel && state.sel.id !== geo.id) state.sel = geo;
   if (actualizarBandos()) buildStatic();   // verde = aliado, rojo = enemigo, según quién mira (las zonas del mapa cambian de color)
   sincronizarObjetivos();
   sincronizarBrechas(tray.marcadores);   // Abrir brecha (Orkomandos): terreno accesible junto a cada marcador de Brecha

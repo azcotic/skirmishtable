@@ -12,13 +12,14 @@ import { chopIncrements, frontSteps } from '../engine/movement.js';
 import { LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
 import { alReiniciarGestos } from '../ui/gestos.js';
 import { RULES, fmtIn } from '../rules/index.js';
-import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, rangeRings, shotEye, shotHit } from '../ui/board.js';
+import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, marcasObjetivo, rangeRings, shotEye, shotHit } from '../ui/board.js';
+import { controlDe } from '../engine/objetivos.js';
 import { engagements } from '../engine/engage.js';
 import { placeMarkerAt } from '../ui/ops.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { esTactil, hint } from '../ui/dom.js';
 import { T } from '../i18n/es.js';
-import { armDrag, clickOp, opMenuAt, setBoardPicker, tocarDestino } from '../ui/input.js';
+import { armDrag, clickOp, omitirRecolocar, opMenuAt, setBoardPicker, tocarDestino } from '../ui/input.js';
 import { colocarEn, despliegueActivo } from '../ui/despliegue.js';
 import { closeOpMenu } from '../ui/opmenu.js';
 import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
@@ -26,6 +27,7 @@ import { coneShadows, sightCone, visibilityPolygon } from '../engine/sight.js';
 import { opR } from '../engine/geometry.js';
 import { tray } from '../ui/panels.js';
 import { TIPOS } from '../game/marcadores.js';
+import { ANCHO_MATRIZ, matrizDe } from '../game/canoptico.js';
 import { addModels, ensureManifest, faltaDelMapa, hasModels, progress, retryFailed, setRedraw, steamRemembered, useSteamSource } from './models.js';
 import { onMinisChange, unitObject } from './units.js';
 import { onOptionChange, options } from '../ui/options.js';
@@ -460,6 +462,14 @@ function dibujarMarcador3D(g, m) {
   if (!t) return;
   const hex = parseInt(t.color.slice(1), 16);
   let obj;
+  if (m.tipo === "nodo") {   // Nodo de obeliscos (Círculo Canóptico): peana del color del bando y un obelisco verde que brilla
+    const pie = new THREE.Mesh(geo("disco", () => new THREE.CylinderGeometry(1, 1, 0.04, 32)), flatMat(parseInt(TEAMCOL[m.equipo === 1 ? 1 : 0].slice(1), 16), 0.95));
+    pie.scale.set(m.r, 3, m.r); pie.position.set(m.x, 0.06, m.y);
+    const ob = new THREE.Mesh(geo("obelisco", () => new THREE.OctahedronGeometry(1, 0)), flatMat(0x3ed860, 0.95));
+    ob.scale.set(m.r * 0.45, m.r * 1.6, m.r * 0.45); ob.position.set(m.x, 0.12 + m.r * 1.6, m.y);
+    g.add(pie); g.add(ob);
+    return;
+  }
   if (m.tipo === "humo" || m.tipo === "nube") {
     obj = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(hex, 0.5));
     obj.scale.setScalar(m.r); obj.position.set(m.x, 0.01, m.y);
@@ -490,6 +500,16 @@ export function sync3DOverlay() {
   // marcadores de la mesa (tray.marcadores): se rehacen con el overlay en cada dibujo, así aparecen al colocarlos
   // y desaparecen al retirarse. Los objetivos del mapa se dibujan aparte.
   for (const m of tray.marcadores || []) if (m.tipo !== "objetivo" && !(m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k))) dibujarMarcador3D(g, m);
+  // Matriz de nodos de obeliscos (Círculo Canóptico): franjas verdes de 20 mm entre los nodos unidos
+  for (const s of [0, 1]) for (const [a, b] of matrizDe(tray.marcadores, s, OPS, tray.manipulador).enlaces) {
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    if (L < 1e-6) continue;
+    const banda = new THREE.Mesh(geo("trailbox", () => new THREE.PlaneGeometry(1, 1)), flatMat(0x3ed860, 0.35));
+    banda.scale.set(ANCHO_MATRIZ, L, 1);
+    banda.rotation.set(-Math.PI / 2, Math.atan2(b.x - a.x, b.y - a.y), 0, "YXZ");
+    banda.position.set((a.x + b.x) / 2, 0.045, (a.y + b.y) / 2);
+    g.add(banda);
+  }
   const d = state.drag, eye = shotEye();
   if (eye) sightShade(g, eye);
   const threat = dragThreat();
@@ -648,6 +668,7 @@ function init3D() {
     if (!t || ev.pointerId !== t.pid || (state.mode !== "target" && !t.dedo)) return;
     if (Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 10 || performance.now() - t.t > 700) return;   // fue un giro de cámara, no un toque
     if (t.suelo) { const p = view3D && three && groundPick(ev); if (p) tocarDestino(p[0], p[1], p[2]); return; }
+    if (t.dedo) omitirRecolocar(t.id);   // movimiento libre pendiente: tocar otro agente lo omite
     clickOp(t.id, true);
   });
   window.addEventListener("pointercancel", () => { tapFicha = null; });
@@ -776,12 +797,7 @@ export function build3DScene() {
     zone.position.set(dz.x + dz.w/2, 0.02, dz.y + dz.h/2);
     g.add(zone);
   }
-  // objectives
-  for (const o of OBJECTIVES) {
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(OBJ_R, OBJ_R, 0.08, 28), mat3d("obj", {color: 0xcbbfa4, roughness: 1}));
-    d.position.set(o.x, 0.04, o.y);
-    g.add(d);
-  }
+  // objectives: drawn with the operatives (marcasMision3D), so a carried one follows its carrier
   // terrain: scanned meshes where we can, extruded rects elsewhere. Pieces are stored
   // in board coords with angle a; raw OBJ vertices rotated by a about y is exactly the
   // TTS placement (the OBJ X-flip and the z-flip cancel into a rotation) — no mirror.
@@ -853,6 +869,64 @@ function rangeMat(hex, opacity) {
   }
   return rangeMats[k];
 }
+// Los objetivos y la misión en la mesa 3D, como en el mapa 2D (board.js, marcasObjetivo de src/ui/misiones.js): el disco
+// del objetivo (con los modelos de TTS, solo si se movió: Células de energía), un aro del color de quien lo controla, el
+// aro dorado si está transmitiendo, las chapitas (asegurado, saqueado, orbe, datos, inerte…), los marcadores de misión
+// sueltos y la guía de territorio de tu táctica. Todo con geometrías y materiales compartidos: nada que liberar.
+const teamHex = s => parseInt(TEAMCOL[s].slice(1), 16);
+const colMarca = f => f === "bando0" ? TEAMCOL[0] : f === "bando1" ? TEAMCOL[1] : f;
+function marcasMision3D(g) {
+  const base = (MAP && MAP.objectives) || [], propios = !hasModels(MAP);
+  for (const o of OBJECTIVES) {
+    const orig = base.find(b => b.id === o.id);
+    if (propios || !orig || Math.hypot(orig.x - o.x, orig.y - o.y) > 0.05) {
+      const mt = mat3d("obj", {color: 0xcbbfa4, roughness: 1});
+      mt.userData.shared = true;
+      const d = new THREE.Mesh(geo(`obj ${OBJ_R}`, () => new THREE.CylinderGeometry(OBJ_R, OBJ_R, 0.08, 28)), mt);
+      d.position.set(o.x, 0.04, o.y); d.receiveShadow = true;
+      g.add(d);
+    }
+    const cd = controlDe(o, OPS), owner = cd.controla === 0 || cd.controla === 1 ? cd.controla : -1;
+    const aro = new THREE.Mesh(torus(OBJ_R + 0.2, owner === -1 ? 0.035 : 0.07, 40), flatMat(owner === -1 ? 0x8a7c60 : teamHex(owner), owner === -1 ? 0.6 : 0.95));
+    aro.rotation.x = Math.PI / 2; aro.position.set(o.x, 0.1, o.y);
+    g.add(aro);
+    const mk = marcasObjetivo.de(o.id);
+    if (!mk) continue;
+    if (mk.transmite) {
+      const t = new THREE.Mesh(torus(OBJ_R + 0.55, 0.08, 40), flatMat(0xe2b23c, 0.9));
+      t.rotation.x = Math.PI / 2; t.position.set(o.x, 0.16, o.y);
+      g.add(t);
+    }
+    const ch = mk.chapas || [];
+    ch.forEach((c, k) => {
+      const s = cachedText(c.glifo, c.color || "#14110e", colMarca(c.fill), 0.95);
+      s.position.set(o.x + (k - (ch.length - 1) / 2) * 1.1, 1.3, o.y);
+      g.add(s);
+    });
+  }
+  for (const k of marcasObjetivo.sueltos()) {   // estandarte, Inteligencia, Recuperación en la mesa: un rombo con su glifo
+    const r = new THREE.Mesh(geo("rombo", () => new THREE.OctahedronGeometry(1, 0)), flatMat(parseInt(colMarca(k.fill).slice(1), 16), 0.95));
+    r.scale.set(0.32, 0.42, 0.32); r.position.set(k.x, 0.45, k.y);
+    g.add(r);
+    const s = cachedText(k.glifo, k.color || "#14110e", colMarca(k.fill), 0.75);
+    s.position.set(k.x, 1.15, k.y);
+    g.add(s);
+  }
+  const gu = marcasObjetivo.guias();   // tu táctica: el territorio rival y la línea de los flancos
+  if (gu) {
+    const z = gu.zona, hex = teamHex(gu.bando);
+    const p = new THREE.Mesh(geo("trailbox", () => new THREE.PlaneGeometry(1, 1)), flatMat(hex, 0.08));
+    p.scale.set(z.w, z.h, 1); p.rotation.x = -Math.PI / 2; p.position.set(z.x + z.w / 2, 0.022, z.y + z.h / 2);
+    g.add(p);
+    if (gu.linea) ribbon(g, gu.linea[0], gu.linea[1], 0.05, gu.linea[2], gu.linea[3], 0.05, 0.08, hex, 0.8);
+  }
+}
+// lo que lleva cada agente (marcadores cargados): id del agente -> [{ i, glifo, fill, color }]
+function cargadosPorAgente() {
+  const out = {};
+  for (const k of marcasObjetivo.cargados()) (out[k.lleva] = out[k.lleva] || []).push(k);
+  return out;
+}
 // The operatives are redrawn from scratch on every render, but out of shared geometries,
 // materials and per-operative miniature clones: a redraw makes plain objects, no GPU work.
 export function sync3DOps() {
@@ -870,6 +944,8 @@ export function sync3DOps() {
     ribbon(g, a.x, a.y, (a.z || 0) + 0.1, b.x, b.y, (b.z || 0) + 0.1, 0.07, ENGAGE_HEX);
     engageRing(g, a.x, a.y, opR(a), a.z); engageRing(g, b.x, b.y, opR(b), b.z);
   }
+  marcasMision3D(g);
+  const lleva = cargadosPorAgente();
   let anim = false, minis = false;
   for (const op of OPS) {
     if (!op.alive) continue;
@@ -944,6 +1020,11 @@ export function sync3DOps() {
     const wl = woundSprite(op);       // "12/15" over every model, as TTS wound counters show
     wl.position.set(op.x, 1.62, op.y);
     og.add(wl);
+    for (const k of lleva[op.id] || []) {   // marcadores que lleva: una chapita sobre su nombre, como en el mapa 2D
+      const s = cachedText(k.glifo, k.color || "#14110e", colMarca(k.fill), 0.85);
+      s.position.set(op.x, 2.9 + k.i * 0.9, op.y);
+      og.add(s);
+    }
   }
   const idle = minis && options.idle === "on";
   IDLE.on.value = idle ? 1 : 0;       // off: they stand in the rest pose
@@ -1027,6 +1108,7 @@ export function setView(to3d) {
     if (!window.THREE || !THREE.OrbitControls) { note.textContent = T.vista.sin3d; setView(false); return; }
     if (!three) init3D();
     build3DScene();
+    sync3DOverlay();   // los marcadores de la mesa (nodos, humo...) colocados mientras se veía el mapa 2D
     // the exact models when the pack is there (else the decimated scans), with progress
     // (or from Steam, when this viewer chose that before)
     ensureManifest().then(m => {

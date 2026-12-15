@@ -110,6 +110,37 @@ La IA compara cada jugada con el control actual (parámetro `mover`) y usa estos
 El campo `razon.obj` (`ganan`, `pierden`, `disputa`), `razon.romper` y `razon.sostiene` de cada plan explican la
 decisión en el registro (`explicar` en `src/ui/ia.js`).
 
+#### Misiones (ya implementado: `valorMision`, `bonoBaja` y `metaDe` en `src/ai/facil.js`)
+
+Antes de decidir, `src/ui/ia.js` arma con `contextoIA(bando)` (`src/ui/misionjuego.js`) lo que **su bando puede saber**:
+la crítica, su táctica y lo que está en la mesa. La misión pasa antes por `ocultarSecretos(m, rival)`
+(`src/game/misiones.js`): la táctica, la primaria y la elección de Reiniciar del humano le llegan como `'?'` y
+`tacticaDe` las trata como desconocidas. La IA **nunca** lee los secretos del rival.
+
+El contexto trae: los objetivos donde su bando puede hacer una acción de misión (`accionables`, de la crítica o de su
+táctica, con `candidatos`; Saquear sin el tope del PI ya cubierto), los marcadores que le conviene recoger (su
+Inteligencia, el estandarte rival, los objetivos de Células de energía), puntos de **meta** con su peso y, según su
+táctica, el territorio rival (Enviado: solo el agente enviado; Plantar estandarte: a más de 5″ de los bordes
+neutrales; Flanco: un punto en cada flanco), Rastrear y los bonos por baja.
+
+| Peso (`PESOS`) | Qué premia |
+|---|---|
+| `accionMision` (6) | terminar controlando un objetivo accionable con al menos 1 PA libre (desde el PI 2); `ia.js` hace la acción después |
+| `recoger` (4) | terminar a distancia de control de un marcador que puede recoger, con 1 PA libre |
+| territorio (Enviado 5, estandarte 4, Flanco 1,5) | terminar del todo en el territorio rival |
+| `rastrear` (3) | Rastrear: oculto, sin enemigos que le disparen sin cobertura, a 6″ o menos de un enemigo y fuera de su zona de control |
+| `cargaRiesgo` (0,5) | quien lleva un marcador teme el riesgo un 50 % más |
+| `desbandada` (3, x2 con 12+ heridas) | por probabilidad de incapacitar desde 6″ o menos de la zona de despliegue rival |
+| `dominar` / `robar` / `barrer` (2) | por probabilidad de incapacitar (Barrer: si el blanco disputa un objetivo) |
+
+**Metas**: cada agente se acerca (peso `acercar`) a la meta que más vale por cercanía, `peso / (1 + distancia / 8)`:
+el objetivo sin controlar más cercano pesa 1, un objetivo accionable 1,4, un marcador 1,5, el territorio rival
+0,9–3 según la táctica. Así va hacia lo que puntúa su misión aunque esté lejos, no solo actúa cuando ya está encima.
+Todo son unas pocas distancias por destino: no encarece la búsqueda.
+
+**Explicación**: `razon.mision` y `razon.meta` llevan el motivo; lo que viene de su táctica solo se escribe en el
+registro si ya la reveló, para no delatarla.
+
 4. **Explicación**: el plan elegido guarda sus 2–3 términos más grandes para escribir el porqué en el registro.
 
 ### Probabilidades de dados (sin simular)

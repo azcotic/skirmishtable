@@ -21,7 +21,8 @@ import { renderMinis } from './ui/minis.js';
 import { mayControl, mayPlay, maySetUp, net, online, setAlCambiar, wireNet } from './net/sync.js';
 import { diceTrays, wireDice } from './ui/dicetray.js';
 import { wireDiceBox } from './ui/dicebox.js';
-import { wireOps } from './ui/ops.js';
+import { opsState, wireOps } from './ui/ops.js';
+import { wireMisiones } from './ui/misiones.js';
 import { wireHud, cancelarDuelo } from './ui/hud.js';
 import { wireDuelo } from './ui/duelo.js';
 import { wireHabilidades } from './ui/habilidades.js';
@@ -120,6 +121,7 @@ renderMinis();
 wireDice(side => mayPlay() && (!online() || net.seat === side));   // a dice box per side: online, roll in your own
 wireDiceBox();
 wireOps(side => mayControl({ team: side }), maySetUp);   // online: your own side's ops; the host sets the mission
+wireMisiones();                                          // botón y hoja «Misión», mazo animado y marcas de los objetivos
 wireStatusCards();
 wireNet();                      // host or join if the address says so (#host= / #room=)
 wireShare();                    // or open a shared snapshot (#game=)
@@ -138,4 +140,4 @@ if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 // Debug/test handle: live views of the engine modules and UI state, for the browser
 // console and the Playwright tests (e.g. skirmishtable.movement.findPath(...)).
 revisarRuta();                  // si la dirección es #/encuadres (solo desarrollo)
-window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA };
+window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState };

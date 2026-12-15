@@ -10,6 +10,7 @@ export default {
   id: "3348897103",
   ids: ["3348897103", "3352921015"],   // también la versión con modelos de Space Marine 2
   nombre: "Aquelarre Disforme",
+  arquetipos: ["Buscar y destruir", "Reconocimiento"],   // arquetipos de operación táctica: por confirmar en sus reglas de equipo
   prefijo: "ad",
   // reglas de facción (ids): su nombre y explicación, con nuestras palabras, en src/i18n/es.js (T.reglasFaccion). Astartes se
   // añade sola si algún agente lo es; las que se eligen antes de jugar (tácticas, plan) tienen su propia sección.

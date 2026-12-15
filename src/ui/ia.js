@@ -11,7 +11,9 @@ import { TEAMNAME, WPN } from '../config.js';
 import { OPS } from '../engine/world.js';
 import { state } from '../state.js';
 import { decidirActivacion } from '../ai/facil.js';
-import { doFight, doShoot, endActivation, refreshSight, snapshot, ventanaArdides } from './panels.js';
+import { doFight, doShoot, endActivation, refreshSight, snapshot, tray, ventanaArdides } from './panels.js';
+import { puedeUnica } from '../game/unicas.js';
+import { accionesDe, contextoIA, hacerAccionMision } from './misionjuego.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
 import { online } from '../net/sync.js';
 import { moverA } from './input.js';
@@ -36,7 +38,7 @@ export function explicar(plan) {
     case "cargar": t = P.cargar(op, b, r.esperado, r.incapacitar, r.recibido); break;
     case "combatir": t = P.combatir(op, b, r.esperado, r.incapacitar, r.recibido); break;
     case "objetivo": t = P.objetivo(op); break;
-    case "cubrirse": t = P.cubrirse(op) + (r.meta ? P.hacia : ""); break;
+    case "cubrirse": t = P.cubrirse(op) + (r.meta && !r.meta.motivo ? P.hacia : ""); break;
     case "avanzar": t = P.avanzar(op); break;
     default: t = P.esperar(op);
   }
@@ -50,13 +52,23 @@ export function explicar(plan) {
   if (r.romper) t += O.romper;
   if (plan.tipo === "esperar" && r.sostiene) t += O.sostener;
   else if (plan.tipo === "objetivo" && v && v.sostiene) t += O.sostener;
+  // la misión: lo que viene de su táctica solo se cuenta si ya la reveló (para no delatarla)
+  const mis = plan.mis, M = T.ia.mision, ve = x => x && x.motivo && (!x.tac || (mis && mis.revelada));
+  if (ve(r.mision)) t += M[r.mision.motivo];
+  else if (r.meta && ve(r.meta)) t += M.hacia[r.meta.motivo] || "";
   return t;
 }
+// lo que sabe la IA de la misión (sin los secretos del rival) para decidir
+const decidir = (bando, rng = Math.random, excluir = []) => {
+  const mis = contextoIA(bando), plan = decidirActivacion(bando, rng, excluir, mis);
+  if (plan) plan.mis = mis;
+  return plan;
+};
 
 
 export function sugerir() {
   const bando = bandoEnTurno();
-  const plan = bando === null ? null : decidirActivacion(bando);
+  const plan = bando === null ? null : decidir(bando);
   if (!plan) { hint(T.ia.sinPlan); return null; }
   state.sel = plan.op;
   const ataque = plan.pasos.find(p => p.blanco);
@@ -105,11 +117,11 @@ export async function jugarTurnoIA() {
     }
     hint(T.ia.pensando);
     await esperar(80);                       // deja que la pista se pinte antes de pensar
-    let plan = decidirActivacion(bando);
+    let plan = decidir(bando);
     // el rival humano puede responder al inicio de su activación (Vocogrito de la Garra Némesis)
     if (plan && !online()) {
       await ventanaArdides('inicioActivacion', { op: plan.op });
-      if (vocogritoBloquea(plan.op)) plan = decidirActivacion(bando, Math.random, [plan.op.id]);
+      if (vocogritoBloquea(plan.op)) plan = decidir(bando, Math.random, [plan.op.id]);
     }
     if (!plan) return;
     const op = plan.op, texto = explicar(plan);
@@ -141,6 +153,16 @@ export async function jugarTurnoIA() {
         await (paso.accion === "shoot" ? doShoot() : doFight());   // espera a que se resuelva (y a tus decisiones)
         await esperar(control.pausa);
       }
+    }
+    // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda
+    // mientras le queden PA (heurística sencilla: siempre valen la pena; nunca deja lo que lleva)
+    for (let n = 0; n < 3 && op.alive && op.ready; n++) {
+      const accion = accionesDe(op).find(id => id !== "misionDejar" && puedeUnica(op, id, OPS, tray).ok);
+      if (!accion) break;
+      state.sel = op; renderAll();
+      await esperar(control.pausa / 2);
+      if (!(await hacerAccionMision(op, accion))) break;
+      renderAll(); await esperar(control.pausa / 2);
     }
     if (op.alive && op.ready) endActivation(op);
   } catch (e) {                // un error en su jugada: se avisa y se detiene (el botón "Jugar su turno" lo reintenta)
