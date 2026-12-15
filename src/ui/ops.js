@@ -23,6 +23,7 @@ import { marcadoresDe, nuevoMarcador, quitar } from '../game/marcadores.js';
 import { options } from './options.js';
 import { prescindible as garrapato } from '../game/kommandos.js';
 import { prescindibleCC } from '../game/canoptico.js';
+import { cuentaComoBaja } from '../game/fellgor.js';
 // Prescindible (Garrapato Bomba) y Constructo prescindible (Combatiente Macrocito del Círculo Canóptico)
 export const prescindible = o => garrapato(o) || prescindibleCC(o);
 import { controlDeTodos } from '../engine/objetivos.js';
@@ -271,7 +272,8 @@ export function setNoteEdit(v) {
 // agentes de cada bando al empezar la batalla, y los que ya cayeron
 // el Garrapato Bomba (Prescindible) no cuenta ni al empezar ni al quedar incapacitado
 const inicial = s => OPS.filter(o => o.team === s && !prescindible(o)).length;
-const caidos = s => OPS.filter(o => o.team === s && !o.alive && !prescindible(o)).length;
+// Furia asesina: el Expoliagor con ficha ya cuenta como incapacitado para el rival (cuentaComoBaja)
+const caidos = s => OPS.filter(o => o.team === s && cuentaComoBaja(o) && !prescindible(o)).length;
 // la nota de asesinato que lleva `s` y cuántas bajas le faltan para la siguiente
 export const gradoActual = s => gradoDeBajas(inicial(1 - s), caidos(1 - s));
 export const faltanNota = s => faltanParaGrado(inicial(1 - s), caidos(1 - s));

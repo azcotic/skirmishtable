@@ -4,6 +4,7 @@
 import { limpiarSilencio } from '../game/disparadores.js';
 import { alNuevoPI as marcadoresAlNuevoPI } from '../game/marcadores.js';
 import { reiniciarArpon } from '../game/kommandos.js';
+import { caeAlTerminar } from '../game/fellgor.js';
 import { state } from '../state.js';
 import { mapaVisible } from '../config.js';
 import { px } from '../engine/geometry.js';
@@ -151,7 +152,9 @@ export function wireControls() {
     for (const bando of [0, 1]) await ventanaArdides('finTiroteo', { bando });   // al final de la fase de tiroteo (¡Machakazloz!)
     snapshot();
     const ganados = puntuarFinDePI(tray.tp);   // la operación crítica (y el modo sencillo) al terminar el PI
-    if (tray.tp >= 4 || control.sinAgentes()) { logLine(tray.tp >= 4 ? T.partida.finBatalla : T.fin.aniquilado(tray.tp)); control.alFinBatalla(tray.tp >= 4 ? "pi" : "aniquilado"); return; }
+    if (tray.tp >= 4 || control.sinAgentes()) {
+      for (const o of OPS) if (caeAlTerminar(o)) logLine(T.fellgor.furiaFinBatalla(o.name));   // Furia asesina: con ficha, quedan incapacitados
+      logLine(tray.tp >= 4 ? T.partida.finBatalla : T.fin.aniquilado(tray.tp)); control.alFinBatalla(tray.tp >= 4 ? "pi" : "aniquilado"); return; }
     finUltimoDeber();             // Solo en la muerte termina el deber (Caballeros Grises)
     tray.tp += 1; delete tray.impulso; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
     OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.gratisDisparar; delete o.gratisCargar; delete o.gratisCombatir; delete o.contundente; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });

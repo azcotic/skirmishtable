@@ -40,7 +40,7 @@ export function caeAlTerminar(op) {
   op.wounds = 0; op.alive = false;
   return true;
 }
-// Los que cuentan como incapacitados para el rival (puntos de operaciones de asesinato) al ganar una ficha: pendiente
+// Los que cuentan como incapacitados para el rival en la operación de asesinato (src/ui/ops.js, caidos): también con ficha
 export const cuentaComoBaja = op => !!op && (!op.alive || (esFellgor(op) && !!op.furia));
 
 // ¿Puede hacer esta acción única con la ficha de Furia asesina? Solo el Golpe circular (SUPUESTO: en la hoja del Vándalo

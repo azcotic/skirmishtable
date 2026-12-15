@@ -177,7 +177,10 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
   ventanas. SUPUESTOS: Asalto despiadado solo en la activación del agente (no al contraatacar); para Impulso, el enemigo cuenta
   como "en su zona de control" si estaba a 1″ o menos del que lo incapacitó al caer (también con un disparo); "decidir no
   activarlo" no existe: si no quieres, actívalo y termina su activación.
-- [ ] Para el rival, el Expoliagor que gana una ficha cuenta como incapacitado (puntos de la operación de bajas): hoy la operación solo cuenta los que caen de verdad. Tampoco se incapacita a los que tengan ficha al terminar la batalla.
+- [x] Para el rival, el Expoliagor con ficha cuenta como incapacitado en la operación de asesinato (`cuentaComoBaja` en
+  `caidos` de `src/ui/ops.js`); al terminar la batalla (4.º PI o un bando sin agentes) los que tengan ficha quedan incapacitados.
+  SUPUESTO: las operaciones tácticas que miran bajas (y lo que cuenta la pantalla final) siguen contando solo los que caen de
+  verdad; se incapacitan después de puntuar la operación crítica del último PI.
 - [ ] Todas las ventanas nuevas (Temperamento violento, Emboscada, Marcas sangrantes, Sello del Caos, Filos giratorios, Salvaje, Gong de guerra y las tiradas de Golpe circular, Rejuvenecimiento y Cazacabezas fuera de la tirada) son solo fuera de línea; en línea la Furia asesina sí viaja con el disparo y el combate.
 - [ ] Modelo 3D del Combatiente: el mod de Steam (`3464059773`) no trae un modelo para él.
 - Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_FELLGOR`, "confirmar costo").
