@@ -32,13 +32,16 @@ export function standing(p) {
 // Why the operative at eye {x, y, team, op?} can't take a Shoot action at all, or null:
 // it is on Conceal (`{why: "conceal"}`) and its weapon isn't Silent (a Silent weapon can shoot from Conceal),
 // or an enemy has it within control range (`{why: "engaged", by}`).
+// Reglas que dejan disparar estando en la zona de control de un enemigo, solo contra un enemigo en ella (Ataque contundente del
+// Portalacras): (agente) => true. Quien dispara comprueba el blanco (src/game/acciones.js, blancoFueraDeZona).
+export const disparaEnZona = [];
 export function cannotShoot(eye) {
   const op = eye.op || eye;
   const silenciosa = !!(op.weapon && WPN[op.weapon] && WPN[op.weapon].rules.some(r => r === "Silent"));   // Silenciosa: dispara aunque esté oculto
   if (RULES.orders && op.order === "conceal" && !silenciosa) return {why: "conceal"};
   if (eye.team === undefined) return null;
   const by = foesNear(eye.x, eye.y, eye.team, null, undefined, eye.z || 0)[0];
-  return by ? {why: "engaged", by} : null;
+  return by && !disparaEnZona.some(f => f(op)) ? {why: "engaged", by} : null;
 }
 
 // One shot from eye {x, y, team?, op?} at target {x, y, order}: is the target a valid

@@ -16,7 +16,7 @@
  */
 import { CTRL, WPN } from '../config.js';
 import { opGap } from '../engine/geometry.js';
-import { SHOT_KINDS, shotsFrom } from '../engine/shots.js';
+import { SHOT_KINDS, disparaEnZona, shotsFrom } from '../engine/shots.js';
 import { regla } from '../engine/dice.js';
 import { esArmaBolter } from '../data/teams/index.js';
 import { KINDS, OPS } from '../engine/world.js';
@@ -104,6 +104,9 @@ const MOVIMIENTOS = ["reposition", "dash", "fallBack", "charge"];
 export const enemigos = (op, ops) => ops.filter(o => o.alive && o.team !== op.team);
 // enemigos dentro de su zona de control
 export const enZonaDeControl = (op, ops) => enemigos(op, ops).filter(o => opGap(op, o) <= CTRL + 1e-9);
+// Disparar estando en zona de control (disparaEnZona de src/engine/shots.js: Ataque contundente): solo contra un enemigo que
+// esté en ella. true si `b` no vale por eso.
+export const blancoFueraDeZona = (op, b, ops) => !!b && enZonaDeControl(op, ops).length > 0 && opGap(op, b) > CTRL + 1e-9;
 
 const armas = op => (op.weapons || []).map(k => WPN[k]).filter(Boolean);
 const tieneRegla = (w, nombre) => w.rules.some(r => r === nombre || r.startsWith(nombre + " "));
@@ -120,7 +123,8 @@ export function puede(op, accion, ops) {
   // Predisposición homicida: un Cargar libre, aunque otra acción lo impidiera
   if (accion === "charge" && op.gratisCargar) return { ok: true };
   if (accionesVetadas.some(f => f(op, accion))) return no("vetada");
-  const libreD = accion === "shoot" && op.gratisDisparar;   // ¡Dakka a toda mecha!: un Disparar gratis
+  // ¡Dakka a toda mecha!, Ataque contundente: un Disparar o un Combatir gratis, aunque ya lo hubiera hecho
+  const libreD = (accion === "shoot" && op.gratisDisparar) || (accion === "fight" && op.gratisCombatir);
   if (!libreD && yaHecha(op, accion)) return no("yaHecha");
   if (!libreD && (op.ap ?? op.apl) < costeAccion(op, accion)) return no(costeAccion(op, accion) > COSTE[accion] ? "sinPAExtra" : "sinPA");
   const usado = a => (op.used || []).includes(a);
@@ -153,7 +157,8 @@ export function puede(op, accion, ops) {
       const w = WPN[op.weapon];
       if (!w || w.type !== "R") return no("sinArmaDistancia");
       const auto = esAutoBlanco(op, w);
-      if (trabado && !auto) return no("enZonaDeControl");
+      const enZona = trabado && !auto && disparaEnZona.some(f => f(op));   // Ataque contundente: solo a un enemigo en su zona
+      if (trabado && !auto && !enZona) return no("enZonaDeControl");
       if (op.order === "conceal" && !tieneRegla(w, "Silent")) return no("ocultarse");
       // Pesada: no dispara si ya se movió en esta activación (salvo el movimiento permitido)
       if (tieneRegla(w, "Heavy")) {
@@ -166,7 +171,7 @@ export function puede(op, accion, ops) {
       if (conBolter(op) && !op.reaccion && veces(op, "shoot") === 1 && primerDisparo(op)
         && !esArmaBolter(primerDisparo(op)) && !esArmaBolter(w)) return no("sinBolter");
       if (auto) return { ok: true };
-      const todos = shotsFrom({ x: op.x, y: op.y, z: op.z || 0, team: op.team, op });
+      const todos = shotsFrom({ x: op.x, y: op.y, z: op.z || 0, team: op.team, op }).filter(s => !enZona || !blancoFueraDeZona(op, s.target, ops));
       if (!todos.some(s => blancoValidoCon(w, s))) {
         // hay blancos válidos, pero ninguno al alcance del arma
         if (todos.some(s => SHOT_KINDS[s.kind].valid || buscadoraAplica(w, s))) return no("fueraDeAlcance");

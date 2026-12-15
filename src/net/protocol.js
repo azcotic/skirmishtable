@@ -213,6 +213,8 @@ export function cleanOps(incoming, local) {
       quemarMente: o.quemarMente ? true : undefined, quemarDe: o.quemarDe === 0 || o.quemarDe === 1 ? o.quemarDe : undefined,
       // Orkomandos: Apoyo (+1 LPA), ¡Dakka a toda mecha! (y otros Correr/Disparar libres), Posición oculta, No te parez, ¡Bum!
       apoyo: o.apoyo ? true : undefined, gratisCorrer: o.gratisCorrer ? true : undefined, gratisDisparar: o.gratisDisparar ? true : undefined,
+      // Ataque contundente (Expoliagores Impíos): Combatir libre y Disparar en zona de control
+      gratisCombatir: o.gratisCombatir ? true : undefined, contundente: o.contundente ? true : undefined,
       disparosBatalla: Number.isInteger(o.disparosBatalla) ? Math.max(0, Math.min(99, o.disparosBatalla)) : undefined,
       noParezTP: Number.isInteger(o.noParezTP) ? o.noParezTP : undefined, bumHecho: o.bumHecho ? true : undefined,
       usos: cleanUsos(o.usos),

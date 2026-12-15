@@ -23,6 +23,7 @@ import { aplicarCombate, ajustesArma, ajustesDefensa, ajustesSalvacion, clasific
   opcionesCombate, reglasOp, sumaMove, trasCombate } from '../engine/dice.js';
 import { danarAgente, ignoraAturdir } from '../engine/efectos.js';
 import { ajustesCoste, vetoAccion } from '../game/acciones.js';
+import { disparaEnZona } from '../engine/shots.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { efectoEn } from '../game/unicas.js';
 import { ALCANCE_LATIGAZOS, claveDe, esFellgor } from '../game/fellgor.js';
@@ -59,6 +60,10 @@ ignoraAturdir.push(op => esFellgor(op) && claveDe(op) === 'putrecuerno');
 ignoraLesionMove.push(op => esFellgor(op) && equipo(op.team, 'pintura'));
 // Berserker (Triturador): no realiza acciones de Disparar
 vetoAccion.push((op, accion) => accion === 'shoot' && esFellgor(op) && claveDe(op) === 'triturador' ? 'berserker' : null);
+// Ataque contundente (Portalacras): con su Disparar libre y la pistola automática puede disparar en zona de control, a un
+// enemigo en ella (op.contundente lo pone la acción; panels.js, usarUnica)
+disparaEnZona.push(op => !!op && op.contundente && op.gratisDisparar && esFellgor(op) && claveDe(op) === 'portalacras'
+  && /(^|\.)pistolaAutomatica$/.test(op.weapon || ''));
 // Rabia salvaje: +1″ de Movimiento hasta el final de la activación en que se usó
 sumaMove.push(op => op && op.rabiaAct !== undefined && op.rabiaAct === (op.activaciones || 0) ? 1 : 0);
 
