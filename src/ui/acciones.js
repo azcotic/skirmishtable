@@ -211,6 +211,13 @@ export function renderAcciones() {
   const volar = document.getElementById("volarsel");
   if (volar) { volar.hidden = !(conAgente && accionesHooks.volar()); volar.classList.toggle("activo", accionesHooks.volando()); }
   const apaisado = document.body.classList.contains("apaisado");
+  // Pantalla ancha: la ficha oculta su fila de acciones únicas (styles.css, .main.ancho #opcard .btnrow), así que van aquí
+  if (conAgente && !apaisado && document.body.classList.contains("ancho")) {
+    for (const src of document.querySelectorAll("#opcard [data-unica]")) {
+      botones.push(`<button class="accion unica" data-unica-press="${attr(src.dataset.unica)}"${src.title ? ` title="${attr(src.title)}"` : ""}` +
+        `${src.disabled ? ' aria-disabled="true"' : ""}>${src.innerHTML}</button>`);
+    }
+  }
   const html = apaisado ? abanico(conAgente).map(([b, pos]) => boton(b, pos)).join("") : botones.join("");
   bar.classList.toggle("con-agente", conAgente);
   bar.classList.toggle("abanico", apaisado);
@@ -238,6 +245,12 @@ export function wireAcciones(onQuitar) {
     }
     if (b.dataset.cierraSub) sub = null;
     if (b.dataset.esp && especial) { especial.click(b); return; }
+    if (b.dataset.unicaPress) {   // acción única (pantalla ancha): si no se puede, explica por qué; si se puede, pulsa la de la ficha
+      if (b.getAttribute("aria-disabled") === "true") { if (b.title) aviso(b.title, false, { siempre: true, ms: 7000, clave: "explica" }); return; }
+      const src = document.querySelector(`#opcard [data-unica="${CSS.escape(b.dataset.unicaPress)}"]`);
+      if (src) src.click();
+      return;
+    }
     const noDisponible = b.getAttribute("aria-disabled") === "true";
     // un botón que no se puede usar (o que las reglas restringen) explica por qué, en un aviso
     if (noDisponible || b.classList.contains("restricted")) {

@@ -776,6 +776,7 @@ body.ancho #panelbtn { display: none; }
 .main.ancho .hoja .acciones { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 48px;
   min-height: 0; justify-content: stretch; padding: 10px; border-bottom: 1px solid #2c4248; }
 .main.ancho .hoja .acciones.con-agente { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 48px; }
+.main.ancho .hoja .acciones .accion.unica { grid-column: 1 / -1; }   /* acciones únicas: a lo ancho, su nombre es largo */
 .main.ancho .hoja .hojatabs { display: flex; flex: none; padding: 6px 8px 0; }
 .main.ancho .hoja .hojatabs [data-tab="agente"] { display: none; }
 .main.ancho .hoja .hojacuerpo { flex: 1 1 auto; }
