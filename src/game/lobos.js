@@ -72,3 +72,31 @@ export function lanzarRunas(dados) {
   for (const v of dados) if (v >= 1 && v <= 4) gratis[v] = (gratis[v] || 0) + 1;
   return { dados: [...dados], pm: dados.some(v => v >= 5) ? 1 : 0, gratis };
 }
+
+/* ---------- Astucia lupina (Jefe de Manada) ----------
+ * Una vez por batalla, después de la tirada de iniciativa, si el Jefe de Manada está en la zona de aniquilación (desplegado y en
+ * pie), su bando puede repetir su D6. `usada`: si el bando ya la gastó (tray.astucia[bando]). */
+export const puedeAstucia = (ops, bando, usada) => !usada
+  && ops.some(o => o.alive && o.deployed !== false && o.team === bando && esLobo(o) && claveDe(o) === 'jefeManada');
+
+/* ---------- Sin parar (Lobo Fenrisiano, gambito estratégico) ----------
+ * Una vez por batalla, si su LPA es 2 o más, hace una acción libre de Cargar, Retroceder o Reposicionarse; hasta el final de su
+ * siguiente activación tiene −1 LPA y no puede volver a hacer esa misma acción (SUPUESTO: "esas acciones" = la que hizo).
+ * op.sinParar = { accion, act: activaciones terminadas al usarlo }; op.sinParaUsado: ya lo usó en la batalla. */
+export const ACCIONES_SIN_PARAR = ['charge', 'fallBack', 'reposition'];
+export const puedeSinParar = op => esFenrisiano(op) && op.alive && op.deployed !== false && !op.sinParaUsado && op.apl >= 2;
+// Las que puede hacer desde donde está: con un enemigo en su zona de control, solo Retroceder; si no, Cargar o Reposicionarse
+export function accionesSinParar(op, ops) {
+  const trabado = ops.some(o => o.alive && o.deployed !== false && o.team !== op.team && opGap(op, o) <= CTRL + 1e-9);
+  return trabado ? ['fallBack'] : ['charge', 'reposition'];
+}
+export function aplicarSinParar(op, accion) {
+  op.sinParar = { accion, act: op.activaciones || 0 }; op.sinParaUsado = true;
+  op.apl = Math.max(1, op.apl - 1); op.ap = Math.min(op.ap ?? op.apl, op.apl);
+}
+// Al terminar una activación suya: si ya terminó la siguiente a Sin parar, recupera el LPA. true si se acabó ahora.
+export function finSinParar(op) {
+  if (!op || !op.sinParar || (op.activaciones || 0) <= op.sinParar.act) return false;
+  op.apl += 1; delete op.sinParar;
+  return true;
+}

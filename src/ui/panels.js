@@ -19,7 +19,7 @@ import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { conectarCaballeros, etiquetasCG, usarUnicaCG, ofrecerMaestria } from './caballeros.js';
 import { esCG } from '../game/caballeros.js';
-import { conectarLobos, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
+import { conectarLobos, conectarLucharL, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
 import { ARMA_EXPLOZIVOZ, DADOS_BUM, costeBrecha, debeBum, exitoBum, gastarKachivache, kachivacheLibre, puntoBrecha, sitioGancho, terrenoEn } from '../game/kommandos.js';
 import { nuevoMarcador } from '../game/marcadores.js';
 import { aturdidosNoParez, conectarLucharK } from './kommandos.js';
@@ -144,6 +144,7 @@ let avisadoOrden = null;
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
 conectarArdides(tray); conectarRegistro(logLine); conectarCaballeros(tray, { snapshot: () => snapshot(), hint: m => hint(m), registro: logLine }); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarLobos(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), aMapa2D: () => vista.aMapa2D(), snapshot: () => snapshot() }); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
 conectarLucharK(o => doFight(o));   // ¡Machakazloz! (Orkomandos)
+conectarLucharL(o => doFight(o));   // Devolver el ataque (Exploradores Lobo)
 conectarCanoptico(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D());   // Círculo Canóptico
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
@@ -634,6 +635,7 @@ export function doFight(opts = {}) {
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga) y Predisposición homicida (Garra Némesis)
     await trasLucha(a, b, { gratis });   // Barrido del martillo, Ejemplo depredador
     await salvaje(a, gratis);             // Salvaje (Triturador)
+    if (!online() && a.alive) await ventanaArdides('trasCombatir', { op: a, b });   // Devolver el ataque (Exploradores Lobo)
     terminar();
   });
   if (why) { hint(T.combate.aunNo(why)); terminar(); }
@@ -1276,6 +1278,8 @@ export function endActivation(op) {
       const ctx = { op, seguir: false };
       try { await ventanaArdides('finActivacion', ctx); } finally { cerrando = false; }
       if (ctx.seguir) { renderAll(); return; }
+      // Devolver el ataque (Exploradores Lobo): si cayó en el Combatir libre del rival, su activación se da por terminada
+      if (!op.alive) { ultimoBando = op.team; cancelMode(); renderAll(); hint(pistaDeTurno() || ""); control.alComprobarFin(); control.alTerminarActivacion(); return; }
       terminarActivacion(op);
     })();
     return;

@@ -17,18 +17,20 @@
  * y ese enemigo combaten; Ocultos en la tormenta repite el dado de defensa fallado más bajo; Tocado por Lokyar repite todos los
  * fallos; Colgantes rúnicos se ofrece (gratis) antes de la defensa; la Mina usa dados locales (fuera de línea).
  */
-import { CTRL } from '../config.js';
+import { CTRL, WPN } from '../config.js';
 import { ajustesArma, ajustesDefensa, clasificarDefensa, danarVida, ignoraLesion, reglasOp, renaceSeguro, trasCombate } from '../engine/dice.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { ofuscado } from '../engine/shots.js';
 import { OPS } from '../engine/world.js';
 import { accionesVetadas, alMover, cargarOculto } from '../game/acciones.js';
 import { registrarDisparador } from '../game/disparadores.js';
-import { danoMina, enTormenta, esFenrisiano, esLobo, claveDe, lanzarRunas, loboNoFenrisiano, minaDe, objetivosBalsamos,
-  ponerTormenta, puedeDejarMina, quienActivaMina, totalMina, COMANDO } from '../game/lobos.js';
+import { accionesSinParar, aplicarSinParar, danoMina, enTormenta, esFenrisiano, esLobo, claveDe, finSinParar, lanzarRunas, loboNoFenrisiano, minaDe,
+  objetivosBalsamos, ponerTormenta, puedeDejarMina, puedeSinParar, quienActivaMina, totalMina, COMANDO } from '../game/lobos.js';
 import { nuevoMarcador } from '../game/marcadores.js';
 import { UNICAS, efectoEn, ponerEfecto, vetoUnica } from '../game/unicas.js';
+import { RULES } from '../rules/index.js';
 import { sellosExtra } from './ardides.js';
+import { ganchos } from './saurios-plan.js';
 import { elegirOpcion } from './tirada.js';
 import { T } from '../i18n/es.js';
 import { state } from '../state.js';
@@ -38,7 +40,7 @@ export const ARDID_L = {
   mordisco: 'Mordisco de la tormenta', luchadores: 'Luchadores salvajes', ocultos: 'Ocultos en la tormenta', ira: 'Ira tempestuosa',
   lokyar: 'Tocado por Lokyar', fisiologia: 'Fisiología transhumana', aguzados: 'Sentidos aguzados', devolver: 'Devolver el ataque',
 };
-export const PENDIENTES_L = [ARDID_L.devolver];
+export const PENDIENTES_L = [];
 
 // ayudas de la interfaz que presta panels.js (sin importarlo: evita ciclos)
 let tray = null, h = { registro: () => {}, redibujar: () => {}, hint: () => {}, aMapa2D: () => {}, snapshot: () => {}, ven: () => true };
@@ -245,7 +247,55 @@ alMover.push(() => revisarMina());
 // Al terminar la activación de un agente: la Mina le quita el −1 LPA al acabar su siguiente activación
 export function trasActivacionLobos(op) {
   if (op && op.minaLPA != null && (op.activaciones || 0) > op.minaLPA) { op.apl += 1; delete op.minaLPA; }
+  if (finSinParar(op)) h.registro(T.lobos.finSinParar(op.name));   // Sin parar: el −1 LPA acaba con su siguiente activación
 }
+
+/* ---------- Sin parar (gambito estratégico del Lobo Fenrisiano, desde la pantalla de ardides) ----------
+ * El movimiento libre usa la recolocación libre de src/ui/input.js (arrastrar; Esc o tocar otro agente lo omite y no gasta el
+ * gambito). Cargar: hasta Movimiento + 2″ y debe acabar en la zona de control de un enemigo; Reposicionarse y Retroceder: hasta
+ * su Movimiento, fuera de las zonas de control enemigas. SIMPLIFICACIÓN: no usa las restricciones de ruta de cada acción más allá
+ * de las de la carga. En línea, el −1 LPA no viaja (solo fuera de línea). */
+accionesVetadas.push((op, accion) => !!op.sinParar && op.sinParar.accion === accion);   // no repite esa acción hasta acabar
+export const fenrisianoSinParar = lado => OPS.find(o => o.team === lado && puedeSinParar(o)) || null;
+export async function pedirSinParar(lado, alTerminar) {
+  const op = fenrisianoSinParar(lado), fin = () => { if (alTerminar) alTerminar(); };
+  if (!op || !ganchos.recolocar) { fin(); return; }
+  const L = T.lobos;
+  const accion = await elegirOpcion({ titulo: L.sinPararNombre, quien: op.name, texto: L.sinPararDesc, porDefecto: null,
+    opciones: accionesSinParar(op, OPS).map(a => ({ id: a, etiqueta: L.sinPararAccion[a] })) });
+  if (!accion) { fin(); return; }
+  const max = accion === 'charge' ? RULES.moves.charge.allow(op) : RULES.moves.primary.allow(op);
+  ganchos.recolocar({ op, max, lejos: null, cargar: accion === 'charge', alTerminar: fin,
+    texto: L.sinPararPista(op.name, L.sinPararAccion[accion], max),
+    // se llama solo al soltarlo (después del deshacer): ahí se gasta el gambito
+    log: (n, d) => { aplicarSinParar(op, accion); return L.logSinParar(n, L.sinPararAccion[accion], d); } });
+}
+
+/* ---------- Devolver el ataque (ardid de tiroteo) ----------
+ * Al final de la activación de un enemigo, o después de que un enemigo haga Combatir, un Explorador Lobo tuyo en su zona de
+ * control hace un Combatir libre contra él. Solo fuera de línea. SUPUESTO: al final de la activación solo se ofrece cuando la
+ * termina un jugador (contra la computadora, solo después de su Combatir). */
+let luchar = null;   // doFight de src/ui/panels.js (lo presta al cargar: así no hay ciclo de módulos)
+export const conectarLucharL = f => { luchar = f; };
+const lobosContra = e => !e || !e.alive ? [] : OPS.filter(o => o.alive && o.deployed !== false && o.team !== e.team && esLobo(o)
+  && opGap(o, e) <= CTRL + 1e-9 && (o.weapons || []).some(k => WPN[k] && WPN[k].type === 'M'));
+for (const momento of ['finActivacion', 'trasCombatir']) registrarDisparador({
+  id: 'devolver-' + momento, ardid: ARDID_L.devolver, momento, coste: () => COSTE_ARDID_LOBOS,
+  quien: ctx => 1 - ctx.op.team,
+  condicion: ctx => !!luchar && lobosContra(ctx.op).length > 0,
+  efecto: async ctx => {
+    const e = ctx.op, cands = lobosContra(e);
+    let op = cands[0];
+    if (!op) return;
+    if (cands.length > 1) {
+      const id = await elegirOpcion({ titulo: ARDID_L.devolver, quien: T.lobos.devolverQuien, texto: T.lobos.devolverElige(e.name), porDefecto: op.id,
+        opciones: cands.map(o => ({ id: o.id, etiqueta: o.name, detalle: `${o.wounds}/${o.maxW}` })) });
+      op = cands.find(o => o.id === id) || op;
+    }
+    h.registro(T.lobos.logDevolver(op.name, e.name));
+    await luchar({ by: op.id, at: e.id, gratis: true });
+  },
+});
 
 /* ---------- Lanzar las runas (antes de la batalla) ---------- */
 export function lanzarRunasInicio(nombres) {

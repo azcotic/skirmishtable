@@ -1044,7 +1044,7 @@ export const T = {
     'Ira tempestuosa': 'Cuando un Explorador Lobo tuyo combate o contraataca completamente dentro de tu Tormenta (o lo estaba al empezar su activación), sus armas de combate tienen Equilibrada. La app mira si está dentro en ese momento.',
     'Tocado por Lokyar': 'Tras tirar los dados de ataque de un Explorador Lobo tuyo (no el Lobo Fenrisiano) que combate a más de 5″ de todo otro agente amigo, puedes repetir cualquiera de ellos. La app repite todos los fallos.',
     'Sentidos aguzados': 'Cuando un Explorador Lobo tuyo hace la acción de Disparar y elige un blanco a 6″ o menos, sus armas a distancia tienen Buscadora (Ligero) y el enemigo no puede estar ofuscado. En la app dura hasta el final de su activación.',
-    'Devolver el ataque': 'Al final de la activación de un enemigo, o después de que un enemigo haga la acción de Combatir, un Explorador Lobo tuyo puede hacer de inmediato una acción libre de Combatir, pero solo contra ese enemigo. (Aún sin efecto en la app.)',
+    'Devolver el ataque': 'Al final de la activación de un enemigo, o después de que un enemigo haga la acción de Combatir, un Explorador Lobo tuyo puede hacer de inmediato una acción libre de Combatir, pero solo contra ese enemigo. La app te lo ofrece en una ventana (solo fuera de línea).',
     // Caballeros Grises (comando casero; src/ui/ardides.js)
     'Marea de Sombras': 'Tus Caballeros Grises con orden de ocultarse y a cubierto cuentan como ofuscados ante disparos hechos desde más de 6″.',
     'Marea de Unidad': 'Si un Caballero Gris tuyo está a 3″ o menos de otro que lo ve, el daño de 4 o más que recibe baja en 1 (nunca por debajo de 3).',
@@ -1449,6 +1449,20 @@ export const T = {
     logRunas: (bando, dados, pm, gratis) => `Lanzar las runas (${bando}): ${dados.join(', ')}.${pm ? ' Gana 1 PM.' : ''}${Object.keys(gratis).length ? ` Repetición de mando gratis en el punto de inflexión ${Object.entries(gratis).map(([tp, n]) => n > 1 ? `${tp} (${n} veces)` : tp).join(', ')}.` : ''}`,
     rudo: n => `Rudo veterano: ${n} no cae y se queda con 1 herida.`,
     luchadores: (a, b, d, dmg) => `Luchadores salvajes: ${a} castiga a ${b} (1D3+1 = ${d}+1, ${dmg} de daño).`,
+    // Astucia lupina (Jefe de Manada), Sin parar (Lobo Fenrisiano) y Devolver el ataque
+    astuciaNombre: 'Astucia lupina',
+    astuciaDesc: (bando, d) => `${bando}: repite tu D6 de iniciativa (ahora ${d}). Una vez por batalla, con tu Jefe de Manada en la zona de aniquilación.`,
+    logAstucia: (bando, antes, d) => `Astucia lupina: ${bando} repite su D6 de iniciativa (${antes} → ${d}).`,
+    sinPararNombre: 'Sin parar (gambito estratégico)',
+    sinPararGambito: 'Una vez por batalla: tu Lobo Fenrisiano hace una acción libre de Cargar, Retroceder o Reposicionarse. Hasta el final de su siguiente activación tiene −1 LPA y no puede repetir esa acción.',
+    sinPararDesc: 'Elige la acción libre. Luego arrástralo en el mapa (Esc o tocar otro agente la omite y no gasta el gambito).',
+    sinPararAccion: { charge: 'Cargar', fallBack: 'Retroceder', reposition: 'Reposicionarse' },
+    sinPararPista: (n, a, max) => `Sin parar: arrastra a ${n} para ${a.toLowerCase()} (hasta ${max}″). Esc para no hacerlo.`,
+    logSinParar: (n, a, d) => `Sin parar: ${n} hace una acción libre de ${a} (${Math.round(d * 10) / 10}″); tiene −1 LPA hasta el final de su siguiente activación.`,
+    finSinParar: n => `${n} recupera su LPA (Sin parar).`,
+    devolverQuien: 'Devolver el ataque',
+    devolverElige: n => `Elige qué Explorador Lobo combate contra ${n}.`,
+    logDevolver: (a, b) => `Devolver el ataque: ${a} hace un Combatir libre contra ${b}.`,
     collares: n => `Collares de dientes de lobo: ${n} cambia un fallo por un éxito normal.`,
     logFisiologia: n => `Fisiología transhumana: ${n} guarda un éxito normal como crítico.`,
     logAguzados: n => `Sentidos aguzados: las armas de ${n} tienen Buscadora (Ligero) y su blanco no puede estar ofuscado.`,
@@ -2253,7 +2267,7 @@ export const T = {
         ['Furia del guerrero', 'Mientras tenga una ficha de Furia asesina, no puede estar lesionado.'],
       ],
       '3604255424:jefeManada': [
-        ['Astucia lupina', 'Una vez por batalla, después de desempatar la iniciativa, si está en la zona de aniquilación, puedes repetir tu D6.', 'pendiente'],
+        ['Astucia lupina', 'Una vez por batalla, después de desempatar la iniciativa, si está en la zona de aniquilación, puedes repetir tu D6. La app te lo ofrece en la tirada de iniciativa (solo en línea: fuera de línea la iniciativa se elige sin dados).'],
         ['Rudo veterano', 'La primera vez que quedaría incapacitado, en su lugar se queda con 1 herida. (La app no descarta aún los dados de ataque que quedaban.)'],
       ],
       '3604255424:portacolmillos': [
@@ -2280,7 +2294,7 @@ export const T = {
       ],
       '3604255424:loboFenrisiano': [
         ['Depredador instintivo', 'Solo puede Cargar, Correr, Retroceder, Combatir, Ponerse en guardia y Reposicionarse, y solo usa sus colmillos. Puede Cargar con orden de ocultarse.'],
-        ['Sin parar (gambito estratégico)', 'Una vez por batalla, si su LPA es 2 o más, hace una acción libre de Cargar, Retroceder o Reposicionarse; hasta el final de su siguiente activación tiene −1 LPA y no puede repetir esas acciones.', 'pendiente'],
+        ['Sin parar (gambito estratégico)', 'Una vez por batalla, si su LPA es 2 o más, hace una acción libre de Cargar, Retroceder o Reposicionarse; hasta el final de su siguiente activación tiene −1 LPA y no puede repetir esas acciones. Se usa desde la pantalla de ardides de estrategia.'],
       ],
       '2272196183:capitan': [
         ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga. La app lo aplica sola al primer ardid que cumpla.`],

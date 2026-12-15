@@ -12,7 +12,8 @@
 import { T } from '../i18n/es.js';
 import { REPARTO_INICIAL, repartirGranadas } from '../game/granadas.js';
 import { repartirEquipo as repartirEquipoOrkos } from '../game/kommandos.js';
-import { bandoLobos, lanzarRunasInicio, pedirTormenta } from './lobos.js';
+import { bandoLobos, fenrisianoSinParar, lanzarRunasInicio, pedirSinParar, pedirTormenta } from './lobos.js';
+import { puedeAstucia } from '../game/lobos.js';
 import { MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { loadMap } from './controls.js';
@@ -465,10 +466,13 @@ function contenido() {
       if (!online()) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.iniSoloSub, html: opciones(false) };
       if (!tirada) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.tirarSub, html: opcion("tirar", E.tirar) };
       const dados = `<div class="pant-dados"><span class="eq0">${esc(TEAMNAME[0])} <b>${tirada.dados[0]}</b></span><span class="eq1">${esc(TEAMNAME[1])} <b>${tirada.dados[1]}</b></span></div>`;
-      if (tirada.decide === null) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.empate, html: dados + opcion("tirar", E.tirar) };
+      // Astucia lupina (Jefe de Manada de los Exploradores Lobo): una vez por batalla, repetir tu D6
+      const astucia = [0, 1].filter(s => mayControl({ team: s }) && puedeAstucia(OPS, s, (tray.astucia || [])[s]))
+        .map(s => opcion("astucia" + s, esc(T.lobos.astuciaNombre), esc(T.lobos.astuciaDesc(bando(s), tirada.dados[s])))).join("");
+      if (tirada.decide === null) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.empate, html: dados + opcion("tirar", E.tirar) + astucia };
       const mio = mayControl({ team: tirada.decide });
       return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: mio ? E.decide(esc(TEAMNAME[tirada.decide])) : E.esperaDecision(esc(TEAMNAME[tirada.decide])),
-        html: dados + opciones(!mio) };
+        html: dados + opciones(!mio) + astucia };
     }
     case "ardidesT": {   // ardides de tiroteo: se usan durante la fase de tiroteo
       const E = T.estrategia, lado = ladoTiroteo, mio = mayControl({ team: lado }) && !esDeLaIA(lado);
@@ -489,6 +493,8 @@ function contenido() {
       const usados = (tray.ardides && tray.ardides[lado]) || [];
       // Tormenta elemental (Exploradores Lobo): gambito estratégico gratis, colocar o mover el marcador de Tormenta
       const gambito = (bandoLobos(lado) ? opcion("tormenta", esc(T.lobos.gambitoNombre), esc(T.lobos.gambitoDesc), { activa: !!(tray.tormentaPI && tray.tormentaPI[lado] === tray.tp), deshabilitada: !mio }) : "")
+        // Sin parar (Lobo Fenrisiano): gambito, una vez por batalla, un movimiento libre
+        + (fenrisianoSinParar(lado) ? opcion("sinparar", esc(T.lobos.sinPararNombre), esc(T.lobos.sinPararGambito), { deshabilitada: !mio }) : "")
         // Armadura de plata verdadera (Caballeros Grises): gambito, elegir el agente que la lleva
         + (bandoConPlata(lado) ? opcion("plata", esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "");
       const html = gambito + (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
@@ -665,6 +671,15 @@ function elegir(v) {
         logLine(T.estrategia.logDados(TEAMNAME[0], tirada.dados[0], TEAMNAME[1], tirada.dados[1]));
         return render();
       }
+      if (v.startsWith("astucia") && tirada) {   // Astucia lupina: repite el D6 de ese bando (una vez por batalla)
+        const s = +v.slice(7);
+        if (!mayControl({ team: s }) || !puedeAstucia(OPS, s, (tray.astucia || [])[s])) return;
+        const antes = tirada.dados[s];
+        tirada.dados[s] = tirarD6(); tirada.decide = quienDecide(tirada.dados, tray.ini);
+        tray.astucia = tray.astucia || [false, false]; tray.astucia[s] = true;
+        logLine(T.lobos.logAstucia(TEAMNAME[s], antes, tirada.dados[s]));
+        return render();
+      }
       return fijarIniciativa(+v.slice(3));
     case "ardidesA": case "ardidesB":
       if (v.startsWith("ardid:")) return alternarArdid(ordenArdides[paso === "ardidesA" ? 0 : 1], v.slice(6));
@@ -679,6 +694,12 @@ function elegir(v) {
         if (!mayControl({ team: lado })) return;
         cerrar();
         return pedirTormenta(lado, () => { tray.tormentaPI = tray.tormentaPI || [null, null]; tray.tormentaPI[lado] = tray.tp; const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
+      if (v === "sinparar") {           // Sin parar (Lobo Fenrisiano): elegir la acción y arrastrarlo en el mapa
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        cerrar();
+        return pedirSinParar(lado, () => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
       if (v === "destino:tirar") return lanzarDestino(ordenArdides[paso === "ardidesA" ? 0 : 1]);
       if (v === "cc:escabullirse") {        // Escabullirse incesantemente: un Combatiente vuelve a su zona de descenso
@@ -874,7 +895,7 @@ function empezarYa() {
   // los agentes de cada bando: el comando de prueba con sus fichas reales (o fichas simples)
   // con sus elecciones de facción (5.º dato de cada agente)
   tray.tacticas = [0, 1].map(s => eleccion.tacticas[s][0] && eleccion.tacticas[s][1] ? [...eleccion.tacticas[s]] : null);
-  tray.flex = [null, null]; tray.guerra = [[], []]; tray.guerraPI = [null, null]; tray.heroicoTP = [null, null]; tray.heroicoArdid = [null, null];
+  tray.flex = [null, null]; tray.guerra = [[], []]; tray.guerraPI = [null, null]; tray.heroicoTP = [null, null]; tray.heroicoArdid = [null, null]; tray.astucia = [false, false];
   iniciarPlan(tray, [0, 1].map(s => eleccion.comando[s] === COMANDO_SAURIOS && (eleccion.saurios || [])[s] ? { asterismo: eleccion.saurios[s][0], formacion: eleccion.saurios[s][1] } : null));   // Gran Plan de los Saurios
   tray.equipoFaccion = [0, 1].map(s => separar(comandoPorId(eleccion.comando[s]), eleccion.equipo[s] || []).faccion);
   tray.equipoUniversal = [0, 1].map(s => separar(comandoPorId(eleccion.comando[s]), eleccion.equipo[s] || []).universal);
