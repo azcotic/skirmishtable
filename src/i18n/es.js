@@ -1233,7 +1233,7 @@ export const T = {
     objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
     mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
     escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado', brecha: 'Brecha',
-    tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos',
+    tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos', flujo: 'Flujo temporal',
   },
   granadas: {
     colocaHumo: 'Toca el mapa para colocar el humo: a 6″ o menos y donde este agente pueda verlo.',
@@ -1416,6 +1416,7 @@ export const T = {
       desc: 'Hasta el inicio de su siguiente activación, cuando dispare, sus blancos no pueden estar ofuscados. No en la zona de control de un enemigo.' },
     log: {
       optica: a => `${a} ajusta su óptica: sus blancos no estarán ofuscados hasta su siguiente activación.`,
+      flujoTemporal: (a, b) => `${a} ancla a ${b} en el flujo temporal: al final de su siguiente activación volverá al marcador.`,
       manozALaObra: (a, b) => `${a} anima a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
       ezkuchadme: (a, b) => `${a} da órdenes a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
       dakkaATodaMecha: a => `${a} se lanza a toda mecha: tiene un Correr y un Disparar libres.`,
@@ -1425,6 +1426,9 @@ export const T = {
       granadaHumo: a => `${a} lanza una granada de humo.`,
       granadaAturdidora: (a, b) => `${a} lanza una granada aturdidora a ${b}:`,
     },
+    flujoNo: 'No se pudo dejar el marcador de Flujo temporal (hay demasiados marcadores en la mesa).',
+    flujoVuelve: n => `Flujo temporal: ${n} vuelve a su marcador.`,
+    flujoQueda: n => `Flujo temporal: ${n} no puede volver a su marcador (el sitio está ocupado o en la zona de control de un enemigo) y se queda donde está.`,
     logRitual: (a, b, total, curadas) => `${a} hace el Ritual de reconstitución sobre ${b}: 2D3 = ${total}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
   },
   // Exploradores Lobo (src/game/lobos.js, src/ui/lobos.js)
@@ -1926,7 +1930,7 @@ export const T = {
       armasTz: 'Equilibrada.',
       escudoTz: 'Escudo: Salvación 4+ y cada bloqueo en combate anula dos éxitos.',
       pistolaEspada: 'Una pistola para disparar y una espada sierra.',
-      maestro: '+3″ a los requisitos de distancia de sus acciones psíquicas que tengan uno (en Flujo temporal, solo al del primer efecto; Flujo temporal aún no está en la app).',
+      maestro: '+3″ a los requisitos de distancia de sus acciones psíquicas que tengan uno (en Flujo temporal, al de elegir al agente amigo).',
       agresivos: 'Solo para este agente: sus armas de combate tienen Desgarradora.',
       duelistas: 'Solo para este agente: cada éxito normal puede bloquear un crítico sin resolver al combatir.',
       resueltos: 'Solo para este agente: ignora cualquier cambio a su LPA.',
@@ -2143,7 +2147,7 @@ export const T = {
         ['Mayal giratorio (1 PA)', 'Cuenta como Combatir. Inflige 1D3+2 de daño a cada otro agente visible a 2″ o menos; un enemigo que reciba un 3 en el D3 obtiene además una ficha de Veneno. No se puede con orden de ocultarse.'],
       ],
       '3466172522:portaicono': [
-        ['Portador del icono', 'Para controlar marcadores, su LPA cuenta 1 más.', 'pendiente'],
+        ['Portador del icono', 'Para controlar marcadores, su LPA cuenta 1 más.'],
         ['Icono del contagio', 'Si está en el territorio rival (la mitad de la mesa más cercana a la zona de descenso enemiga), el ardid Contagio te cuesta 0 PM.'],
       ],
       '3466172522:conjuraplagas': [
@@ -2192,7 +2196,7 @@ export const T = {
         ['Achicharrador (tromba)', 'Ráfaga 0″: no tiene blancos secundarios, pero cuenta como arma con Ráfaga para las demás reglas (por ejemplo, Fortaleza condensada).'],
       ],
       '3348911404:teleko': [
-        ['Tengo un plan, chavalez', 'Una vez por activación, hacer Colocar marcador, Recoger marcador o una acción de misión cuesta 1 PA menos.', 'pendiente'],
+        ['Tengo un plan, chavalez', 'Una vez por activación, hacer Colocar marcador, Recoger marcador o una acción de misión cuesta 1 PA menos. En la app vale para la primera acción de misión de cada activación (también Recoger y Dejar marcador).'],
         ['Ezkuchadme (1 PA)', 'Apoyo: un Orkomando amigo distinto (no Garrapato Bomba) a 6″ o menos y visible suma 1 a su LPA hasta el final de su siguiente activación.'],
       ],
       '3348911404:zueltadakka': [

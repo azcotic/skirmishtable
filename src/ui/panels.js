@@ -22,6 +22,7 @@ import { esCG } from '../game/caballeros.js';
 import { conectarLobos, conectarLucharL, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
 import { ARMA_EXPLOZIVOZ, DADOS_BUM, costeBrecha, debeBum, exitoBum, gastarKachivache, kachivacheLibre, puntoBrecha, sitioGancho, terrenoEn } from '../game/kommandos.js';
 import { nuevoMarcador } from '../game/marcadores.js';
+import { flujoAlTerminar, limpiarFlujos, ponerFlujo } from '../game/aquelarre.js';
 import { aturdidosNoParez, conectarLucharK } from './kommandos.js';
 import { esPlaga } from '../game/plaga.js';
 import { darVeneno, mayalGiratorio, vitalidad } from '../game/plaga.js';
@@ -1262,6 +1263,14 @@ async function usarUnica(op, id) {
   if (id === "controlCanoptico") { gastar(); controlCanoptico(op, t); renderAll(); return; }   // el constructo hace una acción libre de 1 PA
   if (id === "brechaMolecular") { gastar(); brechaMolecular(op, t); renderAll(); return; }     // su siguiente movimiento: se recoloca
   if (UNICAS[id].canoptico && unicaConObjetivo(op, id, t, gastar, { rollFor, rolled, fairNote })) { renderAll(); return; }   // Círculo Canóptico
+  if (id === "flujoTemporal") {       // Flujo temporal (Aquelarre): marcador donde está el amigo; vuelve a él al acabar su siguiente activación
+    const lista = ponerFlujo(op, t, tray.marcadores);
+    if (!lista) { hint(T.unicas.flujoNo); return; }
+    tray.marcadores = lista; gastar();
+    logLine(T.unicas.log[id](op.name, t.name));
+    renderAll();
+    return;
+  }
   if (id === "presagioCeleste") darPresagio(t); else ponerEfecto(op, id, t, OPS);
   gastar();
   logLine((T.unicas.log[id] || T.unicasSL.log[id])(op.name, t.name));
@@ -1321,6 +1330,8 @@ function terminarActivacion(op) {
   quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar; delete op.gratisCargar;
   if (!op.reaccion) quitarApoyo(op);   // Apoyo de los Orkomandos: acaba al terminar su siguiente activación
   if (!op.reaccion) trasActivacionLobos(op);   // Mina de disrupción: el −1 LPA acaba al terminar su siguiente activación
+  const flujo = op.reaccion ? null : flujoAlTerminar(op, tray.marcadores, OPS);   // Flujo temporal: vuelve a su marcador
+  if (flujo) { tray.marcadores = limpiarFlujos(flujo.lista, OPS); logLine(flujo.vuelve ? T.unicas.flujoVuelve(op.name) : T.unicas.flujoQueda(op.name)); }
   if (op.aplBase) { op.apl = op.aplBase; delete op.aplBase; }   // Autómata hechizado
   snapshot();
   // Aturdidora: termina su siguiente activación (una reacción no cuenta como activación)

@@ -34,6 +34,7 @@ export const TIPOS = {
   nodo:              { forma: 'circulo',  r: 0.5,   temporal: false, max: 3,    color: '#3ed860', i18n: 'marcadores.nodo' },       // Nodo de obeliscos (Círculo Canóptico, src/game/canoptico.js); tamaño: confirmar con el libro
   envenenado:        { forma: 'circulo',  r: 0.95,  temporal: false, max: null, color: '#8fbf3a', i18n: 'marcadores.envenenado' },   // Envenenar objetivo (Garra Némesis): datos.objetivo = id del objetivo
   brecha:            { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#e07b39', i18n: 'marcadores.brecha' },       // Abrir brecha (Orkomandos); tamaño: confirmar con el libro
+  flujo:             { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#4ab0d8', i18n: 'marcadores.flujo' },        // Flujo temporal (Aquelarre Disforme, src/game/aquelarre.js): dueno = el agente que volverá
 };
 export const NOMBRES_TIPO = Object.keys(TIPOS);   // whitelist (red, guardado)
 export const MAX_MARCADORES = 60;

@@ -35,7 +35,12 @@ import { OPS } from '../engine/world.js';
 import { accionesVetadas, agotadaExtra, cargarOculto, combatirDoble, disparoAutoBlanco, ordenesVetadas } from '../game/acciones.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { agotadaKommandos, candidatosSsshhhh, claveDe, esExplosiva, esGarrapato, esGrot, esOrko, orkoGrande, orkoNoGarrapato, rajadorTrasCombate } from '../game/kommandos.js';
+import { descuentoMision } from '../game/unicas.js';
 import { T } from '../i18n/es.js';
+
+// Tengo un plan, chavalez (Teleko): la primera acción de misión de cada activación (también Recoger o Dejar marcador) cuesta
+// 1 PA menos (paUnica, src/game/unicas.js)
+descuentoMision.push(op => esOrko(op) && claveDe(op) === 'teleko');
 
 export const COSTE_ARDID_KOMMANDOS = 1;   // confirmar costo: las cartas no lo muestran
 export const ARDID_K = {
