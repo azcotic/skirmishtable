@@ -171,7 +171,12 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
   la tiene aunque el comando no haya elegido granadas especiales y sin límite de usos (como el Granadero); el daño solo afecta a
   enemigos (los amigos a 1″ del blanco también hacen el chequeo, pero no sufren el daño). Viaja en línea con la tirada compartida.
 - [ ] Portaicono (Pena de Muerte), LPA 1 de la Furia asesina para controlar marcadores y el sobrecosto de PA del Berserker al recoger marcador o en acciones de misión: necesitan marcadores en la mesa.
-- [ ] Asalto despiadado (Carga libre de hasta 3″) e Impulso sangriento (activar otro agente a continuación): aparecen en la lista de ardides pero sin efecto automático.
+- [x] Asalto despiadado: ventana nueva `trasCombatir` (al acabar un Combatir en `doFight`); da `gratisCargar` (Cargar libre de 3″
+  como mucho, como Predisposición homicida). Impulso sangriento: ventana `incapacitado`; al terminar la activación del primero su
+  bando vuelve a activar y solo puede activar al elegido (`tray.impulso`, `turno.js`). Solo fuera de línea, como las demás
+  ventanas. SUPUESTOS: Asalto despiadado solo en la activación del agente (no al contraatacar); para Impulso, el enemigo cuenta
+  como "en su zona de control" si estaba a 1″ o menos del que lo incapacitó al caer (también con un disparo); "decidir no
+  activarlo" no existe: si no quieres, actívalo y termina su activación.
 - [ ] Para el rival, el Expoliagor que gana una ficha cuenta como incapacitado (puntos de la operación de bajas): hoy la operación solo cuenta los que caen de verdad. Tampoco se incapacita a los que tengan ficha al terminar la batalla.
 - [ ] Todas las ventanas nuevas (Temperamento violento, Emboscada, Marcas sangrantes, Sello del Caos, Filos giratorios, Salvaje, Gong de guerra y las tiradas de Golpe circular, Rejuvenecimiento y Cazacabezas fuera de la tirada) son solo fuera de línea; en línea la Furia asesina sí viaja con el disparo y el combate.
 - [ ] Modelo 3D del Combatiente: el mod de Steam (`3464059773`) no trae un modelo para él.

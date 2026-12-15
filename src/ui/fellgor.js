@@ -11,7 +11,8 @@
  * Ardides de estrategia (tray.ardides[bando], valen todo el punto de inflexión): Temperamento violento, Emboscada,
  *   Disparos desgarradores y Determinación temeraria. SUPUESTO: Emboscada y Determinación temeraria siguen la fe de erratas
  *   (la carta impresa es la versión anterior).
- * Ardides de tiroteo (src/game/disparadores.js): Rabia salvaje y Furia animal. PENDIENTES: Asalto despiadado e Impulso sangriento.
+ * Ardides de tiroteo (src/game/disparadores.js): Rabia salvaje, Furia animal, Asalto despiadado e Impulso sangriento.
+ * Acciones y gambito: Capa de oscuridad (blancos válidos), Ataque contundente (disparo en zona de control), ¡Al ataque!.
  * Equipo de facción (tray.equipoFaccion[bando]): adornos, marcas, selloCaos, pintura.
  * Todo lo que pide decisiones a mitad de una tirada solo ocurre fuera de línea (como el resto de las ventanas).
  */
@@ -26,7 +27,7 @@ import { ajustesCoste, vetoAccion } from '../game/acciones.js';
 import { disparaEnZona, firmaBlancos, sinBlancoEnCobertura } from '../engine/shots.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { efectoEn } from '../game/unicas.js';
-import { ALCANCE_CAPA, ALCANCE_LATIGAZOS, claveDe, cuernoferreoDe, elegiblesAlAtaque, esFellgor, grupoAlAtaque } from '../game/fellgor.js';
+import { ALCANCE_CAPA, ALCANCE_LATIGAZOS, candidatosImpulso, claveDe, cuernoferreoDe, elegiblesAlAtaque, esFellgor, grupoAlAtaque } from '../game/fellgor.js';
 import { RULES } from '../rules/index.js';
 import { ganchos } from './saurios-plan.js';
 import { ven } from './ardides.js';
@@ -287,6 +288,43 @@ registrarDisparador({
   quien: ctx => ctx.op.team,
   condicion: ctx => esFellgor(ctx.op) && claveDe(ctx.op) === 'portalacras' && ctx.op.alive && !ctx.op.furia,
   efecto: ctx => { ctx.op.order = ctx.op.order === 'conceal' ? 'engage' : 'conceal'; registro(T.orden.log(ctx.op.name, ctx.op.order)); },
+});
+
+/* ---------- Asalto despiadado ----------
+ * Tras una acción de Combatir de un Expoliagor amigo en su activación, si ya no está en la zona de control de ningún enemigo:
+ * Cargar libre de 3″ como mucho, aunque ya hubiera cargado (gratisCargar: lo leen puede() e input.js, como Predisposición
+ * homicida). Ventana 'trasCombatir' de doFight (panels.js), solo fuera de línea. */
+registrarDisparador({
+  id: 'asalto', ardid: ARDID_F.asalto, momento: 'trasCombatir', coste: () => COSTE_ARDID_FELLGOR,
+  quien: ctx => ctx.a ? ctx.a.team : null,
+  condicion: ctx => esFellgor(ctx.a) && vivo(ctx.a) && ctx.a.ready && !ctx.a.reaccion && !ctx.a.gratisCargar && !enZonaEnemiga(ctx.a),
+  efecto: ctx => { ctx.a.gratisCargar = true; registro(T.fellgor.asaltoLog(ctx.a.name)); },
+});
+
+/* ---------- Impulso sangriento ----------
+ * Durante la activación de un Expoliagor amigo, cuando incapacita a un enemigo en su zona de control: eliges a otro Expoliagor
+ * amigo apostado a 3″ o menos del caído y visible para él. Al terminar la activación del primero, le toca otra vez a su bando y
+ * solo puede activar a ese (tray.impulso; panels.js, terminarActivacion, y turno.js, porQueNoActua). Solo fuera de línea. */
+const asesinoDe = v => v && v.incapacitadoPor ? OPS.find(o => o.id === v.incapacitadoPor) || null : null;
+registrarDisparador({
+  id: 'impulso', ardid: ARDID_F.impulso, momento: 'incapacitado', coste: () => COSTE_ARDID_FELLGOR,
+  quien: ctx => { const k = asesinoDe(ctx.op); return k ? k.team : null; },
+  condicion: ctx => {
+    const k = asesinoDe(ctx.op);
+    return !!k && esFellgor(k) && k.alive && k.ready && !k.reaccion && !ctx.op.alive && opGap(k, ctx.op) <= CTRL + 1e-9
+      && !!tray && !(tray.impulso && tray.impulso.de === k.id) && candidatosImpulso(k, ctx.op, OPS, ven).length > 0;
+  },
+  efecto: async ctx => {
+    const k = asesinoDe(ctx.op), cands = candidatosImpulso(k, ctx.op, OPS, ven);
+    let s = cands[0];
+    if (cands.length > 1) {
+      const id = await elegirOpcion({ titulo: ARDID_F.impulso, quien: k.name, texto: T.fellgor.impulsoElige, porDefecto: s.id,
+        opciones: cands.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}` })) });
+      s = cands.find(o => o.id === id) || s;
+    }
+    tray.impulso = { team: k.team, de: k.id, sig: s.id, tp: tray.tp };
+    registro(T.fellgor.impulsoLog(k.name, s.name));
+  },
 });
 
 /* ---------- ¡Al ataque! (gambito estratégico del Cuernoférreo) ----------

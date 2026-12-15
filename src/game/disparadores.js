@@ -7,7 +7,7 @@
  *
  * Momentos: inicioActivacion, antesAtaque, trasAtaque, antesDefensa, recibirDano, combatir,
  * moverCargar, finActivacion, incapacitado, finTiroteo (al pulsar Fin del PI, ctx = { bando }), cambioLPA (a un agente le
- * acaban de bajar el LPA, p. ej. aturdido; ctx = { op }).
+ * acaban de bajar el LPA, p. ej. aturdido; ctx = { op }), trasCombatir (terminó una acción de Combatir; ctx = { a, b }).
  *
  * El silencio ("No avisar hasta el próximo punto de inflexión") se guarda por bando y por ardid en
  * tray.silencio[bando] y se borra al empezar el siguiente punto de inflexión.
@@ -15,7 +15,7 @@
 import { puedeUsarArdid } from './fases.js';
 
 export const MOMENTOS = ['inicioActivacion', 'antesAtaque', 'trasAtaque', 'antesDefensa', 'trasDefensa', 'recibirDano', 'elegirBlanco',
-  'trasAtaqueCombate', 'combatir', 'moverCargar', 'reaccion', 'finActivacion', 'incapacitado', 'finTiroteo', 'cambioLPA'];
+  'trasAtaqueCombate', 'combatir', 'moverCargar', 'reaccion', 'finActivacion', 'incapacitado', 'finTiroteo', 'cambioLPA', 'trasCombatir'];
 
 // La lista de disparadores: se llena desde src/ui/ardides.js con registrarDisparador.
 // { id, ardid (nombre oficial), momento, quien(ctx) -> bando, condicion(ctx) -> bool,

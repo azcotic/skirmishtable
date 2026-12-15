@@ -638,6 +638,7 @@ export function doFight(opts = {}) {
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga) y Predisposición homicida (Garra Némesis)
     await trasLucha(a, b, { gratis });   // Barrido del martillo, Ejemplo depredador
     await salvaje(a, gratis);             // Salvaje (Triturador)
+    if (!online() && a.alive) { await ventanaArdides('trasCombatir', { a, b }); renderAll(); }   // Asalto despiadado (Expoliagores)
     terminar();
   });
   if (why) { hint(T.combate.aunNo(why)); terminar(); }
@@ -1365,7 +1366,15 @@ function terminarActivacion(op) {
   garraSolar(op);                    // Formación Garra Solar (Saurios de Lustria)
   op.ready = false; op.ap = op.apl; op.used = []; op.reaccion = false; op.disparadas = []; op.ecosActivo = false;
   if (state.sel === op) state.moveType = "reposition";
-  logLine(T.activacion.termina(op.name)); cancelMode(); renderAll();
+  logLine(T.activacion.termina(op.name));
+  // Impulso sangriento (Expoliagores Impíos): al terminar quien lo usó, su bando vuelve a activar, solo al agente elegido
+  const imp = tray.impulso;
+  if (imp && imp.tp === tray.tp && imp.de === op.id && !imp.activo) {
+    const sig = OPS.find(o => o.id === imp.sig);
+    if (sig && sig.alive && sig.ready) { ultimoBando = 1 - op.team; imp.activo = true; logLine(T.fellgor.impulsoTurno(sig.name)); }
+    else delete tray.impulso;
+  } else if (imp && (imp.sig === op.id || imp.tp !== tray.tp)) delete tray.impulso;
+  cancelMode(); renderAll();
   const p = pistaDeTurno();          // activaciones alternas: a quién le toca ahora
   if (p) hint(p);
   if (caeFuria) control.alComprobarFin();
