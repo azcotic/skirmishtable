@@ -56,7 +56,8 @@ export const UNICAS = {
   incitarFuria: { pa: 1, objetivo: 'amigo', alcance: 3, excluir: ['chaman', 'cuernoferreo'], fellgor: true },
   rejuvenecimiento: { pa: 1, objetivo: 'amigo', alcance: 6, herido: true, sinFuria: true, fellgor: true },
   torbellinoCuchillas: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, pendiente: 'movimiento', fellgor: true },
-  ataqueContundente: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'acciones', fellgor: true },
+  // Ataque contundente: Combatir y Disparar libres (panels.js), también en zona de control (`libre`)
+  ataqueContundente: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, libre: true, fellgor: true },
   capaOscuridad: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'blancos', fellgor: true },
   // Garra Némesis (src/game/nemesis.js, src/ui/nemesis.js): premonicion y corazonada gastan puntos de Clarividencia del Visionario;
   // envenenarObjetivo pone una ficha en un marcador de objetivo; imitacionDesconcertante: un enemigo a 6″ (sin exigir vista)
@@ -195,6 +196,7 @@ export function puedeUnica(op, id, ops, tray) {
   if (id === 'premonicion') { if (puntosClarividencia(op.team) < 1) return no('sinClarividencia'); if (op.premonicionTP === tray.tp) return no('yaEsePI'); }
   if (id === 'envenenarObjetivo' && !objetivosEnvenenables(op).length) return no('sinObjetivosEnvenenar');
   if (id === 'imitacionDesconcertante' && (op.imitaciones || []).length >= 3) return no('yaUsadaTodas');
+  if (id === 'ataqueContundente' && (op.used || []).includes('unica:' + id)) return no('yaHecha');
   if (id === 'abrirBrecha') { if ((op.used || []).includes('unica:abrirBrecha')) return no('yaHecha'); if (!puntoBrecha(op)) return no('sinTerreno'); }
   if (id === 'ganchoPaTrepar') {   // cuenta como Reposicionarse: no tras Cargar o Retroceder, ni si ya se reposicionó
     const r = puede(op, 'reposition', ops);

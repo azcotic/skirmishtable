@@ -58,7 +58,7 @@ import { renderMinis } from './minis.js';
 import { G, T, pulg } from '../i18n/es.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { peleaEnPuerta } from '../game/puertas.js';
-import { accionesLegales, agotada, alcanceArma, blancoValidoCon, buscadoraAplica, costeAccion, esAutoBlanco, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
+import { accionesLegales, agotada, alcanceArma, blancoFueraDeZona, blancoValidoCon, buscadoraAplica, costeAccion, esAutoBlanco, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
 import { alternasObligatorias, bandoEnTurno, conectarTurno, enActivacion, pistaDeTurno, porQueNoActua, puedeActuar, todosUsados } from './turno.js';
 import { control, esDeLaIA } from './control.js';
 
@@ -330,6 +330,7 @@ function razonNoDisparar() {
   if (!state.target) return T.disparo.eligeBlanco;
   const no = cannotShoot(selEye());
   if (no) return T.disparo.noPuedeLog(a.name, noShootWhy(no));
+  if (blancoFueraDeZona(a, state.target, OPS)) return T.fellgor.contundenteFuera(state.target.name);   // Ataque contundente
   const shot = state.lastShot;
   if (shot) w = armaConAvistar(a, w, shot);   // Avistar la presa
   if (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot))) return T.disparo.noValido(state.target.name, shot ? shotWhy(shot) : T.disparo.sinBlanco);
@@ -374,6 +375,7 @@ export async function doShoot() {
   if (w.type !== "R") { explicar(T.disparo.armaDeCombate); return; }
   const no = auto ? null : cannotShoot(selEye());
   if (no) { explicar(T.disparo.noPuedeLog(state.sel.name, noShootWhy(no))); return; }
+  if (!auto && blancoFueraDeZona(state.sel, state.target, OPS)) { explicar(T.fellgor.contundenteFuera(state.target.name)); return; }   // Ataque contundente
   if (!auto) refreshSight();             // judge it as things stand now, not when targeted
   const shot = auto ? { kind: "clear", accurate: 0, obscured: false, save: false, range: 0 } : state.lastShot;
   if (shot && !auto) w = usarAvistar(state.sel, w, shot);   // Avistar la presa: Alcance 6″ y Buscadora si así el blanco es válido
@@ -526,7 +528,7 @@ export function doFight(opts = {}) {
   const hecho = new Promise(r => { terminar = r; });
   const why = rollFor(what, async (die, done, n, cancel) => {
     const a = OPS.find(o => o.id === what.by), b = OPS.find(o => o.id === what.at);
-    if (!a || !b || !a.alive || !b.alive || (!gratis && a.ap < 1) || (!opts.esclavo && !alcanzaCombate(a, b))) {
+    if (!a || !b || !a.alive || !b.alive || (!gratis && !a.gratisCombatir && a.ap < 1) || (!opts.esclavo && !alcanzaCombate(a, b))) {
       cancel();
       logLine(T.combate.yaNo(a ? a.name : what.by));
       renderAll(); terminar(); return;
@@ -605,7 +607,8 @@ export function doFight(opts = {}) {
     showRoll(r.rb.dice, r.hitB, b.team, T.combate.tiradaDef(b.name));
     Object.assign(a, r.a); Object.assign(b, r.b);
     for (const p of r.pasos || []) if (p.aura) gastarHabilidad(p.quien === 0 ? b : a, "aura");   // Aura de hierro
-    if (!gratis) { a.ap -= 1; a.used.push("fight"); }
+    if (!gratis && a.gratisCombatir) { delete a.gratisCombatir; a.used.push("fight"); }   // Ataque contundente: un Combatir libre
+    else if (!gratis) { a.ap -= 1; a.used.push("fight"); }
     const aturdidos = [aturdir(b, r.wa.rules, r.ra.crit) && b, aturdir(a, r.wb.rules, r.rb.crit) && a].filter(Boolean);
     const envenenados = [terrotoxinas(a, b, r.wa.rules, critDanoCombate(r.pasos, 0)) && b,
       terrotoxinas(b, a, r.wb.rules, critDanoCombate(r.pasos, 1)) && a].filter(Boolean);
@@ -1088,6 +1091,13 @@ async function usarUnica(op, id) {
     if (why) hint(why);
     return;
   }
+  if (id === "ataqueContundente") {  // Portalacras: Combatir y Disparar libres, en cualquier orden (con los botones de siempre)
+    snapshot();
+    op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.gratisCombatir = true; op.gratisDisparar = true; op.contundente = true;
+    logLine(T.fellgor.contundenteLog(op.name));
+    renderAll();
+    return;
+  }
   if (id === "dakkaATodaMecha") {    // Correr y Disparar libres, en cualquier orden (se hacen con los botones de siempre)
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.gratisCorrer = true; op.gratisDisparar = true;
@@ -1307,7 +1317,7 @@ function terminarActivacion(op) {
   if (!op.reaccion) finUltimoDeber(op.team);   // Solo en la muerte termina el deber: al terminar la siguiente activación de su bando
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
   finActivacionCC(op);   // Círculo Canóptico: Manipulador de matriz, Control canóptico, LPA de Reanimar
-  quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar; delete op.gratisCargar;
+  quitarPrestadas(op); delete op.grupo; delete op.gratisCorrer; delete op.gratisDisparar; delete op.gratisCargar; delete op.gratisCombatir; delete op.contundente;
   if (!op.reaccion) quitarApoyo(op);   // Apoyo de los Orkomandos: acaba al terminar su siguiente activación
   if (!op.reaccion) trasActivacionLobos(op);   // Mina de disrupción: el −1 LPA acaba al terminar su siguiente activación
   if (op.aplBase) { op.apl = op.aplBase; delete op.aplBase; }   // Autómata hechizado

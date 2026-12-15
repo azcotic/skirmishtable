@@ -1290,7 +1290,6 @@ export const T = {
       pendiente_paso: 'Se usa al moverlo: toca el botón 🪽 y arrastra al Interceptor para Reposicionarse.',
       sinPPC: 'No quedan puntos psíquicos colectivos (PPC).',
       pendiente_movimiento: 'Aún no está en la app: necesita mover atravesando la zona de control de los enemigos.',
-      pendiente_acciones: 'Aún no está en la app: encadena una acción libre de Combatir y otra de Disparar en zona de control.',
       pendiente_blancos: 'Aún no está en la app: necesita cambiar quién es un blanco válido.',
       yaHecha: 'Ya la hizo en esta activación.',
       sinTerreno: 'No hay ningún elemento de terreno en su zona de control.',
@@ -1380,7 +1379,7 @@ export const T = {
     torbellinoCuchillas: { nombre: 'Torbellino de cuchillas',
       desc: 'Acción libre de Reposicionarse con +2″ que atraviesa la zona de control de los enemigos y les inflige 1D3+1 a cada uno. (Pendiente: falta el movimiento a través de zonas de control.)' },
     ataqueContundente: { nombre: 'Ataque contundente',
-      desc: 'Acción libre de Combatir y otra de Disparar (o al revés), con la pistola automática aun en zona de control. (Pendiente.)' },
+      desc: 'Acción libre de Combatir y otra de Disparar, en el orden que quieras: tras usarla, hazlas con sus botones de siempre (no gastan PA). Con la pistola automática puede disparar aun en zona de control, a un enemigo que esté en ella. Se puede usar en zona de control.' },
     capaOscuridad: { nombre: 'Capa de oscuridad',
       desc: 'Psíquica. Los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido. (Pendiente: falta cambiar quién es blanco válido.)' },
     balsamosCurativos: { nombre: 'Bálsamos curativos',
@@ -1596,6 +1595,8 @@ export const T = {
     incitarYa: n => `${n} ya está incitado.`,
     incitarIgnora: n => `${n} ignora cualquier cambio a su LPA.`,
     incitarFin: n => `${n} termina de estar incitado: recupera su LPA.`,
+    contundenteLog: n => `${n} prepara un ataque contundente: tiene un Combatir y un Disparar libres (con la pistola automática puede disparar en zona de control).`,
+    contundenteFuera: n => `En zona de control, el Ataque contundente solo puede disparar con la pistola automática a un enemigo que esté en ella, y ${n} no lo está.`,
   },
   // acciones únicas y habilidades de los Sacerdotes de los Saurios de Lustria (src/ui/sacerdotes-sl.js, panels.js)
   unicasSL: {
@@ -2209,7 +2210,7 @@ export const T = {
       '3464059773:portalacras': [
         FURIA_ASESINA,
         ['Astuto', 'Al final de su activación puedes cambiar su orden (la app te lo ofrece al terminarla).'],
-        ['Ataque contundente (1 PA)', 'Combatir y Disparar gratis (o al revés); puede disparar en zona de control, contra un enemigo en ella, con la pistola automática.', 'pendiente'],
+        ['Ataque contundente (1 PA)', 'Combatir y Disparar gratis (o al revés); puede disparar en zona de control, contra un enemigo en ella, con la pistola automática. Tras usarla, haz las dos acciones con sus botones de siempre.'],
       ],
       '3464059773:cuernoentranas': [
         FURIA_ASESINA,

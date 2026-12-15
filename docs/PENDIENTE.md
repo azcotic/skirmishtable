@@ -146,7 +146,12 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 - [x] Ardides: Temperamento violento, Emboscada, Disparos desgarradores, Determinación temeraria, Rabia salvaje, Furia animal; equipo: Adornos de bronce, Marcas sangrantes, Sello del Caos, Pintura de guerra.
 - [ ] ¡Al ataque! (gambito del Cuernoférreo): la app aún no tiene gambitos.
 - [ ] Torbellino de cuchillas (Flujogrey): necesita mover atravesando zonas de control enemigas y dañar a quien se cruza.
-- [ ] Ataque contundente (Portalacras): Combatir y Disparar gratis encadenados, con disparo en zona de control.
+- [x] Ataque contundente (Portalacras): 1 PA; da un Combatir y un Disparar libres (`gratisCombatir` / `gratisDisparar`) que se hacen
+  con los botones de siempre, en cualquier orden; con la pistola automática el Disparar libre vale en zona de control, solo contra un
+  enemigo en ella (gancho `disparaEnZona` de `shots.js`, `blancoFueraDeZona` de `acciones.js`). Viaja en línea. SUPUESTOS: se
+  puede usar en zona de control (si no, la parte del disparo no tendría sentido) y una vez por activación; las acciones libres
+  cuentan como hechas (un Combatir normal después ya no se puede, como con ¡Dakka a toda mecha!); si el Combatir libre queda
+  pendiente, el primer Combatir que haga es el libre.
 - [ ] Capa de oscuridad (Chamán): hay que poder cambiar quién es un blanco válido (`shots.js`).
 - [ ] Bomba de viruelas (Putrecuerno): granadas aturdidoras sin gastar los usos del comando y daño extra con el chequeo de aturdimiento.
 - [ ] Portaicono (Pena de Muerte), LPA 1 de la Furia asesina para controlar marcadores y el sobrecosto de PA del Berserker al recoger marcador o en acciones de misión: necesitan marcadores en la mesa.
