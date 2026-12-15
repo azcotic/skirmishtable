@@ -1,0 +1,140 @@
+/* ===================== Diseño de la partida: decisiones, avisos, teléfono de pie y escritorio =====================
+ * Se carga DESPUÉS de styles.css y tema.css (main.js). Cuatro bloques:
+ *   1. la tarjeta de decisión junto al agente (tirada.js + anclaje.js);
+ *   2. los avisos breves apilados en el borde de arriba (dom.js);
+ *   3. el teléfono de pie (body.vertical, apaisado.js): fila de iniciativa, tarjeta del agente y abanico;
+ *   4. el escritorio ancho (columnas.js): acciones agrupadas con títulos y el agente solo a la izquierda. */
+
+/* ---------- 1. decisiones en una tarjeta junto al agente: NO modal, compacta, con una línea hacia el agente que decide
+   y aros en los implicados. La mesa sigue a la vista y la cámara se puede mover. ---------- */
+dialog.tirada.tarjeta { position: fixed; inset: auto; left: 8px; top: auto; bottom: 8px; margin: 0; z-index: 70;
+  width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px 10px 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, .7); }
+dialog.tirada.tarjeta::after { display: none; }   /* sin las alas de los diálogos grandes: compacta */
+dialog.tirada.tarjeta h2 { font-size: 17px; line-height: 1.1; margin: 0 0 2px; }
+dialog.tirada.tarjeta .tquien { margin: 0 0 4px; font-size: 12px; }
+dialog.tirada.tarjeta p { margin: 3px 0; }
+dialog.tirada.tarjeta .tctx { margin: 5px 0; padding: 5px 8px; }
+dialog.tirada.tarjeta .tctx p { font-size: 12.5px; }
+dialog.tirada.tarjeta .tdados { gap: 6px; margin: 6px 0; }
+dialog.tirada.tarjeta .tdado { width: 44px; height: 44px; font-size: 22px; }
+dialog.tirada.tarjeta .tno, dialog.tirada.tarjeta .topc { min-height: 44px; margin-top: 5px; padding: 4px 10px; }
+dialog.tirada.tarjeta .topciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 5px; margin-top: 5px; }
+dialog.tirada.tarjeta .topciones .topc { margin-top: 0; }
+dialog.tirada.tarjeta .tlado { margin: 4px 0; padding: 5px 8px; }
+/* pantalla baja (teléfono acostado): más ancha y en dos columnas los botones de «no usar», para que quepa sin desplazarse */
+@media (max-height: 500px) {
+  dialog.tirada.tarjeta { width: min(380px, calc(100vw - 16px)); padding: 6px 10px 8px; }
+  dialog.tirada.tarjeta[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 6px; align-content: start; }
+  dialog.tirada.tarjeta[open] > * { grid-column: 1 / -1; }
+  dialog.tirada.tarjeta[open] > .tno { grid-column: auto; font-size: 12px; line-height: 1.15; }
+}
+.tjcapa { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 69; pointer-events: none; overflow: visible; }
+.tj-decide { fill: rgba(255, 209, 92, .14); stroke: #ffd77a; stroke-width: 3; animation: tjlatido 1.2s ease-in-out infinite; }
+.tj-otro { fill: none; stroke: #f3ece2; stroke-width: 2; stroke-dasharray: 6 4; opacity: .85; }
+.tj-linea { stroke: #ffd77a; stroke-width: 2.5; stroke-linecap: round; }
+.tj-punta { fill: #ffd77a; }
+@keyframes tjlatido { 50% { stroke-width: 5; stroke-opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .tj-decide { animation: none; } }
+/* mientras decides, las acciones no responden (la tirada sigue a medias); la mesa sí se puede mirar */
+body.decidiendo .acciones, body.decidiendo .habpanel, body.decidiendo #opcard, body.decidiendo .duelo, body.decidiendo .hudtop,
+body.decidiendo .lista, body.decidiendo #undoflot, body.decidiendo .tray, body.decidiendo .filapista button { pointer-events: none !important; opacity: .5; }
+
+/* ---------- 2. avisos breves: apilados en el borde de arriba, se van solos y no reciben toques (la mesa de debajo
+   responde); solo la ✕ los cierra antes ---------- */
+.avisos { left: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 64px); transform: none;
+  width: min(360px, calc(100vw - 16px)); gap: 6px; z-index: 60; }
+.aviso { pointer-events: none; padding: 7px 44px 7px 10px; border-radius: 8px; font-size: 13px; line-height: 1.35;
+  background: rgba(10, 20, 24, .9); box-shadow: 0 4px 14px rgba(0, 0, 0, .5); cursor: default; }
+.aviso.explica { font-size: 13px; }
+.aviso.pista { border-color: rgba(180, 210, 255, .28); color: #e8e2d8; font-size: 12.5px; }
+.aviso .aviso-cerrar { pointer-events: auto; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; right: 0; border: 0; background: none; border-image: none; }
+body.apaisado .avisos { top: calc(var(--seg-t) + 42px); right: calc(var(--seg-d) + 64px); width: min(340px, 44vw); }
+body.ancho .avisos { top: 92px; right: 356px; width: 340px; }
+body.ancho:has(.main.folded) .avisos { right: 16px; }
+
+/* ---------- 3. teléfono de pie (body.vertical, apaisado.js): estilo de juego táctico. Arriba la barra y la fila de
+   iniciativa con los retratos; el tablero ocupa la pantalla; abajo a la izquierda la tarjeta del agente y abajo a la
+   derecha el abanico de acciones (el mismo del modo acostado); las pestañas quedan en una tira fina al pie. ---------- */
+body.vertical { --seg-i: env(safe-area-inset-left); --seg-d: env(safe-area-inset-right); --seg-b: env(safe-area-inset-bottom); --seg-t: env(safe-area-inset-top);
+  --tira: calc(52px + env(safe-area-inset-bottom)); }
+/* la barra de arriba en dos filas como mucho: vistas, misión y ⚙ arriba; la descarga de Steam (mientras falte) debajo */
+body.vertical .topbar { min-height: 0; padding: 2px 6px; gap: 4px; }
+body.vertical .topbar .vistas { margin-right: auto; gap: 3px; }
+body.vertical .topbar button:not(.icono) { padding: 0 6px; font-size: 12.5px; }
+body.vertical .topbar #loadtts { order: 10; flex: 1 1 auto; }
+body.vertical .topbar #encuadresbtn { order: 11; }
+body.vertical .viewbar .hint { -webkit-line-clamp: 1; }
+body.vertical .abajo { display: block; padding: 2px 6px calc(2px + var(--seg-b)); }
+body.vertical .abajo .hojatabs button { min-height: 44px; font-size: 12px; }
+/* la tarjeta del agente y sus botones sueltos, abajo a la izquierda, flotando sobre la mesa */
+body.vertical .abajo .filapista { position: fixed; z-index: 7; left: calc(var(--seg-i) + 6px); bottom: calc(var(--tira) + 6px);
+  width: max(124px, calc(100vw - 262px - var(--seg-i) - var(--seg-d))); max-height: none; min-height: 0; overflow: visible;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; pointer-events: none; }
+body.vertical .abajo .filapista > * { pointer-events: auto; }
+body.vertical .abajo .filapista .hint, body.vertical .abajo .filapista .pasel, body.vertical #dadoflot { display: none !important; }
+body.vertical .abajo .filapista #volarsel, body.vertical .abajo .filapista #fichasel, body.vertical .abajo .filapista #quitarsel { order: 1; width: 44px; height: 44px; min-height: 44px; padding: 0; }
+body.vertical .abajo .filapista .minicard { order: 2; flex: 1 0 100%; }
+body.vertical .minicard:not([hidden]) { display: flex; align-items: flex-start; gap: 6px; padding: 6px; border-radius: 10px;
+  background: rgba(8, 14, 24, .9); border: 1px solid rgba(180, 210, 255, .28); box-shadow: 0 4px 14px rgba(0, 0, 0, .55); }
+body.vertical .mc-cara { width: 46px; height: 46px; }
+body.vertical .mc-txt b { font-size: 12.5px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.15; }
+body.vertical .mc-barra { height: 6px; margin-top: 2px; }
+.mc-barra i.dano { background: #d3a04a; } .mc-barra i.crit { background: #d0443a; }
+.mc-pie { display: none; }
+body.vertical .mc-pie { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.mc-pa { display: inline-flex; gap: 3px; }
+.mc-pa i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #e8722e; box-sizing: border-box; }
+.mc-pa i.on { background: #e8722e; }
+.mc-pa.usado { opacity: .45; }
+.mc-orden { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; color: #fff; }
+.mc-orden.engage { background: rgba(245, 146, 42, .45); border: 1px solid #f5922a; }
+.mc-orden.conceal { background: rgba(47, 127, 224, .45); border: 1px solid #2f7fe0; }
+/* el abanico, sobre la tira de pestañas */
+body.vertical .acciones.abanico { position: fixed; z-index: 8; right: calc(var(--seg-d) + 8px + 28px); bottom: calc(var(--tira) + 8px + 28px); }
+body.vertical .acciones.abanico .accion { border-image: none; }
+body.vertical .acciones.abanico:empty { display: none; }
+/* despliegue: la lista de agentes por colocar, abajo a la derecha, compacta */
+body.vertical .abajo .acciones.especial { position: fixed; z-index: 8; right: calc(var(--seg-d) + 6px); bottom: calc(var(--tira) + 6px); width: 172px;
+  max-height: 46dvh; background: rgba(8, 14, 24, .9); border: 1px solid rgba(180, 210, 255, .28); border-radius: 10px; padding: 4px; }
+/* acciones únicas (✦ Habilidades): un panel sobre la parte de abajo de la mesa */
+body.vertical .habpanel:not([hidden]) { display: flex; flex-direction: column; position: absolute; z-index: 9; left: 8px; right: 8px; bottom: 8px; max-height: 62%;
+  background: rgba(8, 14, 24, .92); border: 1px solid rgba(180, 210, 255, .28); border-radius: 12px; overflow: hidden; }
+/* arriba: la fila de iniciativa con los retratos (hud.js); el marcador y los dados, justo debajo */
+.hsq-cara { display: none; }
+body.vertical .hudtop { height: 46px; padding: 0 6px; gap: 6px; justify-content: space-between; overflow-x: auto; scrollbar-width: none;
+  background: rgba(8, 14, 24, .72); border-radius: 0; }
+body.vertical .hside { gap: 4px; flex: none; }
+body.vertical .hsqs { gap: 3px; }
+body.vertical button.hsq { width: 32px; height: 32px; border-width: 2px; flex: none; }
+body.vertical .hsq-cara { display: block; position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); border-radius: 50%; object-fit: cover; background: #26301f;
+  pointer-events: none; }
+body.vertical .hsq-letra { display: flex; align-items: center; justify-content: center; color: #f3ece2; font: 800 11px "Big Shoulders", sans-serif; background: #1b2226; }
+body.vertical button.hsq.spent .hsq-cara { filter: grayscale(1); opacity: .5; }
+body.vertical button.hsq.dead .hsq-cara { filter: grayscale(1); opacity: .25; }
+body.vertical button.hsq.sel { outline: 3px solid #ffd15c; outline-offset: 1px; }
+body.vertical button.hsq .hx { z-index: 1; }
+body.vertical .hudbot { bottom: auto; top: 50px; }
+body.vertical .scards { top: 96px; bottom: 120px; }
+body.vertical .dicedock { top: 50px; bottom: auto; }
+body.vertical .hudsheet { bottom: auto; top: 92px; }
+body.vertical .avisos { top: calc(var(--seg-t) + 104px); left: 8px; right: 8px; width: auto; }
+
+/* ---------- 4. escritorio ancho (≥ 1280 px, columnas.js): izquierda solo el agente; derecha las acciones agrupadas con
+   títulos (acciones.js, .acciones.agrupada) y «Terminar activación» destacado; debajo las pestañas plegables ---------- */
+.main.ancho .hoja .acciones.agrupada { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; gap: 5px;
+  max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
+.main.ancho .hoja .acciones.agrupada .accion { min-height: 44px; }
+.acc-grupo { grid-column: 1 / -1; margin: 6px 0 0; font: 700 11px "Big Shoulders", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #e9b54a;
+  border-bottom: 1px solid #2c4248; padding-bottom: 2px; }
+.acc-grupo:first-child { margin-top: 0; }
+.main.ancho .hoja .acciones.agrupada .accion.terminar { grid-column: 1 / -1; min-height: 52px; margin-top: 8px; font-size: 15px;
+  border-image-source: url("./assets/ui/boton-oro.png"); background: linear-gradient(#3b4a2a, #1c2614); color: #e8f5d0; }
+.main.ancho .hoja .acciones.agrupada .accion.orden { grid-column: 1 / -1; }
+/* izquierda: solo el agente (y el veredicto cuando hay un blanco); la lista de blancos ya está en la mesa, con sus etiquetas */
+.main.ancho, .main.ancho.folded { grid-template-columns: 330px minmax(0, 1fr) 340px; }
+.colinfo .panel:has(> #verdict > .hint:only-child), .colinfo .panel:has(> #shots) { display: none; }
+/* el emblema alado de la barra de arriba, junto al título: en el centro tapaba los botones de vista */
+body.ancho .topbar::after { left: 250px; transform: none; }
+/* la lista de unidades no repite la fila de iniciativa de la mesa: se recoge para dejar sitio al registro y la misión */
+.main.ancho .lista { flex: 0 1 auto; max-height: 24vh; min-height: 0; }

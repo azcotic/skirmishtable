@@ -32,6 +32,7 @@ import { ganchos } from './saurios-plan.js';
 import { guardianTrasCarga } from './saurios-combate.js';
 import { alReiniciarGestos } from './gestos.js';
 import { pagarPaso, puedePaso } from './caballeros.js';
+import { decisionAbierta } from './tirada.js';   // con una decisión de tirada a la espera, la mesa solo se mira
 
 /* ---------- Recolocación libre (Formaciones Eterna y Acechadora de los Saurios de Lustria) ----------
  * state.recolocar = { id, max, lejos }: el agente se arrastra hasta max pulgadas, sin gastar PA ni contar como
@@ -193,6 +194,7 @@ const measuring = () => T.mover.medida(RULES.increment);
 
 // pointerdown on a token: arm a drag (it activates once the pointer moves a little)
 export function armDrag(op, ev, from3d = false) {
+  if (decisionAbierta()) return false;
   if (!op || !op.alive || state.mode === "ruler" || state.mode === "target" || state.mode === "canoptico" || despliegueActivo()) return false;   // canoptico: tocar la mesa (nodos), aunque sea sobre un agente
   if (ev.pointerType === "touch") return false;   // con el dedo no se arrastra: se toca la ficha y luego el destino (tocarDestino)
   if (state.recolocar && state.recolocar.id !== op.id) cancelarRecolocar();
@@ -333,6 +335,7 @@ export function moverA(op, x, y, tipo) {
 // tocar otro la cambia. Elegir otro agente, otro tipo de movimiento (replan) o Escape la deshace.
 // `capa`: la planta que apunta la vista 3D (null/undefined en el mapa 2D). true si el toque se usó.
 export function tocarDestino(x, y, capa) {
+  if (decisionAbierta()) return true;   // el toque se consume: la mesa solo se mira hasta decidir
   if (state.recolocar && !state.mode && !despliegueActivo()) return tocarRecolocar(x, y, capa);
   const op = state.sel;
   if (!op || !op.alive || state.mode || despliegueActivo() || state.recolocar) return false;
@@ -441,6 +444,7 @@ function landDrag(d) {
 
 // a click (or tap) on a token: order flip on double-click, targeting, or selection
 export function clickOp(oid, sinDoble = false) {
+  if (decisionAbierta()) return;
   const now = performance.now();
   if (!sinDoble && lastTokenClick.oid === oid && now - lastTokenClick.t < 400) {
     lastTokenClick = {oid: null, t: 0};
@@ -536,7 +540,7 @@ export function wireInput() {
     if (wasActive) { hint(T.mover.cancelado); renderAll(); }
   });
   svg.addEventListener("click", ev => {
-    if (state.suppressClick) return;
+    if (state.suppressClick || decisionAbierta()) return;
     const [x, y] = svgPoint(ev);
     if (state.mode === "marker" && placeMarkerAt(x, y)) return;
     if (state.mode === "humo" && colocarHumo(x, y)) return;
