@@ -23,10 +23,10 @@ import { aplicarCombate, ajustesArma, ajustesDefensa, ajustesSalvacion, clasific
   opcionesCombate, reglasOp, sumaMove, trasCombate } from '../engine/dice.js';
 import { danarAgente, ignoraAturdir } from '../engine/efectos.js';
 import { ajustesCoste, vetoAccion } from '../game/acciones.js';
-import { disparaEnZona } from '../engine/shots.js';
+import { disparaEnZona, firmaBlancos, sinBlancoEnCobertura } from '../engine/shots.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { efectoEn } from '../game/unicas.js';
-import { ALCANCE_LATIGAZOS, claveDe, esFellgor } from '../game/fellgor.js';
+import { ALCANCE_CAPA, ALCANCE_LATIGAZOS, claveDe, esFellgor } from '../game/fellgor.js';
 import { ven } from './ardides.js';
 import { elegirOpcion } from './tirada.js';
 
@@ -76,6 +76,15 @@ export function domadorQueLoFrena(op) {
     && !OPS.some(e => vivo(e) && e.team !== d.team && e.id !== op.id && opGap(d, e) <= CTRL + 1e-9) && ven(d, op)) || null;
 }
 ajustesCoste.push((op, accion) => accion === 'fallBack' && domadorQueLoFrena(op) ? 3 : undefined);   // 2 PA y 1 más
+
+/* ---------- Capa de oscuridad (Chamán) ----------
+ * Mientras dure el efecto (hasta el inicio de la siguiente activación del Chamán), un Expoliagor amigo a 3″ o menos de él y
+ * visible para él, con orden de ocultarse y a cubierto, no es blanco válido (ni con Buscadora ni desde terreno aventajado). */
+const chamanesConCapa = () => OPS.filter(ch => vivo(ch) && esFellgor(ch) && efectoEn(ch, 'capaOscuridad', OPS));
+export const capaCubre = b => !!b && esFellgor(b) && vivo(b) && b.order === 'conceal'
+  && chamanesConCapa().some(ch => ch.team === b.team && opGap(ch, b) <= ALCANCE_CAPA + 1e-9 && (ch.id === b.id || ven(ch, b)));
+sinBlancoEnCobertura.push(b => capaCubre(b) ? 'capa' : false);
+firmaBlancos.push(() => chamanesConCapa().map(ch => ch.id).join(''));
 
 /* ---------- armas ---------- */
 export function registrarDisparo(a, b) {          // Disparos desgarradores: quién ha disparado a este agente en este punto de inflexión

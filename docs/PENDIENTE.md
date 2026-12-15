@@ -152,7 +152,11 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
   puede usar en zona de control (si no, la parte del disparo no tendría sentido) y una vez por activación; las acciones libres
   cuentan como hechas (un Combatir normal después ya no se puede, como con ¡Dakka a toda mecha!); si el Combatir libre queda
   pendiente, el primer Combatir que haga es el libre.
-- [ ] Capa de oscuridad (Chamán): hay que poder cambiar quién es un blanco válido (`shots.js`).
+- [x] Capa de oscuridad (Chamán): efecto duradero sobre el Chamán (`ponerEfecto`); el gancho `sinBlancoEnCobertura` de `shots.js`
+  (que ahora acepta un código de motivo) deja de ver como blanco válido a los Expoliagores amigos a 3″ o menos, visibles para él,
+  con orden de ocultarse y a cubierto; `firmaBlancos` renueva la memoria de `shotsFrom` al empezar o acabar. En línea viajan los
+  efectos (`fx`) y las `activaciones` de cada agente. SUPUESTOS: el propio Chamán también cuenta; gana a Buscadora y al terreno
+  aventajado (dice "no puede ser blanco válido"); no se puede en zona de control enemiga (como las demás acciones únicas).
 - [ ] Bomba de viruelas (Putrecuerno): granadas aturdidoras sin gastar los usos del comando y daño extra con el chequeo de aturdimiento.
 - [ ] Portaicono (Pena de Muerte), LPA 1 de la Furia asesina para controlar marcadores y el sobrecosto de PA del Berserker al recoger marcador o en acciones de misión: necesitan marcadores en la mesa.
 - [ ] Asalto despiadado (Carga libre de hasta 3″) e Impulso sangriento (activar otro agente a continuación): aparecen en la lista de ardides pero sin efecto automático.

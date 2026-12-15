@@ -938,7 +938,7 @@ function shotWhy(s) {
   if (s.kind === "clear") return P.clear;
   if (s.kind === "cover") return s.vantage ? P.coverVantage(c.id) : P.cover(c.id, RULES.cover.range, s.accurate);
   if (s.kind === "obscured") return P.obscured(o.id, c && c.id);
-  if (s.kind === "concealed") return s.escurridizo ? P.escurridizo(c.id) : P.concealed(c.id);
+  if (s.kind === "concealed") return s.escurridizo === "capa" ? P.capa((c || {}).id || "") : s.escurridizo ? P.escurridizo(c.id) : P.concealed(c.id);
   if (s.kind === "engaged") return P.engaged(s.engagedBy.name);
   return P.hidden;
 }
@@ -1122,6 +1122,13 @@ async function usarUnica(op, id) {
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); ponerEfecto(op, id, op, OPS);
     logLine(T.fellgor.tanidoLog(op.name));
     renderAll();
+    return;
+  }
+  if (id === "capaOscuridad") {      // Capa de oscuridad (Chamán): efecto sobre él mismo; lo lee capaCubre (src/ui/fellgor.js)
+    snapshot();
+    op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id]; ponerEfecto(op, id, op, OPS);
+    logLine(T.fellgor.capaLog(op.name));
+    refreshSight(); renderAll();
     return;
   }
   if (id === "golpeCircular") {      // Golpe circular (Vándalo): 1D3+1 a cada otro agente a 2″ o menos y visible

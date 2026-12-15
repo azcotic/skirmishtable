@@ -14,7 +14,8 @@
  * Los números del motor viven en src/engine/dice.js y efectos.js; aquí van las reglas que no dependen de una tirada.
  */
 import { KINDS } from '../engine/world.js';
-import { opGap } from '../engine/geometry.js';
+import { CTRL } from '../config.js';
+import { opGap, opR } from '../engine/geometry.js';
 import { danarAgente } from '../engine/efectos.js';
 
 export const COMANDO = '3464059773';
@@ -65,3 +66,71 @@ export const ALCANCE_REJUVENECIMIENTO = 6;
 export const rejuvenecimiento = (op, d1, d2) => op.mataCombate ? 6 : Math.ceil(d1 / 2) + Math.ceil(d2 / 2);
 // A latigazos (Domador): alcance de su efecto
 export const ALCANCE_LATIGAZOS = 3;
+
+// Capa de oscuridad (Chamán): los Expoliagores amigos a 3″ o menos de él y visibles para él, con orden de ocultarse y a cubierto,
+// no son blanco válido mientras dure el efecto (src/ui/fellgor.js, gancho sinBlancoEnCobertura de src/engine/shots.js).
+// SUPUESTO: el propio Chamán también cuenta (la regla no dice "otro").
+export const ALCANCE_CAPA = 3;
+
+// Torbellino de cuchillas (Flujogrey): Reposicionarse libre con 2″ más, atravesando zonas de control enemigas.
+export const EXTRA_TORBELLINO = 2;
+// Los enemigos cuya zona de control toca el recorrido (`path`: puntos [x, y, ...] del centro de la peana). SUPUESTO: también
+// cuenta la del enemigo en cuya zona empezaba.
+export function zonasAtravesadas(op, path, ops) {
+  const R = opR(op), out = [];
+  const distSeg = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax, dy = by - ay, q = dx * dx + dy * dy;
+    const t = q > 1e-12 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / q)) : 0;
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  };
+  for (const e of ops) {
+    if (!e.alive || e.deployed === false || e.team === op.team) continue;
+    const r = R + opR(e) + CTRL + 1e-9;
+    let toca = false;
+    for (let i = 0; i < path.length && !toca; i++) {
+      const a = path[i], b = path[i + 1] || a;
+      toca = distSeg(e.x, e.y, a[0], a[1], b[0], b[1]) <= r;
+    }
+    if (toca) out.push(e);
+  }
+  return out;
+}
+// 1D3+1 de daño a cada uno; d3(): 1D3. Devuelve [{ op, d3, dano }]
+export function danoTorbellino(enemigos, d3, die = null) {
+  return enemigos.map(o => { const v = d3(), dano = v + 1; danarAgente(o, dano, die); return { op: o, d3: v, dano }; });
+}
+
+// Bomba de viruelas (Putrecuerno): usa granadas aturdidoras sin gastar los usos del comando (aunque el comando no las haya
+// elegido: SUPUESTO); un enemigo que en el chequeo de aturdimiento de su granada saca 3+ sufre la mitad del dado, hacia arriba.
+export const bombaViruelas = (op, id = 'granadaAturdidora') => id === 'granadaAturdidora' && esFellgor(op) && claveDe(op) === 'putrecuerno';
+export const danoViruelas = dado => dado >= 3 ? Math.ceil(dado / 2) : 0;
+
+// ¡Al ataque! (gambito del Cuernoférreo sin ficha): un Expoliagor amigo a 6″ o menos y visible (SUPUESTO: puede ser el propio
+// Cuernoférreo), y él y cada otro Expoliagor amigo a 2″ o menos de ese y visible para él hacen un Correr libre.
+export const ALCANCE_AL_ATAQUE = 6, RADIO_AL_ATAQUE = 2;
+const vivoEnMesa = o => o.alive && o.deployed !== false;
+export const cuernoferreoDe = (team, ops) => ops.find(o => vivoEnMesa(o) && o.team === team && esFellgor(o) && claveDe(o) === 'cuernoferreo') || null;
+export function elegiblesAlAtaque(cuerno, ops, ven) {
+  if (!cuerno || cuerno.furia) return [];
+  return ops.filter(o => vivoEnMesa(o) && o.team === cuerno.team && esFellgor(o)
+    && (o.id === cuerno.id || (opGap(cuerno, o) <= ALCANCE_AL_ATAQUE + 1e-9 && ven(cuerno, o))));
+}
+export const grupoAlAtaque = (elegido, ops, ven) => [elegido, ...ops.filter(o => vivoEnMesa(o) && o.team === elegido.team && o.id !== elegido.id
+  && esFellgor(o) && opGap(elegido, o) <= RADIO_AL_ATAQUE + 1e-9 && ven(elegido, o))];
+
+// Impulso sangriento: otro Expoliagor amigo apostado a 3″ o menos del enemigo caído y visible para él
+export const ALCANCE_IMPULSO = 3;
+export const candidatosImpulso = (asesino, caido, ops, ven) => ops.filter(o => vivoEnMesa(o) && o.ready && o.team === asesino.team && o.id !== asesino.id
+  && esFellgor(o) && opGap(o, caido) <= ALCANCE_IMPULSO + 1e-9 && ven(o, caido));
+
+// Asalto despiadado: Cargar libre de 3″ como mucho (como el Cargar libre de Predisposición homicida)
+// Marcadores: con ficha de Furia asesina la LPA cuenta 1 para controlarlos, salvo el Pena de Muerte (Portaicono), que además
+// cuenta 1 más. Devuelve lo que hay que sumar a su LPA.
+export function aplExtraMarcadores(op) {
+  if (!esFellgor(op)) return 0;
+  if (claveDe(op) === 'penaDeMuerte') return 1;
+  return op.furia ? 1 - (op.apl || 0) : 0;
+}
+// Berserker (Triturador): Recoger marcador y las acciones de misión (salvo Abrir brecha y Operar portillo) cuestan 1 PA más
+export const paExtraBerserker = (op, esMision, id) => esMision && esFellgor(op) && claveDe(op) === 'triturador'
+  && !['abrirBrecha', 'operarPortillo'].includes(id) ? 1 : 0;

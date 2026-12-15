@@ -476,6 +476,7 @@ export const T = {
       obscured: (id, cubre) => `terreno pesado ${id} en medio${cubre ? `; además a cubierto (${cubre})` : ''}`,
       concealed: id => `tiene orden de ocultarse 🕵️ y está a cubierto (${id})`,
       escurridizo: id => `Ezkurridizo: tras cobertura (${id}) no es blanco válido a más de 2″`,
+      capa: id => `Capa de oscuridad: con orden de ocultarse y a cubierto${id ? ` (${id})` : ''} no es blanco válido`,
       engaged: n => `en combate con ${n}`,
       hidden: 'todas las líneas están bloqueadas por muros o terreno pesado',
     },
@@ -1290,7 +1291,6 @@ export const T = {
       pendiente_paso: 'Se usa al moverlo: toca el botón 🪽 y arrastra al Interceptor para Reposicionarse.',
       sinPPC: 'No quedan puntos psíquicos colectivos (PPC).',
       pendiente_movimiento: 'Aún no está en la app: necesita mover atravesando la zona de control de los enemigos.',
-      pendiente_blancos: 'Aún no está en la app: necesita cambiar quién es un blanco válido.',
       yaHecha: 'Ya la hizo en esta activación.',
       sinTerreno: 'No hay ningún elemento de terreno en su zona de control.',
       ganchoMovido: 'Cuenta como Reposicionarse: no puede si ya se reposicionó, cargó o retrocedió en esta activación.',
@@ -1381,7 +1381,7 @@ export const T = {
     ataqueContundente: { nombre: 'Ataque contundente',
       desc: 'Acción libre de Combatir y otra de Disparar, en el orden que quieras: tras usarla, hazlas con sus botones de siempre (no gastan PA). Con la pistola automática puede disparar aun en zona de control, a un enemigo que esté en ella. Se puede usar en zona de control.' },
     capaOscuridad: { nombre: 'Capa de oscuridad',
-      desc: 'Psíquica. Los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido. (Pendiente: falta cambiar quién es blanco válido.)' },
+      desc: 'Psíquica. Los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido (ni con Buscadora), hasta el inicio de la siguiente activación del Chamán. No se puede en la zona de control de un enemigo.' },
     balsamosCurativos: { nombre: 'Bálsamos curativos',
       desc: 'Elige un Explorador Lobo amigo herido en la zona de control de este agente: recupera hasta 1D3+3 heridas. Una vez por punto de inflexión; no en la zona de control de un enemigo.' },
     sentidosCazador: { nombre: 'Sentidos de cazador',
@@ -1596,6 +1596,7 @@ export const T = {
     incitarIgnora: n => `${n} ignora cualquier cambio a su LPA.`,
     incitarFin: n => `${n} termina de estar incitado: recupera su LPA.`,
     contundenteLog: n => `${n} prepara un ataque contundente: tiene un Combatir y un Disparar libres (con la pistola automática puede disparar en zona de control).`,
+    capaLog: n => `${n} invoca una capa de oscuridad: hasta el inicio de su siguiente activación, los Expoliagores amigos visibles a 3″ o menos de él, con orden de ocultarse y a cubierto, no son blanco válido.`,
     contundenteFuera: n => `En zona de control, el Ataque contundente solo puede disparar con la pistola automática a un enemigo que esté en ella, y ${n} no lo está.`,
   },
   // acciones únicas y habilidades de los Sacerdotes de los Saurios de Lustria (src/ui/sacerdotes-sl.js, panels.js)
@@ -2231,7 +2232,7 @@ export const T = {
       '3464059773:chaman': [
         FURIA_ASESINA,
         ['Rejuvenecimiento apoplético (1 PA)', 'Un Expoliagor amigo sin ficha de Furia asesina, visible a 6″ o menos, recupera hasta 2D3 heridas; si ha incapacitado a un enemigo luchando, recupera 6. No se puede en zona de control enemiga.'],
-        ['Capa de oscuridad (1 PA)', 'Psíquica. Hasta el inicio de su siguiente activación, los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido.', 'pendiente'],
+        ['Capa de oscuridad (1 PA)', 'Psíquica. Hasta el inicio de su siguiente activación, los Expoliagores amigos visibles a 3″ o menos con orden de ocultarse y a cubierto no pueden ser blanco válido.'],
       ],
       '3464059773:putrecuerno': [
         FURIA_ASESINA,

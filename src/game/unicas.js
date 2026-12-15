@@ -50,15 +50,16 @@ export const UNICAS = {
   dakkaATodaMecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, noOculto: true },
   abrirBrecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true },
   ganchoPaTrepar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true },
-  // Expoliagores Impíos (src/game/fellgor.js, src/ui/fellgor.js). `pendiente`: cadena = motivo (T.unicas.motivo.pendiente_<motivo>)
+  // Expoliagores Impíos (src/game/fellgor.js, src/ui/fellgor.js). Torbellino de cuchillas: Reposicionarse libre (se paga al
+  // soltar al agente). Ataque contundente: Combatir y Disparar libres, también en zona de control (`libre`). Capa de
+  // oscuridad: efecto sobre el propio Chamán (src/ui/fellgor.js, capaCubre).
   tanidoGong: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, fellgor: true },
   golpeCircular: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, fellgor: true },
   incitarFuria: { pa: 1, objetivo: 'amigo', alcance: 3, excluir: ['chaman', 'cuernoferreo'], fellgor: true },
   rejuvenecimiento: { pa: 1, objetivo: 'amigo', alcance: 6, herido: true, sinFuria: true, fellgor: true },
   torbellinoCuchillas: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, pendiente: 'movimiento', fellgor: true },
-  // Ataque contundente: Combatir y Disparar libres (panels.js), también en zona de control (`libre`)
   ataqueContundente: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, libre: true, fellgor: true },
-  capaOscuridad: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, pendiente: 'blancos', fellgor: true },
+  capaOscuridad: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, fellgor: true },
   // Garra Némesis (src/game/nemesis.js, src/ui/nemesis.js): premonicion y corazonada gastan puntos de Clarividencia del Visionario;
   // envenenarObjetivo pone una ficha en un marcador de objetivo; imitacionDesconcertante: un enemigo a 6″ (sin exigir vista)
   premonicion: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, nemesis: true },

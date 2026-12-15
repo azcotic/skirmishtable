@@ -6,7 +6,7 @@
  * src/engine/dice.js): "Headhunter" (Cazacabezas*, Cuernoentrañas), "Sensory" (Cazador sensorial*, Triturador) y
  * "Demolishing" (Golpes demoledores*, Vándalo).
  *
- * Pendiente (ver docs/PENDIENTE.md): ¡Al ataque! (gambito), Torbellino de cuchillas, Capa de oscuridad,
+ * Pendiente (ver docs/PENDIENTE.md): ¡Al ataque! (gambito), Torbellino de cuchillas,
  * Portaicono y la LPA 1 para controlar marcadores (marcadores / movimiento especial), y los ardides Asalto despiadado e
  * Impulso sangriento.
  */

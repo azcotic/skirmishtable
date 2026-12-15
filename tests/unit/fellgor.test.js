@@ -215,7 +215,6 @@ describe('acciones únicas', () => {
   it('las acciones pendientes avisan por qué', () => {
     expect(puedeUnica(fl, 'torbellinoCuchillas', OPS, tray).motivo).toBe('pendiente_movimiento');
     expect(T.unicas.motivo.pendiente_movimiento).toBeTruthy();
-    expect(T.unicas.motivo.pendiente_blancos).toBeTruthy();
   });
 });
 

@@ -215,6 +215,10 @@ export function cleanOps(incoming, local) {
       apoyo: o.apoyo ? true : undefined, gratisCorrer: o.gratisCorrer ? true : undefined, gratisDisparar: o.gratisDisparar ? true : undefined,
       // Ataque contundente (Expoliagores Impíos): Combatir libre y Disparar en zona de control
       gratisCombatir: o.gratisCombatir ? true : undefined, contundente: o.contundente ? true : undefined,
+      // efectos que duran hasta la siguiente activación de quien los puso (src/game/unicas.js: Capa de oscuridad, Tañido de gong…)
+      fx: Array.isArray(o.fx) ? o.fx.filter(f => f && typeof f.id === "string" && /^[a-zA-Z]{1,24}$/.test(f.id) && opTeam(f.de) !== null && Number.isInteger(f.act))
+        .slice(0, 8).map(f => ({ id: f.id, de: f.de, act: Math.max(0, Math.min(99, f.act)) })) : l.fx,
+      activaciones: Number.isInteger(o.activaciones) ? Math.max(0, Math.min(99, o.activaciones)) : l.activaciones,
       disparosBatalla: Number.isInteger(o.disparosBatalla) ? Math.max(0, Math.min(99, o.disparosBatalla)) : undefined,
       noParezTP: Number.isInteger(o.noParezTP) ? o.noParezTP : undefined, bumHecho: o.bumHecho ? true : undefined,
       usos: cleanUsos(o.usos),
