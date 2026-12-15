@@ -748,6 +748,10 @@ function resize3D() {
   const w = three.box.clientWidth || 800, h = three.box.clientHeight || Math.round(w * BH / BW);
   three.renderer.setSize(w, h);
   three.camera.aspect = w / h;
+  // teléfono de pie: la caja es alta y estrecha; se abre el ángulo vertical para ver el mismo ancho de mesa que con
+  // una caja casi cuadrada (si no, los lados, donde están las zonas de despliegue, quedan fuera)
+  const MIN_ASPECTO = 0.9;
+  three.camera.fov = w / h < MIN_ASPECTO ? Math.min(75, 2 * Math.atan(Math.tan(24 * Math.PI / 180) * MIN_ASPECTO / (w / h)) * 180 / Math.PI) : 48;
   three.camera.updateProjectionMatrix();
   requestRender();
 }

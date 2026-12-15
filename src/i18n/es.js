@@ -2447,7 +2447,7 @@ export const T = {
   },
 
   opciones: {
-    orientacion: { label: 'Orientación del teléfono', help: 'Automático: como siempre (el mapa va vertical con el teléfono de pie). Vertical: el mapa siempre vertical. Horizontal: con el teléfono acostado, el tablero ocupa todo el alto y las acciones van en una columna a la derecha.',
+    orientacion: { label: 'Orientación del teléfono', help: 'Automático: con el teléfono de pie, el mapa va vertical; con el teléfono acostado, el tablero ocupa toda la pantalla y las acciones flotan en las esquinas. Vertical: nunca usa el diseño acostado. Horizontal: igual que Automático con el teléfono acostado, y si está de pie te avisa que lo gires.',
       auto: 'Automático', vertical: 'Vertical', horizontal: 'Horizontal',
       avisoGirar: 'Elegiste el modo horizontal: gira el teléfono para usarlo. Mientras tanto, el juego sigue con el diseño de siempre.' },
     escenaCombate: { label: 'Escena de combate', help: 'Sí: al resolverse un disparo o un combate, una pantalla muestra a los dos agentes, sus heridas y los dados. No: solo el aviso de texto de siempre.', si: 'Sí', no: 'No' },
@@ -2876,5 +2876,9 @@ export const T = {
       'Reglas: Kill Team (2024).',
       'Prueba: arrastra un agente en la mesa 3D; trepa los muros y entra en los rincones donde cabe. Arrastra la mesa vacía para girarla; Cenital la mira desde arriba.',
     ],
+  },
+  // ---------- diseño de la interfaz (bloque propio): acciones agrupadas del escritorio y tarjeta del agente del teléfono ----------
+  disenoUI: {
+    grupos: { mover: 'Mover', atacar: 'Atacar', habilidades: 'Habilidades', orden: 'Orden' },
   },
 };

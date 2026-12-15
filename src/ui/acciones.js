@@ -171,8 +171,12 @@ export function renderAcciones() {
     if (conAgente) {
       const s = state.sel, r = retrato(s);
       const cara = r ? `<img class="mc-cara" src="${r}" alt="" style="border-color:${TEAMCOL[s.team]}">` : `<span class="mc-cara mc-letra" style="background:${TEAMCOL[s.team]}">${s.id}</span>`;
+      // teléfono de pie (styles.css, body.vertical): además, los PA en círculos y la orden vigente
+      const pct = Math.max(0, Math.min(100, Math.round(100 * s.wounds / s.maxW))), libres = Math.max(0, s.ap), total = Math.max(s.apl, s.ap);
+      const orden = s.order === "engage" || s.order === "conceal" ? `<em class="mc-orden ${s.order}">${T.ordenColor[s.order + "Corto"]}</em>` : "";
       const html = `${cara}<span class="mc-txt"><b>${s.id} · ${s.name.replace(/[<>&"]/g, "")}</b><small>${pulg(s.move)} · ${s.save}+ · ${s.wounds}/${s.maxW} H</small>` +
-        `<span class="mc-barra"><i style="width:${Math.max(0, Math.round(100 * s.wounds / s.maxW))}%"></i></span></span>`;
+        `<span class="mc-barra"><i class="${pct <= 33 ? "crit" : pct <= 66 ? "dano" : ""}" style="width:${pct}%"></i></span>` +
+        `<span class="mc-pie"><span class="mc-pa${s.ready ? "" : " usado"}" title="${attr(T.acciones.paTitulo(libres, s.apl))}">${Array.from({ length: total }, (_, i) => `<i class="${i < libres ? "on" : "off"}"></i>`).join("")}</span>${orden}</span></span>`;
       if (mc._html !== html) { mc.innerHTML = html; mc._html = html; }
     }
   }
@@ -215,17 +219,33 @@ export function renderAcciones() {
   }
   const volar = document.getElementById("volarsel");
   if (volar) { volar.hidden = !(conAgente && accionesHooks.volar()); volar.classList.toggle("activo", accionesHooks.volando()); }
-  const apaisado = document.body.classList.contains("apaisado");
+  // teléfono acostado o de pie: el abanico redondo abajo a la derecha
+  const apaisado = document.body.classList.contains("apaisado") || document.body.classList.contains("vertical");
+  const ancho = conAgente && !apaisado && document.body.classList.contains("ancho");
   // Pantalla ancha: la ficha oculta su fila de acciones únicas (styles.css, .main.ancho #opcard .btnrow), así que van aquí
-  if (conAgente && !apaisado && document.body.classList.contains("ancho")) {
+  const unicas = [];
+  if (ancho) {
     for (const src of document.querySelectorAll("#opcard [data-unica]")) {
-      botones.push(`<button class="accion unica" data-unica-press="${attr(src.dataset.unica)}"${src.title ? ` title="${attr(src.title)}"` : ""}` +
+      unicas.push(`<button class="accion unica" data-unica-press="${attr(src.dataset.unica)}"${src.title ? ` title="${attr(src.title)}"` : ""}` +
         `${src.disabled ? ' aria-disabled="true"' : ""}>${src.innerHTML}</button>`);
     }
   }
-  const html = apaisado ? abanico(conAgente).map(([b, pos]) => boton(b, pos)).join("") : botones.join("");
+  // Pantalla ancha: las acciones en grupos con título (Mover · Atacar · Habilidades · Orden) y «Terminar activación» al final, destacado
+  let lineal = botones.concat(unicas).join("");
+  if (ancho) {
+    const ids = lista.map(([id]) => id), de = pred => ids.map((id, i) => pred(id) ? botones[i] : "").join("");
+    const GR = T.disenoUI.grupos;
+    const grupo = (t, html, cls = "") => html ? `<h3 class="acc-grupo${cls}">${t}</h3>${html}` : "";
+    lineal = grupo(GR.mover, de(id => id.startsWith("mv-"))) +
+      grupo(GR.atacar, de(id => ["tgtbtn", "shootbtn", "fightbtn"].includes(id))) +
+      grupo(GR.habilidades, de(id => id.startsWith("misionbtn-")) + unicas.join("")) +
+      grupo(GR.orden, de(id => id === "ordbtn")) +
+      de(id => id === "endact").replace('class="accion', 'class="accion terminar');
+  }
+  const html = apaisado ? abanico(conAgente).map(([b, pos]) => boton(b, pos)).join("") : lineal;
   bar.classList.toggle("con-agente", conAgente);
   bar.classList.toggle("abanico", apaisado);
+  bar.classList.toggle("agrupada", ancho);
   if (bar._html !== html) { bar.innerHTML = html; bar._html = html; }
   renderHabilidades();
   pintarBotonDados();

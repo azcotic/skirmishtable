@@ -5,6 +5,7 @@
 import { abrirEditorPuertas } from './ui/editorpuertas.js';
 import './styles.css';
 import './tema.css';
+import './diseno.css';             // decisiones junto al agente, avisos breves, teléfono de pie y escritorio
 import { vista } from './ui/vista.js';
 import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)
 import * as world from './engine/world.js';
@@ -60,11 +61,13 @@ import { T } from './i18n/es.js';
 import { traducirCatalogo, traducirArmasDemo } from './i18n/nombres.js';
 import { WPN } from './config.js';
 import { abrirEncuadres, cerrarEncuadres } from './ui/encuadres.js';
+import { wireAnclaje } from './ui/anclaje.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
+wireAnclaje();                    // las decisiones de tirada, en una tarjeta junto al agente que decide
 wireOpMenu();
 wireHud();
 wireHabilidades();

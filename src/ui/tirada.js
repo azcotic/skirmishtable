@@ -3,24 +3,55 @@
  * navegador vuelve a calcular la tirada y no puede saber lo que se eligió).
  * - elegirRepeticion: Repetición de mando (1 PM): qué dado fallado repetir, o no usarla.
  * - elegirCombate: en un combate, en tu turno, golpear con un dado o bloquear uno del rival.
- * Ventana (index.html, dialog#tirada) que devuelve una promesa con la elección. No importa nada de
- * la partida, así que no crea ciclos de módulos.
+ * Tarjeta NO modal (index.html, dialog#tirada abierto con show()) junto al agente que decide, con una línea
+ * hacia él; el tablero sigue a la vista y la cámara se puede mover. Cada función devuelve una promesa con
+ * la elección; Esc elige la opción por defecto. Dónde se coloca y a quién resalta lo decide anclaje.js
+ * (tiradaHooks), así este módulo no importa nada de la partida y no crea ciclos de módulos.
  */
 import { T } from '../i18n/es.js';
 
 const dlg = () => document.getElementById("tirada");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-// Muestra la ventana y espera a que se toque un [data-v]; Esc elige `porDefecto`.
-function preguntar(html, porDefecto) {
+// anclaje.js los pone: seguir(d, quien) coloca la tarjeta junto al agente `quien` y resalta a los implicados
+// mientras está abierta; soltar() lo deshace.
+export const tiradaHooks = { seguir: () => {}, soltar: () => {} };
+let abierta = null;   // { alEsc } mientras hay una decisión pendiente
+// ¿hay una decisión a la espera? (input.js no deja elegir ni mover agentes en la mesa mientras tanto)
+export const decisionAbierta = () => !!abierta;
+let escuchaEsc = false;
+function abrirTarjeta(d, quien, alEsc) {
+  abierta = { alEsc };
+  if (!escuchaEsc) {   // una tarjeta no modal no recibe «cancel» con Esc: se escucha aquí, antes que el resto de la página
+    escuchaEsc = true;
+    window.addEventListener("keydown", ev => {
+      if (ev.key !== "Escape" || !abierta) return;
+      ev.preventDefault(); ev.stopPropagation(); abierta.alEsc();
+    }, true);
+  }
+  d.classList.add("tarjeta");
+  d.oncancel = ev => { ev.preventDefault(); if (abierta) abierta.alEsc(); };
+  document.body.classList.add("decidiendo");
+  if (!d.open) d.show();
+  try { tiradaHooks.seguir(d, quien); } catch (e) { /* sin ancla: la tarjeta queda abajo, por CSS */ }
+}
+function cerrarTarjeta(d) {
+  abierta = null;
+  d.onclick = null; d.oncancel = null;
+  document.body.classList.remove("decidiendo");
+  try { tiradaHooks.soltar(); } catch (e) { /* nada que soltar */ }
+  if (d.open) d.close();
+}
+
+// Muestra la tarjeta y espera a que se toque un [data-v]; Esc elige `porDefecto`.
+function preguntar(html, porDefecto, quien) {
   return new Promise(resolve => {
     const d = dlg();
     if (!d) { resolve(porDefecto); return; }
     d.innerHTML = html;
-    const fin = v => { d.onclick = null; d.oncancel = null; if (d.open) d.close(); resolve(v); };
+    const fin = v => { cerrarTarjeta(d); resolve(v); };
+    abrirTarjeta(d, quien, () => fin(porDefecto));
     d.onclick = ev => { const b = ev.target.closest && ev.target.closest("[data-v]"); if (b && !b.disabled) fin(JSON.parse(b.dataset.v)); };
-    d.oncancel = ev => { ev.preventDefault(); fin(porDefecto); };
-    if (!d.open) d.showModal();
   });
 }
 
@@ -35,7 +66,7 @@ export function elegirRepeticion({ titulo, quien, dados, exito, pm, contexto = [
   return preguntar(`<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p>${ctx}
     <p>${esc(R.explica(pm))}</p><div class="tdados">${caras}</div>
     <button class="tno" data-v="null">${R.noUsar}</button>
-    <button class="tno" data-v='"silencio"'>${R.noAvisar}</button>`, null);
+    <button class="tno" data-v='"silencio"'>${R.noAvisar}</button>`, null, quien);
 }
 
 // Habilidad con ventana de sí o no: un texto de pregunta y dos botones. Devuelve true (sí) o false (no / Esc).
@@ -44,7 +75,7 @@ export function preguntarHabilidad(id, args, quien) {
   const H = T.habilidades[id], general = T.habilidades.general;
   return preguntar(`<h2>${esc(H.titulo)}</h2><p class="tquien">${esc(general.quien(quien))}</p>
     <div class="tctx"><p>${esc(H.pregunta(...args))}</p></div>
-    <div class="topciones"><button class="topc" data-v="true">${esc(H.si)}</button><button class="topc" data-v="false">${esc(H.no)}</button></div>`, false);
+    <div class="topciones"><button class="topc" data-v="true">${esc(H.si)}</button><button class="topc" data-v="false">${esc(H.no)}</button></div>`, false, quien);
 }
 
 // Ventana de ardides de tiroteo: lista = [{ id, nombre, desc, bando, quien }] (todos los que
@@ -55,7 +86,7 @@ export function ofrecerArdides({ lista, pm }) {
   return new Promise(resolve => {
     const d = dlg();
     if (!d) { resolve({ activar: [], silenciar: [] }); return; }
-    const fin = r => { d.onclick = null; d.oncancel = null; if (d.open) d.close(); resolve(r); };
+    const fin = r => { cerrarTarjeta(d); resolve(r); };
     const tarjeta = a => `<div class="tctx" data-id="${esc(a.id)}"><p><b>${esc(a.nombre)}</b> · ${esc(a.quien)}</p>
       <p>${esc(a.desc)}</p><p>${esc(a.gratis ? V.pmEquipo(a.quien) : V.pm(a.quien, pm[a.bando], a.coste))}</p>
       <div class="topciones">
@@ -69,7 +100,7 @@ export function ofrecerArdides({ lista, pm }) {
       const a = pendientes[0];
       d.innerHTML = `<h2>${esc(V.titulo)}</h2>${tarjeta(a)}<p class="tnota">${esc(V.nota)}</p>`;
     };
-    d.onclick = ev => {
+    const elegir = ev => {
       const b = ev.target.closest && ev.target.closest("[data-v]");
       if (!b || b.disabled) return;
       const r = JSON.parse(b.dataset.v);
@@ -77,9 +108,9 @@ export function ofrecerArdides({ lista, pm }) {
       pendientes.shift();
       if (pendientes.length) pintar(); else fin(acum);
     };
-    d.oncancel = ev => { ev.preventDefault(); fin(acum); };
     pintar();
-    if (!d.open) d.showModal();
+    abrirTarjeta(d, null, () => fin(acum));   // los ardides son del bando: la tarjeta se ancla al agente activo
+    d.onclick = elegir;
   });
 }
 
@@ -87,7 +118,7 @@ export function ofrecerArdides({ lista, pm }) {
 export function elegirOpcion({ titulo, quien, texto, opciones, porDefecto = null }) {
   const botones = opciones.map(o => `<button class="topc" data-v='${JSON.stringify(o.id)}'>${esc(o.etiqueta)}${o.detalle ? `<small>${esc(o.detalle)}</small>` : ""}</button>`).join("");
   return preguntar(`<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p>
-    <div class="tctx"><p>${esc(texto)}</p></div><div class="topciones">${botones}</div>`, porDefecto);
+    <div class="tctx"><p>${esc(texto)}</p></div><div class="topciones">${botones}</div>`, porDefecto, quien);
 }
 
 // Sigilosos: elegir cómo guardar la salvación por cobertura. ids: 'extra' | 'critico' | 'ambas'.
@@ -97,7 +128,7 @@ export function elegirSigilosos({ quien, atacante, ids, ataque }) {
   const botones = ids.map(id => `<button class="topc" data-v='"${id}"'>${esc(S.opcion[id])}<small>${esc(S.desc[id])}</small></button>`).join("");
   return preguntar(`<h2>${esc(S.titulo)}</h2><p class="tquien">${esc(S.quien(quien))}</p>
     <div class="tctx"><p>${esc(S.ataque(atacante, ataque.crit, ataque.norm))}</p></div>
-    <div class="topciones">${botones}</div><p class="tnota">${esc(S.nota)}</p>`, ids[0]);
+    <div class="topciones">${botones}</div><p class="tnota">${esc(S.nota)}</p>`, ids[0], quien);
 }
 
 // El destino es mi arma: elegir uno de los dados guardados y el dado de ataque que reemplaza.
@@ -116,8 +147,9 @@ export function elegirDestino({ quien, guardados, grupos }) {
           `<button class="tdado${gr.exito[i] ? " exito" : ""}" data-r='${JSON.stringify({ grupo: j, i })}'>${v}</button>`).join("")}</div>`).join("")}
         <button class="tno" data-no="1">${esc(D.noUsar)}</button>`;
     };
-    const fin = v => { d.onclick = null; d.oncancel = null; if (d.open) d.close(); resolve(v); };
+    const fin = v => { cerrarTarjeta(d); resolve(v); };
     pintar();
+    abrirTarjeta(d, quien, () => fin(null));
     d.onclick = ev => {
       const b = ev.target.closest && ev.target.closest("button");
       if (!b) return;
@@ -125,8 +157,6 @@ export function elegirDestino({ quien, guardados, grupos }) {
       if (b.dataset.r) { fin({ g, ...JSON.parse(b.dataset.r) }); return; }
       if (b.dataset.no) fin(null);
     };
-    d.oncancel = ev => { ev.preventDefault(); fin(null); };
-    if (!d.open) d.showModal();
   });
 }
 
@@ -144,5 +174,5 @@ export function elegirCombate(est, { nombres, opciones }) {
   const botones = opciones.map(o => `<button class="topc ${o.tipo}" data-v='${JSON.stringify(o)}'>${esc(etiqueta(o))}</button>`).join("");
   return preguntar(`<h2>${esc(C.titulo)}</h2><p class="tquien">${esc(C.turno(nombres[i]))}</p>
     ${pool(0)}${pool(1)}<div class="topciones">${botones}</div><p class="tnota">${esc(C.nota)}</p>`,
-    opciones.find(o => o.tipo === "golpe") || opciones[0]);
+    opciones.find(o => o.tipo === "golpe") || opciones[0], nombres[i]);
 }

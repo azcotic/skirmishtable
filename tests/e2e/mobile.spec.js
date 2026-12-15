@@ -141,10 +141,12 @@ const seleccionaUno = page => kz(page, () => {
   skirmishtable.renderAll();
 });
 
-test('por defecto el teléfono acostado no cambia de diseño', async ({ page }) => {
+test('por defecto el teléfono acostado usa el diseño acostado; con Orientación = Vertical, no', async ({ page }) => {
   await conOrientacion(page, 844, 390, '');
-  expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(false);
+  expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(true);
   expect(await kz(page, () => JSON.parse(localStorage.getItem('skirmishtable.options')).orientacion)).toBeUndefined();
+  await conOrientacion(page, 844, 390, 'vertical');
+  expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(false);
   // la zona del pulgar sigue debajo del tablero
   const tab = await page.locator('.hojatabs').boundingBox(), stage = await page.locator('.stage').boundingBox();
   expect(tab.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
