@@ -1,5 +1,5 @@
 /**
- * Teléfono acostado (opción "Orientación" = Horizontal, src/ui/options.js).
+ * Teléfono acostado (opción "Orientación" = Automático u Horizontal, src/ui/options.js; Vertical lo desactiva).
  * Con la opción activa y la pantalla acostada y de poco alto, el cuerpo lleva la clase .apaisado
  * (styles.css): el tablero ocupa toda la pantalla y cada cosa tiene su zona (docs/DISENO-UI.md):
  * arriba al centro el marcador, arriba a la derecha el menú único ☰ (menuunico.js: pestañas, vistas, zoom,
@@ -21,7 +21,8 @@ const ACOSTADO = typeof matchMedia === "function" ? matchMedia("(orientation: la
 const DE_PIE = typeof matchMedia === "function" ? matchMedia("(orientation: portrait) and (max-width: 699px)") : { matches: false, addEventListener() {} };
 let avisado = false, listo = false;   // listo: tras el primer ajuste (aún no hay mapa dibujado)
 
-export const esApaisado = () => options.orientacion === "horizontal" && ACOSTADO.matches;
+// "auto" y "horizontal": con la pantalla acostada y de poco alto; "vertical": nunca
+export const esApaisado = () => options.orientacion !== "vertical" && ACOSTADO.matches;
 
 function ajustar() {
   const antes = document.body.classList.contains("apaisado");
