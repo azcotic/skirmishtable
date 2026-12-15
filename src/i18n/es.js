@@ -1600,6 +1600,7 @@ export const T = {
     torbellinoMueve: (n, d) => `${n} se reposiciona con un torbellino de cuchillas (${pulg(d)}).`,
     torbellino: n => `Torbellino de cuchillas de ${n}:`,
     torbellinoNadie: 'El torbellino de cuchillas no atravesó la zona de control de ningún enemigo.',
+    viruelas: (n, d) => `Bomba de viruelas: ${n} sufre ${d} de daño.`,
     capaLog: n => `${n} invoca una capa de oscuridad: hasta el inicio de su siguiente activación, los Expoliagores amigos visibles a 3″ o menos de él, con orden de ocultarse y a cubierto, no son blanco válido.`,
     contundenteFuera: n => `En zona de control, el Ataque contundente solo puede disparar con la pistola automática a un enemigo que esté en ella, y ${n} no lo está.`,
   },
@@ -2241,7 +2242,7 @@ export const T = {
       '3464059773:putrecuerno': [
         FURIA_ASESINA,
         ['Dones tóxicos', 'Ignora cualquier cambio a su LPA y la regla de arma Choque de los enemigos. Cuando un dado de ataque le hace daño normal de 3 o más, tira 1D6: con 5+, ese daño baja 1.'],
-        ['Bomba de viruelas', 'Puede usar granadas aturdidoras sin gastar los usos del comando; cuando un enemigo hace el chequeo de aturdimiento por su granada y saca 3+, sufre además la mitad del resultado (redondeando hacia arriba) de daño.', 'pendiente'],
+        ['Bomba de viruelas', 'Puede usar granadas aturdidoras sin gastar los usos del comando; cuando un enemigo hace el chequeo de aturdimiento por su granada y saca 3+, sufre además la mitad del resultado (redondeando hacia arriba) de daño. Tiene siempre el botón de Granada aturdidora.'],
       ],
       '3464059773:vandalo': [
         FURIA_ASESINA,

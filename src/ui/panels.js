@@ -29,7 +29,7 @@ import { alActivarVeneno, bendicion, danoCombate, tieneVeneno, venenoDeArma } fr
 import { marcadoresDe, trasActivacion } from '../game/marcadores.js';
 import './fellgor.js';
 import { conectarFellgor, filosGiratorios, recordarOrden, registrarDisparo, sinUnaPenetracion, textoPasosFellgor, ventanaCombateFellgor } from './fellgor.js';
-import { EXTRA_TORBELLINO, caeAlTerminar, claveDe, danoTorbellino, esFellgor, ganarFuria, golpeCircular, rejuvenecimiento, sincronizarFuria,
+import { EXTRA_TORBELLINO, bombaViruelas, caeAlTerminar, claveDe, danoTorbellino, danoViruelas, esFellgor, ganarFuria, golpeCircular, rejuvenecimiento, sincronizarFuria,
   zonasAtravesadas } from '../game/fellgor.js';
 import { alcanzaHumo, chequeoAturdimiento, nuevoHumo } from '../game/granadas.js';
 import { conectarSacerdotes, darPresagio } from './sacerdotes-sl.js';
@@ -45,7 +45,7 @@ import { opGap, opR } from '../engine/geometry.js';
 import { nearestFree, opLayer, useBase } from '../engine/movement.js';
 import { SHOT_KINDS, cannotShoot, judgeShot, shotsFrom } from '../engine/shots.js';
 import { KINDS, OPS } from '../engine/world.js';
-import { ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
+import { danarAgente, ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
   veneno } from '../engine/efectos.js';
 import { SHOT_COL, renderAll } from './board.js';
 import { HINT0, aviso, fmtDice, hint, logLine } from './dom.js';
@@ -1197,6 +1197,7 @@ async function usarUnica(op, id) {
   const gastar = () => {
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); op.psiPI = [...(op.psiPI || []), "u:" + id];
     if (UNICAS[id].granada && kachivacheLibre(op, id, tray)) gastarKachivache(op, id, tray);   // Kachivachez táktikoz
+    else if (UNICAS[id].granada && bombaViruelas(op, id)) { /* Bomba de viruelas: no gasta las del comando */ }
     else if (UNICAS[id].granada) op.usos = { ...(op.usos || {}), [id]: ((op.usos || {})[id] || 0) + 1 };
   };
   snapshot();
@@ -1256,7 +1257,11 @@ async function usarUnica(op, id) {
     const why = rollFor(what, (die, done, n) => {
       gastar();
       const res = chequeoAturdimiento(t, OPS, die);
-      logLine(T.unicas.log[id](op.name, t.name) + " " + res.map(r => T.granadas.chequeo(r.op.name, r.dado, r.aturdido)).join(" ") + fairNote(n), true, true);
+      // Bomba de viruelas (Putrecuerno): el enemigo que saca 3+ sufre además la mitad del dado, hacia arriba
+      const viruelas = bombaViruelas(op) ? res.filter(r => r.op.team !== op.team && danoViruelas(r.dado) > 0) : [];
+      for (const r of viruelas) { danarAgente(r.op, danoViruelas(r.dado), die); if (!r.op.alive) alIncapacitar(op, r.op); }
+      logLine(T.unicas.log[id](op.name, t.name) + " " + res.map(r => T.granadas.chequeo(r.op.name, r.dado, r.aturdido)
+        + (viruelas.includes(r) ? " " + T.fellgor.viruelas(r.op.name, danoViruelas(r.dado)) + (r.op.alive ? "" : T.heridas.incapacitado) : "")).join(" ") + fairNote(n), true, true);
       rolled(n, done);
     });
     if (why) hint(why);

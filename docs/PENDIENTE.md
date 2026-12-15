@@ -162,7 +162,10 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
   con orden de ocultarse y a cubierto; `firmaBlancos` renueva la memoria de `shotsFrom` al empezar o acabar. En línea viajan los
   efectos (`fx`) y las `activaciones` de cada agente. SUPUESTOS: el propio Chamán también cuenta; gana a Buscadora y al terreno
   aventajado (dice "no puede ser blanco válido"); no se puede en zona de control enemiga (como las demás acciones únicas).
-- [ ] Bomba de viruelas (Putrecuerno): granadas aturdidoras sin gastar los usos del comando y daño extra con el chequeo de aturdimiento.
+- [x] Bomba de viruelas (Putrecuerno): tiene siempre la acción Granada aturdidora, que no gasta los usos del comando
+  (`bombaViruelas`); cada enemigo que en el chequeo saca 3+ sufre la mitad del dado, hacia arriba (`danoViruelas`). SUPUESTOS:
+  la tiene aunque el comando no haya elegido granadas especiales y sin límite de usos (como el Granadero); el daño solo afecta a
+  enemigos (los amigos a 1″ del blanco también hacen el chequeo, pero no sufren el daño). Viaja en línea con la tirada compartida.
 - [ ] Portaicono (Pena de Muerte), LPA 1 de la Furia asesina para controlar marcadores y el sobrecosto de PA del Berserker al recoger marcador o en acciones de misión: necesitan marcadores en la mesa.
 - [ ] Asalto despiadado (Carga libre de hasta 3″) e Impulso sangriento (activar otro agente a continuación): aparecen en la lista de ardides pero sin efecto automático.
 - [ ] Para el rival, el Expoliagor que gana una ficha cuenta como incapacitado (puntos de la operación de bajas): hoy la operación solo cuenta los que caen de verdad. Tampoco se incapacita a los que tengan ficha al terminar la batalla.
