@@ -125,8 +125,8 @@ export default {
     // Granadero: usa granadas frag y perforantes sin gastar los usos del comando y con +1 a Impactar (src/game/granadas.js)
     granaderoAsalto:       { nombre: "Granadero Intercesor de Asalto", imagen: "https://battlekit.killteam.ru/img/rosters/57.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolterPesada", "espadaSierra"] },
     combatienteAsalto:     { nombre: "Combatiente Intercesor de Asalto", imagen: "https://battlekit.killteam.ru/img/rosters/56.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["pistolaBolterPesada", "espadaSierra"] },
-    // Capa de camuflaje y la acción Óptica: pendientes (ver docs/PENDIENTE.md)
-    francotirador:         { nombre: "Francotirador Eliminador", imagen: "https://battlekit.killteam.ru/img/rosters/308.png", astartes: true, apl: 3, move: 7, save: 3, wounds: 12, armas: ["francoEjecutor", "francoHiperfrag", "francoMortis", "pistolaBolter", "punos"] },
+    // Capa de camuflaje (src/ui/ardides.js) y la acción única Óptica (src/game/unicas.js, src/ui/unicas.js)
+    francotirador:         { nombre: "Francotirador Eliminador", imagen: "https://battlekit.killteam.ru/img/rosters/308.png", astartes: true, apl: 3, move: 7, save: 3, wounds: 12, armas: ["francoEjecutor", "francoHiperfrag", "francoMortis", "pistolaBolter", "punos"], unicas: ["optica"] },
     combatienteIntercesor: { nombre: "Combatiente Intercesor", imagen: "https://battlekit.killteam.ru/img/rosters/58.png", astartes: true, apl: 3, move: 6, save: 3, wounds: 14, armas: ["rifleBolter", "punos"] },
   },
   // composición (hoja del comando): 1 líder y 5 agentes de la lista; cada uno una sola vez salvo

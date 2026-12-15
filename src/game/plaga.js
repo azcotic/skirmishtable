@@ -18,12 +18,15 @@ import { KINDS } from '../engine/world.js';
 import { opGap } from '../engine/geometry.js';
 import { regla } from '../engine/dice.js';
 import { danarAgente } from '../engine/efectos.js';
+import { aplExtraObjetivo } from '../engine/objetivos.js';
 
 export const COMANDO = '3466172522';
 export const ALCANCE_BENDICION = 7, MAX_BENDICION = 3;
 export const esPlaga = op => !!op && (KINDS[op.kind] || {}).comando === COMANDO;
 export const claveDe = op => (KINDS[op && op.kind] || {}).clave;
 export const tieneVeneno = op => !!op && (op.venenoPlaga === 0 || op.venenoPlaga === 1);
+// Portador del icono (Portaicono): su LPA cuenta 1 más para controlar marcadores (como el Portaicono de la Garra Némesis)
+aplExtraObjetivo.push(op => esPlaga(op) && claveDe(op) === 'portaicono' ? 1 : 0);
 export const venenoDe = (op, bando) => !!op && op.venenoPlaga === bando;
 
 // Pone la ficha (si no tiene ya) a `b`. true si la recibe ahora.

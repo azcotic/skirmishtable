@@ -13,7 +13,8 @@
  *   Incesante.
  * - cuerno (Cuerno de la manada, 0 PA, no psíquica): +1″ de Movimiento a los Tzaangor amigos hasta el siguiente
  *   punto de inflexión.
- * - flujoTemporal: pendiente (necesita marcadores en la mesa).
+ * - flujoTemporal: un agente amigo a 6″ o menos y visible deja un marcador donde está y, al final de su siguiente
+ *   activación, vuelve a él (src/game/aquelarre.js).
  *
  * Los efectos duran hasta que el agente que los puso empiece su siguiente activación, quede
  * incapacitado o un agente amigo repita la acción (lo que ocurra antes).
@@ -37,7 +38,10 @@ export const UNICAS = {
   // Granadas especiales del equipo universal (src/game/granadas.js): las puede usar cualquier agente del comando
   granadaHumo: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, granada: true },
   granadaAturdidora: { pa: 1, objetivo: 'enemigo', alcance: 6, granada: true },
-  flujoTemporal: { pa: 1, objetivo: 'amigo', alcance: 6, pendiente: true },
+  flujoTemporal: { pa: 1, objetivo: 'amigo', alcance: 6 },
+  // Ángeles de la Muerte: Óptica (Francotirador Eliminador): hasta el inicio de su siguiente activación, sus blancos no cuentan
+  // como ofuscados (src/ui/unicas.js); no en zona de control enemiga
+  optica: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true },
   // Marines de Plaga (src/game/plaga.js): Miasma venenoso y Vitalidad pútrida (psíquicas) y Mayal giratorio (cuenta como Combatir)
   miasmaVenenoso: { pa: 1, objetivo: 'enemigo', alcance: 7, plaga: true },
   vitalidadPutrida: { pa: 1, objetivo: 'amigo', alcance: 3, unaPorPI: true, plaga: true },
@@ -144,7 +148,14 @@ export function alcanceUnica(op, id) {
 // Lo que cuesta ahora en PA (Abrir brecha: 1 menos durante un movimiento)
 // PA que añaden otras reglas (Recoger un objetivo con Células de energía): (agente, id) => PA extra
 export const paExtraUnica = [];
-export const paUnica = (op, id) => (id === 'abrirBrecha' ? costeBrecha(op) : UNICAS[id].pa) + paExtraUnica.reduce((a, f) => a + (f(op, id) || 0), 0);
+// Reglas que abaratan 1 PA la primera acción de misión de cada activación (también Recoger y Dejar marcador): Apéndice mutante
+// (Aquelarre Disforme) y Tengo un plan, chavalez (Teleko de los Orkomandos). (agente) => true
+export const descuentoMision = [];
+// Reglas por las que un enemigo en su zona de control no le impide las acciones de misión (Apéndice mutante): (agente) => true
+export const misionEnZona = [];
+const conDescuento = (op, id) => !!UNICAS[id].mision && descuentoMision.some(f => f(op)) && !(op.used || []).some(u => u.startsWith('unica:mision'));
+export const paUnica = (op, id) => Math.max(0, (id === 'abrirBrecha' ? costeBrecha(op) : UNICAS[id].pa) + paExtraUnica.reduce((a, f) => a + (f(op, id) || 0), 0)
+  - (conDescuento(op, id) ? 1 : 0));
 
 // Otra forma de llegar al objetivo, sin alcance ni vista (la matriz del Círculo Canóptico): (agente, objetivo, id) => true
 export const alternativasUnica = [];
@@ -184,7 +195,7 @@ export function puedeUnica(op, id, ops, tray) {
     if (op.order === 'conceal') return no('ocultarse');
     const n = (op.used || []).filter(x => x === 'fight').length;
     if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
-  } else if (!u.libre && !u.cg && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí; Manipulador de matriz también
+  } else if (!u.libre && !u.cg && !(u.mision && misionEnZona.some(f => f(op))) && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí; Manipulador de matriz también
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
   if (u.mision && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // la misma acción de misión, una vez por activación
   if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');

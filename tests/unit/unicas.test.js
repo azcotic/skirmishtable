@@ -38,9 +38,9 @@ describe('acciones únicas psíquicas', () => {
     expect(objetivosUnica(h2, 'ritual', OPS, siempre)).toEqual([]);           // nadie herido
     h.wounds = 5; expect(objetivosUnica(h2, 'ritual', OPS, siempre).map(o => o.id)).toEqual(['A1']);
   });
-  it('puede: no en zona de control, sin PA, Ritual una vez por punto de inflexión, Flujo pendiente', () => {
+  it('puede: no en zona de control, sin PA, Ritual una vez por punto de inflexión, Flujo temporal', () => {
     expect(puedeUnica(h, 'proteccionDestino', OPS, tray).ok).toBe(true);
-    expect(puedeUnica(h2, 'flujoTemporal', OPS, tray).motivo).toBe('pendiente');
+    expect(puedeUnica(h2, 'flujoTemporal', OPS, tray).ok).toBe(true);
     h.ap = 0; expect(puedeUnica(h, 'proteccionDestino', OPS, tray).motivo).toBe('sinPA');
     h.ap = 3; e.x = 5.5; expect(puedeUnica(h, 'proteccionDestino', OPS, tray).motivo).toBe('enZonaDeControl');
     e.x = 12; tray.ritual = [1, null];

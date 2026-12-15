@@ -994,7 +994,7 @@ export const T = {
     'Rebaño salvaje': 'Las armas de combate de tus Tzaangor tienen Certera 1; y también Severa si un amigo los asiste o combaten a 6″ o menos de un Hechicero amigo que los vea.',
     'Doctrina de combate': 'Elige una doctrina: tus agentes tienen Equilibrada al disparar a más de 6″ (devastadora), a 6″ o menos (táctica) o al combatir (asalto).',
     'Y no conocerán el miedo': 'Tus agentes lesionados no empeoran sus atributos ni los de sus armas.',
-    'Tácticas flexibles': 'Cambia tu táctica de capítulo secundaria hasta el final del punto de inflexión. (Aún no tiene efecto en la app: faltan las tácticas de capítulo.)',
+    'Tácticas flexibles': 'Cambia tu táctica de capítulo secundaria hasta el final del punto de inflexión: al usarlo, eliges la nueva en esta misma pantalla.',
     'Ajustar doctrina': 'Durante la activación de un Ángel de la Muerte amigo, antes o después de una acción: si usaste Doctrina de combate este punto de inflexión, cambias la doctrina elegida.',
     'Fisiología transhumana': 'Cuando disparan a un Ángel de la Muerte amigo, al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
     'Asalto de choque': 'Cuando un Ángel de la Muerte amigo combate en una activación en la que Cargó, al empezar a resolver los dados de ataque: su arma de combate tiene Choque y el primer golpe de la secuencia hace 1 de daño más (hasta 7).',
@@ -1044,7 +1044,7 @@ export const T = {
     'Ira tempestuosa': 'Cuando un Explorador Lobo tuyo combate o contraataca completamente dentro de tu Tormenta (o lo estaba al empezar su activación), sus armas de combate tienen Equilibrada. La app mira si está dentro en ese momento.',
     'Tocado por Lokyar': 'Tras tirar los dados de ataque de un Explorador Lobo tuyo (no el Lobo Fenrisiano) que combate a más de 5″ de todo otro agente amigo, puedes repetir cualquiera de ellos. La app repite todos los fallos.',
     'Sentidos aguzados': 'Cuando un Explorador Lobo tuyo hace la acción de Disparar y elige un blanco a 6″ o menos, sus armas a distancia tienen Buscadora (Ligero) y el enemigo no puede estar ofuscado. En la app dura hasta el final de su activación.',
-    'Devolver el ataque': 'Al final de la activación de un enemigo, o después de que un enemigo haga la acción de Combatir, un Explorador Lobo tuyo puede hacer de inmediato una acción libre de Combatir, pero solo contra ese enemigo. (Aún sin efecto en la app.)',
+    'Devolver el ataque': 'Al final de la activación de un enemigo, o después de que un enemigo haga la acción de Combatir, un Explorador Lobo tuyo puede hacer de inmediato una acción libre de Combatir, pero solo contra ese enemigo. La app te lo ofrece en una ventana (solo fuera de línea).',
     // Caballeros Grises (comando casero; src/ui/ardides.js)
     'Marea de Sombras': 'Tus Caballeros Grises con orden de ocultarse y a cubierto cuentan como ofuscados ante disparos hechos desde más de 6″.',
     'Marea de Unidad': 'Si un Caballero Gris tuyo está a 3″ o menos de otro que lo ve, el daño de 4 o más que recibe baja en 1 (nunca por debajo de 3).',
@@ -1180,6 +1180,8 @@ export const T = {
     sellos: n => `Sellos de pureza: ${n} descarta un fallo y guarda otro como éxito normal.`,
     escudos: n => `Escudos decorativos: los dados del rival que combate con ${n} no pueden guardarse como críticos si son menores que 6.`,
     auspex: n => `Auspex: hasta el final de su activación, los enemigos a 8″ o menos de ${n} no pueden estar ofuscados.`,
+    heroico: (n, ardid) => `Líder heroico: gracias a ${n}, ${ardid} no cuesta ${G.pm.abrev} (una vez por punto de inflexión).`,
+    heroicoCoste: `Gratis con Líder heroico (una vez por punto de inflexión)`,
   },
   // ardides de los Caballeros Grises (src/ui/ardides.js)
   // Psíquico Colectivo de los Caballeros Grises (src/ui/caballeros.js)
@@ -1231,7 +1233,7 @@ export const T = {
     objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
     mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
     escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado', brecha: 'Brecha',
-    tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos',
+    tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos', flujo: 'Flujo temporal',
   },
   granadas: {
     colocaHumo: 'Toca el mapa para colocar el humo: a 6″ o menos y donde este agente pueda verlo.',
@@ -1407,8 +1409,13 @@ export const T = {
     hazNanoescarabajos: { nombre: 'Haz de nanoescarabajos',
       desc: 'Un agente del Círculo herido a 6″ o menos y visible (o, si los dos están en tu matriz, cualquiera dentro de ella) recupera hasta 3D3 heridas. Una vez por punto de inflexión.' },
     flujoTemporal: { nombre: 'Flujo temporal',
-      desc: 'Psíquica. Coloca un marcador junto a un agente amigo a 6″ o menos; al final de su siguiente activación vuelve a aparecer junto al marcador. (Pendiente: faltan los marcadores en la mesa.)' },
+      desc: 'Psíquica. Elige otro agente amigo a 6″ o menos y visible: deja un marcador de Flujo temporal donde está. Al final de su siguiente activación, vuelve a aparecer en el marcador (si el sitio está libre y fuera de la zona de control de los enemigos) y el marcador se retira. No en la zona de control de un enemigo.' },
+    // Ángeles de la Muerte
+    optica: { nombre: 'Óptica',
+      desc: 'Hasta el inicio de su siguiente activación, cuando dispare, sus blancos no pueden estar ofuscados. No en la zona de control de un enemigo.' },
     log: {
+      optica: a => `${a} ajusta su óptica: sus blancos no estarán ofuscados hasta su siguiente activación.`,
+      flujoTemporal: (a, b) => `${a} ancla a ${b} en el flujo temporal: al final de su siguiente activación volverá al marcador.`,
       manozALaObra: (a, b) => `${a} anima a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
       ezkuchadme: (a, b) => `${a} da órdenes a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
       dakkaATodaMecha: a => `${a} se lanza a toda mecha: tiene un Correr y un Disparar libres.`,
@@ -1418,6 +1425,9 @@ export const T = {
       granadaHumo: a => `${a} lanza una granada de humo.`,
       granadaAturdidora: (a, b) => `${a} lanza una granada aturdidora a ${b}:`,
     },
+    flujoNo: 'No se pudo dejar el marcador de Flujo temporal (hay demasiados marcadores en la mesa).',
+    flujoVuelve: n => `Flujo temporal: ${n} vuelve a su marcador.`,
+    flujoQueda: n => `Flujo temporal: ${n} no puede volver a su marcador (el sitio está ocupado o en la zona de control de un enemigo) y se queda donde está.`,
     logRitual: (a, b, total, curadas) => `${a} hace el Ritual de reconstitución sobre ${b}: 2D3 = ${total}; recupera ${curadas} ${curadas === 1 ? 'herida' : 'heridas'}.`,
   },
   // Exploradores Lobo (src/game/lobos.js, src/ui/lobos.js)
@@ -1442,6 +1452,20 @@ export const T = {
     logRunas: (bando, dados, pm, gratis) => `Lanzar las runas (${bando}): ${dados.join(', ')}.${pm ? ' Gana 1 PM.' : ''}${Object.keys(gratis).length ? ` Repetición de mando gratis en el punto de inflexión ${Object.entries(gratis).map(([tp, n]) => n > 1 ? `${tp} (${n} veces)` : tp).join(', ')}.` : ''}`,
     rudo: n => `Rudo veterano: ${n} no cae y se queda con 1 herida.`,
     luchadores: (a, b, d, dmg) => `Luchadores salvajes: ${a} castiga a ${b} (1D3+1 = ${d}+1, ${dmg} de daño).`,
+    // Astucia lupina (Jefe de Manada), Sin parar (Lobo Fenrisiano) y Devolver el ataque
+    astuciaNombre: 'Astucia lupina',
+    astuciaDesc: (bando, d) => `${bando}: repite tu D6 de iniciativa (ahora ${d}). Una vez por batalla, con tu Jefe de Manada en la zona de aniquilación.`,
+    logAstucia: (bando, antes, d) => `Astucia lupina: ${bando} repite su D6 de iniciativa (${antes} → ${d}).`,
+    sinPararNombre: 'Sin parar (gambito estratégico)',
+    sinPararGambito: 'Una vez por batalla: tu Lobo Fenrisiano hace una acción libre de Cargar, Retroceder o Reposicionarse. Hasta el final de su siguiente activación tiene −1 LPA y no puede repetir esa acción.',
+    sinPararDesc: 'Elige la acción libre. Luego arrástralo en el mapa (Esc o tocar otro agente la omite y no gasta el gambito).',
+    sinPararAccion: { charge: 'Cargar', fallBack: 'Retroceder', reposition: 'Reposicionarse' },
+    sinPararPista: (n, a, max) => `Sin parar: arrastra a ${n} para ${a.toLowerCase()} (hasta ${max}″). Esc para no hacerlo.`,
+    logSinParar: (n, a, d) => `Sin parar: ${n} hace una acción libre de ${a} (${Math.round(d * 10) / 10}″); tiene −1 LPA hasta el final de su siguiente activación.`,
+    finSinParar: n => `${n} recupera su LPA (Sin parar).`,
+    devolverQuien: 'Devolver el ataque',
+    devolverElige: n => `Elige qué Explorador Lobo combate contra ${n}.`,
+    logDevolver: (a, b) => `Devolver el ataque: ${a} hace un Combatir libre contra ${b}.`,
     collares: n => `Collares de dientes de lobo: ${n} cambia un fallo por un éxito normal.`,
     logFisiologia: n => `Fisiología transhumana: ${n} guarda un éxito normal como crítico.`,
     logAguzados: n => `Sentidos aguzados: las armas de ${n} tienen Buscadora (Ligero) y su blanco no puede estar ofuscado.`,
@@ -1907,7 +1931,7 @@ export const T = {
       armasTz: 'Equilibrada.',
       escudoTz: 'Escudo: Salvación 4+ y cada bloqueo en combate anula dos éxitos.',
       pistolaEspada: 'Una pistola para disparar y una espada sierra.',
-      maestro: '+3″ a los requisitos de distancia de sus acciones psíquicas que tengan uno (en Flujo temporal, solo al del primer efecto; Flujo temporal aún no está en la app).',
+      maestro: '+3″ a los requisitos de distancia de sus acciones psíquicas que tengan uno (en Flujo temporal, al de elegir al agente amigo).',
       agresivos: 'Solo para este agente: sus armas de combate tienen Desgarradora.',
       duelistas: 'Solo para este agente: cada éxito normal puede bloquear un crítico sin resolver al combatir.',
       resueltos: 'Solo para este agente: ignora cualquier cambio a su LPA.',
@@ -2124,7 +2148,7 @@ export const T = {
         ['Mayal giratorio (1 PA)', 'Cuenta como Combatir. Inflige 1D3+2 de daño a cada otro agente visible a 2″ o menos; un enemigo que reciba un 3 en el D3 obtiene además una ficha de Veneno. No se puede con orden de ocultarse.'],
       ],
       '3466172522:portaicono': [
-        ['Portador del icono', 'Para controlar marcadores, su LPA cuenta 1 más.', 'pendiente'],
+        ['Portador del icono', 'Para controlar marcadores, su LPA cuenta 1 más.'],
         ['Icono del contagio', 'Si está en el territorio rival (la mitad de la mesa más cercana a la zona de descenso enemiga), el ardid Contagio te cuesta 0 PM.'],
       ],
       '3466172522:conjuraplagas': [
@@ -2173,7 +2197,7 @@ export const T = {
         ['Achicharrador (tromba)', 'Ráfaga 0″: no tiene blancos secundarios, pero cuenta como arma con Ráfaga para las demás reglas (por ejemplo, Fortaleza condensada).'],
       ],
       '3348911404:teleko': [
-        ['Tengo un plan, chavalez', 'Una vez por activación, hacer Colocar marcador, Recoger marcador o una acción de misión cuesta 1 PA menos.', 'pendiente'],
+        ['Tengo un plan, chavalez', 'Una vez por activación, hacer Colocar marcador, Recoger marcador o una acción de misión cuesta 1 PA menos. En la app vale para la primera acción de misión de cada activación (también Recoger y Dejar marcador).'],
         ['Ezkuchadme (1 PA)', 'Apoyo: un Orkomando amigo distinto (no Garrapato Bomba) a 6″ o menos y visible suma 1 a su LPA hasta el final de su siguiente activación.'],
       ],
       '3348911404:zueltadakka': [
@@ -2248,7 +2272,7 @@ export const T = {
         ['Furia del guerrero', 'Mientras tenga una ficha de Furia asesina, no puede estar lesionado.'],
       ],
       '3604255424:jefeManada': [
-        ['Astucia lupina', 'Una vez por batalla, después de desempatar la iniciativa, si está en la zona de aniquilación, puedes repetir tu D6.', 'pendiente'],
+        ['Astucia lupina', 'Una vez por batalla, después de desempatar la iniciativa, si está en la zona de aniquilación, puedes repetir tu D6. La app te lo ofrece en la tirada de iniciativa (solo en línea: fuera de línea la iniciativa se elige sin dados).'],
         ['Rudo veterano', 'La primera vez que quedaría incapacitado, en su lugar se queda con 1 herida. (La app no descarta aún los dados de ataque que quedaban.)'],
       ],
       '3604255424:portacolmillos': [
@@ -2275,10 +2299,10 @@ export const T = {
       ],
       '3604255424:loboFenrisiano': [
         ['Depredador instintivo', 'Solo puede Cargar, Correr, Retroceder, Combatir, Ponerse en guardia y Reposicionarse, y solo usa sus colmillos. Puede Cargar con orden de ocultarse.'],
-        ['Sin parar (gambito estratégico)', 'Una vez por batalla, si su LPA es 2 o más, hace una acción libre de Cargar, Retroceder o Reposicionarse; hasta el final de su siguiente activación tiene −1 LPA y no puede repetir esas acciones.', 'pendiente'],
+        ['Sin parar (gambito estratégico)', 'Una vez por batalla, si su LPA es 2 o más, hace una acción libre de Cargar, Retroceder o Reposicionarse; hasta el final de su siguiente activación tiene −1 LPA y no puede repetir esas acciones. Se usa desde la pantalla de ardides de estrategia.'],
       ],
       '2272196183:capitan': [
-        ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga.`, 'pendiente'],
+        ['Líder heroico', `Una vez por punto de inflexión: usar un ardid de tiroteo gratis, o usar Doctrina de combate o Ajustar doctrina sin gastar PM, si está en la zona de aniquilación y fuera de la zona de control enemiga. La app lo aplica sola al primer ardid que cumpla.`],
         ['Aura de hierro', 'Una vez por batalla, cuando un dado de ataque le inflige daño normal, puede ignorarlo: la app te pregunta en ese momento (en línea o contra la computadora se aplica sola con el primero).'],
       ],
       '2272196183:sargentoAsalto': [
@@ -2294,7 +2318,7 @@ export const T = {
       ],
       '2272196183:francotirador': [
         ['Capa de camuflaje', 'Al dispararle ignora Saturación; siempre tiene la táctica Sigilosos (si ya la tenías, usa sus dos opciones).'],
-        ['Óptica (1 PA)', 'Hasta el inicio de su siguiente activación, al disparar los enemigos no pueden estar ofuscados. No puede hacerla en la zona de control enemiga.', 'pendiente'],
+        ['Óptica (1 PA)', 'Hasta el inicio de su siguiente activación, al disparar los enemigos no pueden estar ofuscados. No puede hacerla en la zona de control enemiga.'],
       ],
     },
   },

@@ -37,8 +37,9 @@ import { pagarPaso, puedePaso } from './caballeros.js';
  * state.recolocar = { id, max, lejos }: el agente se arrastra hasta max pulgadas, sin gastar PA ni contar como
  * acción, y si lejos, debe quedar a más de esas pulgadas de los enemigos. Se gasta al soltarlo; Esc la omite. */
 // valida(aqui, op) -> código de motivo | null; alTerminar(): al soltarlo o cancelar; texto y log: los de quien lo pide
-ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null }) => {
-  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log };
+// cargar: es una carga (Sin parar del Lobo Fenrisiano): la ruta puede entrar en zonas de control y debe terminar en la de un enemigo
+ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null, cargar = false }) => {
+  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log, cargar };
   state.sel = op; state.target = null;
   hint(texto || T.saurios.pista(op.name, max, lejos));
   renderAll();
@@ -46,7 +47,7 @@ ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto =
 function planLibre(d, gx, gy, gl) {
   const op = d.op, R = opR(op), rc = state.recolocar;
   d.libre = true;
-  const raw = planRoute(op, gx, gy, 0, -1, rc.max, false, gl);
+  const raw = planRoute(op, gx, gy, 0, -1, rc.max, !!rc.cargar, gl);
   if (!raw) { d.path = null; d.goal = [gx, gy]; d.total = 0; d.valid = false; d.why = "blocked"; d.foes = []; renderOverlay(); return; }
   const c = clampPath(raw, rc.max), end = c.path[c.path.length - 1];
   d.path = c.path; d.total = c.total; d.goal = [end[0], end[1]]; d.clamped = c.clamped; d.partial = !!raw.partial;
@@ -56,6 +57,7 @@ function planLibre(d, gx, gy, gl) {
   d.foes = foesNear(end[0], end[1], op.team, op.id, R, d.goalZ);
   const aqui = {...op, x: end[0], y: end[1]};
   d.why = placeBlocked(end[0], end[1], op.id, d.goalLayer) ? "occupied"
+    : rc.cargar ? (d.foes.length ? (rc.valida ? rc.valida(aqui, op) : null) : "chargeNoFoe")
     : d.foes.length ? "libreEnZona"
     : rc.lejos && OPS.some(o => o.alive && o.team !== op.team && o.deployed !== false && opGap(aqui, o) <= rc.lejos + 1e-9) ? "libreCerca"
     : rc.valida ? rc.valida(aqui, op) : null;

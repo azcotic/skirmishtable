@@ -13,7 +13,8 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 - [x] Ardides de estrategia: Doctrina de combate, Y no conocerán el miedo e Indomitus.
 - [x] Tácticas de capítulo (primaria y secundaria, las 8) y Tácticas flexibles. Veterano del Capítulo de los Sargentos.
 - [x] Reglas de ficha: Aura de hierro (se aplica sola con el primer dado normal), Guerra según las doctrinas, Capa de camuflaje.
-- [ ] Reglas de ficha sin efecto aún: Líder heroico (Capitán), Granadero (faltan las granadas del equipo universal) y la acción Óptica del Francotirador.
+- [x] Reglas de ficha: Líder heroico (Capitán), Granadero (`esGranadero` en `src/game/granadas.js`: frag y perforante sin gastar los usos del comando, +1 a Impactar) y la acción Óptica del Francotirador (`optica` en `UNICAS`; sus disparos ignoran la ofuscación hasta el inicio de su siguiente activación, `sinOfuscar` en `src/ui/unicas.js`).
+  Supuestos: Líder heroico se aplica solo, al primer ardid que cumpla en cada punto de inflexión (Doctrina de combate en la fase de estrategia o cualquier ardid de tiroteo, en la ventana o en la pantalla de ardides); no se puede reservar para más tarde; si se devuelve el ardid, el Capitán lo recupera. "En la zona de aniquilación" = desplegado y en pie. `tray.heroicoTP` viaja en línea; el efecto de Óptica (`op.fx`) vive en el navegador de quien la usa, como el resto de acciones con efecto duradero.
 - [ ] Móviles: la acción Cargar ya se permite en zona de control, pero la ruta no sale de esa zona (movimiento).
 - [x] Sigilosos y Aura de hierro preguntan al jugador (fuera de línea y contra la computadora); en línea se aplican solas. Las habilidades con ventana se declaran en los datos del agente (`habilidades`, ver `habilidadesDe` en `src/ui/ardides.js`).
 - [x] Ardides de tiroteo del Aquelarre Disforme y de los Ángeles de la Muerte con ventana (`src/game/disparadores.js`, solo fuera de línea). Faltan los de la Garra Némesis (fotos).
@@ -47,7 +48,9 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
   `mission.primary`) siguen viajando sin ocultar.
 - [ ] Misiones: cartas de iniciativa (±N y repetir) y el mazo 2026.
 - [ ] Vuelo inmaterial: no impedir atravesar una escotilla abierta.
-- [ ] Apéndice mutante y Cazadores de reliquias: sin efecto hasta tener acciones de misión y marcadores. Flujo temporal y Pergaminos de hechicería también pendientes.
+- [x] Aquelarre Disforme: Apéndice mutante, Flujo temporal y Pergaminos de hechicería (este ya estaba: ventana al activarse un Hechicero, `src/ui/ardides.js`).
+  Apéndice mutante (`src/game/aquelarre.js`, ganchos `descuentoMision` y `misionEnZona` de `src/game/unicas.js`): hace acciones de misión, Recoger y Dejar marcador aun con enemigos en su zona de control, y la primera de cada activación le cuesta 1 PA menos (no hay acción de "Colocar marcador" aparte de Dejar marcador). Flujo temporal: marcador nuevo `flujo` en `tray.marcadores` en el centro de la peana del amigo; al terminar su siguiente activación vuelve a él si cabe y está fuera de las zonas de control enemigas (si no, se queda y el marcador se retira igual); no se elige al propio Hechicero. El marcador viaja en línea con los demás.
+- [ ] Cazadores de reliquias: no hay en la app ni en los datos del comando ninguna descripción de esta regla (no está entre los ardides ni el equipo del Aquelarre); falta su texto en las reglas de equipo en español para poder implementarla.
 - [ ] Opciones de arma con límite por comando (por ejemplo, una pistola de llamas disformes en el Aquelarre Disforme).
 - [ ] El modelo 3D según el arma elegida.
 - [ ] `tests/unit/link.test.js` falla desde antes de estos cambios (ida y vuelta de un enlace de partida).
@@ -95,7 +98,7 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 ## Marines de Plaga (`src/data/teams/marines-plaga.js`, `src/game/plaga.js`, `src/ui/plaga.js`)
 
 - [x] Fichas de los 7 agentes, Astartes, Veneno (regla de arma y ficha), Tóxica, Asquerosamente resistentes, Fortaleza repugnante, Mayal giratorio, Miasma venenoso, Vitalidad pútrida, Bendición del Abuelo, los 8 ardides y el equipo de facción.
-- [ ] Portador del icono: necesita marcadores en la mesa.
+- [x] Portador del icono: su LPA cuenta 1 más para controlar marcadores (`aplExtraObjetivo` en `src/game/plaga.js`, como el Portaicono de la Garra Némesis).
 - [ ] Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_PLAGA`, "confirmar costo").
 - Supuestos: la ficha de Veneno no se retira hasta que el agente queda incapacitado; el territorio rival (Icono del contagio) es la mitad de la mesa más cercana a la zona de descenso enemiga; Lentos y mortíferos cuenta "no se movió" como no haber hecho ninguna acción de movimiento; Bendición del Abuelo no se aplica en línea; Final ponzoñoso se ofrece tras cualquier tirada o acción que incapacite a un Marine de Plaga (no hay ventana en línea ni para la computadora); Nube de moscas y Nurgletes no viajan en partidas en línea.
 
@@ -114,7 +117,7 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 - [x] Gancho pa' trepar (Kanijo): botón y luego toque en el terreno (modo `gancho`); se redespliega a 1″ o menos del punto (primero en un piso alto si cabe), fuera de zonas de control enemigas; cuenta como Reposicionarse.
 - [x] No te parez: además de al activarse, se ofrece (fuera de línea) cuando un Orkomando queda aturdido; al usarlo recupera el LPA perdido (momento `cambioLPA`).
 - [x] En línea: Apoyo (+1 LPA), Correr/Disparar libres (¡Dakka a toda mecha!), disparos de la batalla (Posición oculta), No te parez, ¡Bum! ya tirado, `op.usos` (Limitada, Dinamita, Arpón, granadas), las armas del equipo de facción de los Orkomandos, `tray.equipoFaccion` y `tray.kachivache` viajan en `src/net/protocol.js`.
-- [ ] Tengo un plan, chavalez (Teleko): la app aún no tiene acciones de Colocar marcador, Recoger marcador ni de misión con costo en PA (los marcadores del panel de operaciones se ponen gratis); queda anotada en la ficha.
+- [x] Tengo un plan, chavalez (Teleko): la primera acción de misión de cada activación (también Recoger y Dejar marcador) cuesta 1 PA menos (`descuentoMision`, registrado en `src/ui/kommandos.js`). Supuesto: "Colocar marcador" = Dejar marcador (la app no tiene otra acción de colocar).
 - [ ] Fichas de la guía (Explosivos, Dinamita, Arpón): no aportan nada visible por ahora.
 - [x] Prescindible: no cuenta para la operación de asesinato ni para las tácticas que miran bajas (Mártires, Dominación, Desbandada, Robar inteligencia, Barrer y despejar), y no puede ser enviado.
 - [ ] En línea siguen fuera: ¡Bum!, la ventana de No te parez al quedar aturdido, ¡Sssshhhh! y ¡Machakazloz! se ofrecen solo fuera de línea o al jugador local (sin ventana para el rival ni para la computadora).
@@ -132,7 +135,10 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 - [x] Acciones únicas: Bálsamos curativos, Sentidos de cazador, Llamar a la tormenta (mover u ofuscar), Colocar mina y Recoger mina.
 - [x] Ardides: Mordisco de la tormenta, Luchadores salvajes, Ocultos en la tormenta, Ira tempestuosa, Tocado por Lokyar, Fisiología transhumana, Sentidos aguzados.
 - [x] Equipo de facción: Armas gélidas (Letal 4+, como dice la tarjeta actual), Colgantes rúnicos (como el Sello del Caos), Collares de dientes de lobo (como los Sellos de pureza), Trofeos y talismanes (como el Asterismo Quetzl).
-- [ ] Astucia lupina (repetir el D6 de iniciativa), Tormenta ejecutora (no existe la acción Ponerse en guardia), Sin parar (gambito del Lobo Fenrisiano), Devolver el ataque (Combatir libre al final de la activación enemiga).
+- [x] Astucia lupina: botón en la tirada de iniciativa (`tray.astucia`, una vez por batalla). Solo hay tirada en línea: fuera de línea y contra la computadora la iniciativa se elige sin dados, así que no aparece; como la tirada misma, no se sincroniza entre navegadores.
+- [x] Sin parar: gambito en la pantalla de ardides de estrategia (`pedirSinParar`, `src/ui/lobos.js`); elegir Cargar / Reposicionarse (o Retroceder si está trabado) y arrastrarlo con la recolocación libre (`ganchos.recolocar`, nuevo `cargar` en `src/ui/input.js`). Supuestos: "no puede repetir esas acciones" = no repite la misma acción que hizo; el gambito solo se gasta al soltarlo; la ruta solo respeta las zonas de control (sin más reglas propias de cada acción). Fuera de línea: el −1 LPA no viaja en línea.
+- [x] Devolver el ataque: ventana del ardid al terminar un jugador la activación de un enemigo (momento `finActivacion`) y tras cualquier Combatir enemigo (momento nuevo `trasCombatir` en `doFight`); Combatir libre de un Explorador Lobo en su zona de control contra él. Solo fuera de línea; contra la computadora, solo tras su Combatir (su fin de activación no abre ventanas).
+- [ ] Tormenta ejecutora: no existe la acción Ponerse en guardia.
 - [ ] Rudo veterano no descarta los dados de ataque que quedaban; la Mina no termina la acción del agente que la pisa; reaccionar cambiando de orden dentro de la Tormenta.
 - [ ] En línea: la Mina y Lanzar las runas tiran dados locales; la Tormenta y la Mina viajan como marcadores.
 - [ ] Sin probar en el navegador más allá del carrusel y la formación.
