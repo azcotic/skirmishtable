@@ -98,7 +98,8 @@ Base ya hecha (15/12): fila de iniciativa, tarjeta del agente, anillo de accione
 
 ### 2.1 Entrar a jugar en 2 toques
 - [ ] Inicio nuevo: **Jugar contra la computadora** (comandos recomendados ya elegidos), **Jugar con un amigo** y **Aprender**.
-  Lo avanzado (formación, equipo, misiones) queda en «Personalizar».
+  Lo avanzado queda en **«Personalizar»**, que conserva entero el flujo actual: carrusel de facciones, elegir cualquiera de los
+  comandos, formación, equipo y misiones. Pocos toques para empezar y todo lo de hoy a un toque de distancia.
 - [ ] Recordar la última configuración y ofrecer «Continuar partida».
 
 ### 2.2 Controles de un solo dedo
