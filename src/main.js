@@ -53,7 +53,7 @@ registrarComandos();              // perfiles reales de Garra Némesis y Aquelar
 import { cancelMode } from './ui/panels.js';
 import * as table3d from './view3d/table3d.js';
 import * as rules from './rules/index.js';
-import { minis, onMinisChange, pausarRetratos2D } from './view3d/units.js';
+import { minis, onMinisChange, pausarRetratos2D, prepararMesaDeFondo } from './view3d/units.js';
 import { onRetrato } from './view3d/retratos.js';
 import { TTS_TEAMS } from './data/tts-teams.js';
 import { aplicarTextos } from './i18n/aplicar.js';
@@ -136,7 +136,10 @@ wireMenuPartida();
 wireInicio();                   // pantallas de inicio: modo, mapa, comandos, despliegue (si no hay partida en la dirección)
 // la mesa 3D es la vista por defecto, salvo durante el despliegue (se despliega en el mapa 2D)
 // al abrir la app con las pantallas de inicio: mapa 2D y nada que bajar; la partida carga la mesa 3D desde la caché
-if (window.THREE && THREE.OrbitControls) table3d.setView(!despliegueActivo() && !inicioAlAbrir());
+// En un teléfono (táctil y angosto) la partida abre en el mapa 2D: la mesa 3D se puede elegir y se prepara de fondo.
+const telefono = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches && innerWidth < 700;
+if (window.THREE && THREE.OrbitControls) table3d.setView(!despliegueActivo() && !inicioAlAbrir() && !telefono);
+if (window.THREE && !inicioAlAbrir()) setTimeout(prepararMesaDeFondo, 1500);   // modelos de la partida, listos para el 3D
 // Editor de puertas de Volkus (?editor=puertas): marcar a mano las puertas de las Fortalezas y las Ruinas grandes (abre el mapa 2D)
 if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 

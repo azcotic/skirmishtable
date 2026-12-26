@@ -49,7 +49,10 @@ test.beforeEach(async ({ page }) => {
   errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/?deploy=zones');   // drop-zone deployment: the tests expect open table, not the random demo scatter
-  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP && skirmishtable.table3d.three);
+  // en el teléfono la partida abre en el mapa 2D: estas pruebas usan la mesa 3D
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);
+  await page.evaluate(() => { if (!skirmishtable.table3d.view3D) skirmishtable.table3d.setView(true); });
+  await page.waitForFunction(() => skirmishtable.table3d.three);
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
