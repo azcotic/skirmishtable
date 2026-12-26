@@ -1,0 +1,153 @@
+# Plan de la versión 2.0
+
+Escrito el 26/12/2026. Mientras dure, **no se agregan reglas ni comandos nuevos**. La 2.0 se termina cuando la app sea rápida en
+el teléfono y cómoda de jugar con una mano. El resto del trabajo (`PENDIENTE.md`) espera hasta entonces.
+
+## Objetivos medibles (criterios de salida)
+
+Se miden en un teléfono de gama media simulado (Playwright, 390×844, CPU ×4 más lenta, red 4G) y en el teléfono real del usuario.
+
+| Qué | Meta 2.0 |
+|---|---|
+| Abrir la app hasta poder tocar «Jugar» | < 3 s (primera visita, 4G) · < 1,5 s (visitas siguientes) |
+| Entrar a una partida con el mapa 2D listo | < 2 s, sin esperar a ningún modelo 3D |
+| Mesa 3D lista con modelos ya guardados | < 3 s |
+| Fotogramas al girar la cámara 3D | ≥ 30 fps estables (≥ 55 en escritorio) |
+| Con la mesa quieta | 0 fotogramas por segundo (no se dibuja si nada cambia) |
+| Tarea que bloquea la pantalla durante la partida | ninguna > 100 ms (la IA incluida) |
+| Memoria de la pestaña | < 350 MB con la mesa 3D completa |
+| Batería | 20 min de partida no calientan el teléfono |
+
+## Lo que encontramos (diagnóstico del 26/12)
+
+1. **La mesa 3D dibuja sin parar.** La animación de respiración (`src/view3d/idle.js`) fuerza un fotograma tras otro con
+   sombras, antialias y el doble de píxeles (`setPixelRatio(min(2, dpr))`). Es el mayor gasto de batería y de calor.
+2. **Los modelos se procesan enteros en cada visita.** Son 21 modelos de Steam: 37 MB de mallas (OBJ en texto y paquetes de
+   Unity) y 8 texturas que suman 42 MB. La descarga queda en la Cache API, pero cada visita vuelve a decodificar el texto,
+   descomprimir los paquetes y subir las texturas a resolución completa, con anisotropía máxima.
+3. **Las fichas 2D dependen del 3D.** Para generar la imagen circular de cada miniatura hay que cargar antes su modelo 3D.
+4. **three.js r128 se carga desde dos CDN** con `<script>` que bloquea el arranque.
+5. **`renderAll()` se llama desde 119 sitios** y vuelve a dibujar toda la interfaz por cualquier cambio.
+6. **La IA piensa en el hilo principal** y congela la pantalla de 1 a 3 s.
+
+## Restricciones que no cambian
+
+- **Contenido de terceros:** nada de Steam se sube al repo ni al sitio. Todo el procesado (reducir mallas, comprimir texturas,
+  generar fichas) se hace **en el navegador del jugador** y se guarda en **su** almacenamiento (IndexedDB o Cache API).
+- **No usar `import()` dinámico en el código de la app:** en producción falla en silencio (ver la memoria del proyecto). Para
+  trabajo pesado, usar Web Workers incrustados (`?worker&inline`), como ya hace `unity-worker.js`.
+- **three.js sigue saliendo de un CDN** (licencia MIT con aviso): no se empaqueta en nuestro build.
+- **Pruebas:** no se añaden archivos de test. Se verifica con capturas y con el banco de rendimiento de la fase 0.
+- **Español neutro con tuteo** en todo texto nuevo.
+
+---
+
+## Fase 0: medir (primero, antes de tocar nada)
+
+- [ ] Banco de rendimiento `scripts/rendimiento.mjs` (Playwright): perfil de teléfono (390×844, táctil, CPU ×4, 4G) y de
+  escritorio. Mide arranque, entrada a partida en 2D y en 3D (con caché fría y caliente), fps al girar la cámara, fps con la
+  mesa quieta, tareas largas (PerformanceObserver `longtask`), memoria (`performance.memory`) y tiempo de pensar de la IA.
+  Escribe un JSON y una tabla en `cache/rendimiento/` (carpeta ignorada).
+- [ ] Línea base con el `main` actual, anotada al final de este documento. Cada fase se compara contra ella.
+
+## Fase 1: rendimiento
+
+### 1.1 Dibujar solo cuando hace falta
+- [ ] Mesa 3D a demanda: sin cambios, sin cámara moviéndose y sin animaciones de dados o movimiento, no se dibuja.
+- [ ] La respiración de las miniaturas pasa a ser opcional («Animación de las miniaturas»): apagada por defecto en el teléfono
+  y con ahorro de batería. Encendida, se limita a 30 fps y solo para el agente seleccionado.
+- [ ] Niveles de calidad **Baja / Media / Alta** con detección automática (memoria del aparato, núcleos, GPU, primer cuadro):
+  - Baja: densidad de píxeles 1, sin sombras, sin antialias y texturas de 512 px.
+  - Media: densidad 1,5, sombra horneada una sola vez (no por cuadro) y texturas de 1024 px.
+  - Alta: como hoy.
+  - La opción se puede cambiar en ⚙.
+- [ ] Parar el bucle de dibujo cuando la pestaña está oculta o la vista es 2D.
+
+### 1.2 Modelos: procesar una vez y guardar listos para usar
+- [ ] Un Web Worker procesa cada modelo la primera vez que se descarga:
+  - lee el OBJ o el paquete de Unity;
+  - **reduce la malla** a un presupuesto de triángulos por miniatura según la calidad (≈15 000 en Baja, ≈40 000 en Media, completa en Alta);
+  - **reduce la textura** a 512, 1024 o 2048 px con `createImageBitmap` y OffscreenCanvas, y la comprime (WebP);
+  - guarda el resultado como binario compacto (posiciones `Float32Array`, índices, UV) en **IndexedDB**, con la versión del procesado en la clave.
+- [ ] Las visitas siguientes leen el binario y crean la geometría directamente, sin decodificar texto ni descomprimir.
+- [ ] Descarga en segundo plano y por prioridad: primero las miniaturas de los dos comandos de la partida, luego la escenografía.
+  La partida empieza en 2D sin esperar.
+- [ ] Indicador discreto de progreso, que no bloquea la partida («Preparando la mesa 3D… 40 %»).
+- [ ] Botón en ⚙ para **liberar espacio** (borra los modelos procesados) y ver cuánto ocupan.
+
+### 1.3 Fichas 2D independientes del 3D
+- [ ] La ficha circular de cada miniatura se genera una sola vez (worker o lienzo fuera de pantalla), se guarda en IndexedDB
+  como WebP pequeña (128 px) y no vuelve a necesitar el modelo 3D.
+- [ ] Si todavía no existe, se usa el retrato de battlekit o la letra del agente, y se cambia en cuanto esté lista.
+- [ ] **El teléfono abre por defecto en el mapa 2D.** El 3D es una opción que se carga en segundo plano.
+
+### 1.4 Arranque y three.js
+- [ ] Scripts de three.js con `defer` y `preconnect` al CDN. La pantalla de inicio no los necesita: se cargan mientras eliges comando.
+- [ ] Evaluar pasar de r128 a una versión actual por CDN (módulos ES). Solo si no rompe la mesa: mejora el rendimiento y la memoria de las texturas.
+- [ ] Service worker: la app completa funciona sin conexión tras la primera visita (ya hay `sw.js`: revisar qué guarda).
+
+### 1.5 Interfaz y IA sin tirones
+- [ ] `renderAll()` en un solo `requestAnimationFrame` por cuadro (agrupar las llamadas) y redibujar solo lo que cambió
+  (ficha, barra de acciones, mapa, lista), midiendo antes y después.
+- [ ] La IA piensa en un Web Worker (el motor ya corre sin DOM). Mientras piensa, la pantalla responde y se ve «La computadora está pensando…».
+- [ ] Eliminar el trabajo repetido en el mapa 2D (rehacer el SVG completo): actualizar solo los agentes que cambian.
+
+## Fase 2: un juego cómodo en el teléfono
+
+Base ya hecha (15/12): fila de iniciativa, tarjeta del agente, anillo de acciones, decisiones en tarjeta junto al agente y avisos apilados.
+
+### 2.1 Entrar a jugar en 2 toques
+- [ ] Inicio nuevo: **Jugar contra la computadora** (comandos recomendados ya elegidos), **Jugar con un amigo** y **Aprender**.
+  Lo avanzado (formación, equipo, misiones) queda en «Personalizar».
+- [ ] Recordar la última configuración y ofrecer «Continuar partida».
+
+### 2.2 Controles de un solo dedo
+- [ ] **Mover:** tocas el agente, tocas el destino y se ve la ruta con su costo («4″ de 6″»). Un segundo toque confirma.
+  Arrastrar sigue funcionando.
+- [ ] **Disparar o combatir:** tocas un enemigo y sale la **vista previa** (probabilidad de impactar, daño esperado, cobertura
+  u ofuscado, «puede matarlo») antes de confirmar.
+- [ ] Mantener pulsado un agente abre su ficha completa (perfil, armas y reglas), sin perder el turno.
+- [ ] Deshacer siempre a mano mientras no se haya tirado un dado.
+- [ ] Vibración corta al confirmar y al recibir daño (`navigator.vibrate`, desactivable).
+
+### 2.3 Ritmo de la partida
+- [ ] Banner claro de turno: «Tu turno · activa un agente» / «Turno de la computadora».
+- [ ] La jugada de la computadora se ve paso a paso, con velocidad ajustable (×1, ×2, saltar) y la cámara siguiendo al agente.
+- [ ] Tiradas rápidas: animación de dados corta y que se puede saltar. El resultado queda resumido en la tarjeta (críticos,
+  normales y daño).
+- [ ] Fin de punto de inflexión y de partida con resumen (bajas, PV y quién ganó) y «Jugar otra vez».
+
+### 2.4 Legibilidad en la mesa
+- [ ] Sobre cada ficha: barra de heridas, icono de orden (trabarse u ocultarse) y si ya fue activado, legibles a 390 px.
+- [ ] Al seleccionar un agente: alcance de movimiento sombreado y enemigos visibles marcados (blanco válido, en cobertura o
+  fuera de alcance).
+- [ ] Pulir lo que quedó del rediseño:
+  - fila de iniciativa que no se desplace (comprimir retratos);
+  - mesa 3D de pie con buen encuadre inicial;
+  - tarjeta de decisión de pie siempre visible junto al agente;
+  - «MOV.» recortado en la ficha de escritorio.
+
+### 2.5 Aprender jugando (primer paso del modo aprendizaje)
+- [ ] Tutorial guiado de una partida corta: 2 agentes contra 2, explicando mover, disparar, combatir, órdenes y PA, con
+  flechas sobre la mesa.
+- [ ] Botón «?» en cada acción con su explicación en una línea.
+
+## Fase 3: estabilidad y cierre de la 2.0
+
+- [ ] Arreglar las 2 pruebas e2e del teléfono que fallan desde antes y correr el grupo `mobile` completo.
+- [ ] Partida completa de prueba en el teléfono real del usuario (2D y 3D) y en escritorio, con capturas.
+- [ ] Banco de rendimiento: todas las metas de la tabla cumplidas, con los números anotados aquí.
+- [ ] Subir a `main`, etiquetar `v2.0` y anotar los cambios en el README.
+
+## Cómo se trabaja (agentes)
+
+- Cada tarea, en su propia rama. Se fusiona en `main` y el usuario decide cuándo subir.
+- **Una sola tarea pesada a la vez:** el banco de rendimiento, e2e o servidores vite no corren en paralelo. Los demás agentes
+  escriben código y solo corren `test:cambios` al final.
+- Orden: la fase 0 primero. En la fase 1, 1.1 y 1.2/1.3 van en paralelo (archivos distintos) y 1.4/1.5 después. La fase 2
+  empieza cuando la 1 haya cumplido las metas de carga y fps.
+- Al cerrar cada tarea, comparar con la línea base y anotar los números.
+
+## Línea base y resultados
+
+(Se completa en la fase 0 y después de cada fase.)
