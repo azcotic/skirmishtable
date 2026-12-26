@@ -297,12 +297,15 @@ test('the 3D table draws only when something changes, and redraws reuse their GP
   const frames = () => kz(page, () => skirmishtable.table3d.three.renderer.info.render.frame);
   const drawn = async () => { const a = await frames(); await page.waitForTimeout(700); return (await frames()) - a; };
   await abrirMas(page);
-  // animated base rings draw every frame...
+  // with the miniatures' animation on, the selected operative's animated ring draws every frame...
   await page.selectOption('#ringready', 'ripple');
+  await kz(page, () => {
+    const s = document.getElementById('opt-idle'); s.value = 'on'; s.dispatchEvent(new Event('change'));
+    skirmishtable.state.sel = skirmishtable.world.OPS[0]; skirmishtable.renderAll();
+  });
   await expect.poll(drawn, { timeout: 60_000 }).toBeGreaterThan(0);
-  // ...and with still rings, once loading settles, an untouched table draws nothing
-  await page.selectOption('#ringready', 'thin');
-  await page.selectOption('#ringactive', 'none');
+  // ...and with nothing selected the rings stand still: once loading settles, an untouched table draws nothing
+  await kz(page, () => { skirmishtable.state.sel = null; skirmishtable.renderAll(); });
   await expect.poll(drawn, { timeout: 60_000 }).toBe(0);
   // re-rendering the operatives (selection, range rings, labels) allocates no new geometries or textures
   const memory = () => kz(page, async () => {

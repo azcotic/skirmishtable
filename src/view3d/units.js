@@ -253,7 +253,7 @@ export function unitObject(op, r) {
   let obj = clones[op.id];
   if (!obj || obj.userData.src !== t) {
     obj = clones[op.id] = t.clone(); obj.userData = { ...t.userData, key, src: t };
-    idleClone(obj, idlePhase(op.team + op.id));   // breathes in its own time
+    obj.userData.idleOn = idleClone(obj, idlePhase(op.team + op.id));   // breathes in its own time (table3d turns it on)
     obj.userData.spent = spentClone(obj);
   }
   obj.userData.spent.value = op.ready ? 0 : 1;    // greyed out once expended
