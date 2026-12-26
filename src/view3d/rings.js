@@ -4,7 +4,8 @@
  * range, in a choice of styles to try (the toolbar's Ready / Active pickers). Each ring is
  * one flat disc clipped to the terrain round the base (a star polygon, ray-marched over
  * the grid), so the range shading stops where it meets a wall; a shader draws the rest.
- * Animated styles keep the 3D view rendering every frame while any is on the table.
+ * Only the selected (or activating) operative's ring moves, and only with the miniatures' animation on
+ * (⚙): the others show a still frame of their style, so a quiet table draws nothing.
  */
 import { CTRL } from '../config.js';
 import { BH, BW } from '../engine/world.js';
@@ -38,6 +39,8 @@ export const animates = (ready, active) => (ready && RI[ringStyle.ready] >= 2) |
 
 // one clock for every ring material
 export const RING_T = {value: 0};
+// the clock of the rings that stand still (a moment where every style shows)
+const RING_STILL = {value: 1.3};
 
 // How far the ring may reach from (x, y) at each angle before it meets blocking terrain
 // (walls, heavy, light) or the table edge, as a disc geometry. Cached per position (shared,
@@ -151,11 +154,11 @@ void main() {
 
 // Materials are shared per (colour, ready, active, base): the base radius and range go in uniforms.
 const mats = {};
-function ringMat(col, ready, active, BR) {
-  const k = `${col.getHexString()}|${ready}|${active}|${BR}|${CTRL}`;
+function ringMat(col, ready, active, BR, vivo) {
+  const k = `${col.getHexString()}|${ready}|${active}|${BR}|${CTRL}|${vivo}`;
   if (!mats[k]) {
     mats[k] = new THREE.ShaderMaterial({
-      uniforms: {uT: RING_T, uBR: {value: BR}, uCtrl: {value: CTRL}, uCol: {value: col.clone()},
+      uniforms: {uT: vivo ? RING_T : RING_STILL, uBR: {value: BR}, uCtrl: {value: CTRL}, uCol: {value: col.clone()},
         uReady: {value: ready}, uActive: {value: active}},
       vertexShader: VERT, fragmentShader: FRAG,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -168,11 +171,11 @@ function ringMat(col, ready, active, BR) {
 export const classicBand = () => ringStyle.ready === "classic";
 // The ring under an operative (null when the classic band, which table3d draws, is all).
 // col: linear THREE.Color; ready / active: whether the picked styles apply (a spent
-// operative gets only the plain base line).
-export function baseRing(op, BR, col, ready, active) {
+// operative gets only the plain base line); vivo: it follows the clock (RING_T), else it stands still.
+export function baseRing(op, BR, col, ready, active, vivo = false) {
   const rs = RI[ringStyle.ready] || 0, as = active ? AI[ringStyle.active] || 0 : 0;
   if (rs === 0 && as === 0) return null;
-  const m = new THREE.Mesh(clippedDisc(op.x, op.y, BR), ringMat(col, rs === 0 ? 0 : ready ? rs : -1, as, BR));
+  const m = new THREE.Mesh(clippedDisc(op.x, op.y, BR), ringMat(col, rs === 0 ? 0 : ready ? rs : -1, as, BR, !!vivo));
   m.position.set(op.x, 0.035, op.y);
   m.renderOrder = 1;
   return m;

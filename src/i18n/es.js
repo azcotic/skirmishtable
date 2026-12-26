@@ -2464,8 +2464,10 @@ export const T = {
     panSpeed: { label: 'Velocidad del teclado', help: 'Qué tan rápido mueven W A S D la vista de la mesa 3D.' },
     cardLayout: { label: 'Tarjetas de estado', help: 'Fichas: una pestaña pequeña por tarjeta en el borde de la mesa; toca una para leerla. Cajón: una pestaña por bando que abre todas sus tarjetas.',
       chips: 'Fichas', drawer: 'Cajón' },
-    idle: { label: 'Animación en reposo', help: 'Las miniaturas de la mesa 3D respiran y cambian un poco el peso mientras están quietas.',
-      on: 'Sí', off: 'No' },
+    idle: { label: 'Animación de las miniaturas', help: 'En la mesa 3D, el agente seleccionado respira y cambia un poco el peso, y su anillo se mueve. Automática: solo en calidad media o alta. Apagada ahorra batería: la mesa solo se dibuja cuando algo cambia.',
+      auto: 'Automática', on: 'Sí', off: 'No' },
+    calidad: { label: 'Calidad de la mesa 3D', help: 'Baja: menos píxeles, sin sombras ni suavizado de bordes, para teléfonos sencillos. Media: sombras calculadas una sola vez. Alta: todo al máximo. El suavizado de bordes cambia al recargar la página.',
+      auto: n => `Automática (${n})`, baja: 'Baja', media: 'Media', alta: 'Alta' },
   },
 
   // panel de operaciones y puntuación (ops.js)

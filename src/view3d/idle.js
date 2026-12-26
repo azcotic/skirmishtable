@@ -79,8 +79,10 @@ export function idleFields(pos, M, f) {
   return { breath, lean, side, reach: most };
 }
 
-// shared by every miniature: the clock (seconds) and the switch (0 still, 1 moving)
-export const IDLE = { t: { value: 0 }, on: { value: 1 } };
+// shared by every miniature: the clock (seconds). Each miniature has its own switch (0 still,
+// 1 moving; idleClone returns it): only the selected agent moves, so the table draws a frame
+// only while it does (docs/PLAN-2.0.md, fase 1.1)
+export const IDLE = { t: { value: 0 } };
 
 // A copy of the geometry (sharing its buffers) carrying the fields as attributes.
 export function idleGeometry(g, fields) {
@@ -99,7 +101,7 @@ export function idleGeometry(g, fields) {
 
 // one breath every ~4.2 s; the leans on 7.3 s (with a 3.1 s ripple) and 9.7 s waves
 function patch(shader) {
-  Object.assign(shader.uniforms, { uIdleT: IDLE.t, uIdleOn: IDLE.on, uIdlePhase: this.userData.idlePhase });
+  Object.assign(shader.uniforms, { uIdleT: IDLE.t, uIdleOn: this.userData.idleOn, uIdlePhase: this.userData.idlePhase });
   shader.vertexShader = "attribute vec3 aBreath;\nattribute vec3 aLean;\nattribute vec3 aSide;\n"
     + "uniform float uIdleT;\nuniform float uIdleOn;\nuniform float uIdlePhase;\n"
     + shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -110,19 +112,21 @@ function patch(shader) {
   transformed += uIdleOn * (aBreath * iB + aLean * iL + aSide * iS);`);
 }
 // Each operative's miniature gets its own copies of the moving parts' materials (textures
-// shared), so it can breathe at its own time: `phase` seconds into the cycle.
+// shared), so it can breathe at its own time: `phase` seconds into the cycle. Returns its
+// switch (a uniform, 0 still / 1 moving), still to begin with.
 export function idleClone(obj, phase) {
-  const ph = { value: phase };
+  const ph = { value: phase }, on = { value: 0 };
   obj.traverse(m => {
     if (!m.isMesh || !m.geometry.userData.idle) return;
     const out = (Array.isArray(m.material) ? m.material : [m.material]).map(src => {
       const mat = src.clone();
-      mat.userData.idlePhase = ph;
+      mat.userData.idlePhase = ph; mat.userData.idleOn = on;
       mat.onBeforeCompile = patch;
       return mat;
     });
     m.material = Array.isArray(m.material) ? out : out[0];
   });
+  return on;
 }
 // a steady phase per operative (from its id), spread over a minute
 export function idlePhase(id) {

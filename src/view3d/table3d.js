@@ -30,7 +30,8 @@ import { TIPOS } from '../game/marcadores.js';
 import { ANCHO_MATRIZ, matrizDe } from '../game/canoptico.js';
 import { addModels, ensureManifest, faltaDelMapa, hasModels, progress, retryFailed, setRedraw, steamRemembered, useSteamSource } from './models.js';
 import { onMinisChange, unitObject } from './units.js';
-import { onOptionChange, options } from '../ui/options.js';
+import { animacionMiniaturas, onOptionChange, options } from '../ui/options.js';
+import { calidadActual } from './calidad.js';
 import { IDLE } from './idle.js';
 import { THREAT_COL, dragThreat, threatCanvas, threatLabel, threatLevel } from '../ui/threat.js';
 import { ACTIVE_STYLES, READY_STYLES, RING_T, animates, baseRing, classicBand, ringStyle, setRingStyle } from './rings.js';
@@ -45,41 +46,76 @@ import { ACTIVE_STYLES, READY_STYLES, RING_T, animates, baseRing, classicBand, r
 const MESHPACK_URL = import.meta.env.VITE_MESHPACK_URL || "meshpack.json";
 export let three = null, meshPack = null, meshPackTried = false, view3D = false;
 const geomCache = {};
-// Rendering is on demand: nothing moves on its own, so a frame is drawn only after the
-// camera, the scene or the overlay changes (at most one per animation frame). The shadow
-// map is redrawn only when something that casts a shadow changed (the sun never moves).
+// Rendering is on demand (docs/PLAN-2.0.md, fase 1.1): nothing moves on its own, so a frame
+// is drawn only after the camera, the scene or the overlay changes (at most one per animation
+// frame), and never while the 2D map shows or the tab is hidden. The shadow map is redrawn
+// only when something that casts a shadow changed (the sun never moves); how often, and
+// whether there are shadows at all, comes from the quality level (calidad.js).
 let frameQueued = false;
 export function requestRender(shadows = false) {
   if (!three) return;
   if (shadows) three.renderer.shadowMap.needsUpdate = true;
-  if (frameQueued) return;
+  if (frameQueued || !view3D) return;
   frameQueued = true;
   requestAnimationFrame(() => {
     frameQueued = false;
-    if (view3D) three.renderer.render(three.scene, three.camera);
+    if (view3D && !document.hidden) three.renderer.render(three.scene, three.camera);
   });
 }
-// Animated base rings (rings.js) need a frame every tick: a loop runs while any is on the
-// table in the 3D view, and stops on its own (it never redraws the shadow map).
-// The charge-path markers (threatGhost) ride the same loop, and so do the miniatures'
-// idle motion (idle.js), which alone draws at most ~30 frames a second.
+// Moving things need a frame every tick: a loop runs while any is on the table in the 3D
+// view, and stops on its own (it never redraws the shadow map). The charge-path markers
+// (threatGhost) ride it at full speed; the selected operative's base ring (rings.js) and its
+// idle motion (idle.js), only with the miniatures' animation on (⚙), at most 30 a second.
 let animating = false, idling = false, animLoop = false, pathAnims = [], lastFrame = 0;
+const FRAME_ANIM = 1000 / 30 - 2;   // a little slack, so a 60 Hz screen draws every other frame
 const looping = () => animating || idling || pathAnims.length > 0;
 function setAnimating(on, idle = idling) {
   animating = on; idling = idle;
-  if (!looping() || animLoop) return;
+  if (!looping() || animLoop || !view3D || !three || document.hidden) return;
   animLoop = true;
   const step = now => {
-    if (!looping() || !view3D || !three) { animLoop = false; return; }
-    RING_T.value = now / 1000;
-    IDLE.t.value = now / 1000;
+    if (!looping() || !view3D || !three || document.hidden) { animLoop = false; return; }
     for (const pa of pathAnims) tickPath(pa, now / 1000);
-    if (animating || pathAnims.length || now - lastFrame > 30) { lastFrame = now; requestRender(); }
+    if (pathAnims.length || now - lastFrame >= FRAME_ANIM) {
+      lastFrame = now;
+      RING_T.value = now / 1000;
+      IDLE.t.value = now / 1000;
+      requestRender();
+    }
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
-onOptionChange(k => { if (k === "idle" && three) sync3DOps(); });
+// la pestaña vuelve a verse: el bucle (si hay algo que animar) y un cuadro, por si cambió algo mientras tanto
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !three) return;
+  setAnimating(animating);
+  requestRender();
+});
+onOptionChange(k => {
+  if (!three) return;
+  if (k === "calidad") aplicarCalidad();
+  if (k === "idle" || k === "calidad") sync3DOps();
+});
+// The quality level (calidad.js) on the renderer: pixel density, shadows and the shadow
+// map's size. Antialiasing is fixed when the renderer is made (init3D): a change applies on reload.
+let shadowKey = null;   // what the baked shadow map shows (sombras 'horneada')
+function aplicarCalidad() {
+  const n = calidadActual(), r = three.renderer, sun = three.sun, sombras = n.sombras !== "no";
+  r.setPixelRatio(Math.min(n.dpr, window.devicePixelRatio || 1));
+  const lado = n.sombras === "viva" ? 4096 : 2048;
+  if (sun.shadow.mapSize.x !== lado) {
+    sun.shadow.mapSize.set(lado, lado);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  }
+  if (r.shadowMap.enabled !== sombras) {   // the materials compile with or without shadows
+    r.shadowMap.enabled = sombras;
+    three.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+  }
+  shadowKey = null;
+  resize3D();
+  requestRender(true);
+}
 // Geometries shared by every operative, marker and overlay piece (scaled per use), so a
 // redraw never allocates GPU buffers. Keyed by their shape; clearGroup leaves them alone.
 const sharedGeo = {};
@@ -607,10 +643,10 @@ export function sync3DOverlay() {
 }
 function init3D() {
   const box = document.getElementById("board3d");
-  const renderer = new THREE.WebGLRenderer({antialias: true});
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const nivel = calidadActual();   // calidad.js: the rest of it is applied by aplicarCalidad, below
+  const renderer = new THREE.WebGLRenderer({antialias: nivel.antialias});
   renderer.outputEncoding = THREE.sRGBEncoding;           // textures are sRGB, as in TTS
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = nivel.sombras !== "no";
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;                   // redrawn on requestRender(true)
   renderer.localClippingEnabled = true;                    // models.js trims the guide planes
@@ -634,7 +670,7 @@ function init3D() {
   sun.position.set(-14 + 15, 26, -10 + 11); // the 2D north-west sun, over the table centre
   sun.target.position.set(15, 0, 11);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.mapSize.set(2048, 2048);   // 4096 at sombras 'viva' (aplicarCalidad)
   Object.assign(sun.shadow.camera, {left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80});
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun); scene.add(sun.target);
@@ -647,7 +683,7 @@ function init3D() {
   controls.addEventListener("change", () => requestRender());
   const terrainGroup = new THREE.Group(), opsGroup = new THREE.Group(), overlayGroup = new THREE.Group();
   scene.add(terrainGroup); scene.add(opsGroup); scene.add(overlayGroup);
-  three = {renderer, scene, camera, controls, terrainGroup, opsGroup, overlayGroup, box, raycaster: new THREE.Raycaster()};
+  three = {renderer, scene, camera, controls, terrainGroup, opsGroup, overlayGroup, box, sun, raycaster: new THREE.Raycaster()};
   // Grab a token to move it (capture phase, so OrbitControls never sees that press);
   // anywhere else orbits as usual.
   box.addEventListener("pointerdown", ev => {
@@ -699,7 +735,7 @@ function init3D() {
     if (!state.drag) renderer.domElement.style.cursor = tokenAt(ev) ? "grab" : "";
   });
   panKeys();
-  resize3D();
+  aplicarCalidad();   // pixel density and shadows (and sizes the canvas)
   window.addEventListener("resize", resize3D);
   setRedraw(() => requestRender(true));   // models and textures arriving (cut-outs shape shadows too)
 }
@@ -763,6 +799,8 @@ export function build3DScene() {
   const g = three.terrainGroup;
   while (g.children.length) g.remove(g.children[0]);
   const gen = ++sceneGen;
+  shadowKey = null;   // new terrain: the baked shadows must be redrawn
+  requestRender(true);
   // The exact TTS models (mat, terrain, rubble, objectives, guides) when the model pack is
   // available; otherwise our own board with decimated scans or extruded footprints.
   if (hasModels(MAP)) {
@@ -950,7 +988,8 @@ export function sync3DOps() {
   }
   marcasMision3D(g);
   const lleva = cargadosPorAgente();
-  let anim = false, minis = false;
+  const animOn = animacionMiniaturas(), elegidoOp = op => !!(state.sel && state.sel.id === op.id);
+  let anim = false, idle = false, clave = "";   // clave: where everything that casts a shadow stands
   for (const op of OPS) {
     if (!op.alive) continue;
     const og = new THREE.Group();     // everything of this operative's, lifted onto the floor it stands on
@@ -967,7 +1006,13 @@ export function sync3DOps() {
     body.castShadow = !mini;
     body.userData.oid = op.id;        // picked by tokenAt()
     og.add(body);
-    if (mini) { og.add(mini); minis = true; }
+    if (mini) {
+      og.add(mini);
+      const respira = animOn && elegidoOp(op) && !!mini.userData.idleOn;   // idle.js: only the selected one moves
+      if (mini.userData.idleOn) mini.userData.idleOn.value = respira ? 1 : 0;
+      idle = idle || respira;
+    }
+    clave += `${op.id}@${op.z || 0}:${Array.from(mini ? mini.matrix.elements : [op.x, op.y], v => v.toFixed(3)).join()};`;
     if (mini && classicBand()) {
       const band = new THREE.Mesh(torus(BR + 0.06, 0.05, 32), flatMat(colHex));
       band.rotation.x = Math.PI / 2; band.position.set(op.x, 0.04, op.y);
@@ -975,9 +1020,12 @@ export function sync3DOps() {
     }
     // the base ring: thin and see-through, out to control range and cut off by terrain;
     // active (selected, or mid-activation) operatives get the picked active style in full colour
-    const active = op.ready && ((state.sel && state.sel.id === op.id) || op.used.length > 0);
-    const ring = op.z ? null : baseRing(op, BR, lin(active ? parseInt(TEAMCOL[op.team].slice(1), 16) : colHex), op.ready, active);
-    if (ring) { og.add(ring); anim = anim || animates(op.ready, active); }
+    // (only the selected one's moves, with the miniatures' animation on: a quiet table draws nothing)
+    const elegido = elegidoOp(op);
+    const active = op.ready && (elegido || op.used.length > 0);
+    const vivo = animOn && elegido && animates(op.ready, active);
+    const ring = op.z ? null : baseRing(op, BR, lin(active ? parseInt(TEAMCOL[op.team].slice(1), 16) : colHex), op.ready, active, vivo);
+    if (ring) { og.add(ring); anim = anim || vivo; }
     else if (op.z) {                  // up on a floor, the table-clipped ring doesn't apply: a plain band
       const band = new THREE.Mesh(torus(BR + 0.06, 0.05, 32), flatMat(colHex));
       band.rotation.x = Math.PI / 2; band.position.set(op.x, 0.04, op.y);
@@ -1030,10 +1078,12 @@ export function sync3DOps() {
       og.add(s);
     }
   }
-  const idle = minis && options.idle === "on";
-  IDLE.on.value = idle ? 1 : 0;       // off: they stand in the rest pose
   setAnimating(anim, idle);
-  requestRender(true);
+  // the shadows: redrawn on every change ('viva'), or baked and redrawn only when something
+  // that casts one moved ('horneada'; the terrain and models arriving redraw them on their own)
+  const sombras = calidadActual().sombras, cambio = clave !== shadowKey;
+  shadowKey = clave;
+  requestRender(sombras === "viva" || (sombras === "horneada" && cambio));
 }
 // "Where is it?": a glow that rises round an operative, breathes a few times and fades,
 // with two rings rippling out along the table one after the other (picked from the board
@@ -1112,6 +1162,7 @@ export function setView(to3d) {
     if (!window.THREE || !THREE.OrbitControls) { note.textContent = T.vista.sin3d; setView(false); return; }
     if (!three) init3D();
     build3DScene();
+    setAnimating(animating);   // what was moving when the 2D map took over moves again
     sync3DOverlay();   // los marcadores de la mesa (nodos, humo...) colocados mientras se veía el mapa 2D
     // the exact models when the pack is there (else the decimated scans), with progress
     // (or from Steam, when this viewer chose that before)

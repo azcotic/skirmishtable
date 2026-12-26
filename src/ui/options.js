@@ -4,20 +4,22 @@
  * `choices` for a drop-down).
  */
 import { T } from '../i18n/es.js';
+import { NIVELES, calidadActual, detectarCalidad, elegirNivel, nivelElegido } from '../view3d/calidad.js';
 
 const KEY = "skirmishtable.options";
 // panSpeed: WASD camera pan, × the base speed; cardLayout: the status cards on the table
-// edges, as "chips" (a tab per card) or a "drawer" (one tab per side); idle: the miniatures
-// breathe and shift their weight on the 3D table (off by default if the system asks for less motion)
+// edges, as "chips" (a tab per card) or a "drawer" (one tab per side); idle: the selected
+// miniature breathes and its ring moves on the 3D table — "auto" follows the quality level
+// (calidad.js); off by default if the system asks for less motion
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const options = {panSpeed: 1, cardLayout: "chips", idle: calm ? "off" : "on", despliegue: "turnos", activaciones: "alternas", orientacion: "auto", objetivosColocables: "no", escenaCombate: "si"};
+export const options = {panSpeed: 1, cardLayout: "chips", idle: calm ? "off" : "auto", despliegue: "turnos", activaciones: "alternas", orientacion: "auto", objetivosColocables: "no", escenaCombate: "si"};
 // only what the player set is stored, so a default (idle under reduced motion) stays a default
 let stored = {};
 try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; Object.assign(options, stored); } catch (e) {}
 if (typeof stored !== "object" || Array.isArray(stored)) stored = {};   // a hand-edited value must not break setOption
 if (!(options.panSpeed >= 0.25 && options.panSpeed <= 3)) options.panSpeed = 1;   // a hand-edited or corrupt value must not NaN the camera
 if (!["chips", "drawer"].includes(options.cardLayout)) options.cardLayout = "chips";
-if (!["on", "off"].includes(options.idle)) options.idle = calm ? "off" : "on";
+if (!["auto", "on", "off"].includes(options.idle)) options.idle = calm ? "off" : "auto";
 if (!["turnos", "azar"].includes(options.despliegue)) options.despliegue = "turnos";
 if (!["alternas", "libres"].includes(options.activaciones)) options.activaciones = "alternas";
 if (!["auto", "vertical", "horizontal"].includes(options.orientacion)) options.orientacion = "auto";
@@ -25,6 +27,8 @@ if (!["no", "si"].includes(options.objetivosColocables)) options.objetivosColoca
 if (!["no", "si"].includes(options.escenaCombate)) options.escenaCombate = "si";
 const hooks = [];
 export const onOptionChange = fn => hooks.push(fn);
+// la animación de las miniaturas, resuelta: en «auto», según el nivel de calidad
+export const animacionMiniaturas = () => options.idle === "on" || (options.idle === "auto" && calidadActual().respiracion);
 export function setOption(k, v) {
   options[k] = v; stored[k] = v;
   try { localStorage.setItem(KEY, JSON.stringify(stored)); } catch (e) { /* private window: just don't remember */ }
@@ -47,20 +51,25 @@ const OPTION_ROWS = [
   {key: "cardLayout", label: T.opciones.cardLayout.label, help: T.opciones.cardLayout.help,
    choices: [["chips", T.opciones.cardLayout.chips], ["drawer", T.opciones.cardLayout.drawer]]},
   {key: "idle", label: T.opciones.idle.label, help: T.opciones.idle.help,
-   choices: [["on", T.opciones.idle.on], ["off", T.opciones.idle.off]]},
+   choices: [["auto", T.opciones.idle.auto], ["on", T.opciones.idle.on], ["off", T.opciones.idle.off]]},
+  // la calidad se guarda aparte (calidad.js): también la leen la mesa 3D y la carga de modelos
+  {key: "calidad", label: T.opciones.calidad.label, help: T.opciones.calidad.help, get: nivelElegido, set: elegirNivel,
+   choices: [["auto", T.opciones.calidad.auto(T.opciones.calidad[detectarCalidad()].toLowerCase())],
+     ...Object.keys(NIVELES).map(k => [k, T.opciones.calidad[k]])]},
 ];
 
 export function wireOptions() {
   const dlg = document.getElementById("options"), body = document.getElementById("optionrows");
   body.innerHTML = OPTION_ROWS.map(r => r.choices ? `<label class="optrow">
     <span class="optlabel">${r.label}</span>
-    <select id="opt-${r.key}">${r.choices.map(([v, n]) => `<option value="${v}"${options[r.key] === v ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <select id="opt-${r.key}">${r.choices.map(([v, n]) => `<option value="${v}"${(r.get ? r.get() : options[r.key]) === v ? " selected" : ""}>${n}</option>`).join("")}</select>
     <span class="hint">${r.help}</span></label>` : `<label class="optrow">
     <span class="optlabel">${r.label} <b id="opt-${r.key}-v">${r.fmt(options[r.key])}</b></span>
     <input type="range" id="opt-${r.key}" min="${r.min}" max="${r.max}" step="${r.step}" value="${options[r.key]}">
     <span class="hint">${r.help}</span></label>`).join("");
   for (const r of OPTION_ROWS) {
     const input = document.getElementById(`opt-${r.key}`);
+    if (r.set) { input.onchange = () => { r.set(input.value); for (const fn of hooks) fn(r.key); }; continue; }
     if (r.choices) { input.onchange = () => setOption(r.key, input.value); continue; }
     const out = document.getElementById(`opt-${r.key}-v`);
     input.oninput = () => { setOption(r.key, +input.value); out.textContent = r.fmt(+input.value); };
