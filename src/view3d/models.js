@@ -11,6 +11,8 @@ import { TTS_SOURCES } from '../data/tts-sources.js';
 import { parseOBJ } from '../import/obj.js';
 import { readBundle } from '../import/unity.js';
 import UnityWorker from '../import/unity-worker.js?worker&inline';
+import { calidadActual, nombreCalidad } from './calidad.js';
+import { borrarMesa, claveMesa, guardarMesa, hayEnMesa, leerMesa, tamanoMesa } from './mesa-guardada.js';
 
 // The manifest lists every model and texture. Locally it's public/models/manifest.json;
 // the Claude artifact build points at a manifest whose "urls" map each file to its
@@ -165,9 +167,10 @@ function geometryOf(o) {
 // a few hundred ms, and a team has a dozen); straight here if workers fail.
 let workers = null, jobs = 0;
 const pending = new Map();
-const objParts = buf => workerJob(buf, "obj", () => [parseOBJ(new TextDecoder().decode(buf))]);
-const bundleParts = buf => workerJob(buf, "bundle", () => readBundle(buf));
-function workerJob(buf, kind, here) {
+const objParts = buf => workerJob(buf, "obj", () => ({ parts: [parseOBJ(new TextDecoder().decode(buf))] })).then(d => d.parts);
+const bundleParts = buf => workerJob(buf, "bundle", () => ({ parts: readBundle(buf) })).then(d => d.parts);
+// extra: más campos del mensaje (procesar, blob, lado). Sin workers: `here`, o un error si no hay camino aquí.
+function workerJob(buf, kind, here, extra) {
   if (workers === null) {
     try {
       workers = [];
@@ -176,43 +179,156 @@ function workerJob(buf, kind, here) {
         w.busy = 0;
         w.onmessage = ({ data }) => {
           const job = pending.get(data.id); pending.delete(data.id); w.busy--;
-          if (data.error) job.reject(new Error(data.error)); else job.resolve(data.parts);
+          if (data.error) job.reject(new Error(data.error)); else job.resolve(data);
         };
         workers.push(w);
       }
     } catch (e) { workers = false; }
   }
-  if (!workers) return Promise.resolve().then(here);
+  if (!workers) return here ? Promise.resolve().then(here) : Promise.reject(new Error("sin workers"));
   const w = workers.reduce((a, b) => b.busy < a.busy ? b : a);
   return new Promise((resolve, reject) => {
     const id = ++jobs;
     pending.set(id, { resolve, reject }); w.busy++;
-    w.postMessage({ id, buf, kind }, [buf]);
+    w.postMessage({ id, buf, kind, ...extra }, buf ? [buf] : []);
   });
 }
 // decoded bundle textures, by content key: the rubble bundles all carry the same one
 const bundleTex = {}, partsCache = {};
 // One Steam-hosted drawable — an OBJ with its texture, or a Unity bundle — as parts
 // [{geometry, tex, png}]. Shared by the terrain and the operatives (src/view3d/units.js).
-export function steamParts(e) {
+// tipo: "mini" (miniatura) o "terreno" (escenografía, con más presupuesto de triángulos: se ve más grande)
+export function steamParts(e, tipo = "mini") {
   const key = (e.obj || e.bundle) + "|" + (e.tex || "");
   if (partsCache[key]) return partsCache[key];
-  const parts = e.bundle
-    ? cachedFetch(e.bundle).then(r => r.arrayBuffer()).then(bundleParts).then(list => list.map(p => {
-        const tex = p.tex ? "bundle:" + p.tex.key : null;
-        if (tex && !bundleTex[tex]) bundleTex[tex] = p.tex;
-        return { geometry: geometryOf(p), tex };
-      }))
-    : cachedFetch(e.obj).then(r => r.arrayBuffer()).then(objParts).then(([o]) => {
-        // a damaged file that lost most of its texture coordinates can't take its texture
-        const tex = o.missingUV > o.pos.length / 12 ? null : e.tex || null;
-        return [{ geometry: geometryOf(o), tex, png: !!e.png }];
-      });
+  // primero el modelo ya procesado (IndexedDB, o se procesa y se guarda); si eso falla, el camino de siempre
+  const parts = modeloProcesado(e, tipo).then(reg => reg ? partesDe(reg.parts, e) : partesCrudas(e), err => {
+    if (err.download) throw err;
+    console.warn(`SkirmishTable: no se pudo usar el modelo procesado de ${e.obj || e.bundle}; se lee sin procesar:`, (err && err.message) || err);
+    return partesCrudas(e);
+  });
   // a failed download isn't kept: the next call (Retry) fetches it again
   return partsCache[key] = parts.catch(err => { if (err.download) delete partsCache[key]; throw err; });
 }
+// La lista de piezas del worker (procesadas o no) como piezas de la mesa
+function partesDe(list, e) {
+  if (e.bundle) return list.map(p => {
+    const tex = p.tex ? "bundle:" + p.tex.key : null;
+    if (tex && !bundleTex[tex]) bundleTex[tex] = p.tex;
+    return { geometry: geometryOf(p), tex };
+  });
+  const o = list[0];
+  // a damaged file that lost most of its texture coordinates can't take its texture
+  const sinUV = o.sinUV !== undefined ? o.sinUV : o.missingUV > o.pos.length / 12;
+  return [{ geometry: geometryOf(o), tex: sinUV ? null : e.tex || null, png: !!e.png }];
+}
+const partesCrudas = e => cachedFetch(e.obj || e.bundle).then(r => r.arrayBuffer()).then(e.bundle ? bundleParts : objParts).then(l => partesDe(l, e));
+
+/* ---------- modelos y texturas procesados una vez (docs/PLAN-2.0.md, fase 1.2) ---------- */
+// Cada modelo se descarga, se lee y se reduce UNA vez (en un worker) al presupuesto de la calidad elegida, y se guarda en
+// IndexedDB (mesa-guardada.js); las visitas siguientes crean la geometría directamente de esos buffers. Las texturas, igual:
+// reducidas al lado de la calidad y comprimidas (WebP). Las claves llevan la versión del procesado y el nivel de calidad.
+const presupuestoDe = tipo => { const t = calidadActual().triangulos; return tipo === "terreno" ? t * 4 : t; };
+const enCurso = new Map();   // clave -> promesa (lo comparten la mesa y la preparación de fondo)
+function compartido(clave, hacer) {
+  if (enCurso.has(clave)) return enCurso.get(clave);
+  const p = hacer();
+  enCurso.set(clave, p);
+  const fuera = () => enCurso.delete(clave);
+  p.then(fuera, fuera);
+  return p;
+}
+export const estadisticasMesa = { modelos: 0, desdeGuardado: 0, triangulosAntes: 0, triangulosDespues: 0 };
+// El registro { parts, info } del modelo: de IndexedDB o recién procesado (y guardado). null si no se pudo procesar
+// (el que llama usa el camino de siempre). Un fallo de descarga se propaga, como antes.
+function modeloProcesado(e, tipo) {
+  const url = e.obj || e.bundle, clave = claveMesa(nombreCalidad(), tipo, url);
+  return compartido(clave, async () => {
+    const guardado = await leerMesa("modelos", clave);
+    if (guardado && Array.isArray(guardado.parts)) { estadisticasMesa.desdeGuardado++; return guardado; }
+    const buf = await cachedFetch(url).then(r => r.arrayBuffer());
+    let r;
+    try {
+      r = await workerJob(buf, e.bundle ? "bundle" : "obj", null, { procesar: { presupuesto: presupuestoDe(tipo), lado: calidadActual().textura } });
+    } catch (err) {
+      console.warn(`SkirmishTable: no se pudo procesar ${url}:`, (err && err.message) || err);
+      return null;
+    }
+    if (r.avisos && r.avisos.length) console.warn(`SkirmishTable: procesado incompleto de ${url}:`, r.avisos.join("; "));
+    const reg = { parts: r.parts, info: r.info };
+    if (r.info) {
+      estadisticasMesa.modelos++; estadisticasMesa.triangulosAntes += r.info.antes; estadisticasMesa.triangulosDespues += r.info.despues;
+    }
+    guardarMesa("modelos", clave, reg);
+    return reg;
+  });
+}
+// La textura de foto de `url`, reducida y comprimida: { blob() } como una respuesta de fetch. Si no se puede procesar,
+// la original (con un aviso). Un fallo de descarga se propaga.
+function texturaProcesada(url) {
+  const clave = claveMesa(nombreCalidad(), "tex", url);
+  return compartido(clave, async () => {
+    const guardada = await leerMesa("texturas", clave);
+    if (guardada) return guardada;
+    const blob = await cachedFetch(url).then(r => r.blob());
+    try {
+      const r = await workerJob(null, "tex", null, { blob, lado: calidadActual().textura });
+      guardarMesa("texturas", clave, r.tex.blob);
+      return r.tex.blob;
+    } catch (err) {
+      console.warn(`SkirmishTable: no se pudo reducir la textura ${url}; se usa la original:`, (err && err.message) || err);
+      return blob;
+    }
+  }).then(b => ({ blob: async () => b }));
+}
+// Deja procesados y guardados, de fondo y sin crear nada en la mesa, los modelos de la partida: primero las miniaturas
+// de los dos comandos (entradas { obj|bundle, tex }) y después la escenografía del mapa. La escenografía solo si el
+// jugador ya aceptó bajar de Steam o si ya está toda en la caché del navegador. Devuelve una promesa que no falla.
+let preparando = null, ultimaPreparacion = "";
+export function prepararMesa(minis, map) {
+  const firma = JSON.stringify([minis.map(e => e.obj || e.bundle), map && map.name]);
+  if (firma === ultimaPreparacion && preparando) return preparando;
+  ultimaPreparacion = firma;
+  const anterior = preparando || Promise.resolve();
+  return preparando = anterior.then(async () => {
+    const una = async (e, tipo) => {
+      try {
+        const clave = claveMesa(nombreCalidad(), tipo, e.obj || e.bundle);
+        if (!(await hayEnMesa("modelos", clave))) await modeloProcesado(e, tipo);
+        if (e.tex && !(await hayEnMesa("texturas", claveMesa(nombreCalidad(), "tex", e.tex)))) await texturaProcesada(e.tex);
+      } catch (err) { console.warn(`SkirmishTable: no se pudo preparar ${e.obj || e.bundle} para la mesa 3D:`, (err && err.message) || err); }
+    };
+    // de dos en dos: el worker tiene varios hilos, pero no hace falta ahogar la red ni la CPU de un teléfono
+    const tanda = async (lista, tipo) => { for (let i = 0; i < lista.length; i += 2) await Promise.all(lista.slice(i, i + 2).map(e => una(e, tipo))); };
+    await tanda(minis, "mini");
+    const terreno = [...new Map(((map && map.models3d) || []).map(m => TTS_SOURCES[m.k]).filter(Boolean).map(e => [e.obj || e.bundle, e])).values()];
+    if (terreno.length && (steamRemembered() || await faltaDelMapa(map) === 0)) await tanda(terreno, "terreno");
+  }).catch(err => console.warn("SkirmishTable: preparación de la mesa 3D:", err));
+}
+// Lo que ocupa la mesa guardada: { procesada (IndexedDB: modelos y texturas), fichas, steam (Cache API) } en bytes
+export async function espacioMesa() {
+  const t = await tamanoMesa();
+  let steam = 0;
+  try {
+    if (typeof caches !== "undefined" && await caches.has(STEAM_CACHE)) {
+      const c = await caches.open(STEAM_CACHE);
+      for (const rq of await c.keys()) {
+        const r = await c.match(rq), n = r && +r.headers.get("content-length");
+        steam += n > 0 ? n : r ? (await r.blob()).size : 0;
+      }
+    }
+  } catch (e) { console.warn("SkirmishTable: no se pudo medir la caché de Steam:", e); }
+  return { procesada: t.modelos + t.texturas, fichas: t.fichas, steam };
+}
+// «Liberar espacio»: borra los modelos y texturas procesados y las descargas de Steam (la partida en curso sigue con lo
+// que ya tiene en memoria; lo demás se vuelve a bajar cuando haga falta)
+export async function liberarEspacioMesa() {
+  await borrarMesa();
+  try { if (typeof caches !== "undefined") await caches.delete(STEAM_CACHE); } catch (e) { console.warn("SkirmishTable: no se pudo borrar la caché de Steam:", e); }
+  precargadas.clear();
+}
 function steamModel(key, info) {
-  return steamParts(info).then(parts => {
+  return steamParts(info, "terreno").then(parts => {
     bump(info.bytes);
     return parts.length ? parts : blockPart(info);
   }, err => {
@@ -225,7 +341,13 @@ function steamModel(key, info) {
 }
 // RGBA rows bottom-up, as Unity stores them: GL's own order, so no flip
 function bundleTexture(key) {
-  const d = bundleTex[key], t = new THREE.DataTexture(d.rgba, d.width, d.height, THREE.RGBAFormat);
+  const d = bundleTex[key];
+  if (d.blob) {   // ya procesada (WebP o JPEG): filas de abajo arriba como el RGBA original, sin voltear
+    const t = imageTexture(() => Promise.resolve({ blob: async () => d.blob }), key, false);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  const t = new THREE.DataTexture(d.rgba, d.width, d.height, THREE.RGBAFormat);
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -238,10 +360,10 @@ function bundleTexture(key) {
 // most 2048² (a 4096² texture is 90 MB of GPU memory with its mipmaps).
 const BITMAPS = typeof createImageBitmap === "function" && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 const TEX_CAP = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? 2048 : 16384;
-async function decodeImage(blob) {
+async function decodeImage(blob, voltear = true) {
   if (BITMAPS) try {
     // flipped here: GL's UNPACK_FLIP_Y and premultiply don't apply to ImageBitmaps
-    const opts = { imageOrientation: "flipY", premultiplyAlpha: "none" };
+    const opts = { imageOrientation: voltear ? "flipY" : "none", premultiplyAlpha: "none" };
     const bmp = await createImageBitmap(blob, opts);
     const k = TEX_CAP / Math.max(bmp.width, bmp.height);
     if (k >= 1) return bmp;
@@ -275,11 +397,12 @@ function greyImage() {
   const x = c.getContext("2d"); x.fillStyle = "#8e8577"; x.fillRect(0, 0, 1, 1);
   return c;
 }
-function imageTexture(fetchIt, key) {
+// voltear: las fotos se voltean al subirlas a la GPU; las texturas de los paquetes de Unity ya vienen al derecho
+function imageTexture(fetchIt, key, voltear = true) {
   const t = new THREE.Texture();
-  const fill = () => fetchIt().then(r => r.blob()).then(decodeImage).then(img => {
+  const fill = () => fetchIt().then(r => r.blob()).then(b => decodeImage(b, voltear)).then(img => {
     t.image = img;
-    t.flipY = !(typeof ImageBitmap !== "undefined" && img instanceof ImageBitmap);
+    t.flipY = voltear && !(typeof ImageBitmap !== "undefined" && img instanceof ImageBitmap);
     t.needsUpdate = true;
     texDone(key);
   }).catch(err => {
@@ -290,7 +413,7 @@ function imageTexture(fetchIt, key) {
   fill();
   return t;
 }
-const steamTexture = url => imageTexture(() => cachedFetch(url), url);
+const steamTexture = url => imageTexture(() => texturaProcesada(url), url);
 
 // TTS material types: 0 plastic, 1 wood, 2 metal, 3 cardboard. Kept matte: the scans are
 // photos with their lighting baked in, and a glossy finish throws mirror-like glare on floors
@@ -341,7 +464,7 @@ function texture(path, renderer, steam = fromSteam) {
   const t = bundleTex[path] ? bundleTexture(path) : steam ? steamTexture(path)
     : imageTexture(() => download(urlOf(path)), path);
   t.encoding = THREE.sRGBEncoding;
-  if (renderer) t.anisotropy = renderer.capabilities.getMaxAnisotropy();   // none yet: measuring bases from the 2D map
+  if (renderer) t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());   // más no se nota en la mesa y cuesta   // none yet: measuring bases from the 2D map
   return texCache[path] = t;
 }
 // Suelta una textura de la caché de texturas y libera su memoria (GPU y, si es un ImageBitmap, la de la imagen):
