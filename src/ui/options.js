@@ -4,6 +4,7 @@
  * `choices` for a drop-down).
  */
 import { T } from '../i18n/es.js';
+import { espacioMesa, liberarEspacioMesa } from '../view3d/models.js';
 
 const KEY = "skirmishtable.options";
 // panSpeed: WASD camera pan, × the base speed; cardLayout: the status cards on the table
@@ -65,7 +66,35 @@ export function wireOptions() {
     const out = document.getElementById(`opt-${r.key}-v`);
     input.oninput = () => { setOption(r.key, +input.value); out.textContent = r.fmt(+input.value); };
   }
-  document.getElementById("optionsbtn").onclick = () => dlg.showModal();
+  const mesa = wireMesaGuardada(body);
+  document.getElementById("optionsbtn").onclick = () => { dlg.showModal(); mesa(); };
   document.getElementById("optionsclose").onclick = () => dlg.close();
   dlg.addEventListener("click", ev => { if (ev.target === dlg) dlg.close(); });   // a click on the backdrop
+}
+
+// Cuánto ocupa la mesa 3D guardada en este navegador y el botón para borrarla (docs/PLAN-2.0.md, 1.2). Devuelve la
+// función que actualiza la cifra (al abrir Opciones).
+function wireMesaGuardada(body) {
+  const M = T.opciones.mesaGuardada, fila = document.createElement("div");
+  fila.className = "optrow"; fila.id = "mesaguardada";
+  fila.innerHTML = `<span class="optlabel">${M.titulo}</span><span class="hint" id="mesaguardada-txt"></span>
+    <button class="mini" id="mesaguardada-liberar" type="button">${M.liberar}</button><span class="hint">${M.ayuda}</span>`;
+  body.after(fila);
+  const txt = fila.querySelector("#mesaguardada-txt"), btn = fila.querySelector("#mesaguardada-liberar");
+  const mb = n => (n / 1e6).toFixed(n < 1e7 ? 1 : 0);
+  const medir = async () => {
+    txt.textContent = M.calculando;
+    try {
+      const e = await espacioMesa(), total = e.procesada + e.fichas;
+      txt.textContent = total + e.steam ? M.ocupa(mb(total), mb(e.steam)) : M.vacia;
+    } catch (err) { console.warn("SkirmishTable: no se pudo medir la mesa guardada:", err); txt.textContent = ""; }
+  };
+  btn.onclick = async () => {
+    btn.disabled = true; txt.textContent = M.liberando;
+    await liberarEspacioMesa();
+    btn.disabled = false;
+    await medir();
+    txt.textContent = M.liberado + " " + txt.textContent;
+  };
+  return medir;
 }
