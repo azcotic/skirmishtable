@@ -7,6 +7,9 @@ Fork de [jfreal/skirmishtable](https://github.com/jfreal/skirmishtable) converti
 
 El plan completo está en `docs/PLAN.md`. Léelo antes de empezar una tarea.
 
+**Prioridad desde el 26/12/2026: la versión 2.0** (`docs/PLAN-2.0.md`): rendimiento en el teléfono y juego cómodo. No se agregan
+reglas ni comandos nuevos hasta cerrarla. Antes de tocar la interfaz, la mesa o las animaciones, lee `docs/GUIA-JUEGO.md`.
+
 **Etapa actual:** interfaz cómoda en teléfono y tablet, simplificada y 100% en español.
 No tocamos `src/engine/` salvo que la interfaz lo exija.
 

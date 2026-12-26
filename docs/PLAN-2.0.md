@@ -132,6 +132,23 @@ Base ya hecha (15/12): fila de iniciativa, tarjeta del agente, anillo de accione
   flechas sobre la mesa.
 - [ ] Botón «?» en cada acción con su explicación en una línea.
 
+### 2.6 Sensación de juego (game feel)
+Idea tomada de un video sobre skills para crear juegos con IA (26/12). En un táctico por turnos, el «peso» está en las acciones:
+- [ ] **Mover:** el agente recorre la ruta con aceleración y frenada (2D y 3D), sin saltar al destino.
+- [ ] **Disparar y combatir:** fogonazo, trazado del disparo, impacto en el blanco, sacudida corta de cámara en los críticos y
+  números de daño que saltan sobre el agente.
+- [ ] **Incapacitado:** la ficha se apaga y la miniatura cae o se desvanece.
+- [ ] **Selección y confirmación:** aro que pulsa, sonido corto opcional y vibración.
+- [ ] **Dados:** suspense breve en la tirada y críticos destacados; siempre se puede saltar.
+- [ ] **Bucles con recompensa:** los PV vuelan al marcador, resumen animado al cerrar un punto de inflexión y pantalla de victoria.
+- [ ] **Miniaturas normalizadas:** fichas 2D con el mismo encuadre y escala, y modelos 3D asentados en su peana y mirando al
+  frente (la tarea de encuadres pendiente).
+- Presupuesto: los efectos solo dibujan mientras duran (compatible con la mesa a demanda); en calidad Baja, versiones simples.
+
+### 2.7 Código ordenado para poder avanzar
+- [ ] Partir `src/ui/panels.js` (≈1.400 líneas) por responsabilidad: ficha del agente, disparo, combate, acciones únicas y fin
+  de activación. Va de la mano con 1.5 (`renderAll` dirigido).
+
 ## Fase 3: estabilidad y cierre de la 2.0
 
 - [ ] Arreglar las 2 pruebas e2e del teléfono que fallan desde antes y correr el grupo `mobile` completo.
@@ -141,6 +158,8 @@ Base ya hecha (15/12): fila de iniciativa, tarjeta del agente, anillo de accione
 
 ## Cómo se trabaja (agentes)
 
+- Todo agente de la 2.0 lee primero `docs/GUIA-JUEGO.md` (la «skill» del proyecto: rendimiento móvil, sensación de juego,
+  interfaz y orden del código). Los de interfaz usan además la skill `threejs-game-ui-designer` si está disponible.
 - Cada tarea, en su propia rama. Se fusiona en `main` y el usuario decide cuándo subir.
 - **Una sola tarea pesada a la vez:** el banco de rendimiento, e2e o servidores vite no corren en paralelo. Los demás agentes
   escriben código y solo corren `test:cambios` al final.
