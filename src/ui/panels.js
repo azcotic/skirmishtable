@@ -93,10 +93,19 @@ async function repeticionDeMando(team, dados, exito, die, titulo, quien, context
 }
 // Incesante, Equilibrada o Implacable: el jugador ve su tirada y elige qué repite (roll.porRepetir, de rollAttack con manual).
 // true si cambió algún dado: quien llama vuelve a contar los éxitos.
-async function repetirPorArma(op, roll, hit, w, die) {
+// fijos: dados que no se repiten (el puesto con El destino es mi arma). La computadora repite sola lo que más fallos le quita.
+async function repetirPorArma(op, roll, hit, w, die, fijos = null) {
   const p = roll.porRepetir;
   if (!p) return false;
   delete roll.porRepetir;
+  if (fijos) p.puede = p.puede.map((x, i) => x && !fijos.has(i));
+  if (!p.puede.some(Boolean)) return false;
+  if (esDeLaIA(op.team)) {
+    const libres = roll.dice.map((v, i) => i).filter(i => p.puede[i]), cuantos = v => libres.filter(i => roll.dice[i] === v).length;
+    const v = roll.dice[[...libres].sort((x, y) => cuantos(roll.dice[y]) - cuantos(roll.dice[x]))[0]];
+    for (const i of p.regla === "Relentless" ? libres : p.regla === "Ceaseless" ? libres.filter(i => roll.dice[i] === v) : libres.slice(0, 1)) roll.dice[i] = die();
+    return true;
+  }
   const cd = critDesde(w.rules), is = await elegirRelanzo({ regla: p.regla, quien: op.name, arma: w.name, dados: roll.dice, exito: roll.dice.map(v => v !== 1 && (v >= cd || v >= hit)), puede: p.puede });
   if (!Array.isArray(is) || !is.length) return false;
   const previos = [...roll.dice];
@@ -105,6 +114,8 @@ async function repetirPorArma(op, roll, hit, w, die) {
   await celebrarRelanzo({ titulo: T.relanzo.nombre[p.regla], quien: op.name, antes: previos, dados: roll.dice, cuales: is, exito: v => v !== 1 && (v >= cd || v >= hit), critico: v => v !== 1 && v >= cd });
   return true;
 }
+// ¿alguien tiene dados guardados con El destino es mi arma? Entonces las repeticiones del arma de la computadora esperan a que se usen
+const hayDestino = () => [0, 1].some(s => !esDeLaIA(s) && dadosGuardados(s).length > 0);
 // la nota de la regla que repitió, para su sello (el recuento de éxitos borra las notas de la tirada)
 const usada = (roll, w) => { roll.usoRegla = (["Relentless", "Ceaseless", "Balanced"].find(x => w.rules.includes(x)) || "").toLowerCase(); };
 // El destino es mi arma: antes de repetir, cada bando con dados guardados puede cambiar un dado de
@@ -125,7 +136,7 @@ async function usarDestino(grupos) {
       }
     } else {
       e = await elegirDestino({ quien: TEAMNAME[s], guardados: g,
-        grupos: grupos.map(gr => ({ nombre: gr.nombre, dados: gr.dados, exito: gr.dados.map(gr.exito) })) });
+        grupos: grupos.map(gr => ({ nombre: gr.nombre, rival: gr.team !== s, dados: gr.dados, exito: gr.dados.map(gr.exito) })) });
     }
     if (!e) continue;
     const gr = grupos[e.grupo], antes = gr.dados[e.i], v = gastarDestino(s, e.g);
@@ -321,11 +332,12 @@ async function secuenciaDisparo(what, a, b, die) {
   // fuera de línea: se puede usar Repetición de mando en el ataque y en la defensa
   let w = armaPara(WPN[what.w], a, b, "disparo");
   const hit = effHit(a, w), cd = critDesde(w.rules);
-  const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b, !esDeLaIA(a.team));
-  if (await repetirPorArma(a, atk, hit, w, die)) { Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules)); usada(atk, w); }
+  const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b, !esDeLaIA(a.team) || hayDestino());
   const exitoAtk = v => v !== 1 && (v >= cd || v >= hit), fijos = unosFijos(a, b, atk.dice);   // Piel desollada: los 1 no se repiten
   if ((await usarDestino([{ team: a.team, nombre: a.name, dados: atk.dice, exito: exitoAtk, fijos }])).length)
     Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
+  // las repeticiones van después: el dado del destino se pone «antes de repetir» (reglas del Aquelarre)
+  if (await repetirPorArma(a, atk, hit, w, die, fijos)) { Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules)); usada(atk, w); }
   const ctxAtk = T.repeticion.ctxAtaque(atk.crit, w.dmgC, atk.norm, w.dmgN, b.name, effSave(b), !!what.cover, Math.max(0, 3 - numero(w.rules, "Piercing") - (atk.crit ? numero(w.rules, "Piercing Crits") : 0)));
   if (await repeticionDeMando(a.team, atk.dice, exitoAtk, die, T.repeticion.ataque, a.name, ctxAtk, false, fijos))
     Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
@@ -599,13 +611,12 @@ export function doFight(opts = {}) {
     else {
       // fuera de línea: Repetición de mando y, en cada turno, golpear o bloquear (la IA decide sola)
       for (const o of [a, b]) await ofrecerMaestria(o, s => mayControl({ team: s }) && !esDeLaIA(s));   // Maestría némesis (Caballeros Grises)
-      const est = empezarCombate({ ...what, manual: [!esDeLaIA(a.team), !esDeLaIA(b.team)] }, a, b, die);
+      const est = empezarCombate({ ...what, manual: [!esDeLaIA(a.team) || hayDestino(), !esDeLaIA(b.team) || hayDestino()] }, a, b, die);
       const lados = [[0, a, est.ra, est.hitA, est.wa], [1, b, est.rb, est.hitB, est.wb]];
       const reclasificar = (k, roll, hit, w) => {
         Object.assign(roll, clasificarAtaque(roll.dice, hit, w.rules));
         est.pools[k].crit = roll.crit; est.pools[k].norm = roll.norm + (est.acc[k] || 0);
       };
-      for (const [k, op, roll, hit, w] of lados) if (await repetirPorArma(op, roll, hit, w, die)) { reclasificar(k, roll, hit, w); usada(roll, w); }
       // El destino es mi arma: antes de repetir, sobre los dados de cualquiera de los dos
       const fijosC = lados.map(([k, op, roll]) => unosFijos(op, k === 0 ? b : a, roll.dice));   // Piel desollada: los 1 no se repiten
       // Escudos decorativos: tras tirar el rival, antes de repetir
@@ -613,6 +624,7 @@ export function doFight(opts = {}) {
       const grupos = lados.map(([k, op, roll, hit, w]) => ({ team: op.team, nombre: op.name, dados: roll.dice,
         exito: v => v !== 1 && (v >= critDesde(w.rules) || v >= hit), fijos: fijosC[k] }));
       for (const k of await usarDestino(grupos)) reclasificar(k, lados[k][2], lados[k][3], lados[k][4]);
+      for (const [k, op, roll, hit, w] of lados) if (await repetirPorArma(op, roll, hit, w, die, fijosC[k])) { reclasificar(k, roll, hit, w); usada(roll, w); }
       for (const [k, op, roll, hit, w] of lados) {
         const cd = critDesde(w.rules);
         // los éxitos de los dos y sus heridas: el rival ya tiró

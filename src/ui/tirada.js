@@ -204,7 +204,7 @@ export function elegirDestino({ quien, guardados, grupos }) {
       d.innerHTML = `<h2>${esc(D.titulo)}</h2><p class="tquien">${esc(D.quien(quien))}</p>
         <div class="tdados">${guardados.map((v, k) => `<button class="tdado guardado${k === g ? " elegido" : ""}" data-g="${k}"` +
           ` aria-label="${esc(D.guardadoAria(v))}">${v}</button>`).join("")}</div><p>${esc(D.explica)}</p>
-        ${grupos.map((gr, j) => `<p class="tquien">${esc(D.dadosDe(gr.nombre))}</p><div class="tdados">${gr.dados.map((v, i) =>
+        ${grupos.map((gr, j) => `<p class="tdeq${gr.rival ? " rival" : ""}"><b>${esc(gr.rival ? D.delRival : D.tuyos)}</b> ${esc(D.dadosDe(gr.nombre))}</p><div class="tdados">${gr.dados.map((v, i) =>
           `<button class="tdado${gr.exito[i] ? " exito" : ""}" data-r='${JSON.stringify({ grupo: j, i })}'>${v}</button>`).join("")}</div>`).join("")}
         <button class="tno" data-no="1">${esc(D.noUsar)}</button>`;
     };

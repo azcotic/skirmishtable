@@ -350,3 +350,4 @@ dialog.tirada .topc, dialog.tirada .tno { box-sizing: border-box; min-height: 48
   border-image: url("./assets/hud/boton.svg") 14 fill / 9px stretch; font: 700 15px/1.1 "Big Shoulders", sans-serif; letter-spacing: .02em; color: #f0d9a4; cursor: pointer; }
 dialog.tirada .topc { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; } dialog.tirada .topc small { font: 600 13px/1.1 "Big Shoulders", sans-serif; color: inherit; opacity: .85; }
 .ec-blanco { margin: 0; font: 800 16px/1.1 "Big Shoulders", sans-serif; letter-spacing: .04em; text-align: center; text-transform: uppercase; color: #ff9b6a; }
+dialog.tirada .tdeq { margin: 8px 0 2px; font: 600 15px/1.2 "Big Shoulders", sans-serif; color: #ddd2b8; } dialog.tirada .tdeq b { color: #8ff0a4; } dialog.tirada .tdeq.rival b { color: #ff9b80; }
