@@ -110,7 +110,7 @@ Atajos: tocar en vacío deselecciona; botón Cancelar visible en cualquier paso 
 
 ## 6. Otros formatos
 
-- **Teléfono vertical**: tira de pendientes arriba (puede hacer scroll horizontal), ☰ arriba a la derecha, barra de comandos abajo, panel de habilidades como hoja inferior de ~45% de alto en lugar de lateral, duelo con atacante arriba y defensor abajo del mapa.
+- **Teléfono vertical** (hecho, `src/diseno.css` bloque 3): una sola franja arriba con la fila de iniciativa (los retratos se encogen para que quepan los dos bandos, sin desplazarse) y el ☰ a la derecha (vistas, pestañas, zoom, deshacer, descarga, opciones y dados); el marcador cuelga del centro de la franja. Sin pestañas abajo: abajo a la izquierda la tarjeta del agente y abajo a la derecha el abanico. La hoja de una pestaña flota sobre la parte de abajo; la tarjeta de decisión es compacta y con alto máximo. La nota de la mesa 3D sale como aviso breve (`src/ui/notavista.js`).
 - **Tablet** (≥768 px): mismo esquema horizontal con elementos algo mayores; el panel de habilidades puede quedarse fijado (pin) si hay espacio, y el menú ☰ se puede anclar abierto.
 - **Escritorio**: igual que tablet, con atajos de teclado después.
 
