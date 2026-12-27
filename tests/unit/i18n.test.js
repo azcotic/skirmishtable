@@ -29,6 +29,7 @@ const ARGS = {
   'orden.botonFijo': ['conceal'],
   'orden.titulo': ['engage'],
   'orden.log': ['A1', 'conceal'],
+  'orden.vuelve': ['A1', 'conceal'],
   'orden.ayuda': ['A1', 'engage'],
   'estrategia.logIni': ['Ash', 1, 2, 'Ash', 'Slate'],
   'ficha.reglas': [['Ceaseless', 'Lethal']],

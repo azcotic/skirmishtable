@@ -90,6 +90,28 @@ export function sugerir() {
   return plan;
 }
 
+// La jugada se enseña eligiendo al agente de la computadora, pero sin quitarte el tuyo: si durante su turno tocas otra ficha para
+// leerla, se queda elegida. Solo mientras resuelve un movimiento o un ataque (que leen la selección) pasa a ser la suya un momento.
+let mostrado = null;
+const mirando = () => (state.sel && state.sel !== mostrado ? state.sel : null);
+function mostrar(op, blanco = null) {
+  if (mirando()) return;
+  mostrado = state.sel = op; state.target = blanco;
+  if (blanco) refreshSight();
+}
+function volverA(ficha) {
+  if (!ficha || state.sel !== mostrado) return;   // no mirabas nada, o ya tocaste otra
+  state.sel = ficha.alive ? ficha : null; state.target = null; state.lastShot = null; state.moveType = "reposition";
+  renderAll();
+}
+async function atacarCon(op, blanco, accion) {
+  const ficha = mirando();
+  mostrado = state.sel = op; state.target = blanco;
+  refreshSight(); renderAll();
+  await accion();
+  volverA(ficha);
+}
+
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 let enCurso = false;
 // Número de la jugada en marcha: ahora la pantalla responde mientras la computadora piensa, así que «Jugar» se puede pulsar a
@@ -102,6 +124,7 @@ export async function jugarTurnoIA() {
   if (enCurso || bando === null || !esDeLaIA(bando)) return;
   enCurso = true;
   control.jugando = true;
+  mostrado = null; state.sel = null; state.target = null; state.lastShot = null;   // lo que elijas desde aquí es para mirarlo
   const mia = ++jugada, sigo = () => mia === jugada && bandoEnTurno() === bando && esDeLaIA(bando);
   try {
     // sin agentes apostados: solo puede reaccionar. La IA fácil reacciona disparando si tiene
@@ -116,11 +139,11 @@ export async function jugarTurnoIA() {
       if (!mejor) { pasar(bando); return; }
       iniciarReaccion(mejor.o);
       mejor.o.weapon = mejor.d.arma;
-      state.sel = mejor.o; state.target = mejor.d.blanco;
-      refreshSight(); renderAll();
+      mostrado = mejor.o;                    // iniciarReaccion ya lo eligió
+      mostrar(mejor.o, mejor.d.blanco); renderAll();
       hint(T.ia.activa(nombre(mejor.o), T.reaccion.iaDispara(nombre(mejor.d.blanco))));
       await esperar(control.pausa);
-      await doShoot();
+      await atacarCon(mejor.o, mejor.d.blanco, doShoot);
       await esperar(control.pausa);
       if (mejor.o.alive && mejor.o.ready) endActivation(mejor.o);
       return;
@@ -137,7 +160,7 @@ export async function jugarTurnoIA() {
     }
     if (!plan) return;
     const op = plan.op, texto = explicar(plan);
-    state.sel = op; state.target = null;
+    mostrar(op);
     renderAll();
     hint(T.ia.activa(nombre(op), texto));
     logLine(T.ia.log(TEAMNAME[bando], texto));
@@ -153,16 +176,18 @@ export async function jugarTurnoIA() {
     for (const paso of plan.pasos) {
       if (!op.alive) break;
       if (paso.x !== undefined) {
+        const ficha = mirando();
+        mostrado = op;
         const ok = moverA(op, paso.x, paso.y, paso.accion);
+        volverA(ficha);
         await esperar(control.pausa);
         if (!ok) break;
       } else if (paso.accion === "shoot" || paso.accion === "fight") {
         if (!paso.blanco.alive) break;
         if (paso.arma) op.weapon = paso.arma;
-        state.sel = op; state.target = paso.blanco;
-        refreshSight(); renderAll();
+        mostrar(op, paso.blanco); renderAll();
         await esperar(control.pausa / 2);
-        await (paso.accion === "shoot" ? doShoot() : doFight());   // espera a que se resuelva (y a tus decisiones)
+        await atacarCon(op, paso.blanco, paso.accion === "shoot" ? doShoot : doFight);   // espera a que se resuelva (y a tus decisiones)
         await esperar(control.pausa);
       }
     }
@@ -171,7 +196,7 @@ export async function jugarTurnoIA() {
     for (let n = 0; n < 3 && op.alive && op.ready; n++) {
       const accion = accionesDe(op).find(id => id !== "misionDejar" && puedeUnica(op, id, OPS, tray).ok);
       if (!accion) break;
-      state.sel = op; renderAll();
+      mostrar(op); renderAll();
       await esperar(control.pausa / 2);
       if (!(await hacerAccionMision(op, accion))) break;
       renderAll(); await esperar(control.pausa / 2);
@@ -183,7 +208,11 @@ export async function jugarTurnoIA() {
     hint(T.ia.falloPista);
     return;
   } finally {
-    if (mia === jugada) { control.jugando = false; enCurso = false; }
+    if (mia === jugada) {
+      control.jugando = false; enCurso = false;
+      // su agente no se queda elegido: si no, tocar a uno tuyo lo marcaba como blanco de la computadora en vez de elegirlo
+      if (state.sel && esDeLaIA(state.sel.team)) { state.sel = null; state.target = null; state.lastShot = null; renderAll(); }
+    }
   }
   // ¿le vuelve a tocar? (el humano no tiene agentes apostados)
   setTimeout(() => {

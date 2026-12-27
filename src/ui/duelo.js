@@ -15,7 +15,7 @@ import { retrato } from '../view3d/units.js';
 import { disparo, combate } from '../game/probabilidades.js';
 import { SHOT_KINDS } from '../engine/shots.js';
 import { mayControl } from '../net/sync.js';
-import { esDeLaIA } from './control.js';
+import { control, esDeLaIA } from './control.js';
 import { porQueNoActua } from './turno.js';
 import { controlaAtacante } from './relevancia.js';
 
@@ -69,10 +69,12 @@ export function renderDuelo() {
   const apaisado = !!(a && b && a.alive && b.alive && a.team !== b.team);
   // ataca el oponente o la computadora: quien defiende no decide nada. Solo una indicación breve, sin cálculo ni botones.
   const ajeno = apaisado && !controlaElAtaque(a);
-  document.body.classList.toggle("duelo-info", !!(ajeno && mayControl(b)));
+  // y solo mientras de verdad ataca: en el turno de la computadora o, en línea, con un agente del otro jugador
+  const ataca = ajeno && mayControl(b) && (esDeLaIA(a.team) ? control.jugando : !mayControl(a));
+  document.body.classList.toggle("duelo-info", ataca);
   if (ajeno) {
     document.body.classList.remove("duelo-activo");
-    if (!mayControl(b)) { box.hidden = true; ultimo = ""; return; }
+    if (!ataca) { box.hidden = true; ultimo = ""; return; }
     const cuerpo = opGap(a, b) <= CTRL + 1e-9;
     const html = `<div class="du-etq info" role="status">${esc(cuerpo ? D.teAtaca(a.name) : D.teDispara(a.name))}</div>`;
     box.hidden = false;

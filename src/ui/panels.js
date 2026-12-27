@@ -1390,6 +1390,7 @@ function terminarActivacion(op) {
   if (caeFuria) logLine(T.fellgor.furiaTermina(op.name), true, true);
   if (!op.reaccion && quitarQuemarMente(op)) logLine(T.disparo.sinQuemarMente(op.name));
   garraSolar(op);                    // Formación Garra Solar (Saurios de Lustria)
+  soltarOrdenes(op);                 // termina sin haber hecho nada: también cuenta como el agente que se activó
   op.ready = false; op.ap = op.apl; op.used = []; op.reaccion = false; op.disparadas = []; op.ecosActivo = false;
   if (state.sel === op) state.moveType = "reposition";
   logLine(T.activacion.termina(op.name));
@@ -1454,6 +1455,23 @@ export function refreshSight() {
   state.lastShot = state.sel && state.target && state.target.alive
     ? judgeShot(selEye(), state.target) : null;
 }
+// La orden que se cambió con el botón y aún no se usó: solo el agente que se activa cambia de orden. Si al final activas a
+// otro, la del primero vuelve a ser la que tenía (si no, se podría cambiar la de todos sin activarlos).
+const ordenElegida = new Map();   // id -> { tp, act, antes, nueva }
+function soltarOrdenes(activo) {
+  if (!alternasObligatorias() || activo.reaccion) return;
+  for (const o of OPS) {
+    const c = ordenElegida.get(o.id);
+    if (!c || o === activo || o.team !== activo.team || (o.grupo && o.grupo === activo.grupo)) continue;
+    ordenElegida.delete(o.id);
+    if (c.tp !== tray.tp || c.act !== (o.activaciones || 0) || c.antes === c.nueva || o.order !== c.nueva || !o.alive || !untouched(o)) continue;
+    o.order = c.antes; delete o.embAct;
+    logLine(T.orden.vuelve(o.name, o.order));
+  }
+}
+// main.js lo engancha a cada pintado (aquí arriba no se puede: board.js aún no ha cargado)
+export const revisarOrdenes = () => { const a = ordenElegida.size && enActivacion(); if (a) soltarOrdenes(a); };
+
 export function toggleOrder(oid) {
   const o = OPS.find(z => z.id === oid);
   if (!o || !o.alive || !mayControl(o)) return;
@@ -1464,8 +1482,10 @@ export function toggleOrder(oid) {
   if (o.furia && o.order === "engage") { hint(T.fellgor.furiaSinOcultarse); return; }   // Furia asesina: no puede ocultarse
   if (ordenesVetadas.some(f => f(o, nueva))) { hint(T.kommandos.ordenVetada(o.name, nueva)); return; }   // Eztúpido, Ezkurridizo
   snapshot();
-  const antesOrden = o.order;
+  const antesOrden = o.order, previa = ordenElegida.get(o.id), act = o.activaciones || 0;
   o.order = nueva;
+  soltarOrdenes(o);
+  ordenElegida.set(o.id, { tp: tray.tp, act, antes: previa && previa.tp === tray.tp && previa.act === act ? previa.antes : antesOrden, nueva });
   recordarOrden(o, antesOrden);          // Emboscada (Expoliagores Impíos)
   refreshSight();
   logLine(T.orden.log(o.name, o.order));

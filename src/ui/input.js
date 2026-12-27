@@ -17,10 +17,11 @@ import { T } from '../i18n/es.js';
 import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
+import { esDeLaIA } from './control.js';
 import { colocarNube } from './plaga.js';
 import { cancelarToque, repulsionPara, toqueCanoptico } from './canoptico.js';
 import { colocarMinaEn, colocarTormenta } from './lobos.js';
-import { colocarGancho, colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot, toggleOrder } from './panels.js';
+import { colocarGancho, colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot } from './panels.js';
 import { mayControl } from '../net/sync.js';
 import { cancelMarker, placeMarkerAt } from './ops.js';
 import { openOpMenu } from './opmenu.js';
@@ -190,11 +191,6 @@ function svgPoint(ev) {
 // screen -> board inches for the active view (null = off the board)
 let pickBoard = svgPoint;
 export function setBoardPicker(fn) { pickBoard = fn || svgPoint; }
-
-// Double-click an operative to flip its order (Conceal <-> Engage). Detected
-// manually by oid + timestamp: the first click re-renders the tokens, so the
-// browser's native dblclick never fires on the replaced node.
-let lastTokenClick = {oid: null, t: 0};
 
 const measuring = () => T.mover.medida(RULES.increment);
 
@@ -450,20 +446,16 @@ function landDrag(d) {
   if (charged) guardianTrasCarga(d.op);      // Guardián inquebrantable (Saurios de Lustria): reacción de un amigo cercano
 }
 
-// a click (or tap) on a token: order flip on double-click, targeting, or selection
-export function clickOp(oid, sinDoble = false) {
+// a click (or tap) on a token: targeting, or selection. La orden solo se cambia con su botón (toggleOrder).
+export function clickOp(oid) {
   if (decisionAbierta()) return;
-  const now = performance.now();
-  if (!sinDoble && lastTokenClick.oid === oid && now - lastTokenClick.t < 400) {
-    lastTokenClick = {oid: null, t: 0};
-    if (RULES.orders) toggleOrder(oid);
-    return;
-  }
-  lastTokenClick = {oid, t: now};
   const o = OPS.find(z => z.id === oid);
   if (!o || !o.alive) return;
   if (state.drag && state.drag.toque) { state.drag = null; renderAll(); }   // la vista previa del movimiento por toque se descarta
-  if (state.sel && o.team !== state.sel.team && (state.mode === "target" || state.mode === null)) {
+  // tocar a un rival lo marca como blanco solo si el elegido es tuyo y puede actuar: con un agente de la computadora (o sin
+  // turno) elegido, se elige al que tocas
+  if (state.sel && o.team !== state.sel.team && mayControl(state.sel) && !esDeLaIA(state.sel.team) && !porQueNoActua(state.sel)
+      && (state.mode === "target" || state.mode === null)) {
     state.target = o; refreshSight(); renderAll();
     if (state.mode === "target") hint(T.seleccion.evaluado);
     return;

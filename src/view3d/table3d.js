@@ -705,7 +705,7 @@ function init3D() {
     if (Math.hypot(ev.clientX - t.x, ev.clientY - t.y) > 10 || performance.now() - t.t > 700) return;   // fue un giro de cámara, no un toque
     if (t.suelo) { const p = view3D && three && groundPick(ev); if (p) tocarDestino(p[0], p[1], p[2]); return; }
     if (t.dedo) omitirRecolocar(t.id);   // movimiento libre pendiente: tocar otro agente lo omite
-    clickOp(t.id, true);
+    clickOp(t.id);
   });
   window.addEventListener("pointercancel", () => { tapFicha = null; });
   // On touch, OrbitControls (r128) works from touch events, not pointer events. While a token

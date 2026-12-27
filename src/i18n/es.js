@@ -359,6 +359,8 @@ export const T = {
     titulo: orden => `Orden actual: ${T.orden.nombre[orden].toLowerCase()}. Tócalo para cambiarla a ${T.orden.nombre[orden === 'conceal' ? 'engage' : 'conceal'].toLowerCase()}. Se elige al empezar la activación: puedes cambiarla hasta que el agente haga su primera acción.`,
     fijada: 'La orden se elige al empezar la activación: este agente ya hizo una acción, así que su orden queda fijada hasta su próxima activación. Si te equivocaste, deshaz su última acción (doble toque en Reposicionarse/Correr o Deshacer) y vuelve a elegirla.',
     eligeAntes: n => `${n} tiene orden de ocultarse 🕵️: con ella no puede disparar ni cargar. Si quieres hacerlo, cámbiala a 💀 trabarse ANTES de moverlo; después de su primera acción queda fijada.`,
+    // cambió la orden de un agente y al final activó a otro
+    vuelve: (n, orden) => `<b>${n}</b> no se activó: vuelve a su orden de ${orden === 'conceal' ? 'ocultarse 🕵️' : 'trabarse 💀'}.`,
     log: (n, orden) => `<b>${n}</b> pasa a orden de ${orden === 'conceal' ? 'ocultarse 🕵️' : 'trabarse 💀'}.`,
     ayuda: (n, orden) => (orden === 'conceal'
       ? `${n} tiene ahora orden de ocultarse 🕵️: a salvo a cubierto, pero no puede ${G.disparar.es} ni ${G.cargar.es}.`
@@ -452,7 +454,7 @@ export const T = {
   },
 
   seleccion: {
-    elegido: (n, ordenes) => `${n} seleccionado: arrástralo para moverlo o toca Apuntar para ver la línea de visión${ordenes ? '; tócalo dos veces para cambiar su orden' : ''}.`,
+    elegido: (n, ordenes) => `${n} seleccionado: arrástralo para moverlo o toca Apuntar para ver la línea de visión${ordenes ? '; su orden se cambia con el botón de la orden, antes de su primera acción' : ''}.`,
     apuntando: 'Toca un agente enemigo para evaluar la línea de visión.',
     evaluado: `El panel Veredicto explica la decisión. ${G.disparar.es} si te convencen las probabilidades.`,
   },

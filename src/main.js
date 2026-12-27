@@ -15,9 +15,9 @@ import * as grid from './engine/grid.js';
 import * as movement from './engine/movement.js';
 import * as sight from './engine/sight.js';
 import { state } from './state.js';
-import { renderAll } from './ui/board.js';
+import { antesDePintar, renderAll } from './ui/board.js';
 import { alcanceStats } from './ui/alcance.js';
-import { tray } from './ui/panels.js';
+import { revisarOrdenes, tray } from './ui/panels.js';
 import { control } from './ui/control.js';
 import { loadMap, useRuleset, wireControls } from './ui/controls.js';
 import { logLine } from './ui/dom.js';
@@ -71,6 +71,7 @@ traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
+antesDePintar.push(revisarOrdenes);   // la orden cambiada y no usada vuelve atrás si se activa a otro
 wireAnclaje();                    // las decisiones de tirada, en una tarjeta junto al agente que decide
 wireOpMenu();
 wireHud();
