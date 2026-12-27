@@ -41,7 +41,8 @@ export function caeAlTerminar(op) {
   return true;
 }
 // Los que cuentan como incapacitados para el rival en la operación de asesinato (src/ui/ops.js, caidos): también con ficha
-export const cuentaComoBaja = op => !!op && (!op.alive || (esFellgor(op) && !!op.furia));
+// de Furia asesina. Un agente aún sin desplegar está fuera de la mesa (alive: false), pero no es una baja: sin esto la partida empezaba 5-5
+export const cuentaComoBaja = op => !!op && op.deployed !== false && (!op.alive || (esFellgor(op) && !!op.furia));
 
 // ¿Puede hacer esta acción única con la ficha de Furia asesina? Solo el Golpe circular (SUPUESTO: en la hoja del Vándalo
 // la acción se llama Golpe circular y en la regla de facción, "Golpe de barrido")
