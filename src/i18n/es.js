@@ -267,6 +267,7 @@ export const T = {
     esperado: d => `Daño esperado ${d}`,
     incapacitar: p => `Incapacitar ${p} %`,
     recibe: d => `Recibe ${d}`,
+    arriba: n => `▲ Altura: +${n} ${n === 1 ? 'éxito' : 'éxitos'}`, arribaVe: '▲ Lo ves desde arriba',
     tipoDisparo: 'Disparo', tipoCombate: 'Combate',
     sinArma: 'Sin arma para esto',
     ordenOculto: 'Orden: ocultarse', ordenTrabado: 'Orden: trabarse',
@@ -545,7 +546,7 @@ export const T = {
       const [k, v] = String(s).split(':');
       return ({
         obscured: 'ofuscado: los críticos pasan a normales y se descarta un éxito',
-        'cover save banked': 'salvación por cobertura guardada',
+        'cover save banked': 'salvación por cobertura guardada', cobAlta: 'cobertura mejorada: le disparan desde arriba',
         severe: 'Severa: un normal pasa a crítico', punishing: 'Castigadora: un fallo pasa a normal',
         rending: 'Desgarradora: un normal pasa a crítico', relentless: 'Implacable: repite los fallos',
         ceaseless: 'Incesante: repite un resultado fallado', balanced: 'Equilibrada: repite un fallo',
@@ -651,7 +652,7 @@ export const T = {
     ligero: (z, trepar) => `Terreno ligero · ${pulg(z)} de alto · da cobertura, no bloquea la visión · trepar: ${trepar}`,
     pisoSuperior: acciones => `Piso superior · debajo hay suelo libre y los agentes pueden trepar a él (${acciones}: la altura, ` +
       'mínimo 2″; bajar es gratis hasta 2″ por acción). Mantén Mayús al arrastrar para apuntar al piso, o señálalo en la mesa 3D. ' +
-      'Arriba es terreno aventajado; la visión se sigue evaluando sobre el plano de la mesa.',
+      'Arriba es terreno aventajado: se ve por encima de los muros más bajos.',
     objetivo: lpa => `${lpa} ${G.lpa.abrev}`,
   },
 

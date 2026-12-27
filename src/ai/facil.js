@@ -122,7 +122,7 @@ export function mejorDisparo(op, x, y, mis = null) {
       const w = WPN[k];
       if (sh.sight && sh.sight.gap > alcance(w)) continue;
       const r = disparo(w, { save: e.save, heridas: e.wounds },
-        { cubierto: !!sh.save, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(op) });
+        { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(op) });
       const romper = valorRomper(op, e, x, y);
       const puntos = PESOS.dano * r.esperado + PESOS.incapacitar * r.incapacitar + (isInjured(e) ? PESOS.rematar * r.incapacitar : 0)
         + PESOS.romper * romper * r.incapacitar + bonoBaja(op, x, y, e, mis) * r.incapacitar;

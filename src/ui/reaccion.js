@@ -71,7 +71,7 @@ function opciones(op) {
   else if (cerca.length) r = T.reaccion.combate(cerca.map(o => o.id).join(", "));
   else {
     const n = op.weapons.some(k => WPN[k] && WPN[k].type === "R")
-      ? OPS.filter(o => o.alive && o.team !== op.team && SHOT_KINDS[judgeShot({ x: op.x, y: op.y, team: op.team, op }, o).kind].valid).length : 0;
+      ? OPS.filter(o => o.alive && o.team !== op.team && SHOT_KINDS[judgeShot({ x: op.x, y: op.y, z: op.z || 0, team: op.team, op }, o).kind].valid).length : 0;
     r = n ? T.reaccion.blancos(n) : T.reaccion.sinBlancos;
   }
   return (memo.v[op.id] = r);

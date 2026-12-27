@@ -69,9 +69,9 @@ function ataque(arma, { certera = 0, ofuscado = false, lesionado = false } = {})
 }
 
 // Los dados de defensa: lista de {n, c, p}
-function defensa(salvacion, { cubierto = false, dados = 3 } = {}) {
-  const auto = cubierto ? 1 : 0;
-  return multinomial(Math.max(0, dados - auto), dado(salvacion)).map(o => ({ n: o.n + auto, c: o.c, p: o.p }));
+function defensa(salvacion, { cubierto = false, dados = 3, alto = false } = {}) {
+  const auto = cubierto ? 1 : 0, mejora = cubierto && alto ? 1 : 0;   // alto: cobertura mejorada (le disparan desde arriba)
+  return multinomial(Math.max(0, dados - auto), dado(salvacion)).map(o => ({ n: o.n + auto + mejora, c: o.c, p: o.p }));
 }
 
 // El menor daño posible si el defensor reparte bien sus bloqueos.
@@ -99,7 +99,7 @@ export function disparo(arma, blanco, opciones = {}) {
   const danos = new Map();
   for (const a of ataque(arma, opciones)) {
     const dados = 3 - pen - (a.c > 0 ? penCrit : 0);
-    for (const d of defensa(blanco.save, { cubierto, dados })) {
+    for (const d of defensa(blanco.save, { cubierto, dados, alto: !!opciones.alto })) {
       const dano = devastadora * a.c + danoTrasBloqueos(a.n, a.c, d.n, d.c, arma.dmgN, arma.dmgC);
       sumar(danos, dano, a.p * d.p);
     }

@@ -62,7 +62,7 @@ function checkRoll(what, s) {
     const w = WPN[what.w];
     if (!w || w.type !== "R") return "it isn't a ranged weapon";
     if (what.sec) return null;           // blanco secundario (Área / Ráfaga): no es un disparo elegido
-    const eye = { x: a.x, y: a.y, team: a.team, op: a };
+    const eye = { x: a.x, y: a.y, z: a.z || 0, team: a.team, op: a };
     if (cannotShoot(eye)) return `this table shows ${a.name} can't shoot`;
     const j = judgeShot(eye, b);
     if (!SHOT_KINDS[j.kind].valid) return `this table shows ${b.name} as "${SHOT_KINDS[j.kind].label}"`;

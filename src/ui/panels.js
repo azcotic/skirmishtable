@@ -230,7 +230,7 @@ export function blancosSecundarios(a, b, w, shot) {
     return shotsFrom({ x: a.x, y: a.y, z: a.z || 0, team: a.team, op: a })
       .filter(s => cerca(s.target, rafaga) && (SHOT_KINDS[s.kind].valid || buscadoraAplica(w, s)) && blancoValidoCon(w, s)
         && !amigos.some(f => opGap(f, s.target) <= CTRL + 1e-9))
-      .map(s => ({ id: s.target.id, acc: Math.min(s.accurate || 0, w.atk), obsc: !!s.obscured, cover: !!s.save }));
+      .map(s => ({ id: s.target.id, acc: Math.min(s.accurate || 0, w.atk), obsc: !!s.obscured, cover: !!s.save, alto: !!s.vantage }));
   }
   return [];
 }
@@ -327,7 +327,7 @@ async function disparosSecundarios(a, what, lista, caido = false) {
   for (const s of lista) {
     const b = OPS.find(o => o.id === s.id);
     if ((!a.alive && !caido) || !b || !b.alive) continue;
-    const w2 = { k: "shoot", by: a.id, at: b.id, w: what.w, acc: s.acc, obsc: s.obsc, cover: s.cover, sec: what.at };
+    const w2 = { k: "shoot", by: a.id, at: b.id, w: what.w, acc: s.acc, obsc: s.obsc, cover: s.cover, sec: what.at, ...(s.alto ? { alto: true } : {}) };
     await new Promise(fin => {
       const why = rollFor(w2, async (die, done, n) => {
         const r = n != null || online() || esDeLaIA(a.team) ? shootRoll(w2, a, b, die) : await tirarSecundario(w2, a, b, die);
@@ -439,7 +439,7 @@ export async function doShoot() {
   if (!state.sel || !state.target) return;
   // what is rolled for: the shot as this table judges it, fixed before the dice are known
   const what = {k: "shoot", by: state.sel.id, at: state.target.id, w: state.sel.weapon,
-                acc: Math.min(shot.accurate, w.atk), obsc: !!shot.obscured && !auspexVale(state.sel, state.target), cover: !!shot.save};
+                acc: Math.min(shot.accurate, w.atk), obsc: !!shot.obscured && !auspexVale(state.sel, state.target), cover: !!shot.save, ...(shot.vantage ? {alto: true} : {})};
   // Área / Ráfaga: quiénes más reciben el disparo, decidido al apuntar
   const secundarios = blancosSecundarios(state.sel, state.target, w, shot);
   if (secundarios.length) logLine(T.disparo.secundarios(distanciaRegla(w.rules, "Blast") ? "area" : "rafaga",
@@ -989,7 +989,7 @@ export function renderVerdict() {
   v.innerHTML = `${head}<div class="big ${cls}">${big}</div><div class="why">${state.sel.name} → ${state.target.name} · ${why.join(" · ")}</div>`;
 }
 // the selected operative as a shooter, where it stands
-const selEye = () => ({x: state.sel.x, y: state.sel.y, team: state.sel.team, op: state.sel});
+const selEye = () => ({x: state.sel.x, y: state.sel.y, z: state.sel.z || 0, team: state.sel.team, op: state.sel});
 // why an operative can't take a Shoot action at all
 const noShootWhy = n => n.why === "conceal" ? T.disparo.noPuede.conceal : T.disparo.noPuede.engaged(n.by.name);
 // one short reason per judgement, for the valid-shots list and the log

@@ -3,7 +3,7 @@
  */
 import { CTRL } from '../config.js';
 import { dist, opGap, opR, perimeterPts } from './geometry.js';
-import { C_HEAVY, C_LIGHT, C_WALL, FEATS, G, GRES, gridWalk, SCAN_SLACK } from './grid.js';
+import { C_HEAVY, C_LIGHT, C_OVER, C_WALL, FEATS, G, GRES, gridWalk, LEVELS, SCAN_SLACK, floorAt, layerAt } from './grid.js';
 import { BH, BW } from './world.js';
 import { RULES } from '../rules/index.js';
 
@@ -44,6 +44,33 @@ export function lineBlocked(x1, y1, x2, y2) {
   return false;
 }
 
+/* ---------- con alturas ----------
+   Si alguno de los dos está en un piso superior, las líneas se trazan en tres dimensiones (Reglas básicas 2024): la visión va de
+   la cabeza de quien mira a cualquier parte de la miniatura, y las líneas de cobertura, de peana a peana. Un muro o elemento
+   pesado tapa solo hasta su altura; el piso es una losa delgada que tapa lo que la atraviesa. Con los dos en la mesa todo sigue
+   midiéndose en el plano, como permiten las reglas. */
+export const CABEZA = 1.4;                 // altura de los ojos y de la parte más alta de una miniatura, en pulgadas
+const CUERPO = [1.3, 0.7, 0.2], LOSA = 0.5, ALTO_SEGMENTO = 1;
+export const conAltura = (a, b) => !!((a.z || 0) || (b.z || 0));
+// una línea de (x1, y1) a la altura h1 hasta (x2, y2) a la altura h2: ¿la tapa algo?
+export function lineBlocked3D(x1, y1, h1, x2, y2, h2) {
+  const {cls, zq} = G; let prev = -1, hPrev = h1, tapa = false;
+  const mira = (k, hI, hO) => {
+    const c = cls[k], z = zq[k] / 2;
+    if (c === C_WALL || c === C_HEAVY) return Math.min(hI, hO) < z - 0.02;
+    return c === C_OVER && (hI - z) * (hO - z) < 0;
+  };
+  gridWalk(x1, y1, x2, y2, (k, t) => {
+    const h = h1 + (h2 - h1) * t;
+    if (prev >= 0 && mira(prev, hPrev, h)) return (tapa = true);
+    prev = k; hPrev = h; return false;
+  });
+  return tapa || (prev >= 0 && mira(prev, hPrev, h2));
+}
+const algunaParte = (ax, ay, ha, bx, by, zb) => CUERPO.some(h => !lineBlocked3D(ax, ay, ha, bx, by, zb + h));
+// la planta en la que está cada uno: su propio piso es terreno ligero y no sobresale por encima de sus pies
+const plantaDe = o => { const l = o.z ? layerAt(o.x, o.y, o.z) : 0; return l ? LEVELS[l - 1] : null; };
+
 // Line-of-sight analysis between two operatives (Kill Team 2024 style). Cover lines run
 // from any one point of the attacker's base to every part of the target's base, straight
 // through terrain. Walls and heavy terrain block sight; light doesn't. Visible: some cover
@@ -64,9 +91,12 @@ export function sightAnalysis(a, b) {
   const gap = opGap(a, b), half = GRES / 2, nx = G.nx;
   const { cover } = RULES, far = gap > cover.voidWithin, obscure = far && RULES.obscure;
   const segs = far ? segmentosCobertura.flatMap(f => f()) : [], segPorId = new Map(segs.map(s => [s.id, s]));
+  const alto = conAltura(a, b), za = a.z || 0, zb = b.z || 0, La = alto ? plantaDe(a) : null, Lb = alto ? plantaDe(b) : null;
+  // el terreno pesado unido al piso en el que está cualquiera de los dos no ofusca
+  const unidos = [La, Lb].filter(Boolean).map(L => FEATS[L.fid]), unido = fid => { const f = FEATS[fid]; return !!f && unidos.some(u => u && (u === f || (u.pi !== undefined && u.pi === f.pi))); };
   // Visible: any one unblocked line (each walk stops at the first wall). Not visible
   // means nothing else to judge.
-  const eyeAt = seeFrom(aPts, bPts);
+  const eyeAt = seeFrom(aPts, bPts, za, zb);
   if (eyeAt < 0) return {visible: false, gap, coverBy: null, obscBy: null, hardCover: false, from: aPts[0], clearLine: null};
   // Walk every cover line from (ax, ay) end to end. visit(kind, fid, cx, cy, d, line)
   // hears each cover / obscuring cell, when given. Gives up (null) as soon as this point
@@ -77,18 +107,24 @@ export function sightAnalysis(a, b) {
     const r = {ax, ay, clear: 0, cover: false, hard: false, obsc: false, clearTo: null};
     for (const [bx, by] of bPts) {
       if (rival && (r.obsc || r.cover) && lost(r, rival)) return null;
-      let blocked = false;
-      gridWalk(ax, ay, bx, by, k => {
-        const c = G.cls[k];
-        if (c < C_WALL || c > C_LIGHT) return false;
-        if (c !== C_LIGHT) blocked = true;
+      let blocked = alto && !algunaParte(ax, ay, za + CABEZA, bx, by, zb);
+      gridWalk(ax, ay, bx, by, (k, t) => {
+        let c = G.cls[k];
+        if (alto) {     // ¿la línea de peana a peana pasa por dentro del terreno, o por encima?
+          if (c < C_WALL || (c > C_LIGHT && c !== C_OVER)) return false;
+          const x = (k % nx + 0.5) * GRES, y = ((k / nx | 0) + 0.5) * GRES, h = za + (zb - za) * t;
+          const L = La && floorAt(La, x, y) ? La : Lb && floorAt(Lb, x, y) ? Lb : null, top = L ? L.z : G.zq[k] / 2;
+          if (h >= top - 0.02 || (c === C_OVER && h < top - LOSA)) return false;
+          if (L || c === C_OVER) c = C_LIGHT;
+        } else if (c < C_WALL || c > C_LIGHT) return false;
+        if (c !== C_LIGHT && !alto) blocked = true;
         const cx = (k % nx + 0.5) * GRES, cy = ((k / nx | 0) + 0.5) * GRES;
         const dB = dist(cx, cy, b.x, b.y) - rB - half;
         if (far && dB <= cover.range + 1e-9) {
           r.cover = true; if (c !== C_LIGHT) r.hard = true;
           if (visit) visit("cov", G.fid[k], cx, cy, dB, bx, by);
         }
-        if (c !== C_LIGHT && obscure) {
+        if (c !== C_LIGHT && obscure && !(alto && unido(G.fid[k]))) {
           const dA = dist(cx, cy, a.x, a.y) - rA - half;
           if (dA > obscure.fromShooter && dB > obscure.fromTarget) { r.obsc = true; if (visit) visit("obs", G.fid[k], cx, cy, Math.min(dA, dB), bx, by); }
         }
@@ -99,6 +135,7 @@ export function sightAnalysis(a, b) {
         if (!p) continue;
         const dB = dist(p[0], p[1], b.x, b.y) - rB;
         if (dB > cover.range + 1e-9) continue;
+        if (alto && za + (zb - za) * dist(ax, ay, p[0], p[1]) / (dist(ax, ay, bx, by) || 1) >= ALTO_SEGMENTO) continue;   // la línea pasa por encima
         r.cover = true; if (s.hard) r.hard = true;
         if (visit) visit("cov", s.id, p[0], p[1], Math.max(0, dB), bx, by);
       }
@@ -141,14 +178,14 @@ export function sightAnalysis(a, b) {
             at: be.at, line};
   };
   // hardCover: some of the cover is heavy terrain or a wall, not just light terrain
-  return {visible: true, gap, coverBy: pick(cov), obscBy: pick(obs), hardCover: best.hard, from: [best.ax, best.ay], clearLine};
+  return {visible: true, gap, coverBy: pick(cov), obscBy: pick(obs), hardCover: best.hard, from: za ? [best.ax, best.ay, za] : [best.ax, best.ay], clearLine};
 }
 // The sight cone from one attacker point (ax, ay) to the whole of b's base, for drawing:
 // n + 1 rays fanned between the two tangents to b's base. Each ray has its direction
 // (ux, uy), the distance at which it leaves the far side of the base (`far`) and, when a
 // wall or heavy terrain stops it before it reaches the base, the distance to that (`stop`,
 // else null). Null when the point is inside b's base.
-export function sightCone(ax, ay, b, n = 32) {
+export function sightCone(ax, ay, b, n = 32, za = 0) {
   const R = opR(b), dx = b.x - ax, dy = b.y - ay, d = Math.hypot(dx, dy);
   if (d <= R + 1e-6) return null;
   const th = Math.atan2(dy, dx), al = Math.asin(R / d), rays = [];
@@ -156,6 +193,13 @@ export function sightCone(ax, ay, b, n = 32) {
     const a = th - al + 2 * al * i / n, ux = Math.cos(a), uy = Math.sin(a);
     const p = dx * ux + dy * uy, h = Math.sqrt(Math.max(0, R * R - d * d + p * p)), near = p - h;
     let stop = null;
+    if (za || b.z) {     // con alturas: se corta donde el terreno llega hasta la línea de los ojos a la miniatura
+      const h1 = za + CABEZA, h2 = (b.z || 0) + CUERPO[0];
+      if (lineBlocked3D(ax, ay, h1, ax + ux * near, ay + uy * near, h2)) gridWalk(ax, ay, ax + ux * near, ay + uy * near, (k, t) => {
+        const c = G.cls[k], h = h1 + (h2 - h1) * t, z = G.zq[k] / 2;
+        return ((c === C_WALL || c === C_HEAVY) && h < z) || (c === C_OVER && Math.abs(h - z) < 0.1) ? (stop = t * near, true) : false;
+      });
+    } else
     gridWalk(ax, ay, ax + ux * near, ay + uy * near, (k, t) => sightStop(k) && (stop = t * near, true));
     rays.push({ux, uy, far: p + h, stop});
   }
@@ -184,14 +228,15 @@ function midRay(r, s) {
   return {ux: ux / l, uy: uy / l, far: (r.far + s.far) / 2, stop: r.stop ?? s.stop};
 }
 // Index of the first attacker point with an unblocked line to some target point, or -1.
-function seeFrom(aPts, bPts) {
+function seeFrom(aPts, bPts, za = 0, zb = 0) {
+  if (za || zb) return aPts.findIndex(([ax, ay]) => bPts.some(([bx, by]) => algunaParte(ax, ay, za + CABEZA, bx, by, zb)));
   for (let i = 0; i < aPts.length; i++) for (const [bx, by] of bPts)
     if (!lineBlocked(aPts[i][0], aPts[i][1], bx, by)) return i;
   return -1;
 }
 // Just the visibility test of sightAnalysis: can a see any part of b's base?
 export function canSee(a, b) {
-  return seeFrom(perimeterPts(a, 16, opR(a) - INSET), perimeterPts(b, 24, opR(b) - INSET)) >= 0;
+  return seeFrom(perimeterPts(a, 16, opR(a) - INSET), perimeterPts(b, 24, opR(b) - INSET), a.z || 0, b.z || 0) >= 0;
 }
 export function inControlRange(a, b) {
   if (opGap(a,b) > CTRL) return false;
@@ -217,4 +262,42 @@ export function visibilityPolygon(fx, fy) {
     pts.push([fx + (ex - fx) * hitT, fy + (ey - fy) * hitT]);
   }
   return pts;
+}
+
+// la altura del piso superior en cada celda (0 = no hay), una vez por mapa
+let pisos = { de: null, z: null };
+function pisosDe() {
+  if (pisos.de === LEVELS) return pisos.z;
+  const {nx, ny} = G, z = new Float32Array(nx * ny);
+  for (const L of LEVELS) for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (L.floor[j * L.w + i]) { const a = L.i0 + i, b = L.j0 + j; if (a >= 0 && b >= 0 && a < nx && b < ny) z[b * nx + a] = L.z; }
+  pisos = { de: LEVELS, z };
+  return z;
+}
+// Lo que se ve desde (fx, fy) a la altura z, para dibujarlo cuando hay pisos superiores: por cada rayo, los tramos [d0, d1] en los
+// que se vería a alguien de pie. En los pisos, a alguien encima del piso; en el resto, a alguien en la mesa (si quien mira también
+// está en la mesa, cualquier muro lo tapa, igual que en sightAnalysis).
+export function tramosVisibles(fx, fy, z = 0, N = 900) {
+  const {nx, ny, cls, zq} = G, E = z + CABEZA, out = [], paso = GRES;
+  const piso = pisosDe();
+  for (let n = 0; n < N; n++) {
+    const ang = 2 * Math.PI * n / N, ux = Math.cos(ang), uy = Math.sin(ang), tramos = [];
+    let cuesta = -Infinity, plano = false, ini = null;    // cuesta: la línea más alta que ya tapó algo
+    let d = 0;
+    for (; ; d += paso) {
+      const x = fx + ux * d, y = fy + uy * d;
+      if (x < 0 || y < 0 || x >= BW || y >= BH) break;
+      const k = Math.floor(y / GRES) * nx + Math.floor(x / GRES), c = cls[k], top = zq[k] / 2, p = piso[k];
+      const solido = c === C_WALL || c === C_HEAVY;
+      if (solido && !p) plano = true;
+      const s = d < 0.05 ? -Infinity : ((p || 0) + CUERPO[0] - E) / d;
+      const ve = z === 0 && !p ? !plano && !solido : (p || !solido || top < 0.6) && s >= cuesta;
+      if (ve && ini === null) ini = d;
+      if (!ve && ini !== null) { tramos.push([ini, d]); ini = null; }
+      if (d >= 0.05 && (solido || (c === C_OVER && top <= E))) cuesta = Math.max(cuesta, (top - E) / d);
+      if (solido && p) plano = true;
+    }
+    if (ini !== null) tramos.push([ini, d]);
+    out.push({ ux, uy, tramos });
+  }
+  return out;
 }

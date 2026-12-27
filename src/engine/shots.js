@@ -51,7 +51,7 @@ export function cannotShoot(eye) {
 // away it can be obscured, in cover, or both. In cover on Conceal it isn't a valid target,
 // unless the shooter stands on a Vantage Point and the cover is only light terrain. Any
 // other target is valid: obscured makes the attack dice suffer, cover gives a cover save,
-// and on Engage a Vantage Point at least `vantage.accurate[0]` / `[1]` above the target
+// (from a Vantage Point, against Conceal: an improved one, `vantage`) and on Engage a Vantage Point at least `vantage.accurate[0]` / `[1]` above the target
 // gives the shot Accurate 1 / 2.
 // `line` is the sight line that decides the call: a clear line, the cover line through the
 // cover or the one through the obscuring terrain; none to a target that isn't visible.
@@ -88,7 +88,7 @@ export function judgeShot(eye, target) {
   const obscured = !!(s.visible && (s.obscBy || ofuscado.some(f => f(eye, target, s.gap, inCover))));
   const conceal = !!(RULES.orders && target.order === "conceal");
   // a Concealed target in light cover, seen past from a Vantage Point
-  const vantage = inCover && conceal && onVantage && !s.hardCover;
+  const vantage = inCover && conceal && onVantage && !s.hardCover && drop >= V.accurate[0] - 1e-9;   // al menos 2″ más abajo
   const centinela = inCover && conceal && !s.hardCover && !!s.coverBy && validoEnCoberturaLigera.some(f => f(target));
   const escurridizo = inCover && (sinBlancoEnCobertura.map(f => f(target, s.gap)).find(Boolean) || false);
   let kind;
@@ -96,7 +96,7 @@ export function judgeShot(eye, target) {
   else if (!s.visible) kind = "hidden";
   else if (escurridizo || (inCover && conceal && !vantage && !centinela)) kind = "concealed";
   else kind = obscured ? "obscured" : inCover ? "cover" : "clear";
-  const accurate = inCover && !conceal && onVantage ? V.accurate.filter(h => drop >= h - 1e-9).length : 0;
+  const accurate = s.visible && !conceal && onVantage ? V.accurate.filter(h => drop >= h - 1e-9).length : 0;
   const line = !s.visible ? null
              : kind === "concealed" ? (s.coverBy || {}).line || s.clearLine
              : obscured ? (s.obscBy || {}).line || s.clearLine : inCover ? (s.coverBy || {}).line || s.clearLine : s.clearLine;

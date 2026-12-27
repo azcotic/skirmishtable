@@ -33,6 +33,7 @@ export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across
 import { sync3DOps, sync3DOverlay, three, view3D } from '../view3d/table3d.js';
 import { retrato } from '../view3d/units.js';
 import { alcanceActual } from './alcance.js';
+import { urlSombra } from './sombra.js';
 import { dibujarPisos, pisoSobre, placa } from './alturas.js';
 
 let gStatic, gObj, gOps, gOverlay, gTags, gMis;
@@ -473,8 +474,8 @@ export function shotHit(sh) {
 // A sight cone on the map: from the shooter's chosen base point to the whole of the
 // target's base, tinted with the shot's colour, the slices that walls or heavy terrain
 // block shaded dark, and a dot on the point the shooter picked.
-function drawCone([ax, ay], o, col, {strong = false, dashed = false} = {}) {
-  const rays = sightCone(ax, ay, o);
+function drawCone([ax, ay, az = 0], o, col, {strong = false, dashed = false} = {}) {
+  const rays = sightCone(ax, ay, o, 32, az);
   if (!rays) return;
   const poly = pts => "M" + pts.map(([x, y]) => px(x).toFixed(1) + " " + px(y).toFixed(1)).join(" L") + "Z";
   const g = el("g", {"pointer-events": "none", "data-cone": strong ? "target" : ""}, gOverlay);
@@ -489,9 +490,13 @@ function drawCone([ax, ay], o, col, {strong = false, dashed = false} = {}) {
 function renderShadows(eye) {
   const foto = options.texturaMapa !== "no" && fotoDe(MAP);   // sobre la foto, oscura de por sí, la sombra va más marcada
   const g = el("g", {opacity: foto ? 0.36 : 0.15, "clip-path":"url(#boardclip)", "pointer-events":"none"}, gOverlay);
+  const color = foto ? "#05070a" : "#33291d";
+  if (LEVELS.length) el("image", {href: urlSombra(eye.x, eye.y, eye.z || 0, color), x:0, y:0, width:px(BW), height:px(BH), preserveAspectRatio:"none", "data-sombra":eye.z || 0}, g);   // con pisos: según la altura
+  else {
   const poly = visibilityPolygon(eye.x, eye.y).map(p => px(p[0]).toFixed(1) + " " + px(p[1]).toFixed(1));
   el("path", {d: `M0 0H${px(BW)}V${px(BH)}H0Z M${poly.join(" L")}Z`,
-    fill: foto ? "#05070a" : "#33291d", "fill-rule":"evenodd"}, g);
+    fill: color, "fill-rule":"evenodd"}, g);
+  }
   // Every enemy, marked by how a shot at it is judged (base-to-base cover lines, so a
   // model peeking around a corner still counts): solid ring = a valid target, dashed =
   // not one. The cone runs from the base point the shooter picked to the whole target

@@ -323,3 +323,4 @@ body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
   .mando .acciones.especial .de-fila .accion { height: 54px; } .mando .acciones.especial .de-capas .accion, .mando .acciones.especial .de-si { flex: 1 1 0; width: auto; }
 }
 @media (orientation: landscape) and (max-height: 520px) { .as-arma:has(.as-gana) .as-wn { display: none; } }
+.du-lineas span { font-family: "Big Shoulders", sans-serif; letter-spacing: .01em; }

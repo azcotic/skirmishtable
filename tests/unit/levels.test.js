@@ -6,6 +6,7 @@ import * as grid from '../../src/engine/grid.js';
 import * as mv from '../../src/engine/movement.js';
 import { foesNear } from '../../src/engine/engage.js';
 import { standing } from '../../src/engine/shots.js';
+import { canSee } from '../../src/engine/sight.js';
 
 beforeAll(() => world.initMaps());
 const total = p => mv.pathTotalInches(p);
@@ -119,6 +120,18 @@ describe('standing on a floor', () => {
     const k = L.free.findIndex(f => f), x = (L.i0 + k % L.w + 0.5) * grid.GRES, y = (L.j0 + (k / L.w | 0) + 0.5) * grid.GRES;
     expect(standing({x, y, z: L.z})).toEqual({z: 2.5, vantage: true});
     expect(standing({x, y, z: 0})).toEqual({z: 0, vantage: false});
+  });
+
+  // la visión con alturas: por encima de lo bajo, no a través de lo alto ni del propio piso
+  it.each([
+    ['de la mesa a la mesa, un pesado de 2″ tapa', 0, 0, 2, false],
+    ['desde un piso a 5″ se ve por encima de un pesado de 2″', 5, 0, 2, true],
+    ['y un muro de 7″ sigue tapando', 5, 0, 7, false],
+    ['de abajo arriba, igual', 0, 5, 2, true],
+  ])('%s', (_, za, zb, alto, ve) => {
+    world.buildWorld({name: 'test', w: 24, h: 12, objectives: [], terrain: [{id: 'p', kind: 'heavy', x: 11, y: 0, w: 1, h: 12, z: alto}], spawns: [[[1, 1]], [[23, 11]]]});
+    expect(canSee({x: 4, y: 6, z: za}, {x: 19, y: 6, z: zb})).toBe(ve);
+    world.buildWorld(world.MAPS.v1);
   });
 
   it('isn\'t engaged with an enemy on the table right below', () => {

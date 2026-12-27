@@ -57,8 +57,8 @@ function resumen(a, b) {
   if (!SHOT_KINDS[sh.kind].valid) return { tipo: D.tipoDisparo, lineas: [T.veredicto.grande[sh.kind]], confirmar: null };
   if (!w || w.type !== "R") return { tipo: D.tipoDisparo, lineas: [D.sinArma], confirmar: null };
   const r = disparo(w, { save: b.save, heridas: b.wounds },
-    { cubierto: !!sh.save, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(a) });
-  return { tipo: D.tipoDisparo, lineas: [D.impactar(effHit(a, w), w.atk), D.esperado(fmt(r.esperado)), D.incapacitar(Math.round(100 * r.incapacitar))],
+    { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(a) });
+  return { tipo: D.tipoDisparo, lineas: [D.impactar(effHit(a, w), w.atk), D.esperado(fmt(r.esperado)), D.incapacitar(Math.round(100 * r.incapacitar)), sh.accurate ? D.arriba(sh.accurate) : sh.vantage ? D.arribaVe : ""].filter(Boolean),
     confirmar: { id: "shootbtn", texto: G.disparar.es } };
 }
 

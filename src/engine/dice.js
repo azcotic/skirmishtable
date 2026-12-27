@@ -294,6 +294,12 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     break;
   }
   if (dfn.cover) notes.push("cover save banked");
+  // desde terreno aventajado contra un blanco oculto tras terreno ligero: su cobertura mejora (otra salvación guardada, o la suya como
+  // crítico): la opción que deje pasar menos daño
+  if (dfn.cover && what.alto) {
+    const extra = [dfn.norm + 1, dfn.crit], critico = [dfn.norm - 1, dfn.crit + 1], dano = ([n, c]) => bloquear(aNorm, aCrit, n, c, w.dmgN, w.dmgC).dmg;
+    [dfn.norm, dfn.crit] = dano(critico) < dano(extra) ? critico : extra; notes.push("cobAlta");
+  }
   for (const f of ajustesDefensa) { const d = f(dfn, b, w, { aN: aNorm, aC: aCrit, what, die, save }); if (d) { Object.assign(dfn, d); if (d.nota) notes.push(d.nota); } }
   const rest = bloquear(aNorm, aCrit, dfn.norm, dfn.crit, w.dmgN, w.dmgC);
   // Asquerosamente resistentes (Marines de Plaga): cada dado de ataque que inflige 3 o más tira 1D6 y con 4+ baja 1

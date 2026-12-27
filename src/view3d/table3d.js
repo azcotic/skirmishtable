@@ -12,6 +12,7 @@ import { chopIncrements, frontSteps } from '../engine/movement.js';
 import { LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
 import { alReiniciarGestos } from '../ui/gestos.js';
 import { RULES, fmtIn } from '../rules/index.js';
+import { sombraDesde } from '../ui/sombra.js';
 import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, marcasObjetivo, rangeRings, shotEye, shotHit } from '../ui/board.js';
 import { controlDe } from '../engine/objetivos.js';
 import { engagements } from '../engine/engage.js';
@@ -351,12 +352,33 @@ function dot(g, x, y, h, r, hex) {
 // amber arc over the terrain with their cost, the landing ghost, and the move label.
 // What an operative can see, drawn on the table the same way as on the 2D map: shade over
 // everything its eye point can't see, and every enemy marked with its shot judgement.
+let matSombra = null;
+// con pisos superiores: la penumbra según la altura de quien mira (la misma imagen que el mapa 2D)
+function sombraEnMesa(eye) {
+  const { canvas, n } = sombraDesde(eye.x, eye.y, eye.z || 0);
+  if (!matSombra) {
+    matSombra = new THREE.MeshBasicMaterial({color: 0x0b0806, transparent: true, opacity: 0.42, depthWrite: false});
+    matSombra.userData.shared = true;
+  }
+  if (matSombra.userData.n !== n) {
+    if (matSombra.map) matSombra.map.dispose();
+    matSombra.map = new THREE.CanvasTexture(canvas); matSombra.needsUpdate = true; matSombra.userData.n = n;
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), matSombra);
+  m.rotation.x = -Math.PI / 2; m.position.set(BW / 2, 0, BH / 2);
+  return m;
+}
 function sightShade(g, eye) {
+  let shade;
+  if (LEVELS.length) shade = sombraEnMesa(eye);
+  else {
   const shape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(BW, 0), new THREE.Vector2(BW, -BH), new THREE.Vector2(0, -BH)]);
   shape.holes.push(new THREE.Path(visibilityPolygon(eye.x, eye.y).map(([x, y]) => new THREE.Vector2(x, -y))));
-  const shade = new THREE.Mesh(new THREE.ShapeGeometry(shape), flatMat(0x0b0806, 0.42));
+  shade = new THREE.Mesh(new THREE.ShapeGeometry(shape), flatMat(0x0b0806, 0.42));
   shade.material.depthWrite = false;
-  shade.rotation.x = -Math.PI / 2; shade.position.y = 0.03; shade.renderOrder = 2;
+  shade.rotation.x = -Math.PI / 2;
+  }
+  shade.position.y = 0.03; shade.renderOrder = 2;
   g.add(shade);
   // every enemy, marked as on the 2D map: ring colour = the judgement (thick = valid
   // target, thin = not), the sight cone, where its deciding line crosses the cover, and a
@@ -408,8 +430,8 @@ function coneMesh(g, pts, hex, opacity, order) {
   m.renderOrder = order;
   g.add(m);
 }
-function coneOnTable(g, [ax, ay], o, hex, strong) {
-  const rays = sightCone(ax, ay, o);
+function coneOnTable(g, [ax, ay, az = 0], o, hex, strong) {
+  const rays = sightCone(ax, ay, o, 32, az);
   if (!rays) return;
   const h = 0.6, fan = [], dark = [];
   for (let i = 0; i + 1 < rays.length; i++) {

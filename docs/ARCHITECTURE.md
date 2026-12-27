@@ -282,8 +282,8 @@ order and returns one of six calls, plus the deciding line (none when the target
      Accurate 2 at `vantage.accurate[1]` (4") (`accurate`).
 
    Heights and Vantage Points come from `standing(p)`. TODO: the engine has no model heights or
-   terrain traits yet, so this only reads `z` / `vantage` set on the eye or target and is
-   0 / false otherwise.
+   terrain traits for fire steps, so only upper floors count. With either operative on a floor, sight and
+   cover lines are traced in 3D (`lineBlocked3D`: head to body, terrain blocks up to its height, floors are thin slabs).
 
 The result also carries `obscured`, `inCover`, `save`, `accurate`, `vantage`, `engagedBy` and `range`.
 `shotsFrom(eye)` judges every live enemy (never a friendly) and
