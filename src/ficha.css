@@ -205,7 +205,7 @@ dialog.tirada .tpremio.bien { color: #8ff0a4; animation: fn-sello .35s cubic-bez
 @keyframes td-rueda { from { transform: rotate(-14deg) translateY(-4px); } 50% { transform: rotate(12deg) translateY(3px); } to { transform: rotate(-14deg) translateY(-4px); } }
 @keyframes td-cae { from { transform: scale(1.7) rotate(40deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes td-brilla { 50% { box-shadow: 0 0 0 3px #fff2c0, 0 0 24px 6px rgba(255, 215, 122, .8); } }
-.ec-reglas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 4px 0; } .ec-reglas span { padding: 3px 9px; font: 700 13px/1.15 "Big Shoulders", sans-serif; color: #1a1004; background: linear-gradient(#ffe08a, #c8942f); border: 1px solid #3a2606; animation: td-cae .3s calc(.5s + var(--n) * .23s) cubic-bezier(.2, 1.5, .4, 1) both; }
+.ec-reglas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 4px 0; } .ec-reglas span { padding: 3px 9px; font: 700 13px/1.15 "Big Shoulders", sans-serif; color: #1a1004; background: linear-gradient(#ffe08a, #c8942f); border: 1px solid #3a2606; animation: td-cae .3s calc(1.15s + var(--n) * .23s) cubic-bezier(.2, 1.5, .4, 1) both; }
 .ec-dano { position: absolute; z-index: 3; left: 50%; top: 18%; transform: translateX(-50%); font: 900 58px/1 "Big Shoulders", sans-serif; color: #ff6a4a; -webkit-text-stroke: 6px #14080a; paint-order: stroke; animation: ec-dano .5s cubic-bezier(.2, 1.6, .4, 1) both; }
 .ec-baja { position: absolute; z-index: 4; left: 50%; bottom: 22%; padding: 0 12px; font: 900 40px/1.1 "Big Shoulders", sans-serif; text-transform: uppercase; color: #fff3d6; background: #a3210f; border: 3px solid #fff3d6; box-shadow: 0 0 0 3px #a3210f, 0 6px 16px #000; animation: ec-baja .4s .35s cubic-bezier(.2, 1.5, .4, 1) both; }
 .ec-lado.caido .ec-fig { filter: grayscale(1) brightness(.55); transition: filter .5s .4s; }
@@ -222,3 +222,39 @@ dialog.tirada .topciones .topc { font: 700 17px/1.1 "Big Shoulders", sans-serif;
 body.decidiendo.duelo-activo .agentesel { visibility: hidden; }   /* la vista previa del disparo ocupa su sitio: que no se transparente */
 .dp-carta b.larga { font-size: 11px; letter-spacing: -.03em; }
 @media (orientation: landscape) { .dp-carta b.larga { font-size: 12.5px; } .agentesel.poniendo .as-arma { display: none; } .agentesel.poniendo .as-poner { grid-area: pa / pa / h / h; white-space: nowrap; } .agentesel.poniendo .as-cuerpo { grid-template-columns: auto auto minmax(0, 1fr); } }
+
+/* ---------- escena de combate: letra y ritmo comunes; de pie, un duelo vertical (src/ui/combate.js) ---------- */
+.ec-paso { display: contents; }
+.ec-eti { font: 800 15px/1 "Big Shoulders", sans-serif; } .ec-cuenta { font: 700 15px/1 "Big Shoulders", sans-serif; } .ec-res { font: 600 16px/1.25 "Big Shoulders", sans-serif; letter-spacing: .01em; } .ec-h small { font-size: 11px; }
+.ec-dados .mdie { animation-delay: calc(var(--i) * 60ms); } .ec-fila.b .mdie { animation-delay: calc(380ms + var(--i) * 60ms); }
+@media (orientation: portrait) and (max-width: 719px) {
+  .escenacombate { --alto: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--alto) auto var(--alto) auto; gap: 0; padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 10px);
+    background: #070d0e; }
+  .ec-titulo { display: none; }
+  .ec-centro, .ec-tapete { display: contents; }
+  /* cada mitad: su color, la barra de heridas en el borde de fuera, la figura grande a un lado y los dados al otro */
+  .ec-lado { position: relative; grid-column: 1; gap: 0; overflow: hidden; }
+  .ec-lado.ene, .ec-fila.ene { grid-row: 1; } .ec-lado.ali, .ec-fila.ali { grid-row: 3; }
+  .ec-lado.ene { background: linear-gradient(200deg, #7a1d17, #2a0d0c 58%, #120708), #120708; } .ec-lado.ali { flex-direction: column-reverse; background: linear-gradient(20deg, #1c6236, #0d2a1a 58%, #06120c), #06120c; }
+  .ec-lado::before { content: ""; position: absolute; inset: 0; background: url("./assets/ui/suelo.png") 0 0 / 96px 48px; image-rendering: pixelated; opacity: .2; }
+  .ec-panel, .ec-lado.der .ec-panel { z-index: 3; position: relative; flex-direction: row; min-height: 62px; padding: 8px 14px; border: 0; border-radius: 0; background: linear-gradient(180deg, rgba(4, 9, 10, .82), rgba(4, 9, 10, .55)); box-shadow: none; }
+  .ec-panel .ec-cara { display: none; }
+  .ec-nom { gap: 7px; } .ec-nom b { font-size: 20px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .ec-barra { height: 12px; }
+  .ec-h, .ec-lado.der .ec-h { align-items: center; min-width: 58px; } .ec-h b { font-size: 38px; line-height: .95; font-variant-numeric: tabular-nums; } .ec-h small { font-size: 13px; }
+  .ec-mini { width: 58%; } .ec-lado.ene .ec-mini { align-self: flex-end; } .ec-lado.ali .ec-mini { align-self: flex-start; padding-top: 8px; }
+  .ec-fig { height: calc(100% - 30px); max-height: none; max-width: 100%; margin-bottom: -34px; } .ec-fig.grande { width: 96px; height: 96px; }
+  .ec-ped { width: 150px; height: 104px; margin-bottom: -14px; }
+  /* la figura mira al centro */
+  .ec-lado.ene img.ec-fig { transform: scaleX(-1); } .ec-lado.ali img.ec-fig { transform: none; }
+  .ec-fila { grid-column: 1; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; width: 43%; box-sizing: border-box; padding: 0; border: 0; background: none !important; align-self: center; }
+  .ec-fila.ene { justify-self: start; margin: 62px 0 0 14px; } .ec-fila.ali { justify-self: end; margin: 0 6px 62px 0; }
+  .ec-eti { font-size: 21px; color: #fff3d6; text-shadow: 0 2px 0 #000; } .ec-cuenta { order: 3; font-size: 19px; color: var(--h-oro-claro); text-shadow: 0 2px 0 #000; }
+  .ec-dados { gap: 5px; } .ec-dados .mdie { width: 38px; height: 38px; padding: 5px; } .ec-dados .mdie i { width: 7px; height: 7px; }
+  /* en medio, lo que pasó: las reglas que contaron y el resultado, en una banda de latón */
+  .ec-paso { grid-column: 1; grid-row: 2; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 58px; padding: 11px 14px; background: linear-gradient(180deg, #2b2114, #171009); box-shadow: inset 0 3px 0 var(--h-laton), inset 0 -3px 0 var(--h-laton-osc), 0 0 22px #000; }
+  .ec-res { display: block; padding: 0; font-size: 19px; line-height: 1.2; border: 0; background: none; }
+  .ec-reglas { margin: 0; gap: 5px; } .ec-reglas span { padding: 4px 9px; font-size: 15px; }
+  .ec-dano { top: 30%; font-size: 92px; -webkit-text-stroke-width: 9px; } .ec-baja { bottom: 16%; font-size: 42px; } .ec-lado.caido .ec-dano { top: 6%; }
+  .ec-seguir { grid-row: 4; margin-top: 10px; min-height: 54px; min-width: 220px; padding: 0 24px; border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton-oro.svg") 10 fill / 10px stretch; background: none; font-size: 19px; color: #1a1004; text-shadow: none; }
+}
+@media (orientation: portrait) and (max-width: 719px) and (max-height: 700px) { .ec-dados .mdie { width: 31px; height: 31px; padding: 4px; } .ec-dados .mdie i { width: 5px; height: 5px; } .ec-dano { font-size: 66px; } .ec-baja { font-size: 34px; } .ec-seguir { min-height: 46px; margin-top: 7px; } .ec-res { font-size: 17px; } }

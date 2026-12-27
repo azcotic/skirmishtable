@@ -2467,8 +2467,8 @@ export const T = {
   // Escena de combate a pantalla completa (src/ui/combate.js)
   escenaCombate: {
     titulo: { shoot: 'Disparo', fight: 'Combate' },
-    tiradaAtaque: n => `Tirada de ataque de ${n}`, tiradaDefensa: n => `Tirada de salvación de ${n}`, tiradaCombate: n => `Tirada de ${n}`,
-    cuenta: (c, o) => `${c} ${c === 1 ? 'crítico' : 'críticos'} · ${o} ${o === 1 ? 'éxito' : 'éxitos'}`,
+    ataque: 'Ataque', salvacion: 'Salvación', golpes: 'Combate',
+    cuenta: (c, o) => [c ? `${c} ${c === 1 ? 'crítico' : 'críticos'}` : '', o ? `${o} ${o === 1 ? 'éxito' : 'éxitos'}` : ''].filter(Boolean).join(' · ') || 'Nada',
     continuar: 'Continuar',
     dispara: (a, b, d) => `${a} dispara a ${b}: ${d === 0 ? 'sin daño' : `${d} de daño`}.`,
     combate: (a, b, ha, hb) => `${a} combate contra ${b}: quedan ${ha} H y ${hb} H.`,

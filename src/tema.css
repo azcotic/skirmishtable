@@ -187,16 +187,6 @@ input[type=checkbox] { accent-color: var(--kt-oro); }
 .ec-n.ali { color: #8ceca4; } .ec-n.ene { color: #f0746c; }
 .ec-seguir { grid-column: 1 / -1; justify-self: center; min-width: 140px; min-height: 36px; font: 800 15px "Big Shoulders", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
 @media (orientation: landscape) and (max-height: 500px) { .ec-ped { width: 84px; height: 74px; } .ec-h b { font-size: 20px; } .ec-seguir { min-height: 30px; } }
-@media (orientation: portrait) and (max-width: 719px) {
-  /* dos mitades iguales que nunca se salen de la pantalla (con 1fr, un nombre largo empujaba al defensor fuera); las figuras
-     se quedan con todo el alto libre y los dados van debajo */
-  .escenacombate { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; row-gap: 8px; }
-  .ec-centro { grid-column: 1 / -1; grid-row: 3; min-width: 0; } .ec-lado { grid-row: 2; min-width: 0; }
-  .ec-panel { min-height: 50px; padding: 4px 8px; } .ec-panel .ec-cara { display: none; }   /* la figura grande ya está justo debajo */
-  .ec-nom b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-  .ec-fig { max-width: 100%; } .ec-res { -webkit-line-clamp: 3; }
-  .ec-seguir { min-height: 48px; min-width: 180px; }
-}
 @media (min-width: 900px) and (min-height: 600px) { .ec-ped { width: 156px; height: 138px; } .ec-dados .mdie { width: 34px; height: 34px; } .ec-nom b { font-size: 18px; } .ec-res { font-size: 14px; } }
 /* la escena cubre la pantalla: el resto de avisos y cajas de dados quedan debajo */
 body.en-combate .dicedock { visibility: hidden; }

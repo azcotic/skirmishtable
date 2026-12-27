@@ -2,7 +2,7 @@
  * Escena de combate (estilo "Advance Wars"): al resolverse un disparo o un combate cuerpo a cuerpo, una pantalla completa
  * muestra al atacante a la izquierda y al defensor a la derecha (borde verde = aliado, rojo = enemigo) con sus barras de
  * heridas, el tapete con los dados de las dos tiradas en el centro y, debajo, un resumen corto. Las barras bajan al
- * final y la escena se va sola a los 3 s o con un toque en cualquier parte (en el turno de la computadora a velocidad Rápida,
+ * final y la escena se va sola a los 3,5 s (algo más si contaron reglas de arma) o con un toque en cualquier parte (en el turno de la computadora a velocidad Rápida,
  * antes; con Saltar no sale). Se apaga en ⚙ ("Escena de combate").
  *
  * Solo dibuja: las reglas y el registro siguen en panels.js. Devuelve true si se mostró (entonces panels.js no lanza el
@@ -28,7 +28,7 @@ export const nombreColor = op => `<b class="ec-n ${lado(op)}">${esc(op.id)} ${es
 
 const resultado = (v, hit) => (v === 6 ? "crit" : v === 1 || v < hit ? "miss" : "hit");
 const cuenta = (dice, hit) => ({ crit: dice.filter(v => v === 6).length, ok: dice.filter(v => v !== 6 && v !== 1 && v >= hit).length });
-const dado = (v, hit, i) => `<span class="mdie ${resultado(v, hit)}" data-f="${v}" style="animation-delay:${i * 45}ms">${"<i></i>".repeat(9)}</span>`;
+const dado = (v, hit, i) => `<span class="mdie ${resultado(v, hit)}" data-f="${v}" style="--i:${i}">${"<i></i>".repeat(9)}</span>`;
 const pct = (w, max) => Math.max(0, Math.min(100, Math.round(100 * w / Math.max(1, max))));
 const tono = p => (p <= 33 ? "crit" : p <= 66 ? "dano" : "");
 
@@ -70,12 +70,14 @@ export function escenaCombate(c) {
   if (!conEscena) return false;
   if (!raiz) { raiz = document.createElement("div"); raiz.id = "escenacombate"; raiz.className = "escenacombate"; raiz.hidden = true; document.body.appendChild(raiz); raiz.addEventListener("click", ocultar); }
   const E = T.escenaCombate, f = c.tipo === "fight";
-  const fila = (t, eti, quien) => `<div class="ec-fila ${quien}"><span class="ec-eti">${eti}</span><span class="ec-dados">${t.dice.map((v, i) => dado(v, t.hit, i)).join("")}</span>` +
+  // de pie es un duelo vertical: el aliado abajo y el enemigo arriba (como en el mapa), cada uno con sus dados al lado (ficha.css)
+  raiz.classList.toggle("a-abajo", lado(c.a) === "ali" || lado(c.b) !== "ali");
+  const fila = (t, eti, quien) => `<div class="ec-fila ${quien} ${lado(quien === "a" ? c.a : c.b)}"><span class="ec-eti">${eti}</span><span class="ec-dados">${t.dice.map((v, i) => dado(v, t.hit, i)).join("")}</span>` +
     `<span class="ec-cuenta">${(k => E.cuenta(k.crit, k.ok))(cuenta(t.dice, t.hit))}</span></div>`;
   raiz.innerHTML = `<header class="ec-titulo"><span>${E.titulo[c.tipo]}</span></header>` +
     lateral(c.a, c.antes[0], "izq") +
-    `<section class="ec-centro"><div class="ec-tapete">${fila(c.atq, f ? E.tiradaCombate(c.a.name) : E.tiradaAtaque(c.a.name), "a")}${fila(c.def, f ? E.tiradaCombate(c.b.name) : E.tiradaDefensa(c.b.name), "b")}</div>` +
-    `${(c.reglas || []).length ? `<div class="ec-reglas">${c.reglas.map((r, i) => `<span style="--n:${i}">${esc(r)}</span>`).join("")}</div>` : ""}<p class="ec-res">${c.resumen}</p></section>` +
+    `<section class="ec-centro"><div class="ec-tapete">${fila(c.atq, f ? E.golpes : E.ataque, "a")}${fila(c.def, f ? E.golpes : E.salvacion, "b")}</div>` +
+    `<div class="ec-paso">${(c.reglas || []).length ? `<div class="ec-reglas">${c.reglas.map((r, i) => `<span style="--n:${i}">${esc(r)}</span>`).join("")}</div>` : ""}<p class="ec-res">${c.resumen}</p></div></section>` +
     lateral(c.b, c.antes[1], "der") +
     `<button class="ec-seguir" type="button">${E.continuar}</button>`;
   clearTimeout(salida); clearTimeout(golpe);   // una escena detrás de otra: la anterior ya no la cierra
@@ -98,11 +100,11 @@ export function escenaCombate(c) {
       if (de !== a) { s.classList.add("golpeado"); fx(s, fxDeArma((c.armas || [])[s.classList.contains("izq") ? 1 : 0], c.tipo), 0); }   // el efecto lo pone el arma de quien golpea
       if (c.veneno && c.veneno[s.classList.contains("izq") ? 0 : 1]) fx(s, "veneno", 450);
     }
-  }, (420 + c.atq.dice.length * 45) * v);
+  }, 950 * v);   // después de caer las dos tiradas
   // cada regla que contó cae como un sello, una tras otra, con su golpe y su vibración
   const nr = (c.reglas || []).length, prop = !control.jugando;
-  for (let i = 0; i < nr; i++) setTimeout(() => { if (!raiz.hidden && !raiz.classList.contains("saliendo")) { sonar("pv", { vol: 0.6 }); if (prop) vibrar(18); } }, 500 + i * 230);
-  clearTimeout(cierre); cierre = setTimeout(ocultar, (3000 + nr * 450) * v);
+  for (let i = 0; i < nr; i++) setTimeout(() => { if (!raiz.hidden && !raiz.classList.contains("saliendo")) { sonar("pv", { vol: 0.6 }); if (prop) vibrar(18); } }, 1150 + i * 230);
+  clearTimeout(cierre); cierre = setTimeout(ocultar, (3500 + nr * 450) * v);
   return true;
 }
 export const cerrarEscenaCombate = ocultar;
