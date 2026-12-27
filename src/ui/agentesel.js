@@ -103,7 +103,7 @@ export function renderAgenteSel() {
   const html =
     `<button class="as-retrato verficha" style="--eq:${TEAMCOL[op.team]}" aria-label="${esc(A.verFicha(op.name))}" title="${esc(A.verFicha(op.name))}">${cara}<span class="as-id">${esc(op.id)}</span></button>` +
     `<div class="as-cuerpo">` +
-      `<div class="as-f1 verficha" title="${esc(A.verFicha(op.name))}"><b class="as-nom">${esc(op.name)}</b>${perfil.lider ? `<span class="as-lider">${esc(T.fichaDatos.lider)}</span>` : ""}${orden}${estados}</div>` +
+      `<div class="as-f1 verficha" title="${esc(A.verFicha(op.name))}"><b class="as-nom">${esc(op.name)}</b>${perfil.lider ? `<span class="as-lider">${esc(T.fichaDatos.lider)}</span>` : ""}${orden}${op.z && !porPoner ? `<span class="as-alt" title="${esc(T.mover.destino.arriba)}">▲ ${pulg(op.z)}</span>` : ""}${estados}</div>` +
       `<div class="as-f2">` + (porPoner ? `<span class="as-poner">${esc(T.despliegue.arrastra)}</span>` : `<span class="as-pa verficha${op.ready ? "" : " usado"}" title="${esc(T.acciones.paTitulo(libres, op.apl))}" aria-label="${esc(T.acciones.paTitulo(libres, op.apl))}">${pipsPA(libres, total)}</span>` +
         `<span class="as-h verficha" aria-label="${esc(A.heridasAria(op.wounds, op.maxW))}"><span class="as-barra"><i class="${tramo(pct)}" style="width:${pct}%"></i></span><b>${op.wounds}/${op.maxW}</b></span>`) +
         (ics.length ? `<span class="as-ics">${ics.map(c => `<button class="as-ic ${c.cls}${c.dibujo ? " con-sprite" : ""}" data-tip="${esc(c.k)}" aria-label="${esc(c.titulo)}">${c.dibujo || `${c.ico}<i class="as-ini" aria-hidden="true">${esc(iniciales(c.titulo))}</i>`}</button>`).join("")}` +

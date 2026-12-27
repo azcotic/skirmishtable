@@ -69,7 +69,7 @@ function calcular(op, tipo) {
   if (!(cap > 0)) return null;
   useBase(opR(op));
   const F = campoAlcance(op, lo, hi, cap, tipo === "charge");
-  const partes = { uno: [], dos: [] }, solo = pl.p1.allow;   // hasta `solo` pulgadas basta el primer movimiento
+  const partes = { uno: [], dos: [], arriba: [] }, solo = pl.p1.allow;   // hasta `solo` pulgadas basta el primer movimiento
   let celdas = 0;
   const capas = [{ i0: 0, j0: 0, w: G.nx, h: G.ny, off: 0 }, ...LEVELS.map((B, i) => ({ i0: B.i0, j0: B.j0, w: B.w, h: B.h, off: LOFF[i + 1] }))];
   const g = px(GRES);
@@ -82,10 +82,10 @@ function calcular(op, tipo) {
         const a = i, cerca = F.g[k] <= solo + 1e-9;
         while (i < C.w) { const m = C.off + j * C.w + i; if (!(F.closed[m] && F.g[m] <= cap + 1e-9) || (F.g[m] <= solo + 1e-9) !== cerca) break; i++; }
         celdas += i - a;
-        partes[cerca ? "uno" : "dos"].push(`M${((C.i0 + a) * g).toFixed(1)} ${((C.j0 + j) * g).toFixed(1)}h${((i - a) * g).toFixed(1)}v${g.toFixed(1)}h${(-(i - a) * g).toFixed(1)}z`);
+        partes[C.off ? "arriba" : cerca ? "uno" : "dos"].push(`M${((C.i0 + a) * g).toFixed(1)} ${((C.j0 + j) * g).toFixed(1)}h${((i - a) * g).toFixed(1)}v${g.toFixed(1)}h${(-(i - a) * g).toFixed(1)}z`);
       }
     }
   }
   alcanceStats.celdas = celdas;
-  return celdas ? { uno: partes.uno.join(""), dos: partes.dos.join("") } : null;
+  return celdas ? { uno: partes.uno.join(""), dos: partes.dos.join(""), arriba: partes.arriba.join("") } : null;
 }

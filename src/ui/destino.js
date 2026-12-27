@@ -1,0 +1,45 @@
+/**
+ * Confirmar un movimiento con el dedo: mientras hay una ruta a la vista (state.drag.toque), la barra de abajo dice qué va a pasar
+ * (movimiento, pulgadas, PA y cuánto sube), deja elegir piso o suelo si en ese punto caben los dos, y confirma o cancela.
+ */
+import { state } from '../state.js';
+import { LEVELS, layerZ } from '../engine/grid.js';
+import { chopIncrements } from '../engine/movement.js';
+import { T, G, pulg } from '../i18n/es.js';
+import { ICONO } from './iconos.js';
+import { setModoEspecial } from './acciones.js';
+import { cancelarDestino, confirmarDestino, elegirCapa } from './input.js';
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+function resumen(d) {
+  const D = T.mover.destino;
+  if (!d.path) return [D.no, T.mover.motivo[d.why] || T.mover.bloqueado];
+  const doble = d.total > d.primAllow + 1e-9 && d.p2, sube = chopIncrements(d.path).reduce((a, s) => a + (s.up || 0), 0);
+  // pidió subir y la ruta no llega al piso
+  if (d.capa && (d.goalLayer || 0) !== d.capa) return [D.noSube, D.cuesta(layerZ(d.capa))];
+  if (!d.valid) return [D.no, T.mover.motivo[d.why] || T.mover.bloqueado];
+  const pa = d.libre ? 0 : d.p1.type === "fallBack" || doble ? 2 : 1;
+  return [doble ? D.doble(T.mover.nombre[d.p1.type], T.mover.nombre[d.p2.type]) : T.mover.nombre[d.p1.type],
+    [pulg(d.total), pa ? `${pa} ${G.pa.abrev}` : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : ""].filter(Boolean).join(" · ")];
+}
+
+export function wireDestino() {
+  setModoEspecial({
+    html() {
+      const d = state.drag;
+      if (!d || !d.toque || !d.active) return null;
+      const D = T.mover.destino, [titulo, detalle] = resumen(d), mal = !d.valid || !d.path || (d.capa && (d.goalLayer || 0) !== d.capa);
+      const capas = (d.capas || []).length > 1 ? `<div class="de-capas" role="group" aria-label="${esc(D.capas)}">` + [...d.capas].sort((a, b) => layerZ(b) - layerZ(a)).map(l =>
+        `<button class="accion${l === d.capa ? " active" : ""}" data-esp="capa" data-capa="${l}" aria-pressed="${l === d.capa}"><b>${l ? `▲ ${pulg(LEVELS[l - 1].z)}` : "▼"}</b><small>${esc(l ? D.arriba : D.suelo)}</small></button>`).join("") + `</div>` : "";
+      return `<div class="de-fila"><div class="de-info${mal ? " mal" : ""}" aria-live="polite"><b>${esc(titulo)}</b><small>${esc(detalle)}</small></div>${capas}` +
+        `<button class="accion de-no" data-esp="no" aria-label="${esc(D.cancelar)}">${ICONO.cerrar}</button>` +
+        `<button class="accion de-si" data-esp="si"${mal ? " disabled" : ""}>${ICONO.mover}<b>${esc(D.confirmar)}</b></button></div>`;
+    },
+    click(b) {
+      if (b.dataset.esp === "si") confirmarDestino();
+      else if (b.dataset.esp === "no") cancelarDestino();
+      else if (b.dataset.esp === "capa") elegirCapa(+b.dataset.capa);
+    },
+  });
+}

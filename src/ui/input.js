@@ -7,7 +7,7 @@ import { state } from '../state.js';
 import { CTRL, S } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { escaladaExcede, chopIncrements, clampPath, nearestFree, opLayer, placeBlocked, planRoute, useBase } from '../engine/movement.js';
-import { C_WALL, G, GRES, LEVELS, layerZ, onLayer, ptFree } from '../engine/grid.js';
+import { C_WALL, G, GRES, LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
 import { foesNear } from '../engine/engage.js';
 import { BH, BW, MAP, OPS } from '../engine/world.js';
 import { RULES, fmtIn, moveSpec } from '../rules/index.js';
@@ -30,7 +30,7 @@ import { openOpMenu } from './opmenu.js';
 import { effMove } from '../engine/dice.js';
 import { tieneEfecto } from '../data/teams/index.js';
 import { alMover, cargarOculto, puede, vetosRetroceder } from '../game/acciones.js';
-import { accionesHooks } from './acciones.js';
+import { accionesHooks, renderAcciones } from './acciones.js';
 import { ganchos } from './saurios-plan.js';
 import { guardianTrasCarga } from './saurios-combate.js';
 import { alReiniciarGestos } from './gestos.js';
@@ -349,9 +349,7 @@ export function tocarDestino(x, y, capa) {
   if (!op || !op.alive || state.mode || despliegueActivo() || state.recolocar) return false;
   const prev = state.drag && state.drag.toque ? state.drag : null;
   if (prev && prev.op === op && dist(x, y, prev.lx, prev.ly) <= 1.0) {   // segundo toque en el mismo sitio: confirma
-    state.drag = null;
-    if (prev.valid && prev.path) { landDrag(prev); state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400); }
-    else { hint(T.mover.tocaNoLlega(prev.why && prev.why !== "blocked" && prev.why !== "occupied" ? T.mover.motivo[prev.why] : "")); renderAll(); }
+    if (confirmarDestino()) { state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400); }
     return true;
   }
   if (!moveSpec(state.moveType)) { hint(T.mover.tocaElige); return false; }
@@ -360,9 +358,33 @@ export function tocarDestino(x, y, capa) {
   if (noActua) { hint(noActua); return true; }
   const d = { op, sx: op.x, sy: op.y, cx0: 0, cy0: 0, pid: -1, from3d: false, toque: true, lx: x, ly: y,
               goal: null, path: null, total: 0, valid: false, active: true };
-  d.replan = () => { state.drag = d; planDrag(d.lx, d.ly, capa, false); hintToque(d); };   // al cambiar Mover/Correr
+  d.replan = () => { state.drag = d; planDrag(d.lx, d.ly, d.capa, false); renderAcciones(); };   // al cambiar Mover/Correr o de piso
+  // con un piso encima del punto tocado: se apunta al piso, que es lo que se ve; si no llega, al suelo. La barra deja cambiarlo
+  d.capas = capasEn(op, x, y);
+  d.capa = capa;
+  if ((capa === undefined || capa === null) && d.capas.some(l => l)) {
+    const orden = [...d.capas].sort((a, b) => layerZ(b) - layerZ(a)), llega = l => { d.capa = l; state.drag = d; planDrag(x, y, l, false); return d.valid && !d.clamped && !d.partial && (d.goalLayer || 0) === l; };
+    if (!orden.some(llega)) d.capa = orden[0];
+  }
   d.replan();
   return true;
+}
+// en qué alturas cabe la peana al tocar (x, y): 0 = la mesa, l = un piso superior que pasa por ahí
+function capasEn(op, x, y) {
+  useBase(opR(op));
+  return [0, ...LEVELS.filter(L => floorAt(L, x, y)).map(L => L.l)].filter(l => { const p = nearestFree(x, y, op.id, l); return p && dist(p[0], p[1], x, y) <= 0.8; });
+}
+// los botones de la barra mientras hay una ruta a la vista (destino.js)
+export function elegirCapa(l) { const d = state.drag; if (d && d.toque && d.replan) { d.capa = l; d.replan(); } }
+export function cancelarDestino() { if (state.drag && state.drag.toque) { state.drag = null; hint(T.mover.cancelado); renderAll(); } }
+// aplica la ruta a la vista. true si el agente se movió
+export function confirmarDestino() {
+  const d = state.drag;
+  if (!d || !d.toque) return false;
+  const noSube = d.capa && (d.goalLayer || 0) !== d.capa;   // pidió el piso y la ruta se queda abajo: no se mueve a otro sitio
+  if (d.valid && d.path && !noSube) { state.drag = null; landDrag(d); return true; }
+  hint(noSube ? T.mover.destino.noSube : T.mover.tocaNoLlega(d.why && d.why !== "blocked" && d.why !== "occupied" ? T.mover.motivo[d.why] : ""));
+  return false;
 }
 // Movimiento libre pendiente (state.recolocar: Reanimar, Formaciones de los Saurios...) en pantalla táctil: el primer toque
 // traza la ruta y el segundo en el mismo sitio la confirma, igual que tocarDestino; tocar otro agente lo omite (clickOp).
@@ -379,16 +401,11 @@ function tocarRecolocar(x, y, capa) {
   }
   const d = { op, sx: op.x, sy: op.y, cx0: 0, cy0: 0, pid: -1, from3d: false, toque: true, lx: x, ly: y,
               goal: null, path: null, total: 0, valid: false, active: true };
-  state.drag = d; planDrag(x, y, capa, false);
+  state.drag = d; planDrag(x, y, capa, false); renderAcciones();
   hint(d.valid ? T.mover.tocaLibre(op.name, measuring())
     : T.mover.tocaNoLlega(d.why && d.why !== "blocked" && d.why !== "occupied" ? T.mover.motivo[d.why] : ""));
   return true;
 }
-function hintToque(d) {
-  hint(d.valid ? T.mover.tocaDestino(d.op.name, d.p1.type, measuring())
-    : T.mover.tocaNoLlega(d.why && d.why !== "blocked" && d.why !== "occupied" ? T.mover.motivo[d.why] : ""));
-}
-
 // pointerup after an active drag: land the operative and log the move
 function landDrag(d) {
   if (!d.valid || !d.path || !d.goal) {

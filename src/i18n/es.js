@@ -454,11 +454,17 @@ export const T = {
     maximo: ' (máx.)',
     contra: nombres => ` → ${nombres.join(', ')}`,
     // tramos de trepar sobre el mapa 2D
-    tramoSube: up => `▲${pulg(up)} al piso superior`,
-    tramoBaja: (caida, cuenta) => `▼ bajada de ${pulg(caida)} (cuentan ${pulg(cuenta)})`,
-    tramoCruza: (up, down) => `▲${pulg(up)} sube ▼${pulg(down)} baja`,
+    tramoSube: up => `▲ ${pulg(up)}`,
+    tramoBaja: (caida, cuenta) => `▼ ${pulg(caida)}${cuenta ? ` (cuenta ${pulg(cuenta)})` : ''}`,
+    tramoCruza: (up, down) => `▲ ${pulg(up)}${down ? ` ▼ ${pulg(down)}` : ''}`,
     tramoPuerta: (cruce, costo) => `🚪 puerta: ${pulg(cruce)} + ${pulg(1)} extra = ${pulg(costo)}`,
-    tramoTotal: (costo, espera) => ` + cruce = ${pulg(costo)}${espera ? ` (incl. ${pulg(espera)} de espera)` : ''}`,
+    tramoPuertaCorto: `Puerta +${pulg(1)}`,
+    // la barra que confirma un movimiento con el dedo (src/ui/destino.js)
+    destino: {
+      confirmar: 'Mover', cancelar: 'Cancelar el movimiento', capas: 'Dónde termina', arriba: 'Arriba', suelo: 'Suelo', debajo: '▼ Suelo',
+      no: 'No puedes terminar ahí', noSube: 'No le alcanza para subir', cuesta: z => `El piso está a ${pulg(z)} de altura`,
+      doble: (a, b) => `${a} + ${b}`, sube: n => `sube ${pulg(n)}`, tope: 'hasta donde llega',
+    },
     // registro
     trepaSube: (h, nivel, up) => `trepando ${pulg(h)} al piso superior de ${nivel} (${pulg(up)})`,
     trepaBaja: (h, nivel, down) => `bajando ${pulg(h)} de ${nivel} (cuentan ${pulg(down)})`,
@@ -484,7 +490,6 @@ export const T = {
     cancelado: 'Movimiento cancelado.',
     // Con el dedo no se arrastra: se elige Mover o Correr en la barra y se toca el destino (src/ui/input.js, tocarDestino)
     tocaLibre: (n, medida) => `${n}: ruta ${medida}. Toca de nuevo el destino para confirmar, toca otro punto para cambiarlo o toca otro agente para omitir este movimiento.`,
-    tocaDestino: (n, tipo, medida) => `${n}: ${T.mover.nombre[tipo] ?? tipo}, ruta ${medida}. Toca de nuevo el destino para confirmar, o toca otro punto para cambiarlo.`,
     tocaNoLlega: motivo => `No puedes terminar ahí${motivo ? ': ' + motivo : ''}. Toca otro punto.`,
     tocaElige: 'Elige Mover o Correr en la barra y toca el destino en la mesa.',
     deshecho: accion => `${accion} deshecho: el agente vuelve a donde estaba y recupera el PA.`,

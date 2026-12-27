@@ -33,6 +33,7 @@ export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across
 import { sync3DOps, sync3DOverlay, three, view3D } from '../view3d/table3d.js';
 import { retrato } from '../view3d/units.js';
 import { alcanceActual } from './alcance.js';
+import { dibujarPisos, pisoSobre, placa } from './alturas.js';
 
 let gStatic, gObj, gOps, gOverlay, gTags, gMis;
 // how climbing this terrain is priced under the current ruleset
@@ -84,7 +85,7 @@ export function buildStatic() {
     (() => { const r = document.createElementNS(NS, "rect");
       r.setAttribute("x", 0); r.setAttribute("y", 0);
       r.setAttribute("width", px(BW)); r.setAttribute("height", px(BH)); return r; })());
-  if (MAP && MAP.fine) renderFineTerrain(foto);
+  if (MAP && MAP.fine) { renderFineTerrain(foto); dibujarPisos(gStatic); }   // y el borde y la altura de los pisos superiores (alturas.js)
   else {
     // height-scaled cast shadows first (sun from the north-west), then bodies
     const gShadow = el("g", {opacity:0.16, "clip-path":"url(#boardclip)"}, gStatic);
@@ -213,8 +214,7 @@ function renderFineTerrain(foto = null) {
     if (!tpl || tpl[4] === "step") continue;
     const r = p.a * Math.PI / 180, cx = tpl[2] * p.s, cz = tpl[3] * p.s;
     const X = p.x + cx * Math.cos(r) + cz * Math.sin(r), Y = p.y - cx * Math.sin(r) + cz * Math.cos(r);
-    el("text", {x:px(X), y:px(Y)+4, "text-anchor":"middle", ...(foto ? {stroke:"#0b0d10", "stroke-width":3, "paint-order":"stroke"} : {}), fill: foto ? "#f2ead6" : tpl[4] === "heavy" ? "#c8dccd" : "#26352a",
-      "font-family":"'JetBrains Mono',monospace", "font-size":11, "font-weight":600, "pointer-events":"none"}, gStatic).textContent = tpl[5] + '"';
+    placa(gStatic, px(X), px(Y), pulg(tpl[5]), "altura", {escala: 0.8});
   }
 }
 function renderObjectives() {
@@ -435,13 +435,10 @@ function renderOps() {
     else
       derecho(el("path", {d:`M ${(tx-4.2).toFixed(1)} ${(ty+2.4).toFixed(1)} a 4.2 4.2 0 0 1 8.4 0 z`, fill:icon}, g), tx, ty);
     if (isInjured(op)) el("circle", {cx:px(op.x+R*0.8), cy:px(op.y+R*0.8), r:4, fill:"#d3a04a", stroke:"#14110e", "stroke-width":1}, g);
-    if (op.z) {                       // up on a floor: a pale double rim and its height
-      el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+4.5, fill:"none", stroke:"#cfe3ff", "stroke-width":1.6,
-        "stroke-dasharray":"2 2", "pointer-events":"none"}, g);
-      el("text", {x:px(op.x - R * 0.9), y:px(op.y - R * 0.75), "text-anchor":"middle", fill:"#cfe3ff", stroke:"#14110e",
-        "stroke-width":3, "paint-order":"stroke", "font-family":"'JetBrains Mono',monospace", "font-size":10, "font-weight":700,
-        "pointer-events":"none"}, g).textContent = `▲${fmtIn(op.z)}″`;
-    }
+    // la altura: arriba de un piso lleva un aro celeste y su placa; en la mesa con un piso encima, la placa dice que está debajo
+    const techo = !op.z && pisoSobre(op.x, op.y);
+    if (op.z) el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+4.5, fill:"none", stroke:"#8fd0ff", "stroke-width":3, "pointer-events":"none"}, g);
+    if (op.z || techo) placa(g, px(op.x), px(op.y), op.z ? `▲ ${pulg(op.z)}` : T.mover.destino.debajo, op.z ? "piso" : "altura", {dy: -px(R) - 13, escala: 0.8, attrs: {"data-altura": op.z || 0}});
     // bajo la ficha: barra de heridas (verde, ámbar herido, rojo crítico) y, si aún no actuó, sus PA en rombos dorados.
     // Va en un grupo que se endereza con el mapa girado (derecho), así siempre queda debajo en la pantalla.
     const cx = px(op.x), cy = px(op.y), rp = px(R), bw = Math.max(26, rp * 1.7), pct = Math.max(0, Math.min(1, op.wounds / op.maxW));
@@ -601,6 +598,7 @@ export function renderOverlay(cursor) {
   const alc = alcanceActual();
   for (const [tramo, opacidad] of [["dos", 0.2], ["uno", 0.46]])
     if (alc && alc[tramo]) el("path", {d: alc[tramo], fill: "#1f6fe8", "fill-opacity": opacidad, stroke: "none", "shape-rendering": "crispEdges", "pointer-events": "none", "data-alcance": tramo}, gOverlay);
+  if (alc && alc.arriba) el("path", {d: alc.arriba, fill: "url(#alcancearriba)", stroke: "none", "shape-rendering": "crispEdges", "pointer-events": "none", "data-alcance": "arriba"}, gOverlay);
   // where the ready enemies could charge the moving base, or shoot it from inside the cover void
   const threat = dragThreat();
   if (threat && state.threatStyle !== "warn")
@@ -636,31 +634,20 @@ export function renderOverlay(cursor) {
           "stroke-width":1.2, opacity:0.55, "data-trail":"1"}, swept);
       // the increments themselves are traced by the front of the base, from its edge
       let inch = 0;
+      const letreros = [], ocupado = [];   // las placas del recorrido van al final, encima de todo
       for (const st of frontSteps(steps, R)) {
         inch += st.cost;
         const c = inch <= state.drag.primAllow + 1e-9 || !state.drag.p2 ? colorOf(state.drag.p1.type) : colorOf(state.drag.p2.type);
         if (st.gap) el("line", {x1:px(st.gap[0]), y1:px(st.gap[1]), x2:px(st.x1), y2:px(st.y1), stroke:c, "stroke-width":2}, gOverlay);
         if (st.door) { // terreno accesible (puerta): cruza directo, con 1″ extra
           el("line", {x1:px(st.x1), y1:px(st.y1), x2:px(st.x2), y2:px(st.y2), stroke:PUERTA_COL, "stroke-width":3, "stroke-dasharray":"2 4"}, gOverlay);
-          const lx = px((st.x1+st.x2)/2), ly = px(Math.max(st.y1, st.y2)) + 22, ltxt = T.mover.tramoPuerta(st.cost - st.extra, st.cost);
-          el("rect", {x: lx - ltxt.length * 3.85 - 6, y: ly - 13, width: ltxt.length * 7.7 + 12, height: 18, rx: 4,
-            fill:"#fbf6ea", "fill-opacity":0.92, stroke:PUERTA_COL, "stroke-width":1}, gOverlay);
-          el("text", {x: lx, y: ly, "text-anchor":"middle", fill:"#7a4a08",
-            "font-family":"'JetBrains Mono',monospace", "font-size":12, "font-weight":600}, gOverlay).textContent = ltxt;
+          letreros.push([px((st.x1+st.x2)/2), px((st.y1+st.y2)/2), T.mover.tramoPuertaCorto, "puerta"]);
           el("circle", {cx:px(st.x2), cy:px(st.y2), r:3.2, fill:"#efe8d8", stroke:PUERTA_COL, "stroke-width":1.5}, gOverlay);
         } else if (st.climb) { // a climb (over a wall, or onto a floor) or a drop: bold amber rungs + the height paid
           el("line", {x1:px(st.x1), y1:px(st.y1), x2:px(st.x2), y2:px(st.y2),
             stroke: st.kind === "drop" ? "#3f7bb5" : "#b5731f", "stroke-width":3, "stroke-dasharray":"3 3"}, gOverlay);
-          // climb label sits below the rungs on a light backing, clear of the move label above
-          const lx = px((st.x1+st.x2)/2), ly = px(Math.max(st.y1, st.y2)) + 22;
-          const ltxt = (st.kind === "up" ? T.mover.tramoSube(st.up)
-            : st.kind === "drop" ? T.mover.tramoBaja(st.climb, st.down)
-            : T.mover.tramoCruza(st.up, st.down)) + T.mover.tramoTotal(st.cost, st.pad);
-          el("rect", {x: lx - ltxt.length * 3.85 - 6, y: ly - 13, width: ltxt.length * 7.7 + 12, height: 18, rx: 4,
-            fill:"#fbf6ea", "fill-opacity":0.92, stroke:"#b5731f", "stroke-width":1}, gOverlay);
-          el("text", {x: lx, y: ly, "text-anchor":"middle", fill:"#8a5414",
-            "font-family":"'JetBrains Mono',monospace", "font-size":12, "font-weight":600}, gOverlay)
-            .textContent = ltxt;
+          letreros.push([px((st.x1+st.x2)/2), px((st.y1+st.y2)/2), st.kind === "up" ? T.mover.tramoSube(st.up)
+            : st.kind === "drop" ? T.mover.tramoBaja(st.climb, st.down) : T.mover.tramoCruza(st.up, st.down), st.kind === "drop" ? "bajar" : "subir"]);
           el("circle", {cx:px(st.x2), cy:px(st.y2), r:3.2, fill:"#efe8d8", stroke:"#b5731f", "stroke-width":1.5}, gOverlay);
         } else {
           el("line", {x1:px(st.x1), y1:px(st.y1), x2:px(st.x2), y2:px(st.y2),
@@ -685,9 +672,12 @@ export function renderOverlay(cursor) {
         engageRing(gOverlay, state.drag.goal[0], state.drag.goal[1], R);
         for (const f of foes) engageRing(gOverlay, f.x, f.y, opR(f));
       }
-      const lbl = el("text", {x:px(state.drag.goal[0])+16, y:px(state.drag.goal[1])-12, fill:col,
-        "font-family":"'JetBrains Mono',monospace", "font-size":13, "font-weight":600}, gOverlay);
-      lbl.textContent = dragLabelText();
+      // con el dedo el detalle está en la barra de abajo (destino.js) y aquí van solo las pulgadas; con ratón, el letrero entero
+      const corto = state.drag.toque, gz = state.drag.goalZ;
+      placa(gOverlay, px(state.drag.goal[0]), px(state.drag.goal[1]), !corto ? dragLabelText() : !state.drag.valid ? "✕" : `${gz ? `▲ ${pulg(gz)} · ` : ""}${pulg(state.drag.total)}`,
+        state.drag.valid ? "mover" : "no", {dy: -px(R + CTRL) - 16, evita: ocupado, attrs: {"data-letrero": "destino"}});
+      if (gz) el("circle", {cx:px(state.drag.goal[0]), cy:px(state.drag.goal[1]), r:px(R)+4, fill:"none", stroke:"#8fd0ff", "stroke-width":3, "pointer-events":"none"}, gOverlay);
+      for (const [x, y, txt, tipo] of letreros) placa(gOverlay, x, y, txt, tipo, {dx: 34 + txt.length * 5, evita: ocupado, attrs: {"data-letrero": tipo}});
       if (threat) threatGhost(threat.at, state.drag.goal, R, threat.routes);
     } else {
       el("line", {x1:px(state.drag.sx), y1:px(state.drag.sy), x2:px(state.drag.goal[0]), y2:px(state.drag.goal[1]),

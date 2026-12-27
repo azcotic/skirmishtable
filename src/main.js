@@ -75,6 +75,7 @@ import { traducirCatalogo, traducirArmasDemo } from './i18n/nombres.js';
 import { WPN } from './config.js';
 import { abrirEncuadres, cerrarEncuadres } from './ui/encuadres.js';
 import { wireAnclaje } from './ui/anclaje.js';
+import { wireDestino } from './ui/destino.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
@@ -95,6 +96,7 @@ wireAnimar();                     // fichas que caminan, disparos, daño y PV qu
 wireSonido();                     // efectos sintetizados; el audio arranca con el primer toque (src/ui/sonido.js)
 wireTacto();                      // vibración al confirmar
 wireAnclaje();                    // las decisiones de tirada, en una tarjeta junto al agente que decide
+wireDestino();                    // confirmar un movimiento con el dedo, y elegir piso o suelo
 wireOpMenu();
 wireHud();
 wireHabilidades();
