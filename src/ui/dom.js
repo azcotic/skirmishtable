@@ -53,6 +53,9 @@ export function hint(t, corto) {
   const h = document.getElementById("hint");
   h.textContent = t;
   if (corto) h.title = t; else h.removeAttribute("title");
+  // sin agente seleccionado, la placa de la franja muestra esta pista (agentesel.js)
+  const vacio = document.querySelector("#agentesel.vacio .as-vacio");
+  if (vacio) vacio.textContent = t;
   const txt = corto || t;
   if (txt && txt !== T.ayuda.inicio && txt !== pistaUltima) { pistaUltima = txt; pistaBreve(txt); }
 }

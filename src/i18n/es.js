@@ -141,9 +141,6 @@ const FURIA_ASESINA = ['Furia asesina', 'Si un Expoliagor sin ficha iba a quedar
 
 export const T = {
   app: {
-    mostrarPanel: 'Mostrar panel',
-    ocultarPanel: 'Ocultar panel',
-    panelTitulo: 'Pliega el panel lateral para que el tablero ocupe toda la pantalla (se recuerda en este navegador)',
     opciones: 'Opciones',
     opcionesTitulo: 'Ajustes, guardados en este navegador',
     hecho: 'Hecho',
@@ -187,6 +184,7 @@ export const T = {
     heridasAria: (h, max) => `${h} de ${max} heridas`,
     armaAria: nombre => `Arma en mano: ${nombre}. Toca para ver sus reglas`,
     ataques: 'A',
+    masIconos: n => `${n} habilidades más: toca para verlas en la ficha completa`,
   },
 
   // menú único ☰ (src/ui/menuunico.js)
@@ -208,11 +206,6 @@ export const T = {
   ordenColor: {
     engage: 'Orden de trabarse (naranja)', conceal: 'Orden de ocultarse (azul)',
     engageCorto: 'Trabarse', concealCorto: 'Ocultarse',
-  },
-
-  // asa de la lista de despliegue del modo horizontal del teléfono (src/ui/apaisado.js)
-  apaisadoHud: {
-    plegarDesp: 'Plegar o desplegar la lista de agentes por colocar',
   },
 
   // panel de habilidades del modo horizontal del teléfono (src/ui/habilidades.js)
@@ -1714,14 +1707,6 @@ export const T = {
       si: 'Sí, ignorar el daño',
       no: 'No, guardarla para después',
     },
-  },
-  // lista de unidades de la columna derecha (src/ui/lista.js)
-  lista: {
-    titulo: n => `Unidades de ${n}`,
-    cambiarTitulo: 'Ver las unidades del otro bando',
-    tocar: n => `Seleccionar a ${n}`,
-    usado: 'usado',
-    fuera: 'fuera de combate',
   },
   // la partida guardada, Reiniciar y Salir (src/ui/guardado.js, menú ⚙)
   guardado: {

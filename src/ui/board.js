@@ -5,7 +5,6 @@ import { state } from '../state.js';
 import { CTRL, ENGAGE_COL, OBJ_R, COLOR_ALIADO, COLOR_ENEMIGO, ORDEN_COL, TEAMCOL, esquemaTelefono, TEAMCOL_LT, TEAMGREY, TEAMNAME, esAliado } from '../config.js';
 import { actualizarBandos } from './bandos.js';
 import { renderHud } from './hud.js';
-import { renderLista } from './lista.js';
 import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
 import { isInjured } from '../engine/dice.js';
 import { blobPoints, dist, opR, px, wallSegments } from '../engine/geometry.js';
@@ -716,7 +715,7 @@ export function renderAll(cursor) {
   sincronizarObjetivos();
   sincronizarBrechas(tray.marcadores);   // Abrir brecha (Orkomandos): terreno accesible junto a cada marcador de Brecha
   refreshSight();               // the chosen target's call, as things stand after this change
-  renderObjectives(); renderOps(); renderOverlay(cursor); renderTray(); renderCard(); renderVerdict(); renderHud(); renderLista();
+  renderObjectives(); renderOps(); renderOverlay(cursor); renderTray(); renderCard(); renderVerdict(); renderHud();
   if (view3D && three) sync3DOps();
   pump();                       // online: send the game if this render follows a change
 }

@@ -4,7 +4,7 @@
  *   · body.apaisado: teléfono acostado (pantalla de poco alto) con la opción en Automático u Horizontal: el mapa va sin giro;
  *   · body.vertical: teléfono de pie: el mapa gira para llenar la pantalla alta.
  * Con la opción en Horizontal y el teléfono de pie, se avisa una vez de que conviene girarlo.
- * Además: el asa que pliega la lista de despliegue, el botón único de dados y cerrar la hoja al tocar fuera.
+ * Además: reencuadrar la mesa cuando cambia su caja, el botón único de dados y cerrar la hoja al tocar fuera.
  */
 import { T } from '../i18n/es.js';
 import { options, onOptionChange } from './options.js';
@@ -32,21 +32,25 @@ function ajustar() {
   if (antes !== document.body.className) { cerrarMenu(); if (listo) renderAll(); window.dispatchEvent(new Event("resize")); }   // el mapa revisa su giro
 }
 
-const KEY = "skirmishtable.hudplegado";   // {desp}: la lista de despliegue plegada
-let plegado = { desp: false };
-try { plegado = { ...plegado, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { /* sin almacenamiento: empieza desplegado */ }
-function aplicarPlegado() {
-  document.body.classList.toggle("desp-plegada", !!plegado.desp);
-  const pd = document.getElementById("plegardesp");
-  if (pd) pd.setAttribute("aria-expanded", String(!plegado.desp));
-  try { localStorage.setItem(KEY, JSON.stringify({ desp: !!plegado.desp })); } catch (e) { /* ventana privada: no se recuerda */ }
-  window.dispatchEvent(new Event("resize"));   // la columna de la derecha cambia de ancho: el tablero se ajusta
+// La mesa ocupa la caja que le dejan la franja y la barra de mando (hud.css). Cuando esa caja cambia de tamaño (la placa
+// del agente, la lista de despliegue, la barra de grabación), el mapa 2D y la mesa 3D se reencuadran: ambos escuchan
+// «resize» de la ventana. También se guarda el alto de la franja (--alto-franja) para los avisos y los paneles laterales.
+function vigilarMesa() {
+  const stage = document.querySelector(".stage"), franja = document.getElementById("franja");
+  if (typeof ResizeObserver !== "function" || !stage) return;
+  let w = 0, h = 0, pend = false;
+  new ResizeObserver(() => {
+    if (franja) document.documentElement.style.setProperty("--alto-franja", Math.round(franja.getBoundingClientRect().bottom) + "px");
+    const r = stage.getBoundingClientRect();
+    if ((Math.round(r.width) === w && Math.round(r.height) === h) || pend) return;
+    w = Math.round(r.width); h = Math.round(r.height); pend = true;
+    requestAnimationFrame(() => { pend = false; window.dispatchEvent(new Event("resize")); });
+  }).observe(stage);
+  if (franja) new ResizeObserver(() => document.documentElement.style.setProperty("--alto-franja", Math.round(franja.getBoundingClientRect().bottom) + "px")).observe(franja);
 }
 
 export function wireApaisado() {
-  aplicarPlegado();
-  const pdb = document.getElementById("plegardesp");
-  if (pdb) pdb.onclick = () => { plegado.desp = !plegado.desp; aplicarPlegado(); };
+  vigilarMesa();
   const dado = document.getElementById("dadoflot");
   if (dado) dado.onclick = alternarDados;
   // la hoja de paneles flota sobre la mesa: un toque fuera la cierra
