@@ -366,17 +366,20 @@ dialog.ficha[open] { position: fixed; z-index: 45; margin: 0; inset: auto 0 0 0;
 }
 /* escritorio: todo un punto más grande */
 @media (orientation: landscape) and (min-width: 1100px) and (min-height: 640px) {
-  :root { --h-btn: 74px; --h-gap: 6px; }
+  :root { --h-btn: 84px; --h-gap: 6px; }
   .franja { padding: 6px 10px; }
-  .agentesel { height: 74px; max-width: 760px; }
+  .agentesel { height: 84px; max-width: 860px; }
   .as-retrato { width: 60px; height: 70px; }
   .as-retrato img, .as-retrato .as-letra { left: 6px; top: 6px; width: 48px; height: 58px;
     clip-path: path("M2.6 0H45.4L48 2.6V29.6C48 40.6 38.4 48.2 24 52.4C9.6 48.2 0 40.6 0 29.6V2.6Z"); }
-  .as-nom { font-size: 21px; } .as-wn { font-size: 14px; } .as-wp { font-size: 13px; }
+  .as-nom { font-size: 24px; } .as-wn { font-size: 15px; } .as-wp { font-size: 14px; } .as-st b, .as-h b { font-size: 17px; } .as-st svg { width: 20px; height: 20px; }
+  .as-pa i { width: 14px; height: 14px; } .as-barra { height: 11px; } .as-h { max-width: 200px; }
+  .marcador { min-height: 56px; } .menubtn { width: 56px; height: 56px; }
   .as-ic { width: 38px; height: 38px; } .as-ic svg { width: 20px; height: 20px; }
   .as-arma { height: 36px; }
   .mando .accion .ac-ico svg { width: 32px; height: 32px; }
-  .mando .accion .ac-txt { font-size: 13px; }
+  .mando .accion .ac-txt { font-size: 14px; }
+  .mando .accion .ac-pa { width: 26px; height: 26px; font-size: 14px; }
   .mando .accion.fin .ac-txt { font-size: 16px; }
   .mc-emb { width: 36px; height: 36px; } .mc-lado b { font-size: 28px; }
   .acciones.especial { width: 220px; }
