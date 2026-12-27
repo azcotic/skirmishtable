@@ -34,9 +34,15 @@ export const transformRaiz = () => vista.vertical ? `translate(0 ${px(BW)}) rota
 
 // El svg va dentro de un contenedor que es el que se coloca y se desliza: con el transform en el propio svg, el navegador
 // recalcula todos sus textos en cada cuadro.
-const mesa = svg.parentElement, hoja = document.createElement("div");
+const mesa = svg.parentElement;
+export const hoja = document.createElement("div");
 hoja.className = "hoja2d";
 mesa.insertBefore(hoja, svg); hoja.appendChild(svg);
+// Encima del mapa y deslizándose con él: las animaciones (animar.js). Se escala al asentar; vacía, no cuesta.
+export const capaFx = document.createElement("div");
+capaFx.className = "fx2d"; hoja.appendChild(capaFx);
+// un punto de la mesa (pulgadas) en unidades del viewBox, con el giro del mapa
+export const aVistaMesa = (x, y) => (vista.vertical ? { x: px(y), y: px(BW) - px(x) } : { x: px(x), y: px(y) });
 
 // la caja donde se ve el mapa (.stage), medida una vez por gesto: leerla en cada cuadro obligaría a recalcular la página
 let caja = null;
@@ -64,6 +70,7 @@ export function aplicarVista(gesto = false) {
   const vb = `0 0 ${b.w} ${b.h}`;
   if (svg.getAttribute("viewBox") !== vb) svg.setAttribute("viewBox", vb);
   Object.assign(hoja.style, { width: w + "px", height: h + "px", left: puesta.l + "px", top: puesta.t + "px", transform: "none" });
+  capaFx.style.transform = `scale(${k})`; capaFx.style.setProperty("--inv", (1 / k).toFixed(4));   // --inv: un píxel de pantalla
   const btn = document.getElementById("vistareset");
   if (btn) btn.hidden = vista.s <= 1.001;
 }

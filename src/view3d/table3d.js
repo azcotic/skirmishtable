@@ -993,7 +993,9 @@ export function sync3DOps() {
   for (const op of OPS) {
     if (!op.alive) continue;
     const og = new THREE.Group();     // everything of this operative's, lifted onto the floor it stands on
-    og.position.y = op.z || 0; og.userData.lift = true;
+    og.position.y = op.z || 0; og.userData.lift = true; og.userData.ficha = op.id;
+    const des = desfase.get(op.id);      // va de camino (mover3D)
+    if (des) { og.position.x = des[0]; og.position.z = des[1]; }
     g.add(og);
     const moved = op.used.some(u => u === "reposition" || u === "dash" || u === "charge");
     const colHex = parseInt((moved || !op.ready ? TEAMGREY : TEAMCOL)[op.team].replace("#", "0x"), 16);
@@ -1084,6 +1086,28 @@ export function sync3DOps() {
   const sombras = calidadActual().sombras, cambio = clave !== shadowKey;
   shadowKey = clave;
   requestRender(sombras === "viva" || (sombras === "horneada" && cambio));
+}
+// Un agente que ya está en su destino recorre su ruta (animar.js): su grupo va desplazado y se acerca a cero. pts: los puntos en
+// pulgadas; tramos: la distancia hasta cada uno. Pide cuadros solo mientras dura y sobrevive a un redibujado (desfase).
+const desfase = new Map();
+export function mover3D(id, pts, tramos, ms) {
+  if (!three) return;
+  const fin = pts[pts.length - 1], largo = tramos[tramos.length - 1], t0 = performance.now(), va = [pts[0][0] - fin[0], pts[0][1] - fin[1]];
+  desfase.set(id, va);
+  const step = now => {
+    if (desfase.get(id) !== va) return;              // empezó otro movimiento suyo
+    const t = Math.min(1, Math.max(0, (now - t0) / ms)), d = largo * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+    let i = 1;
+    while (i < pts.length - 1 && tramos[i] < d) i++;
+    const f = Math.min(1, (d - tramos[i - 1]) / (tramos[i] - tramos[i - 1] || 1));
+    va[0] = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f - fin[0]; va[1] = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f - fin[1];
+    if (t >= 1 || !view3D) { va[0] = va[1] = 0; desfase.delete(id); }
+    const og = three.opsGroup.children.find(g => g.userData.ficha === id);
+    if (og) { og.position.x = va[0]; og.position.z = va[1]; }
+    requestRender();
+    if (desfase.has(id)) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 // "Where is it?": a glow that rises round an operative, breathes a few times and fades,
 // with two rings rippling out along the table one after the other (picked from the board

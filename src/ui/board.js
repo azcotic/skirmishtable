@@ -305,7 +305,10 @@ export function rangeRings() {
 }
 const BASE_TRAIL = "#e8822e";   // faint orange: the base's path and its outline per increment
 const PUERTA_COL = "#d19a2e";   // ámbar: las puertas (terreno accesible) y el tramo que las cruza
+// las animaciones de la mesa (animar.js): antes de borrar las fichas y al dibujar cada una
+export const pintadoHooks = { antes: () => {}, ficha: () => {} };
 function renderOps() {
+  pintadoHooks.antes();
   gOps.innerHTML = "";
   // markers placed from the Ops panel (grenades, mission tokens), under the operatives
   for (const m of tray.marcadores || []) {
@@ -364,15 +367,15 @@ function renderOps() {
     if (state.sel && state.sel.id === op.id) {
       // range rings, measured from the base edge as the rules do (as on the 3D table):
       // control range (shaded, solid) and the 2″ inside which cover doesn't count (red)
-      el("circle", {cx:px(op.x), cy:px(op.y), r:px(R+CTRL), fill:TEAMCOL[op.team], opacity:.12, "pointer-events":"none"}, g);
+      el("circle", {cx:px(op.x), cy:px(op.y), r:px(R+CTRL), fill:TEAMCOL[op.team], opacity:.12, "pointer-events":"none", "data-sel":"1"}, g);
       for (const [r, col, dash] of rangeRings())
         el("circle", {cx:px(op.x), cy:px(op.y), r:px(R + r), fill:"none", stroke:col, "data-ring": r,
           "stroke-width":1.5, "stroke-dasharray":dash, opacity:.85, "pointer-events":"none"}, g);
       for (const [r, col] of rangeRings())
         el("text", {x:px(op.x), y:px(op.y - R - r) + 11, "text-anchor":"middle", fill:col, stroke:"#14110e",
           "stroke-width":2.5, "paint-order":"stroke", "font-family":"'JetBrains Mono',monospace", "font-size":9.5,
-          "font-weight":700, "pointer-events":"none"}, g).textContent = fmtIn(r) + "″";
-      el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+2.5, fill:"none", stroke:"#f5e9d8", "stroke-width":2, opacity:.9}, g);
+          "font-weight":700, "pointer-events":"none", "data-sel":"1"}, g).textContent = fmtIn(r) + "″";
+      el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+2.5, fill:"none", stroke:"#f5e9d8", "stroke-width":2, opacity:.9, "data-sel":"1"}, g);
     }
     if (ofrecidos.es(op)) el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+6, fill:"none", stroke:"#ffd15c", "stroke-width":4, "data-ofrecido":op.id, "pointer-events":"none"}, gOps);   // fuera de g: los usados van en gris
     const moved = op.used.some(u => u === "reposition" || u === "dash" || u === "charge");
@@ -442,6 +445,7 @@ function renderOps() {
         el("path", {d:`M ${x.toFixed(1)} ${(y0 - 3.2).toFixed(1)} l 3.2 3.2 l -3.2 3.2 l -3.2 -3.2 z`, fill: i < op.ap ? "#f0c060" : "#2a1d0c", stroke:"#14110e", "stroke-width":1}, hp);
       }
     }
+    pintadoHooks.ficha(op, g);
   }
 }
 // Where the valid-shots view looks from: the landing spot while dragging (nothing while

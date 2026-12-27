@@ -12,6 +12,8 @@ import { foesNear } from '../engine/engage.js';
 import { BH, BW, MAP, OPS } from '../engine/world.js';
 import { RULES, fmtIn, moveSpec } from '../rules/index.js';
 import { renderAll, renderOverlay } from './board.js';
+import { animarMovimiento } from './animar.js';
+import { vibrar } from './tacto.js';
 import { HINT0, hint, logLine, svg } from './dom.js';
 import { T } from '../i18n/es.js';
 import { lienzo } from './dom.js';
@@ -71,6 +73,8 @@ function planLibre(d, gx, gy, gl) {
 }
 function aterrizarLibre(d) {
   snapshot();
+  animarMovimiento(d.op, d.path || [d.goal]);
+  if (!d.directo) vibrar(12);
   d.op.x = d.goal[0]; d.op.y = d.goal[1]; d.op.z = d.goalZ || 0;
   const rc = state.recolocar;
   state.recolocar = null;
@@ -401,6 +405,8 @@ function landDrag(d) {
   const vert = chopIncrements(d.path).filter(st => st.climb || st.door);
   snapshot();
   registrarMovimiento(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type]);
+  animarMovimiento(d.op, d.path);
+  if (!d.directo) vibrar(12);              // lo confirmaste tú
   d.op.x = d.goal[0]; d.op.y = d.goal[1]; d.op.z = d.goalZ || 0;
   const charged = d.p1.type === "charge";
   if (charged && RULES.orders && d.op.order === "conceal" && !cargarOculto.some(f => f(d.op))) {   // only an operative on Engage may charge

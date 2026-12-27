@@ -23,6 +23,10 @@ import { control, esDeLaIA } from './control.js';
 import { seguir } from './vista2d.js';
 import { bandoEnTurno } from './turno.js';
 import { flashOp2D, renderAll } from './board.js';
+import { asentado, terminarMovimientos } from './animar.js';
+import { cerrarEscenaCombate } from './combate.js';
+import { esperar, wireRitmo } from './ritmo.js';
+import { renderAcciones } from './acciones.js';
 import { hint, logLine } from './dom.js';
 import { queEs } from './despliegue.js';
 
@@ -112,9 +116,9 @@ async function atacarCon(op, blanco, accion) {
   refreshSight(); renderAll();
   await accion();
   volverA(ficha);
+  await asentado();                          // que se vea la escena y su efecto en el mapa antes de seguir
 }
 
-const esperar = ms => new Promise(r => setTimeout(r, ms));
 let enCurso = false;
 // Número de la jugada en marcha: ahora la pantalla responde mientras la computadora piensa, así que «Jugar» se puede pulsar a
 // mitad (forzarTurnoIA empieza otra): la anterior lo nota y se retira sin tocar la mesa.
@@ -125,7 +129,7 @@ export async function jugarTurnoIA() {
   const bando = bandoEnTurno();
   if (enCurso || bando === null || !esDeLaIA(bando)) return;
   enCurso = true;
-  control.jugando = true;
+  control.jugando = true; renderAcciones();   // la barra pasa a la velocidad de su turno (ritmo.js)
   mostrado = null; state.sel = null; state.target = null; state.lastShot = null;   // lo que elijas desde aquí es para mirarlo
   const mia = ++jugada, sigo = () => mia === jugada && bandoEnTurno() === bando && esDeLaIA(bando);
   try {
@@ -146,7 +150,7 @@ export async function jugarTurnoIA() {
       hint(T.ia.activa(nombre(mejor.o), T.reaccion.iaDispara(nombre(mejor.d.blanco))));
       await esperar(control.pausa);
       await atacarCon(mejor.o, mejor.d.blanco, doShoot);
-      await esperar(control.pausa);
+      await esperar(control.pausa / 3);
       if (mejor.o.alive && mejor.o.ready) endActivation(mejor.o);
       return;
     }
@@ -161,6 +165,8 @@ export async function jugarTurnoIA() {
       if (!sigo()) return;
     }
     if (!plan) return;
+    await asentado();                        // lo último que hiciste tú termina de verse
+    if (!sigo()) return;
     const op = plan.op, texto = explicar(plan);
     mostrar(op);
     renderAll();
@@ -181,8 +187,10 @@ export async function jugarTurnoIA() {
         const ficha = mirando();
         mostrado = op;
         const ok = moverA(op, paso.x, paso.y, paso.accion);
+        if (ok && !ficha) seguir(op);           // con zoom, el mapa lo acompaña
         volverA(ficha);
-        await esperar(control.pausa);
+        await asentado();
+        await esperar(control.pausa / 2);
         if (!ok) break;
       } else if (paso.accion === "shoot" || paso.accion === "fight") {
         if (!paso.blanco.alive) break;
@@ -190,7 +198,7 @@ export async function jugarTurnoIA() {
         mostrar(op, paso.blanco); renderAll();
         await esperar(control.pausa / 2);
         await atacarCon(op, paso.blanco, paso.accion === "shoot" ? doShoot : doFight);   // espera a que se resuelva (y a tus decisiones)
-        await esperar(control.pausa);
+        await esperar(control.pausa / 3);
       }
     }
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda
@@ -211,7 +219,7 @@ export async function jugarTurnoIA() {
     return;
   } finally {
     if (mia === jugada) {
-      control.jugando = false; enCurso = false;
+      control.jugando = false; enCurso = false; renderAcciones();
       // su agente no se queda elegido: si no, tocar a uno tuyo lo marcaba como blanco de la computadora en vez de elegirlo
       if (state.sel && esDeLaIA(state.sel.team)) { state.sel = null; state.target = null; state.lastShot = null; renderAll(); }
     }
@@ -234,6 +242,7 @@ export function forzarTurnoIA() {
 }
 
 export function wireIA() {
+  wireRitmo(() => { cerrarEscenaCombate(); terminarMovimientos(); });
   const b = document.getElementById("iasugerir");
   if (b) b.onclick = () => sugerir();
   const j = document.getElementById("iajugar");

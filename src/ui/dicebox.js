@@ -19,6 +19,7 @@ import { TEAMNAME } from '../config.js';
 import { clearDice, diceTrays, mayRoll, onDiceRender, rerollDice, setHit, setRoll, tally, wasRerolled } from './dicetray.js';
 import { undoStack } from './panels.js';
 import { avisoHooks } from './dom.js';
+import { salidaDeSonido } from './sonido.js';
 import { atRest, handOffsets, shaker, slotSpots, speed, stepDice } from './dicephys.js';
 
 const S = 22, R = S / 2;           // die size and collision radius, px
@@ -37,26 +38,27 @@ function setSound(on) {
 }
 
 /* ---------- sound: clicks of filtered noise, made here (no audio files) ---------- */
-let ac = null, noise = null, lastClack = 0;
+let noise = null, lastClack = 0;
 function audio() {
-  if (!sound) return null;
+  const s = sound && salidaDeSonido();      // el mismo contexto y volumen que el resto del juego (⚙ Sonido)
+  if (!s) return null;
+  const ac = s.ctx;
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === "suspended") ac.resume();
     if (!noise) {
       noise = ac.createBuffer(1, Math.ceil(ac.sampleRate * 0.05), ac.sampleRate);
       const ch = noise.getChannelData(0);
       for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ch.length / 6));
     }
-    return ac;
+    return s;
   } catch (e) { return null; }
 }
 function click(vol, when = 0) {
-  const a = audio(); if (!a) return;
+  const s = audio(); if (!s) return;
+  const a = s.ctx;
   const t = a.currentTime + when, src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   src.buffer = noise; f.type = "bandpass"; f.frequency.value = rnd(1600, 4200); f.Q.value = 2.5;
   g.gain.value = vol;
-  src.connect(f); f.connect(g); g.connect(a.destination); src.start(t);
+  src.connect(f); f.connect(g); g.connect(s.maestro); src.start(t);
 }
 const rattle = n => { for (let i = 0; i < Math.min(n, 6); i++) click(rnd(0.15, 0.3), i * 0.014 + rnd(0, 0.02)); };
 function clack(s) {
@@ -418,6 +420,14 @@ function makeBox(side, dock) {
     else toSlots();
   }
 
+  // un toque en cualquier parte: los dados que ya saben su cara dejan de rodar
+  function saltar() {
+    if (!open || hand) return;
+    const r = dice.filter(d => d.mode === "rolling" && d.val != null);
+    for (const d of r) { d.vx = d.vy = d.vr = 0; d.face = d.val; }
+    if (r.length) settleT = 1;
+  }
+
   function show(on) {
     open = on;
     mat.hidden = !on;
@@ -439,7 +449,7 @@ function makeBox(side, dock) {
   mat.addEventListener("pointercancel", release);
   icon.onclick = () => show(!open);
   window.addEventListener("resize", () => { if (open) show(true); });
-  return { side, sync, show, updateBar, isOpen: () => open };
+  return { side, sync, show, saltar, updateBar, isOpen: () => open };
 }
 
 export function wireDiceBox() {
@@ -449,6 +459,7 @@ export function wireDiceBox() {
   }
   // cerrar el aviso de los dados cierra también las cajas
   avisoHooks.alCerrar = () => { for (const b of boxes) if (b.isOpen()) b.show(false); };
+  document.addEventListener("pointerdown", () => { for (const b of boxes) b.saltar(); }, { capture: true, passive: true });
   onDiceRender(() => { for (const b of boxes) b.sync(); });
   for (const b of boxes) b.sync();
 }

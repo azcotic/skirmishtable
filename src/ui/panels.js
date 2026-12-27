@@ -55,6 +55,7 @@ import { RULES, fmtIn, moveSpec } from '../rules/index.js';
 import { mayControl, online } from '../net/sync.js';
 import { showRoll } from './dicetray.js';
 import { escenaCombate, nombreColor } from './combate.js';
+import { sonar } from './sonido.js';
 import { fairNote, rollFor } from '../net/roll.js';
 import { renderMinis } from './minis.js';
 import { G, T, pulg } from '../i18n/es.js';
@@ -121,6 +122,7 @@ export async function ventanaArdides(momento, ctx) {
   for (const { d, bando } of candidatos(tray, momento, ctx).filter(({ d, bando }) => esDeLaIA(bando) && d.ia && d.ia(ctx))) {
     if (!activar(tray, bando, d.ardid, !!d.gratis, costeDe(d, ctx))) continue;
     logLine(d.gratis ? T.ventanaArdid.logEquipo(TEAMNAME[bando], d.ardid) : T.ventanaArdid.log(TEAMNAME[bando], d.ardid, costeDe(d, ctx)));
+    sonar("ardid");
     await d.efecto(ctx);
   }
   const c = candidatos(tray, momento, ctx).filter(({ bando }) => !esDeLaIA(bando) && mayControl({ team: bando }));
@@ -132,6 +134,7 @@ export async function ventanaArdides(momento, ctx) {
     if (no.includes(d.id)) silenciar(tray, bando, d.ardid);
     if (si.includes(d.id) && activar(tray, bando, d.ardid, !!d.gratis, costeDe(d, ctx))) {
       logLine(d.gratis ? T.ventanaArdid.logEquipo(TEAMNAME[bando], d.ardid) : T.ventanaArdid.log(TEAMNAME[bando], d.ardid, costeDe(d, ctx)));
+      sonar("ardid");
       await d.efecto(ctx); hechos.push(d);
     }
   }
