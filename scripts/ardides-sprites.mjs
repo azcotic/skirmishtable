@@ -24,7 +24,7 @@ const FACCIONES = {
   mp: ['#34450a', '#64820f', '#b4c41a', .34],   // Marines de Plaga
   cg: ['#2c4570', '#5480b0', '#10b8e8', .34],   // Caballeros Grises
   el: ['#2a4254', '#4f7890', '#e88c10', .34],   // Exploradores Lobo
-  ad: ['#084a72', '#0c8cc0', '#e0389c', .36],   // Aquelarre Disforme
+  ad: ['#053e5e', '#087ba6', '#e2a21c', .4],     // Aquelarre Disforme: azul de Marine Rúbrica y dorado
 };
 // lo que hay en cada celda de cada hoja, de izquierda a derecha y de arriba abajo (null: dibujada, aún sin usar)
 const HOJAS = {
