@@ -14,7 +14,7 @@ const KEY = "skirmishtable.options";
 // (calidad.js); off by default if the system asks for less motion
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const options = {panSpeed: 1, cardLayout: "chips", idle: calm ? "off" : "auto", despliegue: "turnos", activaciones: "alternas", orientacion: "auto", objetivosColocables: "no", escenaCombate: "si",
-  animaciones: calm ? "reducidas" : "si", vibracion: "si", velocidadIA: "x1"};
+  animaciones: calm ? "reducidas" : "si", vibracion: "si", velocidadIA: "x1", sonido: "bajo", ambiente: "no"};
 // only what the player set is stored, so a default (idle under reduced motion) stays a default
 let stored = {};
 try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; Object.assign(options, stored); } catch (e) {}
@@ -29,6 +29,8 @@ if (!["no", "si"].includes(options.objetivosColocables)) options.objetivosColoca
 if (!["no", "si"].includes(options.escenaCombate)) options.escenaCombate = "si";
 if (!["si", "reducidas"].includes(options.animaciones)) options.animaciones = calm ? "reducidas" : "si";
 if (!["si", "no"].includes(options.vibracion)) options.vibracion = "si";
+if (!["no", "bajo", "alto"].includes(options.sonido)) options.sonido = "bajo";
+if (!["no", "si"].includes(options.ambiente)) options.ambiente = "no";
 if (!["x1", "x2", "saltar"].includes(options.velocidadIA)) options.velocidadIA = "x1";
 const hooks = [];
 export const onOptionChange = fn => hooks.push(fn);
@@ -41,6 +43,10 @@ export function setOption(k, v) {
 }
 
 const OPTION_ROWS = [
+  {key: "sonido", label: T.opciones.sonido.label, help: T.opciones.sonido.help,
+   choices: [["no", T.opciones.sonido.no], ["bajo", T.opciones.sonido.bajo], ["alto", T.opciones.sonido.alto]]},
+  {key: "ambiente", label: T.opciones.ambiente.label, help: T.opciones.ambiente.help,
+   choices: [["no", T.opciones.ambiente.no], ["si", T.opciones.ambiente.si]]},
   {key: "vibracion", label: T.opciones.vibracion.label, help: T.opciones.vibracion.help,
    choices: [["si", T.opciones.vibracion.si], ["no", T.opciones.vibracion.no]]},
   {key: "animaciones", label: T.opciones.animaciones.label, help: T.opciones.animaciones.help,

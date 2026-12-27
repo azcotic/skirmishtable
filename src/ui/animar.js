@@ -24,9 +24,10 @@ import { boardToScreen, mover3D, view3D } from '../view3d/table3d.js';
 import { pintadoHooks } from './board.js';
 import { control, esDeLaIA } from './control.js';
 import { NS } from './dom.js';
-import { fxDeArma } from './fx-armas.js';
+import { fxDeArma, sonidoDeArma } from './fx-armas.js';
 import { options } from './options.js';
 import { tray } from './panels.js';
+import { sonar } from './sonido.js';
 import { vibrar } from './tacto.js';
 import { aVistaMesa, capaFx, hoja, seguir, transformRaiz } from './vista2d.js';
 
@@ -93,13 +94,15 @@ function dejarDeAndar(id) {
 // Justo antes de poner al agente en su destino (input.js): su ficha recorrerá la ruta en el siguiente pintado. ruta: [[x, y], ...]
 export function animarMovimiento(op, ruta) {
   dejarDeAndar(op.id);
-  if (reducidas() || saltando()) return;
+  if (saltando()) return;
+  if (reducidas()) { sonar("paso"); return; }
   const pts = [[op.x, op.y], ...ruta.map(p => [p[0], p[1]])].filter((p, i, l) => !i || Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) > 0.01);
   const [x, y] = pts[pts.length - 1], tramos = [0];
   for (let i = 1; i < pts.length; i++) tramos.push(tramos[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const largo = tramos[tramos.length - 1];
   if (largo < 0.1) return;
   const ms = Math.min(600, Math.max(250, 190 + largo * 48)) * prisa();
+  for (let t = 0; t < ms - 60; t += 140) sonar("paso", { demora: t / 1000, vol: 0.8 });
   andando.set(op.id, { x, y, pts, tramos, ms, reloj: setTimeout(() => dejarDeAndar(op.id), ms + 40) });
   if (view3D) mover3D(op.id, pts, tramos, ms);
 }
@@ -120,10 +123,12 @@ function alPintarFicha(op, g) {
 
 /* ---------- qué cambió desde el pintado anterior ---------- */
 const vistos = new Map();                    // id -> { op, w, vivo, x, y }
-let pv = null;                               // PV de cada bando en el pintado anterior
+let pv = null, ardides = 0;                  // PV de cada bando y ardides usados en el pintado anterior
 let cola = [], ocupado = false, escena = false, esperan = [];
 // ¿es de quien mira este teléfono? (con dos jugadores en el mismo, de ninguno)
 const mio = team => (control.ia !== null ? !esDeLaIA(team) : online() ? team === net.seat : false);
+
+const cuantosArdides = () => (tray.ardides || []).reduce((n, l) => n + (l || []).length, 0);
 
 function comparar() {
   const remoto = online() || state.replay;   // cada estado que llega trae agentes nuevos: se comparan por su id
@@ -150,11 +155,12 @@ function comparar() {
       if (nodo) { nodo.classList.add("fx-caido"); capaFx.appendChild(nodo); }
       cola.push({ t: "baja", id: o.id, team: o.team, en, nodo });
     }
+    if (cuantosArdides() > ardides) sonar("ardid");
     if (pv) for (const s of [0, 1]) if (tray.vp[s] > pv[s]) cola.push({ t: "pv", s, n: tray.vp[s] - pv[s] });
   }
   vistos.clear();
   for (const o of OPS) vistos.set(o.id, { op: o, w: o.wounds, vivo: o.alive && o.deployed !== false, x: o.x, y: o.y });
-  pv = [...tray.vp];
+  pv = [...tray.vp]; ardides = cuantosArdides();
   if (cola.length) setTimeout(procesar, 0);
 }
 
@@ -172,7 +178,7 @@ export function escenaAbierta(si) {
 export function registrarAtaque(c) {
   const de = o => ({ x: o.x, y: o.y, z: o.z || 0 });
   cola.push({ t: "ataque", tipo: c.tipo, a: c.a.id, b: c.b.id, de: de(c.a), en: de(c.b), armas: c.armas || [],
-    crit: c.atq.dice.includes(6), critB: c.tipo === "fight" && c.def.dice.includes(6) });
+    conEscena: options.escenaCombate !== "no", crit: c.atq.dice.includes(6), critB: c.tipo === "fight" && c.def.dice.includes(6) });
 }
 async function procesar() {
   if (ocupado || escena || !cola.length) return;
@@ -191,6 +197,8 @@ async function jugar(atq, hechos) {
   const pleno = !reducidas() && !saltando();
   if (atq) {
     if (atq.a !== atq.b) seguir(atq.en);     // con zoom, el blanco tiene que verse
+    // si ya sonó en la escena de combate, aquí va más bajo
+    sonar(sonidoDeArma(atq.armas[0], atq.tipo), { vol: atq.conEscena ? 0.45 : 1 });
     if (pleno) await dormir(trazado(atq));
     if (!danos.some(d => d.id === atq.b)) numero({ en: atq.en, n: 0 });
   }
@@ -202,10 +210,11 @@ async function jugar(atq, hechos) {
     // cuerpo a cuerpo los dos números salen pegados: cada uno se aparta hacia su lado
     const aparte = atq && atq.tipo === "fight" && delMismo ? (d.id === atq.b ? 1 : -1) * Math.sign(lugar(atq.en).x - lugar(atq.de).x || 1) * 20 : 0;
     numero({ ...d, crit, aparte }, (k - 1) * 160);
+    if (d.n > 0) sonar("impacto", { vol: 0.8 });
     if (d.n > 0) vibrar(mio(d.team) ? [35, 40, 55] : crit ? 45 : 20);
     if (crit && pleno) sacudir();
   }
-  for (const b of bajas) caer(b, pleno);
+  for (const b of bajas) { caer(b, pleno); sonar("baja"); }
   if (atq || danos.length || bajas.length) await dormir(saltando() ? 250 : (bajas.length ? 900 : 620) * prisa());
   const quedan = [];
   for (const p of pvs) { if (marcadorALaVista()) await volarPV(p, pleno); else quedan.push(p); }
@@ -311,7 +320,7 @@ async function volarPV({ s, n }, pleno) {
     const ya = casillaPV(s);                  // el marcador pudo redibujarse mientras volaban
     if (ya) ya.animate([{ transform: "scale(1)" }, { transform: "scale(1.6)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
   }
-  vibrar(15);
+  sonar("pv"); vibrar(15);
 }
 
 export function wireAnimar() {

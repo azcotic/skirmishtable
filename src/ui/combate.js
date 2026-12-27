@@ -12,8 +12,9 @@ import { COLOR_ALIADO, COLOR_ENEMIGO, esAliado } from '../config.js';
 import { retrato } from '../view3d/units.js';
 import { options } from './options.js';
 import { avisoHooks } from './dom.js';
-import { fxDeArma } from './fx-armas.js';
+import { fxDeArma, sonidoDeArma } from './fx-armas.js';
 import { escenaAbierta, registrarAtaque } from './animar.js';
+import { sonar } from './sonido.js';
 
 const esc = s => String(s).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 const lado = op => (esAliado(op.team) ? "ali" : "ene");
@@ -74,8 +75,12 @@ export function escenaCombate(c) {
     `<button class="ec-seguir" type="button">${E.continuar}</button>`;
   raiz.hidden = false; raiz.classList.remove("saliendo");
   document.body.classList.add("en-combate"); escenaAbierta(true);
+  sonar("dados");
   // al final de la caída de los dados, las barras bajan y el número de heridas cuenta hacia atrás
   setTimeout(() => {
+    if (raiz.hidden || raiz.classList.contains("saliendo")) return;   // se saltó
+    sonar(sonidoDeArma((c.armas || [])[0], c.tipo), { vol: 0.8 });
+    if (c.antes[1] !== c.b.wounds || c.antes[0] !== c.a.wounds) sonar("impacto", { demora: 0.12 });
     for (const s of raiz.querySelectorAll(".ec-lado")) {
       const i = s.querySelector(".ec-barra i"), h = s.querySelector(".ec-h b"), de = +s.dataset.h0, a = +s.dataset.h1;
       if (i) { i.style.width = i.dataset.a + "%"; i.className = tono(+i.dataset.a); }

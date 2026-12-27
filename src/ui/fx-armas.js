@@ -17,3 +17,5 @@ export function fxDeArma(nombre, tipo) {
   for (const [re, fx] of TABLA_FX) if (re.test(nombre || "")) return fx;
   return tipo === "fight" ? "corte" : "bolter";
 }
+// el sonido de esa arma (sonido.js): el mismo reparto; lo que aplasta suena a golpe
+export const sonidoDeArma = (nombre, tipo) => (fx => (fx === "impacto" ? "golpe" : fx))(fxDeArma(nombre, tipo));

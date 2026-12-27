@@ -22,6 +22,7 @@ import { setTeam } from '../view3d/units.js';
 import { renderMinis } from './minis.js';
 import { setOption } from './options.js';
 import { hostGame, net, online } from '../net/sync.js';
+import { sonar } from './sonido.js';
 import { cerrarHoja } from './sidepanel.js';
 import { control, esDeLaIA } from './control.js';
 import { despliegueActivo, pista, setAlTerminarDespliegue } from './despliegue.js';
@@ -1014,6 +1015,9 @@ export function abrirFin() {
   paso = "fin"; pila.length = 0;
   el.hidden = false;
   render();
+  // victoria o derrota de quien mira este teléfono; con dos jugadores en el mismo, siempre hay quien celebra
+  const { ganador } = resultadoFinal(), yo = control.ia !== null ? 1 - control.ia : online() ? net.seat : ganador;
+  sonar(ganador === null ? "ardid" : ganador === yo ? "victoria" : "derrota");
 }
 function comprobarFin() {
   if (finMostrado || despliegueActivo() || !OPS.some(o => o.deployed !== false)) return;

@@ -54,6 +54,7 @@ import { wireFicha } from './ui/ficha.js';
 import { wireIA } from './ui/ia.js';
 import { wireAnimar } from './ui/animar.js';
 import { wireTacto } from './ui/tacto.js';
+import { estadoSonido, medirSonidos, sonar, wireSonido } from './ui/sonido.js';
 import { wireReaccion } from './ui/reaccion.js';
 import { registrarComandos } from './data/teams/index.js';
 registrarComandos();              // perfiles reales de Garra Némesis y Aquelarre Disforme (KINDS y WPN)
@@ -77,6 +78,7 @@ aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
 antesDePintar.push(revisarOrdenes);   // la orden cambiada y no usada vuelve atrás si se activa a otro
 wireAnimar();                     // fichas que caminan, disparos, daño y PV que vuelan (src/ui/animar.js)
+wireSonido();                     // efectos sintetizados; el audio arranca con el primer toque (src/ui/sonido.js)
 wireTacto();                      // vibración al confirmar
 wireAnclaje();                    // las decisiones de tirada, en una tarjeta junto al agente que decide
 wireOpMenu();
@@ -159,6 +161,6 @@ if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 // Debug/test handle: live views of the engine modules and UI state, for the browser
 // console and the Playwright tests (e.g. skirmishtable.movement.findPath(...)).
 revisarRuta();                  // si la dirección es #/encuadres (solo desarrollo)
-window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState,
+window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState, sonido: { estado: estadoSonido, medir: medirSonidos, sonar },
   // solo lectura, para el banco de rendimiento (scripts/rendimiento.mjs): bytes de la mesa 3D y miniaturas pendientes
   rendimiento: { modelos: progresoModelos, miniaturasPendientes, alcance: alcanceStats } };
