@@ -14,7 +14,7 @@ self.addEventListener('activate', ev => {
 self.addEventListener('fetch', ev => {
   const req = ev.request, url = new URL(req.url);
   // los iconos de habilidades (dibujo propio): su dirección lleva la versión, así que la guardada nunca queda vieja
-  if (req.method === 'GET' && url.origin === self.location.origin && /\/iconos\/[a-z]+\.webp$/.test(url.pathname)) {
+  if (req.method === 'GET' && url.origin === self.location.origin && /\/iconos\/[a-z-]+\.webp$/.test(url.pathname)) {
     ev.respondWith(caches.open(CACHE).then(async k => {
       const g = await k.match(req); if (g) return g;
       const r = await fetch(req);

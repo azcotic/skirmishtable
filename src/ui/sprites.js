@@ -1,23 +1,36 @@
 /**
- * El sprite de una habilidad (ardid, regla de agente, táctica o acción única): public/iconos/<facción>.webp, una hoja por facción que
- * genera scripts/ardides-sprites.mjs. El mismo icono cambia de colores y de fondo según la facción.
+ * El sprite de una habilidad (ardid, regla de agente, táctica o acción única): un solo <span> con dos imágenes de fondo que genera
+ * scripts/ardides-sprites.mjs. Encima, la silueta (public/iconos/<facción>.webp, o comunes.webp si la comparten varias); debajo, el
+ * camuflaje de la facción (fondo-<facción>.webp), del que cada icono enseña siempre el mismo trozo. El canto lo pone src/ardides.css.
  * Las que aún no tienen dibujo llevan el emblema de su comando en el mismo marco (.sprite.sin en src/ardides.css).
  */
-import { COLUMNAS, HOJAS, SPRITES } from '../data/ardides-sprites.js';
+import { CELDAS, COLUMNAS, FONDOS, HOJAS, SPRITES } from '../data/ardides-sprites.js';
 import { emblemaDe } from './facciones.js';
 
 const CLAVE = { '2591533422': 'cg' };   // Caballeros Grises: sin emblema propio todavía
 const claveDe = idComando => CLAVE[idComando] || emblemaDe(idComando);
 // sin el costo ni el asterisco de las reglas de agente: «Tañido de gong (1 PA)», «Cazacabezas*»
 export const nombreBase = id => String(id).replace(/\s*\([^)]*\)\s*$/, '').replace(/\*$/, '').trim();
-const indice = (id, idComando) => { const s = SPRITES[claveDe(idComando)] || {}; return s[id] ?? s[nombreBase(id)]; };
+// { hoja, i }: primero el dibujo de la facción y, si no tiene, el común
+function lugar(id, idComando) {
+  const f = claveDe(idComando);
+  if (!FONDOS[f]) return null;
+  for (const hoja of [f, 'comunes']) for (const n of [id, nombreBase(id)]) { const i = (SPRITES[hoja] || {})[n]; if (i !== undefined) return { hoja, i }; }
+  return null;
+}
+const pct = v => +(v * 100).toFixed(2) + '%';
+// El trozo de camuflaje del icono i: una celda distinta de la de sus vecinos, algo corrida para que no se repita igual
+function trozo(i) {
+  const n = CELDAS * CELDAS, k = i * 7 % n, corre = m => (i * m % 1 - .5) * .3;
+  return `${pct((k % CELDAS + corre(.618)) / (CELDAS - 1))} ${pct((Math.floor(k / CELDAS) + corre(.755)) / (CELDAS - 1))}`;
+}
 
-export const haySprite = (id, idComando) => indice(id, idComando) !== undefined;
+export const haySprite = (id, idComando) => !!lugar(id, idComando);
 // id: nombre oficial del ardid o la regla, o id de la acción, táctica o doctrina
 export function sprite(id, idComando, clase = '') {
-  const i = indice(id, idComando), e = emblemaDe(idComando);
-  if (i === undefined) return `<span class="sprite sin ${clase}" aria-hidden="true"><i class="${e ? `emb-${e}` : ''}"></i></span>`;
-  const { url, filas } = HOJAS[claveDe(idComando)];
-  const x = (i % COLUMNAS) / (COLUMNAS - 1) * 100, y = filas > 1 ? Math.floor(i / COLUMNAS) / (filas - 1) * 100 : 0;
-  return `<span class="sprite ${clase}" aria-hidden="true" style="background-image:url('${url}');background-size:${COLUMNAS * 100}% ${filas * 100}%;background-position:${x.toFixed(3)}% ${y.toFixed(3)}%"></span>`;
+  const s = lugar(id, idComando);
+  if (!s) { const e = emblemaDe(idComando); return `<span class="sprite sin ${clase}" aria-hidden="true"><i class="${e ? `emb-${e}` : ''}"></i></span>`; }
+  const { hoja, i } = s, { url, filas } = HOJAS[hoja], x = i % COLUMNAS / (COLUMNAS - 1), y = filas > 1 ? Math.floor(i / COLUMNAS) / (filas - 1) : 0;
+  return `<span class="sprite ${clase}" aria-hidden="true" style="background-image:url('${url}'),var(--sp-borde),url('${FONDOS[claveDe(idComando)]}');` +
+    `background-size:${COLUMNAS * 100}% ${filas * 100}%,100% 100%,${CELDAS * 100}% ${CELDAS * 100}%;background-position:${pct(x)} ${pct(y)},0 0,${trozo(hoja === 'comunes' ? i + 5 : i)}"></span>`;
 }

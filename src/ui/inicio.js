@@ -314,11 +314,11 @@ const opcion = (v, titulo, desc = "", { activa = false, deshabilitada = false, e
 // Gambito de los Nodos de obeliscos (Círculo Canóptico): colocarlos (1.er PI) o moverlos hasta 3″ (los siguientes)
 function gambitoNodosHTML(lado, mio) {
   if (!juegaCC(lado)) return "";
-  const N = T.canoptico, colocar = faltanNodos(lado);
-  const escab = puedeEscabullirse(lado) ? opcion("cc:escabullirse", N.escabullirseNombre, N.escabullirseDesc, { deshabilitada: !mio }) : "";
+  const N = T.canoptico, colocar = faltanNodos(lado), dib = id => sprite(id, (teamOf(lado) || {}).id);
+  const escab = puedeEscabullirse(lado) ? opcion("cc:escabullirse", dib("Escabullirse incesantemente") + N.escabullirseNombre, N.escabullirseDesc, { deshabilitada: !mio }) : "";
   if (!colocar && tray.tp <= 1) return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3><p class="pant-nota">${N.colocados}</p>${escab}</div>`;
   return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3>` +
-    opcion("nodos:gambito", colocar ? N.gambitoColocar : N.gambitoMover, colocar ? N.gambitoColocarDesc : N.gambitoMoverDesc, { deshabilitada: !mio }) + escab + "</div>";
+    opcion("nodos:gambito", dib("nodos") + (colocar ? N.gambitoColocar : N.gambitoMover), colocar ? N.gambitoColocarDesc : N.gambitoMoverDesc, { deshabilitada: !mio }) + escab + "</div>";
 }
 function notaPlan(lado) {
   const f = formacion(lado);
@@ -500,11 +500,11 @@ function contenido() {
       const t = teamOf(lado), lista = (t && ARDIDES[t.id] && ARDIDES[t.id].estrategia) || [];
       const usados = (tray.ardides && tray.ardides[lado]) || [];
       // Tormenta elemental (Exploradores Lobo): gambito estratégico gratis, colocar o mover el marcador de Tormenta
-      const gambito = (bandoLobos(lado) ? opcion("tormenta", esc(T.lobos.gambitoNombre), esc(T.lobos.gambitoDesc), { activa: !!(tray.tormentaPI && tray.tormentaPI[lado] === tray.tp), deshabilitada: !mio }) : "")
+      const gambito = (bandoLobos(lado) ? opcion("tormenta", sprite("tormenta", t.id) + esc(T.lobos.gambitoNombre), esc(T.lobos.gambitoDesc), { activa: !!(tray.tormentaPI && tray.tormentaPI[lado] === tray.tp), deshabilitada: !mio }) : "")
         // Sin parar (Lobo Fenrisiano): gambito, una vez por batalla, un movimiento libre
-        + (fenrisianoSinParar(lado) ? opcion("sinparar", esc(T.lobos.sinPararNombre), esc(T.lobos.sinPararGambito), { deshabilitada: !mio }) : "")
+        + (fenrisianoSinParar(lado) ? opcion("sinparar", sprite("sinparar", t.id) + esc(T.lobos.sinPararNombre), esc(T.lobos.sinPararGambito), { deshabilitada: !mio }) : "")
         // Armadura de plata verdadera (Caballeros Grises): gambito, elegir el agente que la lleva
-        + (bandoConPlata(lado) ? opcion("plata", esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "")
+        + (bandoConPlata(lado) ? opcion("plata", sprite("plata", t.id) + esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "")
         // ¡Al ataque! (Expoliagores Impíos): gambito del Cuernoférreo, Correr libre para un grupo de Expoliagores
         + (tieneAlAtaque(lado) ? opcion("fg:alataque", sprite("alataque", t.id) + esc(T.fellgor.alAtaqueNombre), esc(T.fellgor.alAtaqueDesc), { activa: alAtaqueUsado(lado), deshabilitada: !mio || !puedeAlAtaque(lado) }) : "");
       const c = comandoPorId(t && t.id);

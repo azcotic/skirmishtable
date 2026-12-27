@@ -3,8 +3,11 @@
  * (tirada.js), el panel de habilidades (habilidades.js) y los sprites (sprites.js, scripts/ardides-sprites.mjs).
  * Mismo metal y latón que la HUD (hud.css). Se carga la última.
  * ===================================================================================================== */
-.sprite { display: inline-block; flex: none; width: 48px; height: 48px; background-color: #16242a; background-repeat: no-repeat;   /* la hoja la pone sprites.js; mientras baja, un cuadro oscuro */
-  image-rendering: auto !important; }   /* 96 px por sprite: a su tamaño o menos, sin escalones */
+/* las imágenes (silueta encima, camuflaje debajo) las pone sprites.js; mientras bajan, un cuadro oscuro. El canto de la ficha y los
+   bordes oscurecidos son de aquí: el degradado va entre las dos y el filo, en --sp-canto (quien ponga otra sombra lo suma) */
+.sprite { --sp-borde: radial-gradient(circle farthest-corner, transparent 47%, rgba(0, 0, 0, .5)); --sp-canto: inset 0 0 0 1px rgba(0, 0, 0, .6), inset 0 0 0 1.5px rgba(255, 255, 255, .18);
+  display: inline-block; flex: none; width: 48px; height: 48px; background-color: #16242a; background-repeat: no-repeat, no-repeat, repeat; box-shadow: var(--sp-canto);
+  image-rendering: auto !important; }   /* 144 px por silueta: a su tamaño o menos, sin escalones */
 /* sin dibujo propio todavía: el emblema del comando en el mismo marco */
 .sprite.sin { background: radial-gradient(circle at 50% 42%, #22343e, #0a1216 75%); border: 2px solid var(--h-laton-osc, #6e5126); box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #000; box-sizing: border-box; }
 .sprite.sin i { display: block; width: 100%; height: 100%; background-position: center; background-size: 78%; background-repeat: no-repeat; image-rendering: pixelated; }
@@ -38,6 +41,7 @@
 .ar-carta { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-width: 0; padding: 10px 6px 8px; cursor: pointer;
   border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; color: var(--h-texto); text-shadow: none;
   transition: transform .1s, filter .15s; }
+.ar-carta .sprite, .tar .sprite { --sp-canto: inset 0 0 0 1px rgba(0, 0, 0, .6), inset 0 0 0 2px rgba(255, 255, 255, .25); }
 .ar-carta .sprite { width: 96px; height: 96px; filter: drop-shadow(0 3px 0 #000); transition: transform .15s; }
 .ar-carta b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.05em; align-content: center;
   font: 700 16px/1.02 "Big Shoulders", sans-serif; letter-spacing: .02em; text-align: center; color: #ecd9ac; text-shadow: 0 1px 0 #000; }
@@ -53,7 +57,7 @@
 .ar-coste { position: absolute; z-index: 1; top: 5px; right: 5px; width: 30px; height: 30px; display: grid; place-items: center; font: 800 16px/1 "Big Shoulders", sans-serif; color: #1a1004;
   background: radial-gradient(circle at 35% 30%, #fff2c0, var(--h-oro) 60%, #8a5a14); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 /* en uso: brasas alrededor y el rótulo estampado */
-.ar-carta.usada .sprite { box-shadow: 0 0 0 2px #000, 0 0 18px 3px rgba(95, 224, 138, .6); }
+.ar-carta.usada .sprite { box-shadow: var(--sp-canto), 0 0 0 2px #000, 0 0 18px 3px rgba(95, 224, 138, .6); }
 .ar-carta em { position: absolute; z-index: 1; left: 50%; top: 84px; transform: translateX(-50%) rotate(-5deg); padding: 1px 10px; font: 800 14px/1.2 "Big Shoulders", sans-serif; font-style: normal;
   letter-spacing: .12em; text-transform: uppercase; color: #06180c; background: #5fe08a; border: 2px solid #06180c; box-shadow: 0 0 0 1px #5fe08a; }
 
@@ -123,3 +127,4 @@ dialog.tirada .tar h2::before, dialog.tirada .tar h2::after { display: none; }
 .as-ic.con-sprite .sprite { width: 28px; height: 28px; image-rendering: auto !important; }
 .mtip .sprite { float: left; margin: 0 8px 4px 0; }
 .fm2-op .sprite, .pant-op .sprite { width: 40px; height: 40px; }
+.pant-op-t .sprite { margin-right: 10px; vertical-align: middle; }
