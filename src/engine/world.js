@@ -84,6 +84,14 @@ export const ajustesAgente = [];
 export const ajustarAgente = op => { for (const f of ajustesAgente) f(op); return op; };
 // The starting roster, every operative fresh in its side's drop zone (default: six a side).
 export function rosterInit(defs = DEFAULT_ROSTER) {
+  if (!MAP) {   // sin mapa todavía: solo quiénes son; buildWorld los coloca al cargarlo
+    OPS = defs.map(([id, team, name, kind, opciones]) => {
+      const op = mkOp(id, team, name, kind, 0, 0);
+      if (opciones && Object.keys(opciones).length) { op.opciones = { ...opciones }; ajustarAgente(op); }
+      return op;
+    });
+    return;
+  }
   const spawns = MAP && MAP.spawns ? MAP.spawns.map(s => s.slice()) : [autoSpawn(0), autoSpawn(1)];
   for (const team of [0, 1]) {   // more operatives than the map has spots for: find more
     const want = defs.filter(d => d[1] === team).length - spawns[team].length;

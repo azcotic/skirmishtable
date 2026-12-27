@@ -29,3 +29,12 @@ export function inlineIntoHtml() {
   };
 }
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// three.js y sus controles (los <script src="https://…"> de index.html) con `defer`: el navegador pinta la página sin esperar
+// al CDN. Se ejecutan en orden y antes que el módulo de la app, así que window.THREE sigue estando cuando arranca main.js.
+export function aplazarCDN() {
+  return {
+    name: 'aplazar-cdn',
+    transformIndexHtml: { order: 'pre', handler: html => html.replace(/<script src="https:/g, '<script defer src="https:') },
+  };
+}
