@@ -1,8 +1,8 @@
 /**
  * Threat overlay while dragging: the charge zone and the cover-broken zone of every enemy
  * that hasn't activated yet (engine/threat.js), painted once into a canvas that the 2D map
- * shows as an <image> and the 3D table lays on the board as a texture. Three looks to
- * compare, picked in the view bar:
+ * shows as an <image> and the 3D table lays on the board as a texture. Four looks, picked in the view bar:
+ *   edge     — the default: only the charge zone's red border, so the map stays readable
  *   bands    — charge = solid red tint with a red edge; cover broken = amber stripes
  *   outlines — just the two edges (red thick, amber thin) over a faint wash
  *   warn     — no zones; only the landing ghost, its label and lines to the threats
@@ -25,7 +25,7 @@ function pref(name, opts, dflt) {
   try { const v = localStorage.getItem(key); state[name] = v in opts ? v : dflt; } catch { state[name] = dflt; }
   return v => { state[name] = v; try { localStorage.setItem(key, v); } catch { /* private window: just don't remember */ } };
 }
-export const setThreatStyle = pref("threatStyle", THREAT_STYLES, "bands");
+export const setThreatStyle = pref("threatStyle", THREAT_STYLES, "edge");
 export const setThreatStrength = pref("threatStrength", THREAT_STRENGTHS, "soft");
 // still arrows by default for anyone who asked their system for reduced motion
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -44,7 +44,7 @@ export function wireThreatPicker(redraw) {
   const key = document.getElementById("threatkey");
   key.onmouseenter = () => {
     const L = threatLegend();
-    key.title = T.amenaza.leyenda(L.charge, L.close);
+    key.title = T.amenaza.leyenda(L.charge, state.threatStyle === "edge" ? null : L.close);
   };
 }
 // The zones for the active drag (null when there's nothing to show), plus who threatens
@@ -144,7 +144,17 @@ export function threatCanvas(map, style) {
   };
   const cover = sd => Math.max(0, Math.min(1, sd + 0.5));                   // 1 px soft fill edge
   const line = (sd, half) => Math.max(0, Math.min(1, half + 0.5 - Math.abs(sd)));   // a line 2*half px wide
+  const borde = style === "edge", N = [12, 4, 3];   // el borde rojo solo, con un filo oscuro para que se lea sobre la foto
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (borde) {
+      const k = j * nx + i;
+      if (!ch.e[k]) continue;
+      for (let v = 0; v < P; v++) for (let u = 0; u < P; u++) {
+        const X = i * P + u, Y = j * P + v, o = (Y * W + X) * 4, sd = sdist(ch, (X + 0.5) / P - 0.5, (Y + 0.5) / P - 0.5);
+        put(o, N, 0.55 * line(sd, 4.4)); put(o, [255, 74, 48], a(0.95) * line(sd, 2.6));
+      }
+      continue;
+    }
     const k = j * nx + i, inCl = cl.f[k] > 1e-3, inCh = ch.f[k] > 1e-3;
     if (!inCh && !inCl) continue;
     for (let v = 0; v < P; v++) for (let u = 0; u < P; u++) {

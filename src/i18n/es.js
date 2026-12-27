@@ -2546,7 +2546,7 @@ export const T = {
 
   // zonas de amenaza al arrastrar (threat.js)
   amenaza: {
-    estilos: { bands: 'Bandas', outlines: 'Contornos', warn: 'Solo aviso', off: 'No' },
+    estilos: { edge: 'Solo el borde', bands: 'Bandas', outlines: 'Contornos', warn: 'Solo aviso', off: 'No' },
     intensidad: { faint: 'Suave', soft: 'Media', bold: 'Intensa' },
     rutas: { flow: 'Trazos en movimiento', comet: 'Cometas', arrow: 'Flechas', line: 'Líneas rectas' },
     leyenda: (carga, cerca) => [carga && `rojo: ${carga}`, cerca && `franjas ámbar: ${cerca}`].filter(Boolean).join('\n') +

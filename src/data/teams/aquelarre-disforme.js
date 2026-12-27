@@ -127,7 +127,7 @@ export default {
       equipo: ["balas", "pergaminos", "granadasEspeciales"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
     { id: "recomendado:ad-muro-rubrica", nombre: "Muro Rúbrica", desc: "Lentos pero muy resistentes (2+): avanzar y aguantar.",
       agentes: ["hechiceroTempireo", "tiradorRubrica", "portaiconoRubrica", "combatienteRubrica", "combatienteRubrica"],
-      faccion: { 0: { dones: "hinchazon" }, 1: { armasTirador: "lanzallamasD" } },
+      faccion: { 0: { dones: "hinchazon" }, 1: { armasTirador: "canon" } },
       equipo: ["tunicas", "balas", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
     { id: "recomendado:ad-horda-tzaangor", nombre: "Horda Tzaangor", desc: "Muchos Tzaangor rápidos (cada uno cuenta como media selección) y un hechicero.",
       agentes: ["hechiceroDestino", "campeonTzaangor", "portacuernoTzaangor", "portaiconoTzaangor",
