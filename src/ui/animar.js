@@ -169,8 +169,9 @@ function comparar() {
 /* ---------- la cola: un ataque y lo que causó, juntos ---------- */
 const libre = () => !escena && !ocupado && !andando.size && !cola.some(e => e.t !== "pv");
 function avisar() { if (esperan.length && libre()) { const l = esperan; esperan = []; for (const f of l) f(); } }
-// Se cumple cuando la mesa se quedó quieta: la computadora lo espera antes de seguir (ia.js). Nunca más de 8 s.
-export const asentado = () => (libre() ? Promise.resolve() : Promise.race([new Promise(r => esperan.push(r)), dormir(8000)]));
+// Se cumple cuando la mesa se quedó quieta: la computadora lo espera antes de seguir (ia.js). Nunca más de 8 s,
+// salvo con la escena de combate abierta: esa la cierra el jugador.
+export const asentado = () => (libre() ? Promise.resolve() : Promise.race([new Promise(r => esperan.push(r)), (async () => { do await dormir(8000); while (escena); })()]));
 // La escena de combate se abre o se cierra (combate.js)
 export function escenaAbierta(si) {
   if (si) { escena = true; return; }

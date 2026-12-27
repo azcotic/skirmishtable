@@ -2,8 +2,8 @@
  * Escena de combate (estilo "Advance Wars"): al resolverse un disparo o un combate cuerpo a cuerpo, una pantalla completa
  * muestra al atacante a la izquierda y al defensor a la derecha (borde verde = aliado, rojo = enemigo) con sus barras de
  * heridas, el tapete con los dados de las dos tiradas en el centro y, debajo, un resumen corto. Las barras bajan al
- * final y la escena se va sola a los 3,5 s (algo más si contaron reglas de arma) o con un toque en cualquier parte (en el turno de la computadora a velocidad Rápida,
- * antes; con Saltar no sale). Se apaga en ⚙ ("Escena de combate").
+ * final y la escena se queda hasta que el jugador toca en cualquier parte; la computadora espera (animar.js, asentado). En su turno a
+ * velocidad Rápida se va sola; con Saltar no sale. Se apaga en ⚙ ("Escena de combate").
  *
  * Solo dibuja: las reglas y el registro siguen en panels.js. Devuelve true si se mostró (entonces panels.js no lanza el
  * aviso de texto, que taparía los dados).
@@ -43,6 +43,7 @@ function fx(lado, tipo, retraso) {
 }
 
 let cierre = null, golpe = null, salida = null, raiz = null;
+let lista = 0;   // hasta entonces no la cierra un toque: el de Disparar o el de la última decisión podría caer encima
 function ocultar() {
   clearTimeout(cierre); clearTimeout(golpe); cierre = null;
   if (!raiz || raiz.hidden) return;
@@ -68,7 +69,7 @@ export function escenaCombate(c) {
   const conEscena = options.escenaCombate !== "no" && !saltandoIA() && typeof document !== "undefined";
   registrarAtaque({ ...c, conEscena });   // en el mapa: trazado, impacto y daño, al cerrarse la escena
   if (!conEscena) return false;
-  if (!raiz) { raiz = document.createElement("div"); raiz.id = "escenacombate"; raiz.className = "escenacombate"; raiz.hidden = true; document.body.appendChild(raiz); raiz.addEventListener("click", ocultar); }
+  if (!raiz) { raiz = document.createElement("div"); raiz.id = "escenacombate"; raiz.className = "escenacombate"; raiz.hidden = true; document.body.appendChild(raiz); raiz.addEventListener("click", () => { if (performance.now() >= lista) ocultar(); }); }
   const E = T.escenaCombate, f = c.tipo === "fight";
   // de pie es un duelo vertical: el aliado abajo y el enemigo arriba (como en el mapa), cada uno con sus dados al lado (ficha.css)
   raiz.classList.toggle("a-abajo", lado(c.a) === "ali" || lado(c.b) !== "ali");
@@ -104,7 +105,9 @@ export function escenaCombate(c) {
   // cada regla que contó cae como un sello, una tras otra, con su golpe y su vibración
   const nr = (c.reglas || []).length, prop = !control.jugando;
   for (let i = 0; i < nr; i++) setTimeout(() => { if (!raiz.hidden && !raiz.classList.contains("saliendo")) { sonar("pv", { vol: 0.6 }); if (prop) vibrar(18); } }, 1150 + i * 230);
-  clearTimeout(cierre); cierre = setTimeout(ocultar, (3500 + nr * 450) * v);
+  // se queda hasta que el jugador la cierre: hay cosas que leer. Solo se va sola en el turno de la computadora a velocidad Rápida
+  clearTimeout(cierre); cierre = v < 1 ? setTimeout(ocultar, (3500 + nr * 450) * v) : null;
+  lista = performance.now() + 700;
   return true;
 }
 export const cerrarEscenaCombate = ocultar;
