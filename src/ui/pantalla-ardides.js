@@ -16,21 +16,22 @@ const variantes = (titulo, lista, comando, bloqueado) => `<div class="ar-var"><h
 
 /**
  * d: { titulo, equipo, comando (id), pm, cartas: [{ v, nombre, desc, coste, base, usado, puede, extra: html | variantes }], elegida (v),
- *      gambitos (html), pestana: 'ardides' | 'gambitos', aviso (falta algo en los gambitos), bloqueado, nota, botones (html del pie) }
+ *      gambitos (html), pestana: 'ardides' | 'gambitos', aviso (falta algo en los gambitos), pestanas: [[id, texto]] propias, sello (texto de los usados), soloVer (sin botón de usar), bloqueado, nota, botones (html del pie) }
  */
 export function pantallaArdides(d) {
   const c = d.cartas.find(x => x.v === d.elegida) || d.cartas[0], e = emblemaDe(d.comando), enGambitos = d.gambitos && d.pestana === 'gambitos';
   const fichas = Array.from({ length: Math.min(6, d.pm) }, () => '<i></i>').join('');
   const carta = x => `<button class="ar-carta${x === c ? ' elegida' : ''}${x.usado ? ' usada' : ''}${!x.usado && !x.puede ? ' no' : ''}" data-ar="${esc(x.v)}" aria-pressed="${x === c}">` +
     `${sprite(x.nombre, d.comando, 'grande')}<b>${esc(x.nombre)}</b>` +
-    (x.usado ? `<em>${E.activo}</em>` : `<span class="ar-coste" aria-label="${esc(E.coste(x.coste))}">${x.coste}</span>`) + '</button>';
+    (x.usado ? `<em>${d.sello || E.activo}</em>` : `<span class="ar-coste" aria-label="${esc(E.coste(x.coste))}">${x.coste}</span>`) + '</button>';
   const detalle = c ? `<section class="ar-det" aria-live="polite"><h3>${esc(c.nombre)}</h3>` +
     `<p>${esc(c.desc || E.sinDesc)}</p>${c.coste < c.base ? `<p class="ar-nota">${esc(T.ardidesAM.heroicoCoste)}</p>` : ''}` +
     `${c.variantes ? variantes(c.variantes.titulo, c.variantes.lista, d.comando, d.bloqueado) : ''}${c.extra || ''}</section>` : '';
-  const usar = c && !enGambitos && !d.bloqueado
+  const usar = c && !enGambitos && !d.bloqueado && !d.soloVer
     ? `<button class="ar-usar${c.usado ? ' devolver' : ''}" data-v="${esc(c.v)}"${c.usado || c.puede ? '' : ' disabled'}>${esc(c.usado ? E.devolver : c.puede ? E.usar(c.coste) : E.sinPM)}</button>` : '';
-  const pestanas = d.gambitos ? `<div class="ar-tabs" role="tablist">` +
-    [['ardides', E.tabArdides], ['gambitos', E.tabGambitos]].map(([k, n]) => `<button role="tab" data-artab="${k}" aria-selected="${(enGambitos ? 'gambitos' : 'ardides') === k}">${n}${k === 'gambitos' && d.aviso ? '<i aria-hidden="true">!</i>' : ''}</button>`).join('') + '</div>' : '';
+  const dos = d.pestanas ? `<div class="ar-tabs" role="tablist">${d.pestanas.map(([k, n]) => `<button role="tab" data-artab="${k}" aria-selected="${d.pestana === k}">${n}</button>`).join('')}</div>` : '';
+  const pestanas = dos || (d.gambitos ? `<div class="ar-tabs" role="tablist">` +
+    [['ardides', E.tabArdides], ['gambitos', E.tabGambitos]].map(([k, n]) => `<button role="tab" data-artab="${k}" aria-selected="${(enGambitos ? 'gambitos' : 'ardides') === k}">${n}${k === 'gambitos' && d.aviso ? '<i aria-hidden="true">!</i>' : ''}</button>`).join('') + '</div>' : '');
   return `<div class="ar">
     <header class="ar-cab"><span class="ar-emb${e ? ` emb-${e}` : ''}" aria-hidden="true"></span>
       <div class="ar-tit"><h2>${esc(d.titulo)}</h2><p>${esc(d.equipo)}</p></div>

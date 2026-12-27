@@ -215,8 +215,16 @@ export const T = {
     verFicha: nombre => `Ver la ficha completa de ${nombre}`,
     heridasAria: (h, max) => `${h} de ${max} heridas`,
     armaAria: nombre => `Arma en mano: ${nombre}. Toca para ver sus reglas`,
-    ataques: 'A',
+    ataques: 'A', enUso: 'En uso', gana: r => r.length === 1 ? `+${r[0]}` : `+${r.length} reglas`,
+    ganada: 'por un ardid o habilidad', ahora: 'Ahora mismo gana',
     masIconos: n => `${n} habilidades más: toca para verlas en la ficha completa`,
+  },
+
+  // la tarjeta que sale al tocar un nombre del registro (src/ui/registro.js)
+  registroCtx: {
+    cerrar: 'Cerrar', varios: 'Hay varios:', ardid: 'Ardid', habilidad: 'Habilidad', regla: 'Regla de arma',
+    apostado: 'Apostado', usado: 'Usado', oculto: 'Ocultarse', trabado: 'Trabarse', sinDesplegar: 'Sin desplegar',
+    bando: (pv, pm) => `${pv} ${G.pv.abrev} · ${pm} ${PM}`,
   },
 
   // menú único ☰ (src/ui/menuunico.js)
@@ -266,7 +274,7 @@ export const T = {
   },
 
   ayuda: {
-    inicioToque: 'Toca un agente para seleccionarlo, elige Mover o Correr en la barra y toca el destino en la mesa; toca de nuevo el mismo punto para confirmar. La app busca la ruta rodeando o trepando el terreno y calcula su costo según las reglas.',
+    inicioToque: 'Toca a uno de tus agentes para activarlo. Para moverlo, elige Mover, toca el destino y tócalo otra vez para confirmar.',
     inicio: 'Arrastra un agente para moverlo: la app busca la ruta rodeando o trepando el terreno y calcula su costo según las reglas. Toca un agente para seleccionarlo.',
   },
 
@@ -675,7 +683,8 @@ export const T = {
   glosarioPM: PM,
   pantallaArdides: {
     pm: n => `Tienes ${n} ${PM}`, coste: n => `Cuesta ${n} ${PM}`,
-    activo: 'En uso', usar: n => n ? `Usar · ${n} ${PM}` : 'Usar gratis', devolver: `Devolver`, sinPM: `Sin ${PM}`,
+    activo: 'En uso', usado: 'Usado', tabEstrategia: 'Estrategia', tabTiroteo: 'Tiroteo',
+    notaEstrategia: 'Se eligen al empezar cada punto de inflexión y duran hasta que termina.', usar: n => n ? `Usar · ${n} ${PM}` : 'Usar gratis', devolver: `Devolver`, sinPM: `Sin ${PM}`,
     sinDesc: 'La app todavía no aplica este ardid: míralo en la hoja de tu comando.',
     tabArdides: 'Ardides', tabGambitos: 'Gambitos', listo: 'Empezar tiroteo', volver: 'Volver a la mesa',
     notaTiroteo: 'La app te los ofrece sola en el momento justo. Aquí puedes usarlos a mano.',
@@ -979,6 +988,26 @@ export const T = {
   },
 
   // Repetición de mando (ardid de tiroteo) y combate con decisiones (src/ui/tirada.js)
+  // el sello de cada regla que contó en una tirada (escena de combate). Clave: la nota del motor (src/engine/dice.js); v: su número
+  sellos: {
+    letal: (cd, n) => `Letal ${cd}+: ${n} ${n === 1 ? 'crítico más' : 'críticos más'}`,
+    Accurate: v => `Certera: +${v} ${v === '1' ? 'éxito seguro' : 'éxitos seguros'}`,
+    ceaseless: () => 'Incesante: dados repetidos', balanced: () => 'Equilibrada: dado repetido', relentless: () => 'Implacable: fallos repetidos',
+    punishing: () => 'Castigadora: un fallo pasa a éxito', rending: () => 'Desgarradora: un éxito pasa a crítico', severe: () => 'Severa: un éxito pasa a crítico',
+    devastating: v => `Devastadora: ${v} de daño directo`, piercing: v => `Penetración: ${v} ${v === '1' ? 'dado menos' : 'dados menos'} de defensa`,
+    saturate: () => 'Saturación: sin cobertura', hot: v => `Sobrecalentamiento: el tirador pierde ${v}`, obscured: () => 'Ofuscado: un éxito menos',
+    masDano: n => `+${n} de daño`, aturde: 'Aturdidora: −1 LPA', envenena: '¡Envenenado!', choque: 'Choque: el rival pierde un éxito',
+  },
+  // repeticiones que da una regla de arma: las decide el jugador (src/ui/tirada.js, elegirRelanzo)
+  relanzo: {
+    nombre: { Ceaseless: 'Incesante', Balanced: 'Equilibrada', Relentless: 'Implacable' },
+    explica: { Ceaseless: 'Elige un resultado y repite gratis todos los dados que lo muestren.', Balanced: 'Repite gratis uno de tus dados.', Relentless: 'Repite gratis los dados que fallaron.' },
+    iguales: (v, n) => n === 1 ? `Repetir el ${v}` : `Repetir los ${n} dados con ${v}`, uno: v => `Repetir un ${v}`,
+    todos: n => n === 1 ? 'Repetir el fallo' : `Repetir los ${n} fallos`, no: 'No repetir', dado: (v, ok) => `${v}, ${ok ? 'éxito' : 'fallo'}`,
+    criticos: (c, ok) => (c === 1 ? '¡Crítico!' : `¡${c} críticos!`) + (ok ? ` +${ok} ${ok === 1 ? 'éxito' : 'éxitos'}` : ''),
+    exitos: n => n === 1 ? '¡Un éxito más!' : `¡${n} éxitos más!`, nada: 'Sin suerte esta vez',
+    log: (n, regla, antes, despues) => `<b>${n}</b> repite por ${regla}: ${antes} → ${despues}.`,
+  },
   repeticion: {
     ataque: 'Repetición de mando · ataque',
     defensa: 'Repetición de mando · defensa',
@@ -2429,6 +2458,7 @@ export const T = {
     terminaPista: 'Despliegue terminado: ya puedes activar a tus agentes.',
     elegirTitulo: n => `Colocar a ${n} ahora`,
     verFicha: 'mantén pulsado (o doble clic) para ver su ficha',
+    arrastra: 'Arrástralo a la zona verde, o tócala', auto: 'Auto', faltan: n => `Faltan ${n}`,
     restoAzar: 'Resto al azar',
     restoAzarTitulo: `Coloca al azar, dentro de su ${G.zonaDescenso.es}, a todos los agentes que faltan`,
     restoLog: n => `${n} ${n === 1 ? 'agente desplegado' : 'agentes desplegados'} al azar en su ${G.zonaDescenso.es}.`,
@@ -2442,6 +2472,7 @@ export const T = {
     continuar: 'Continuar',
     dispara: (a, b, d) => `${a} dispara a ${b}: ${d === 0 ? 'sin daño' : `${d} de daño`}.`,
     combate: (a, b, ha, hb) => `${a} combate contra ${b}: quedan ${ha} H y ${hb} H.`,
+    baja: '¡Baja!',
     incapacitado: n => ` ${n} queda incapacitado.`, lesionado: n => ` ${n} queda lesionado.`,
   },
 

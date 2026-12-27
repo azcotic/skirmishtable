@@ -277,6 +277,13 @@ body.en-combate .dicedock { visibility: hidden; }
 .mz-texto p { margin: 0 0 4px; }
 .mz-texto ol { text-align: left; margin: 6px 0 0 18px; padding: 0; color: var(--kt-texto2); font-size: 13px; line-height: 1.35; }
 .mz-manual { color: #f0c27a; font-size: 13px; }
+/* acostado: la carta a la izquierda y el texto a la derecha; todo cabe sin cortarse */
+@media (orientation: landscape) and (max-height: 640px) {
+  .mz-caja { width: min(100%, 860px); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, auto) auto auto; column-gap: 26px; row-gap: 4px; align-items: center; justify-items: start; text-align: left; }
+  .mz-mesa { grid-column: 1; grid-row: 1 / -1; height: min(78vh, 78dvh); width: calc(min(78vh, 78dvh) * 63 / 88 + 12px); }
+  .mz-carta { width: calc(min(78vh, 78dvh) * 63 / 88 - 12px); margin-left: calc((min(78vh, 78dvh) * 63 / 88 - 12px) / -2); }
+  .mz-titulo, .mz-cab, .mz-dado, .mz-texto, .mz-seguir { grid-column: 2; } .mz-dado b { width: 34px; height: 34px; font-size: 19px; }
+}
 .mz-seguir { min-height: 44px; padding: 0 18px; animation: mz-texto .4s 1.9s ease-out both; }
 @keyframes mz-fondo { from { opacity: 0; } }
 @keyframes mz-dado { from { transform: scale(0) rotate(-200deg); opacity: 0; } }

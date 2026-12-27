@@ -10,6 +10,8 @@
  */
 import { sprite } from './sprites.js';
 import { T } from '../i18n/es.js';
+import { sonar } from './sonido.js';
+import { vibrar } from './tacto.js';
 
 const dlg = () => document.getElementById("tirada");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -68,6 +70,44 @@ export function elegirRepeticion({ titulo, quien, dados, exito, pm, contexto = [
     <p>${esc(R.explica(pm))}</p><div class="tdados">${caras}</div>
     <button class="tno" data-v="null">${R.noUsar}</button>
     <button class="tno" data-v='"silencio"'>${R.noAvisar}</button>`, null, quien);
+}
+
+// Repetición de una regla de arma (Incesante, Equilibrada, Implacable): enseña la tirada y ofrece qué dados repetir.
+// puede: [bool por dado]; exito: [bool por dado]. Devuelve los índices a repetir, o null si no quiere.
+export function elegirRelanzo({ regla, quien, arma, dados, exito, puede }) {
+  const R = T.relanzo, por = new Map();
+  dados.forEach((v, i) => { if (puede[i]) por.set(v, [...(por.get(v) || []), i]); });
+  const grupos = [...por].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
+  const opciones = regla === "Relentless" ? [[R.todos(grupos.reduce((n, g) => n + g[1].length, 0)), grupos.flatMap(g => g[1])]]
+    : grupos.map(([v, is]) => regla === "Balanced" ? [R.uno(v), is.slice(0, 1)] : [R.iguales(v, is.length), is]);
+  return preguntar(`<h2>${esc(R.nombre[regla])}</h2><p class="tquien">${esc(quien)} · ${esc(arma)}</p><p>${esc(R.explica[regla])}</p>
+    <div class="tdados">${dados.map((v, i) => `<span class="tdado${exito[i] ? " exito" : ""}" aria-label="${esc(R.dado(v, exito[i]))}">${v}</span>`).join("")}</div>
+    <div class="topciones">${opciones.map(([t, is]) => `<button class="topc" data-v="${JSON.stringify(is)}">${esc(t)}</button>`).join("")}</div>
+    <button class="tno" data-v="null">${R.no}</button>`, null, quien);
+}
+
+// La recompensa de repetir: los dados elegidos ruedan en la misma tarjeta, caen en su nuevo valor y el rótulo dice qué ganaste.
+// antes y dados: todos los valores, antes y después; cuales: los repetidos. Un toque la salta.
+export function celebrarRelanzo({ titulo, quien, antes, dados, cuales, exito, critico }) {
+  const R = T.relanzo, crit = cuales.filter(i => critico(dados[i])).length, ok = cuales.filter(i => exito(dados[i])).length - crit;
+  return new Promise(resolve => {
+    const d = dlg();
+    if (!d) { resolve(); return; }
+    let t1 = 0, t2 = 0;
+    const fin = () => { clearTimeout(t1); clearTimeout(t2); cerrarTarjeta(d); resolve(); };
+    const cara = (v, i, cls) => `<span class="tdado${exito(v) ? " exito" : ""}${critico(v) ? " critico" : ""}${cls}" style="--n:${cuales.indexOf(i)}">${v}</span>`;
+    d.innerHTML = `<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p><div class="tdados">${antes.map((v, i) => cara(v, i, cuales.includes(i) ? " rueda" : "")).join("")}</div><p class="tpremio" aria-live="polite">&nbsp;</p>`;
+    abrirTarjeta(d, quien, fin);
+    d.onclick = fin;
+    sonar("dados");
+    t1 = setTimeout(() => {
+      d.querySelector(".tdados").innerHTML = dados.map((v, i) => cara(v, i, cuales.includes(i) ? " cae" : "")).join("");
+      const p = d.querySelector(".tpremio");
+      p.textContent = crit ? R.criticos(crit, ok) : ok ? R.exitos(ok) : R.nada; p.className = "tpremio " + (crit ? "critico" : ok ? "bien" : "nada");
+      if (crit || ok) { sonar(crit ? "ardid" : "pv"); vibrar(crit ? [30, 40, 60] : 30); }
+      t2 = setTimeout(fin, crit || ok ? 1500 : 1000);
+    }, 620);
+  });
 }
 
 // Habilidad con ventana de sí o no: un texto de pregunta y dos botones. Devuelve true (sí) o false (no / Esc).

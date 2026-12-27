@@ -9,7 +9,7 @@ import { TEAMCOL, TEAMCOL_LT, TEAMNAME, WPN } from '../config.js';
 import { effHit, isInjured } from '../engine/dice.js';
 import { RULES } from '../rules/index.js';
 import { teamOf } from '../view3d/units.js';
-import { queEs } from './despliegue.js';
+import { agentePorPoner, queEs } from './despliegue.js';
 import { KINDS } from '../engine/world.js';
 import { UNICAS, unicasDe } from '../game/unicas.js';
 import { state } from '../state.js';
@@ -17,6 +17,7 @@ import { comandoPorId, opcionesDe } from '../data/teams/index.js';
 import { tacticasDe } from './ardides.js';
 import { asterismosActivos, formacion } from './saurios-plan.js';
 import { ICONO } from './iconos.js';
+import { armaAhora } from './agentesel.js';
 import { nombreBase, sprite } from './sprites.js';
 import { cara } from './pantalla-fin.js';
 
@@ -53,7 +54,8 @@ export function abrirFicha(op) {
     [ICONO.statSalv, G.salvacion.es, `${op.save}+`],
   ];
   const arma = (k, n) => {
-    const w = WPN[k], reglas = w.rules.map((r, i) => `<button class="fi-regla" data-regla="${esc(r)}" aria-expanded="false">${esc(traducirRegla(r))}</button>`).join("");
+    const { w, ganadas } = enMesa && op.alive ? armaAhora(op, WPN[k]) : { w: WPN[k], ganadas: [] };
+    const reglas = w.rules.map(r => `<button class="fi-regla${ganadas.includes(r) ? " ganada" : ""}" data-regla="${esc(r)}" aria-expanded="false">${ganadas.includes(r) ? "+ " : ""}${esc(traducirRegla(r))}</button>`).join("");
     return `<article class="fi-arma${op.weapon === k && enMesa ? " mano" : ""}"><header>${w.type === "R" ? ICONO.distancia : ICONO.cuerpo}<div><b>${esc(w.name)}</b><small>${w.type === "R" ? F.distancia : F.combate}</small></div>` +
       `<dl><div><dt>${G.ataques.abrev}</dt><dd>${w.atk}</dd></div><div><dt>${G.impactar.abrev}</dt><dd>${effHit(op, w)}+</dd></div><div><dt>${G.dano.abrev}</dt><dd>${w.dmgN}/${w.dmgC}</dd></div></dl></header>` +
       (reglas ? `<div class="fi-reglas">${reglas}</div><p class="fi-que" hidden></p>` : "") + "</article>";
@@ -87,7 +89,7 @@ function explicarRegla(b) {
   for (const x of b.parentElement.children) x.setAttribute("aria-expanded", "false");
   b.setAttribute("aria-expanded", String(abrir));
   caja.hidden = !abrir;
-  if (abrir) caja.textContent = queHaceRegla(b.dataset.regla);
+  if (abrir) caja.textContent = (b.classList.contains("ganada") ? `${T.agenteSel.ahora} esta regla, ${T.agenteSel.ganada}. ` : "") + queHaceRegla(b.dataset.regla);
 }
 // Al soltar una pulsación larga el navegador genera un clic sobre el fondo de la ficha recién
 // abierta: solo cierra un toque que haya empezado después de abrirla.
@@ -99,7 +101,7 @@ export function wireFicha() {
   // "Ver ficha" en las acciones del agente seleccionado (panels.js lo pinta; aquí se atiende para
   // no importar ficha.js desde panels.js, que crearía un ciclo de módulos)
   document.addEventListener("click", ev => {
-    if (ev.target.closest && ev.target.closest("#verficha, .verficha") && state.sel) abrirFicha(state.sel);
+    if (ev.target.closest && ev.target.closest("#verficha, .verficha")) { const op = agentePorPoner() || state.sel; if (op) abrirFicha(op); }
   });
   dlg.addEventListener("pointerdown", () => { tocadaDesdeQueAbrio = true; });
   // no es modal: Escape o un toque fuera (que no sea el retrato que la abre) la cierran

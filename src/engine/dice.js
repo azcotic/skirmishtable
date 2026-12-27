@@ -62,7 +62,8 @@ export function clasificarAtaque(dice, hit, rules) {
 
 // n dados de ataque, con las repeticiones del arma (Implacable: todos los fallos; Incesante:
 // todos los de un mismo resultado fallado, el más repetido; Equilibrada: un fallo).
-export function rollAttack(n, hit, rules, die = d6, op = null, rival = null) {
+// manual: no repite nada; deja en `porRepetir` { regla, puede: [bool por dado] } para que lo decida el jugador
+export function rollAttack(n, hit, rules, die = d6, op = null, rival = null, manual = false) {
   const cd = critDesde(rules);
   const exito = v => v !== 1 && (v >= cd || v >= hit);
   const noUnos = !!(op && rival && sinRepetirUnos.some(f => f(op, rival)));   // un 1 no se repite
@@ -74,7 +75,9 @@ export function rollAttack(n, hit, rules, die = d6, op = null, rival = null) {
   if (op && repiteSeises.some(f => f(op)) && dice.includes(6)) { dice = dice.map(v => v === 6 ? die() : v); notes.push("sabotaje"); }
   // Tortura mental: los críticos se repiten (una sola vez, antes de las repeticiones del arma)
   if (op && rival && repiteCriticos.some(f => f(op, rival)) && dice.some(v => v !== 1 && v >= cd)) { dice = dice.map(v => v !== 1 && v >= cd ? die() : v); notes.push("tortura"); }
-  if (regla(rules, "Relentless")) {
+  const repite = manual ? ["Relentless", "Ceaseless", "Balanced"].find(r => regla(rules, r)) : null;
+  if (manual) { /* lo decide el jugador */ }
+  else if (regla(rules, "Relentless")) {
     dice = dice.map((v, i) => { if (!repetible(v)) return v; rerolled.push(i); return die(); });
     if (rerolled.length) notes.push("relentless");
   } else if (regla(rules, "Ceaseless")) {
@@ -90,7 +93,7 @@ export function rollAttack(n, hit, rules, die = d6, op = null, rival = null) {
     if (i >= 0) { dice[i] = die(); rerolled.push(i); notes.push("balanced"); }
   }
   const c = clasificarAtaque(dice, hit, rules);
-  return { dice, crit: c.crit, norm: c.norm, rerolled, notes: [...notes, ...c.notes] };
+  return { dice, crit: c.crit, norm: c.norm, rerolled, notes: [...notes, ...c.notes], ...(repite && dice.some(repetible) ? { porRepetir: { regla: repite, puede: dice.map(repetible) } } : {}) };
 }
 
 // Dados de defensa: 3 (menos los que quite Penetración); a cubierto, uno es un éxito normal
@@ -232,7 +235,8 @@ export function shootRoll(what, a, b, die = d6) {
 }
 // Dados de Certera: los del terreno aventajado y los de la regla del arma, guardados como
 // éxitos normales sin tirarlos.
-export const certera = (what, w) => Math.max(0, Math.min((what.acc | 0) + numero(w.rules, "Accurate"), w.atk));
+// varias Certera juntas (la del arma y la de disparar desde un punto elevado) valen, como mucho, Certera 2
+export const certera = (what, w) => { const p = what.acc | 0, q = numero(w.rules, "Accurate"); return Math.max(0, Math.min(p && q ? Math.min(2, p + q) : p + q, w.atk)); };
 // Devastadora x, o con distancia ('2" Devastating 2'): {x, dist} (dist: null si no tiene), o null
 export function devastadora(rules) {
   for (const r of rules || []) {
@@ -258,6 +262,8 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   if (acc) notes.push(`Accurate ${acc}`);
   if (what.obsc && !w.sinOfuscar) {   // crits become normal, then discard one success (Visión incorpórea: no)
     aNorm += aCrit; aCrit = 0;
+    if (notes.includes("punishing")) aNorm--;   // Castigadora pide un crítico guardado, y aquí no se guarda ninguno
+    for (const n of ["punishing", "rending", "severe"]) if (notes.includes(n)) notes.splice(notes.indexOf(n), 1);
     if (aNorm > 0) aNorm--;
     notes.push("obscured");
   }
@@ -360,7 +366,8 @@ export function iniciarCombate(what, a, b, die = d6) {
   const hitA = effHit(a, wa), hitB = effHit(b, wb);
   // Certera x: x dados guardados como éxitos normales sin tirarlos (acc)
   const acc = [wa, wb].map(w => Math.min(numero(w.rules, "Accurate"), w.atk));
-  const ra = rollAttack(wa.atk - acc[0], hitA, wa.rules, die, a, b), rb = rollAttack(wb.atk - acc[1], hitB, wb.rules, die, b, a);
+  const m = what.manual || [];             // las repeticiones del arma las decide el jugador (fuera de línea)
+  const ra = rollAttack(wa.atk - acc[0], hitA, wa.rules, die, a, b, !!m[0]), rb = rollAttack(wb.atk - acc[1], hitB, wb.rules, die, b, a, !!m[1]);
   const rg = [rasgos(a), rasgos(b)], conFuria = (o, r) => r.furia ? { furia: !!o.furia, furiaGolpes: o.furiaGolpes || 0 } : {};
   return { wa, wb, hitA, hitB, ra, rb, acc, ops: [a, b], rasgos: rg, usado: {}, oponenteUsado: [!b.ready, !a.ready],
     vida: [{ wounds: a.wounds, alive: a.alive, ...(a.semillaUsada ? { semillaUsada: true } : {}), ...conFuria(a, rg[0]) },

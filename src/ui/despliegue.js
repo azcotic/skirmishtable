@@ -15,14 +15,17 @@ import { chocaConAgente, dentroDeEmboscada, dentroDeZona, desplegar, enDespliegu
 import { nearestFree, useBase } from '../engine/movement.js';
 import { opR } from '../engine/geometry.js';
 import { mayControl, online } from '../net/sync.js';
-import { hint, logLine } from './dom.js';
+import { aviso, hint, logLine } from './dom.js';
 import { snapshot, tray } from './panels.js';
 import { nuevoMarcador } from '../game/marcadores.js';
 import { TIPOS_OBJETO, objetosPorColocar } from '../game/equipo.js';
 import { renderAll } from './board.js';
 import { options } from './options.js';
 import { setModoEspecial } from './acciones.js';
-import { modelIndex, retrato, teamOf } from '../view3d/units.js';
+import { placaDespliegue, renderAgenteSel } from './agentesel.js';
+import { cara } from './pantalla-fin.js';
+import { svgPoint } from './input.js';
+import { modelIndex, teamOf } from '../view3d/units.js';
 import { KINDS } from '../engine/world.js';
 import { abrirFicha } from './ficha.js';
 import { control, esDeLaIA } from './control.js';
@@ -115,6 +118,13 @@ function siguiente() {
   return lista.find(o => o.id === elegido) || lista[0];
 }
 
+// el agente que toca colocar, si lo coloca quien mira (la placa de arriba lo muestra)
+export function agentePorPoner() {
+  if (!despliegueActivo() || colocandoObjetos()) return null;
+  const t = turno();
+  return t === null || !mayControl({ team: t }) || esDeLaIA(t) ? null : siguiente();
+}
+
 // cómo empieza la partida: "zonas", "azar" o "turnos"
 export function modoDespliegue() {
   const q = typeof location === "undefined" ? "" : location.search;
@@ -179,19 +189,23 @@ export function pista() {
 
 // Un toque en el mapa 2D durante el despliegue: coloca al siguiente agente ahí (o lo más
 // cerca donde quepa su peana). Devuelve true si el toque era para el despliegue.
+const cabe = (op, x, y, dz) => {   // el sitio más cercano donde cabe, o el motivo por el que no
+  useBase(opR(op));
+  const spot = nearestFree(x, y, op.id, 0, 1);
+  if (!spot) return { no: T.despliegue.noCabe };
+  const emboscada = !dentroDeZona(op, spot[0], spot[1], dz) && esEmboscador(op);
+  if (emboscada && !dentroDeEmboscada(op, spot[0], spot[1], DROPZONES.find(d => d.team !== op.team), BW, BH)) return { no: T.unicasSL.emboscador.lejos };
+  if (!emboscada && !dentroDeZona(op, spot[0], spot[1], dz)) return { no: T.despliegue.fueraDeZona(nombreEquipo(op.team)) };
+  return chocaConAgente(op, spot[0], spot[1], OPS) ? { no: T.despliegue.ocupado } : { spot, emboscada };
+};
 export function colocarEn(x, y) {
   if (colocandoObjetos()) return colocarObjeto(x, y);
   const t = turno();
   if (t === null) return false;
   if (!mayControl({ team: t }) || esDeLaIA(t)) { hint(T.despliegue.esperando(nombreEquipo(t))); return true; }
   const op = siguiente(), dz = DROPZONES.find(d => d.team === t);
-  useBase(opR(op));
-  const spot = nearestFree(x, y, op.id, 0, 1);
-  if (!spot) { hint(T.despliegue.noCabe); return true; }
-  const emboscada = !dentroDeZona(op, spot[0], spot[1], dz) && esEmboscador(op);
-  if (emboscada && !dentroDeEmboscada(op, spot[0], spot[1], DROPZONES.find(d => d.team !== t), BW, BH)) { hint(T.unicasSL.emboscador.lejos); return true; }
-  if (!emboscada && !dentroDeZona(op, spot[0], spot[1], dz)) { hint(T.despliegue.fueraDeZona(nombreEquipo(t))); return true; }
-  if (chocaConAgente(op, spot[0], spot[1], OPS)) { hint(T.despliegue.ocupado); return true; }
+  const { no, spot, emboscada } = cabe(op, x, y, dz);
+  if (no) { hint(no); aviso(esc(no), false, { siempre: true, ms: 3500, clave: "explica" }); return true; }   // con la placa ocupada por el agente, el motivo sale en un aviso
   snapshot();
   desplegar(op, spot[0], spot[1]);
   elegido = null;
@@ -225,11 +239,15 @@ function restoAlAzar() {
 // La barra de acciones durante el despliegue: los agentes que faltan del bando en turno
 // (tocar uno lo elige) y, en solitario, "Resto al azar".
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-// el retrato del agente (o su número) a la izquierda de su botón
-function caraDe(o) {
-  const r = retrato(o);
-  return r ? `<img class="acc-cara" src="${r}" alt="" style="border-color:${TEAMCOL[o.team]}">`
-    : `<span class="acc-cara acc-letra" style="background:${TEAMCOL[o.team]}">${esc(o.id)}</span>`;
+// El nombre corto de cada agente en la bandeja: sin las palabras que repiten tres o más del comando («Combatiente Marine de Plaga» →
+// «Combatiente») y, si con la primera palabra basta para distinguirlo, solo esa; el nombre entero está en la placa de arriba
+function nombresCortos(ops) {
+  const nombres = [...new Set(ops.map(queEs))], veces = new Map();
+  for (const n of nombres) for (const w of new Set(n.split(" "))) veces.set(w, (veces.get(w) || 0) + 1);
+  const limpio = n => { const p = n.split(" "); return p.filter((w, i) => i === 0 || w.length < 4 || veces.get(w) < 3).join(" ").replace(/( (de|del|la|el))+$/, ""); };
+  const una = n => n.split(" ")[0], cuantos = new Map();
+  for (const n of nombres) cuantos.set(una(n), (cuantos.get(una(n)) || 0) + 1);
+  return op => { const n = queEs(op); return cuantos.get(una(n)) === 1 ? una(n) : limpio(n); };
 }
 function accionesObjetosHTML() {
   const t = turnoObjetos(), mio = mayControl({ team: t }) && !esDeLaIA(t), sig = objetoSiguiente();
@@ -245,12 +263,10 @@ function accionesHTML() {
   if (!despliegueActivo()) return null;
   if (colocandoObjetos()) return accionesObjetosHTML();
   const t = turno(), mio = mayControl({ team: t }) && !esDeLaIA(t), sig = siguiente();
-  // cada botón en el color del bando que despliega: qué es el agente, y su nombre y heridas
-  const lista = mio ? porDesplegar(OPS, t).map(o =>
-    `<button class="accion eq${t}${o === sig ? " active" : ""}" data-esp="${o.id}" title="${esc(T.despliegue.elegirTitulo(queEs(o)) + " · " + T.despliegue.verFicha)}">` +
-    `${caraDe(o)}<span class="acc-txt"><b>${esc(o.id)} · ${esc(queEs(o))}</b><small>${esc(T.despliegue.detalle(o.move, o.save, o.maxW))}</small></span></button>`) : [];
-  if (!online() && control.ia === null) lista.push(`<button class="accion" data-esp="azar" title="${esc(T.despliegue.restoAzarTitulo)}">${T.despliegue.restoAzar}</button>`);
-  return lista.join("");
+  // un retrato por agente: se arrastra al mapa, o se toca y luego se toca la zona
+  const faltan = mio ? porDesplegar(OPS, t) : [], corto = nombresCortos(OPS.filter(o => o.team === t));
+  return faltan.map(o => `<button class="accion dp-carta${faltan.length <= 6 ? " fija" : ""}${o === sig ? " active" : ""}" data-esp="${o.id}" style="--eq:${TEAMCOL[t]}" aria-label="${esc(T.despliegue.elegirTitulo(queEs(o)))}" title="${esc(T.despliegue.verFicha)}">` +
+    `${cara(o, (KINDS[o.kind] || {}).comando)}<b${/\S{11,}/.test(corto(o)) ? ' class="larga"' : ""}>${esc(corto(o))}</b></button>`).join("");
 }
 // Ver la ficha de un agente: en el teléfono, pulsación larga; con ratón, doble clic.
 let ultimoToque = { id: null, t: 0 };
@@ -272,6 +288,60 @@ function accionClick(b) {
   elegido = id;
   hint(pista());
   renderAll();
+}
+
+/* ---------- arrastrar un retrato de la bandeja al mapa ----------
+ * La bandeja se desliza de lado (touch-action: pan-x), así que el dedo que sale hacia el mapa es nuestro. La peana se dibuja a su
+ * tamaño real, algo por encima del dedo para verla, en verde donde cabe y en rojo donde no. */
+let arrastre = null;    // { id, pid, x, y, cara, el, ok }
+const ELEVA = 46;       // px que la peana va por encima del dedo
+function pintarArrastre(ev) {
+  const op = OPS.find(o => o.id === arrastre.id), dedo = tipoPuntero === "mouse" ? 0 : ELEVA, x = ev.clientX, y = ev.clientY - dedo;
+  if (!arrastre.el) {
+    arrastre.el = document.createElement("div"); arrastre.el.className = "dp-sigue"; arrastre.el.innerHTML = arrastre.cara;
+    document.body.appendChild(arrastre.el);
+  }
+  const p = svgPoint({ clientX: x, clientY: y }), q = svgPoint({ clientX: x + 100, clientY: y });
+  const porPulgada = 100 / Math.max(0.01, Math.hypot(q[0] - p[0], q[1] - p[1])), d = Math.max(30, 2 * opR(op) * porPulgada);
+  const enMapa = p[0] > 0 && p[0] < BW && p[1] > 0 && p[1] < BH;
+  arrastre.ok = enMapa && !cabe(op, p[0], p[1], DROPZONES.find(z => z.team === op.team)).no;
+  arrastre.punto = enMapa ? p : null;
+  arrastre.el.className = "dp-sigue" + (arrastre.ok ? " si" : enMapa ? " no" : "");
+  Object.assign(arrastre.el.style, { width: d + "px", height: d + "px", transform: `translate(${x - d / 2}px, ${y - d / 2}px)` });
+}
+function soltarArrastre() { if (arrastre && arrastre.el) arrastre.el.remove(); arrastre = null; }
+function wireArrastre() {
+  const bar = document.getElementById("acciones");
+  if (!bar) return;
+  bar.addEventListener("pointerdown", ev => {
+    const b = ev.target.closest && ev.target.closest(".dp-carta");
+    if (!b || ev.button || document.getElementById("board").getBoundingClientRect().width < 1) return;
+    arrastre = { id: b.dataset.esp, pid: ev.pointerId, x: ev.clientX, y: ev.clientY, cara: b.querySelector(".cara").outerHTML, el: null };
+  });
+  window.addEventListener("pointermove", ev => {
+    if (!arrastre || ev.pointerId !== arrastre.pid) return;
+    if (!arrastre.el) {
+      if (Math.hypot(ev.clientX - arrastre.x, ev.clientY - arrastre.y) < 10) return;
+      if (presion && !presion.hecha) { clearTimeout(presion.timer); presion = null; }
+      if (presion) { arrastre = null; return; }   // ya se abrió la ficha
+      elegido = arrastre.id;   // solo la placa: volver a dibujar la bandeja quitaría el botón que tiene el dedo encima
+      for (const c of bar.querySelectorAll(".dp-carta")) c.classList.toggle("active", c.dataset.esp === elegido);
+      renderAgenteSel();
+    }
+    pintarArrastre(ev);
+  });
+  window.addEventListener("pointerup", ev => {
+    if (!arrastre || ev.pointerId !== arrastre.pid) return;
+    const { el, punto } = arrastre;
+    soltarArrastre();
+    if (!el) return;
+    // el clic que sigue a un arrastre no debe volver a elegir ni colocar nada
+    const tragar = e => { e.stopPropagation(); e.preventDefault(); };
+    window.addEventListener("click", tragar, { capture: true, once: true }); setTimeout(() => window.removeEventListener("click", tragar, true), 60);
+    if (punto) colocarEn(punto[0], punto[1]);
+    renderAll();
+  });
+  window.addEventListener("pointercancel", ev => { if (arrastre && ev.pointerId === arrastre.pid) soltarArrastre(); });
 }
 
 function wirePulsacionLarga() {
@@ -302,4 +372,6 @@ function wirePulsacionLarga() {
 export function wireDespliegue() {
   setModoEspecial({ html: accionesHTML, click: accionClick });
   wirePulsacionLarga();
+  wireArrastre();
+  Object.assign(placaDespliegue, { agente: agentePorPoner, auto: () => !online(), alAuto: restoAlAzar });
 }

@@ -46,9 +46,14 @@ export const aVistaMesa = (x, y) => (vista.vertical ? { x: px(y), y: px(BW) - px
 
 // la caja donde se ve el mapa (.stage), medida una vez por gesto: leerla en cada cuadro obligaría a recalcular la página
 let caja = null;
-const medirCaja = () => { const r = mesa.getBoundingClientRect(); caja = { x: r.left, y: r.top, w: r.width, h: r.height }; return caja; };
+// total: el alto entero; h: el que no tapa la hoja de abajo (registro, misión), para poder llevar a la parte libre cualquier punto
+const medirCaja = () => {
+  const r = mesa.getBoundingClientRect(), a = document.querySelector(".main.hoja-abierta .hoja"), t = a && innerHeight > innerWidth ? a.getBoundingClientRect().top : Infinity;
+  caja = { x: r.left, y: r.top, w: r.width, h: Math.min(r.height, Math.max(120, t - r.top)), total: r.height };
+  return caja;
+};
 // píxeles de pantalla por unidad del mapa, sin zoom: el mapa entero cabe en la caja
-const encaje = () => { const b = base(), c = caja || medirCaja(); return Math.min(c.w / b.w, c.h / b.h); };
+const encaje = () => { const b = base(), c = caja || medirCaja(); return Math.min(c.w / b.w, c.total / b.h); };
 let puesta = null;            // { l, t, w }: dónde está asentado el svg (left, top y ancho)
 
 // Coloca el mapa según `vista`. gesto = true: solo lo desliza (transform), sin redibujar; al soltar se llama sin él.
@@ -116,6 +121,20 @@ export function seguir(op) {
     impulso = requestAnimationFrame(paso);
   };
   impulso = requestAnimationFrame(paso);
+}
+
+// Señala a un agente en el mapa (al tocar su nombre en el registro): lo acerca si hace falta y late un anillo sobre él
+export function enfocar(op, color) {
+  if (!hoja.offsetWidth) return;                    // en la mesa 3D no hay mapa que mover
+  medirCaja();
+  const c = aVistaMesa(op.x, op.y);
+  if (Math.min(caja.w, caja.total) < 700) vista.s = Math.max(1.5, vista.s);
+  vista.cx = c.x; vista.cy = c.y; aplicarVista();
+  for (const v of capaFx.querySelectorAll(".fx-foco")) v.remove();
+  const p = aVistaMesa(op.x, op.y), a = document.createElement("i");
+  a.className = "fx-foco"; Object.assign(a.style, { left: p.x + "px", top: p.y + "px", width: a.style.height = px(op.base ? op.base / 25.4 : 1) + 14 + "px", borderColor: color });
+  capaFx.appendChild(a);
+  setTimeout(() => a.remove(), 3200);
 }
 
 /* ---------- gestos ---------- */

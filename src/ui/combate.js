@@ -8,6 +8,7 @@
  * Solo dibuja: las reglas y el registro siguen en panels.js. Devuelve true si se mostró (entonces panels.js no lanza el
  * aviso de texto, que taparía los dados).
  */
+import { vibrar } from './tacto.js';
 import { T } from '../i18n/es.js';
 import { COLOR_ALIADO, COLOR_ENEMIGO, esAliado } from '../config.js';
 import { retrato } from '../view3d/units.js';
@@ -74,7 +75,7 @@ export function escenaCombate(c) {
   raiz.innerHTML = `<header class="ec-titulo"><span>${E.titulo[c.tipo]}</span></header>` +
     lateral(c.a, c.antes[0], "izq") +
     `<section class="ec-centro"><div class="ec-tapete">${fila(c.atq, f ? E.tiradaCombate(c.a.name) : E.tiradaAtaque(c.a.name), "a")}${fila(c.def, f ? E.tiradaCombate(c.b.name) : E.tiradaDefensa(c.b.name), "b")}</div>` +
-    `<p class="ec-res">${c.resumen}</p></section>` +
+    `${(c.reglas || []).length ? `<div class="ec-reglas">${c.reglas.map((r, i) => `<span style="--n:${i}">${esc(r)}</span>`).join("")}</div>` : ""}<p class="ec-res">${c.resumen}</p></section>` +
     lateral(c.b, c.antes[1], "der") +
     `<button class="ec-seguir" type="button">${E.continuar}</button>`;
   clearTimeout(salida); clearTimeout(golpe);   // una escena detrás de otra: la anterior ya no la cierra
@@ -90,11 +91,18 @@ export function escenaCombate(c) {
       const i = s.querySelector(".ec-barra i"), h = s.querySelector(".ec-h b"), de = +s.dataset.h0, a = +s.dataset.h1;
       if (i) { i.style.width = i.dataset.a + "%"; i.className = tono(+i.dataset.a); }
       if (h && de !== a) { let v = de; const paso = setInterval(() => { v += a < v ? -1 : 1; h.textContent = v; if (v === a) clearInterval(paso); }, Math.min(60, 500 / Math.abs(de - a))); }
+      if (a < de) {   // cuánto le quitó y, si cayó, el sello de la baja
+        const m = s.querySelector(".ec-mini"), n = document.createElement("b"); n.className = "ec-dano"; n.textContent = "−" + (de - a); m.appendChild(n);
+        if (a <= 0) { const k = document.createElement("b"); k.className = "ec-baja"; k.textContent = E.baja; m.appendChild(k); s.classList.add("caido"); }
+      }
       if (de !== a) { s.classList.add("golpeado"); fx(s, fxDeArma((c.armas || [])[s.classList.contains("izq") ? 1 : 0], c.tipo), 0); }   // el efecto lo pone el arma de quien golpea
       if (c.veneno && c.veneno[s.classList.contains("izq") ? 0 : 1]) fx(s, "veneno", 450);
     }
   }, (420 + c.atq.dice.length * 45) * v);
-  clearTimeout(cierre); cierre = setTimeout(ocultar, 3000 * v);
+  // cada regla que contó cae como un sello, una tras otra, con su golpe y su vibración
+  const nr = (c.reglas || []).length, prop = !control.jugando;
+  for (let i = 0; i < nr; i++) setTimeout(() => { if (!raiz.hidden && !raiz.classList.contains("saliendo")) { sonar("pv", { vol: 0.6 }); if (prop) vibrar(18); } }, 500 + i * 230);
+  clearTimeout(cierre); cierre = setTimeout(ocultar, (3000 + nr * 450) * v);
   return true;
 }
 export const cerrarEscenaCombate = ocultar;

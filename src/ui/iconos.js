@@ -58,6 +58,8 @@ export const ICONO = {
   dado: svg(`<rect x="3" y="3" width="18" height="18" rx="3.4"/><circle class="r" cx="8" cy="8" r="1.6"/><circle class="r" cx="16" cy="8" r="1.6"/><circle class="r" cx="12" cy="12" r="1.6"/><circle class="r" cx="8" cy="16" r="1.6"/><circle class="r" cx="16" cy="16" r="1.6"/>`),
   // atributos de la franja: bota (movimiento), escudo (salvación), hexágono con punto (LPA), gota (heridas)
   statMov: svg(BOTA),
+  // corazón partido por una placa: heridas
+  statVida: svg(`<path class="r" d="M12 21C5.4 16 2.6 12.4 2.6 8.6 2.6 5.6 4.8 3.6 7.4 3.6c1.9 0 3.6 1 4.6 2.8 1-1.8 2.7-2.8 4.6-2.8 2.6 0 4.8 2 4.8 5 0 3.8-2.8 7.4-9.4 12.4z"/>`),
   statSalv: svg(`<path class="r" d="M12 2l8.4 3v6.2c0 5.2-3.6 8.8-8.4 10.6-4.8-1.8-8.4-5.4-8.4-10.6V5z" opacity=".4"/><path d="M12 2l8.4 3v6.2c0 5.2-3.6 8.8-8.4 10.6-4.8-1.8-8.4-5.4-8.4-10.6V5z"/>`),
   statLpa: svg(`<path d="M12 2.2l8.6 5v9.6l-8.6 5-8.6-5V7.2z"/><circle class="r" cx="12" cy="12" r="3"/>`),
   // pistola y espada (perfil del arma de la franja)

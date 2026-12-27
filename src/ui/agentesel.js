@@ -7,19 +7,22 @@
  * Solo lee el estado (state.sel, la ficha de reglas y las acciones únicas de habilidades.js): no decide nada.
  */
 import { state } from '../state.js';
-import { T, G, pulg } from '../i18n/es.js';
+import { T, G, pulg, queHaceRegla, traducirRegla } from '../i18n/es.js';
 import { TEAMCOL, WPN } from '../config.js';
 import { KINDS } from '../engine/world.js';
-import { effHit, isInjured } from '../engine/dice.js';
+import { armaPara, effHit, isInjured } from '../engine/dice.js';
 import { RULES } from '../rules/index.js';
 import { retrato, teamOf } from '../view3d/units.js';
 import { emblemaDe } from './facciones.js';
 import { activables } from './habilidades.js';
 import { ICONO } from './iconos.js';
 import { haySprite, nombreBase, sprite } from './sprites.js';
+import { tray } from './panels.js';
 
 const A = T.agenteSel;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// Durante el despliegue la placa muestra al agente que se va a poner: despliegue.js dice cuál (o null) y si se puede colocar el resto solo
+export const placaDespliegue = { agente: () => null, auto: () => false };
 // lo que explica cada icono, por su clave (se rellena al dibujar)
 let tips = {};
 
@@ -43,7 +46,16 @@ function tipoIcono(titulo, texto, porDefecto) {
   return ICONO[porDefecto];
 }
 
+// El arma como está ahora, con lo que le dan los ardides y las habilidades en uso, y las reglas que ha ganado por ellos
+export function armaAhora(op, w) {
+  try {
+    const x = armaPara(w, op, state.target && state.target.team !== op.team ? state.target : null, w.type === "R" ? "disparo" : "combate") || w;
+    return { w: x, ganadas: x.rules.filter(r => !w.rules.includes(r)) };
+  } catch (e) { return { w, ganadas: [] }; }   // alguna regla necesita un blanco para decidir
+}
 function iconos(op, perfil) {
+  // primero, los ardides de estrategia en uso de su bando: su token, encendido mientras dura el punto de inflexión
+  const enUso = ((tray.ardides || [])[op.team] || []).map(n => ({ k: "ar:" + n, dibujo: sprite(n, perfil.comando), cls: "enuso", titulo: n + " · " + A.enUso, texto: T.ardidDescDe(n, perfil.comando) || "" }));
   const fuera = [], cid = perfil.comando, dibujo = id => (haySprite(id, cid) ? sprite(id, cid) : null), D = T.fichaDatos;
   if (perfil.astartes) fuera.push({ k: "astartes", dibujo: dibujo("Astartes"), ico: ICONO.calavera, cls: "regla", titulo: D.astartes,
     texto: perfil.astartesBolter ? D.astartesBolterDesc : perfil.astartesPlasma ? D.astartesPlasmaDesc : D.astartesDesc });
@@ -54,7 +66,7 @@ function iconos(op, perfil) {
   const yaEsta = new Set(fuera.map(c => nombreBase(c.titulo.split(" · ")[0]).toLowerCase()));   // su acción única ya sale arriba, con su botón
   for (const [i, r] of (T.fichaDatos.reglasAgente[perfil.comando + ":" + perfil.clave] || []).entries())
     if (!yaEsta.has(nombreBase(r[0]).toLowerCase())) fuera.push({ k: "r" + i, dibujo: dibujo(r[0]), ico: tipoIcono(r[0], r[1], "calavera"), cls: "regla", titulo: r[0], texto: r[1] + (r[2] ? " " + T.fichaDatos.noImplementada : "") });
-  return fuera.sort((a, b) => !!b.dibujo - !!a.dibujo);   // las que tienen sprite, primero
+  return [...enUso, ...fuera.sort((a, b) => !!b.dibujo - !!a.dibujo)];   // las que tienen sprite, primero
 }
 // caben MAX iconos (menos de pie); si hay más, los primeros MAX-1 y un «+N» que abre la ficha completa (ahí están todos)
 const DE_PIE = typeof matchMedia === "function" ? matchMedia("(orientation: portrait)") : { matches: true };
@@ -65,39 +77,42 @@ const iniciales = t => String(t).split(" · ")[0].split(/\s+/).filter(p => p.len
 export function renderAgenteSel() {
   const box = document.getElementById("agentesel");
   if (!box) return;
-  const op = state.sel && state.sel.alive && state.sel.deployed !== false ? state.sel : null;
+  const porPoner = placaDespliegue.agente(), op = porPoner || (state.sel && state.sel.alive && state.sel.deployed !== false ? state.sel : null);
   document.body.classList.toggle("con-agente", !!op);
   box.hidden = false;
   box.classList.toggle("vacio", !op);
   // sin agente, la placa muestra la pista de la jugada (dom.js, hint): la franja no cambia de alto al seleccionar
   if (!op) { const p = pistaActual(); const html = `<p class="as-vacio" aria-hidden="true">${esc(p)}</p>`; if (box._html !== html) { box.innerHTML = html; box._html = html; ocultarTip(); } return; }
-  const perfil = KINDS[op.kind] || {}, r = retrato(op), w = WPN[op.weapon];
+  const perfil = KINDS[op.kind] || {}, r = retrato(op), wb = WPN[op.weapon], { w, ganadas } = wb && !porPoner ? armaAhora(op, wb) : { w: wb, ganadas: [] };
   const pct = Math.max(0, Math.min(100, Math.round(100 * op.wounds / op.maxW)));
+  box.classList.toggle("poniendo", !!porPoner);
   const libres = Math.max(0, op.ap), total = Math.max(op.apl, op.ap);
   // debajo siempre el emblema del comando (o la inicial): si el retrato aún no está o sale vacío, nunca queda un escudo hueco
   const t = teamOf(op.team), emb = t && emblemaDe(t.id);
   const cara = `<span class="as-letra${emb ? ` emb-${emb}` : ""}">${emb ? "" : esc((op.name || op.id).charAt(0))}</span>` + (r ? `<img src="${esc(r)}" alt="" draggable="false">` : "");
-  const orden = RULES.orders && (op.order === "engage" || op.order === "conceal")
+  const orden = !porPoner && RULES.orders && (op.order === "engage" || op.order === "conceal")
     ? `<span class="as-orden ${op.order}" title="${esc(T.ordenColor[op.order])}" aria-label="${esc(T.ordenColor[op.order])}">${op.order === "engage" ? ICONO.trabarse : ICONO.ocultarse}</span>` : "";
-  const estados = [isInjured(op) ? `<em class="lesion">${esc(T.acciones.fichaHud.lesionado)}</em>` : "", !op.ready ? `<em class="usado">${esc(T.acciones.fichaHud.activado)}</em>` : ""].join("");
+  const estados = [isInjured(op) ? `<em class="lesion">${esc(T.acciones.fichaHud.lesionado)}</em>` : "", !op.ready && !porPoner ? `<em class="usado">${esc(T.acciones.fichaHud.activado)}</em>` : ""].join("");
   tips = {};
-  const MAX = maxIconos(), todos = iconos(op, perfil), ics = todos.length > MAX ? todos.slice(0, MAX - 1) : todos, resto = todos.length - ics.length;
+  const todos = iconos(op, perfil), MAX = maxIconos() + (todos.length && todos[0].cls === "enuso" ? 1 : 0), ics = todos.length > MAX ? todos.slice(0, MAX - 1) : todos, resto = todos.length - ics.length;
   for (const c of ics) tips[c.k] = c;
-  if (w) tips.arma = { titulo: w.name, texto: [w.type === "R" ? T.fichaDatos.distancia : T.fichaDatos.combate, w.rules.length ? T.ficha.reglas(w.rules) : ""].filter(Boolean).join(" · ") };
+  if (w) tips.arma = { titulo: w.name, texto: [w.type === "R" ? T.fichaDatos.distancia : T.fichaDatos.combate, w.rules.length ? T.ficha.reglas(w.rules) : ""].filter(Boolean).join(" · "),
+    extra: ganadas.map(g => `<span class="tip-gana"><em>${esc(A.ahora)}: ${esc(traducirRegla(g))}</em>${esc(queHaceRegla(g))}</span>`).join("") };
   const arma = w ? `<button class="as-arma" data-tip="arma" aria-label="${esc(A.armaAria(w.name))}">${w.type === "R" ? ICONO.distancia : ICONO.cuerpo}` +
-    `<span class="as-wn">${esc(w.name)}</span><span class="as-wp"><b>${w.atk}</b>${A.ataques}<b>${effHit(op, w)}+</b><b>${w.dmgN}/${w.dmgC}</b></span></button>` : "";
+    `<span class="as-wn">${esc(w.name)}</span><span class="as-wp"><b>${w.atk}</b>${A.ataques}<b>${effHit(op, w)}+</b><b>${w.dmgN}/${w.dmgC}</b></span>${ganadas.length ? `<em class="as-gana">${esc(A.gana(ganadas.map(traducirRegla)))}</em>` : ""}</button>` : "";
   const html =
     `<button class="as-retrato verficha" style="--eq:${TEAMCOL[op.team]}" aria-label="${esc(A.verFicha(op.name))}" title="${esc(A.verFicha(op.name))}">${cara}<span class="as-id">${esc(op.id)}</span></button>` +
     `<div class="as-cuerpo">` +
       `<div class="as-f1 verficha" title="${esc(A.verFicha(op.name))}"><b class="as-nom">${esc(op.name)}</b>${perfil.lider ? `<span class="as-lider">${esc(T.fichaDatos.lider)}</span>` : ""}${orden}${estados}</div>` +
-      `<div class="as-f2"><span class="as-pa verficha${op.ready ? "" : " usado"}" title="${esc(T.acciones.paTitulo(libres, op.apl))}" aria-label="${esc(T.acciones.paTitulo(libres, op.apl))}">${pipsPA(libres, total)}</span>` +
-        `<span class="as-h verficha" aria-label="${esc(A.heridasAria(op.wounds, op.maxW))}"><span class="as-barra"><i class="${tramo(pct)}" style="width:${pct}%"></i></span><b>${op.wounds}/${op.maxW}</b></span>` +
+      `<div class="as-f2">` + (porPoner ? `<span class="as-poner">${esc(T.despliegue.arrastra)}</span>` : `<span class="as-pa verficha${op.ready ? "" : " usado"}" title="${esc(T.acciones.paTitulo(libres, op.apl))}" aria-label="${esc(T.acciones.paTitulo(libres, op.apl))}">${pipsPA(libres, total)}</span>` +
+        `<span class="as-h verficha" aria-label="${esc(A.heridasAria(op.wounds, op.maxW))}"><span class="as-barra"><i class="${tramo(pct)}" style="width:${pct}%"></i></span><b>${op.wounds}/${op.maxW}</b></span>`) +
         (ics.length ? `<span class="as-ics">${ics.map(c => `<button class="as-ic ${c.cls}${c.dibujo ? " con-sprite" : ""}" data-tip="${esc(c.k)}" aria-label="${esc(c.titulo)}">${c.dibujo || `${c.ico}<i class="as-ini" aria-hidden="true">${esc(iniciales(c.titulo))}</i>`}</button>`).join("")}` +
           (resto ? `<button class="as-ic mas verficha" aria-label="${esc(A.masIconos(resto))}" title="${esc(A.masIconos(resto))}">+${resto}</button>` : "") + `</span>` : "") + `</div>` +
       `<div class="as-f3"><span class="as-st" title="${esc(G.movimiento.es)}">${ICONO.statMov}<b>${pulg(RULES.moves.primary.allow(op))}</b></span>` +
-        `<span class="as-st" title="${esc(G.salvacion.es)}">${ICONO.statSalv}<b>${op.save}+</b></span>${arma}` +
+        `<span class="as-st" title="${esc(G.salvacion.es)}">${ICONO.statSalv}<b>${op.save}+</b></span>${porPoner ? `<span class="as-st" title="${esc(G.heridas.es)}">${ICONO.statVida}<b>${op.maxW}</b></span>` : ""}${arma}` +
       `</div></div>` +
-    `<button class="as-x" data-press="quitarsel" aria-label="${esc(T.acciones.deseleccionarTitulo)}" title="${esc(T.acciones.deseleccionarTitulo)}">${ICONO.cerrar}</button>`;
+    (porPoner ? (placaDespliegue.auto() ? `<button class="as-auto" data-auto="1" title="${esc(T.despliegue.restoAzarTitulo)}">${ICONO.dado}<span>${T.despliegue.auto}</span></button>` : "") :
+    `<button class="as-x" data-press="quitarsel" aria-label="${esc(T.acciones.deseleccionarTitulo)}" title="${esc(T.acciones.deseleccionarTitulo)}">${ICONO.cerrar}</button>`);
   if (box._html !== html) { box.innerHTML = html; box._html = html; ocultarTip(); }
 }
 
@@ -110,7 +125,7 @@ function mostrarTip(b) {
   const t = document.getElementById("mtip"), c = tips[b.dataset.tip];
   if (!t || !c) return;
   if (!t.hidden && t.dataset.de === b.dataset.tip) { ocultarTip(); return; }
-  t.innerHTML = `${c.dibujo || ""}<b>${esc(c.titulo)}</b>${c.texto ? `<span>${esc(c.texto)}</span>` : ""}`;
+  t.innerHTML = `${c.dibujo || ""}<b>${esc(c.titulo)}</b>${c.texto ? `<span>${esc(c.texto)}</span>` : ""}${c.extra || ""}`;
   t.dataset.de = b.dataset.tip;
   t.hidden = false;
   const f = t.parentElement.getBoundingClientRect(), r = b.getBoundingClientRect();
@@ -126,6 +141,7 @@ export function wireAgenteSel() {
   box.addEventListener("click", ev => {
     const tip = ev.target.closest("[data-tip]");
     if (tip) { mostrarTip(tip); return; }
+    if (ev.target.closest("[data-auto]")) { placaDespliegue.alAuto(); return; }
     const p = ev.target.closest("[data-press]");
     if (p) { const src = document.getElementById(p.dataset.press); if (src) src.click(); }
   });

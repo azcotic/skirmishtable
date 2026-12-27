@@ -187,7 +187,7 @@ export function wireVuelo() {
   };
 }
 
-function svgPoint(ev) {
+export function svgPoint(ev) {
   const pt = new DOMPoint(ev.clientX, ev.clientY);
   const p = pt.matrixTransform((lienzo.g || svg).getScreenCTM().inverse());   // con el giro y el zoom del mapa 2D
   return [p.x / S, p.y / S];

@@ -10,11 +10,13 @@ export const HINT0 = esTactil ? T.ayuda.inicioToque : T.ayuda.inicio;
 export const logEl = document.getElementById("log");
 // tap: online play collects this browser's lines to send; rec: the replay recorder's
 // copy of every game line (replayer.js); mute: lines that stay local
-export const logHooks = { tap: null, rec: null, mute: false };
+// pintar: marca en la línea ya escrita los nombres que se pueden tocar (registro.js)
+export const logHooks = { tap: null, rec: null, mute: false, pintar: null };
+const pintar = p => { try { if (logHooks.pintar) logHooks.pintar(p); } catch (e) { console.warn("SkirmishTable: registro:", e); } };
 // conAviso: además del registro, un aviso en el centro de la pantalla (resultados de los dados)
 export function logLine(html, hit, conAviso = false) {
   const p = document.createElement("p"); if (hit) p.className = "hit";
-  p.innerHTML = html; logEl.prepend(p);
+  p.innerHTML = html; logEl.prepend(p); pintar(p);
   if (conAviso) aviso(html, hit);
   if (logHooks.tap && !logHooks.mute) logHooks.tap(html, !!hit);
   if (logHooks.rec && !logHooks.mute) logHooks.rec(p.textContent);
@@ -37,6 +39,7 @@ export function logRemote(html, hit) {
   const p = document.createElement("p"); if (hit) p.className = "hit";
   safeCopy(t.content, p); logEl.prepend(p);
   if (/atq \[| vs /.test(p.textContent)) aviso(p.innerHTML, hit);   // dados del otro jugador
+  pintar(p);
   if (logHooks.rec) logHooks.rec(p.textContent);
 }
 // La pista de la jugada: el texto completo en #hint (y en la placa de la franja cuando no hay agente seleccionado).

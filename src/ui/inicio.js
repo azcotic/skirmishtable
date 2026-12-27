@@ -486,15 +486,18 @@ function contenido() {
     }
     case "ardidesT": {   // ardides de tiroteo: se usan durante la fase de tiroteo
       const E = T.estrategia, lado = ladoTiroteo, mio = mayControl({ team: lado }) && !esDeLaIA(lado);
-      const t = teamOf(lado), lista = (t && ARDIDES[t.id] && ARDIDES[t.id].tiroteo) || [];
-      const usados = (tray.ardidesT && tray.ardidesT[lado]) || [];
+      // dos pestañas: los de tiroteo (se usan aquí) y los de estrategia de este punto de inflexión, para consultarlos
+      const ver = pestanaAr === "estrategia" ? "estrategia" : "tiroteo", clave = ver === "tiroteo" ? "ardidesT" : "ardides";
+      const t = teamOf(lado), lista = (t && ARDIDES[t.id] && ARDIDES[t.id][ver]) || [];
+      const usados = (tray[clave] && tray[clave][lado]) || [];
       const cartas = lista.map(n => {
-        const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardidesT");
+        const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
         return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
-      return { propio: pantallaArdides({ titulo: E.tiroteoTitulo, equipo: `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}`, comando: t && t.id, pm: tray.cp[lado], cartas, elegida: cartaAr,
-        bloqueado: !mio, nota: T.pantallaArdides.notaTiroteo, botones: `<button id="pantmesa">${T.pantallaArdides.volver}</button>${otro}` }) };
+      return { propio: pantallaArdides({ titulo: ver === "tiroteo" ? E.tiroteoTitulo : E.ardidesTitulo, equipo: `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}`, comando: t && t.id, pm: tray.cp[lado], cartas, elegida: cartaAr,
+        pestanas: [["tiroteo", T.pantallaArdides.tabTiroteo], ["estrategia", T.pantallaArdides.tabEstrategia]], pestana: ver, soloVer: ver === "estrategia", sello: ver === "tiroteo" ? T.pantallaArdides.usado : T.pantallaArdides.activo,
+        bloqueado: !mio, nota: ver === "tiroteo" ? T.pantallaArdides.notaTiroteo : T.pantallaArdides.notaEstrategia, botones: `<button id="pantmesa">${T.pantallaArdides.volver}</button>${otro}` }) };
     }
     case "ardidesA": case "ardidesB": {
       const E = T.estrategia, lado = ordenArdides[paso === "ardidesA" ? 0 : 1], mio = mayControl({ team: lado });
@@ -1075,7 +1078,7 @@ export function wireInicio() {
     if (!b || b.disabled) return;
     if (b.id === "pantatras") return atras();
     if (b.dataset.ar) { cartaAr = b.dataset.ar; const d = el.querySelector(".ar-det"); if (d) d.scrollTop = 0; return render(); }
-    if (b.dataset.artab) { pestanaAr = b.dataset.artab; return render(); }
+    if (b.dataset.artab) { pestanaAr = b.dataset.artab; cartaAr = null; return render(); }
     if (flujo && PASOS_NUEVOS.test(paso)) return accionNuevo(b);
     if (b.id === "pantequipo") {
       const s = +paso.slice(-1);

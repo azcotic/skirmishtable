@@ -44,6 +44,7 @@ import { wirePwa } from './ui/pwa.js';
 import { wireSidePanel } from './ui/sidepanel.js';
 import { wireAcciones } from './ui/acciones.js';
 import { despliegueActivo, wireDespliegue } from './ui/despliegue.js';
+import { wireRegistro } from './ui/registro.js';
 import { alTenerFoto, fotoDe, intentar as intentarFoto } from './view3d/foto-cenital.js';
 import { onOptionChange, options } from './ui/options.js';
 import { wireVista2D } from './ui/vista2d.js';
@@ -79,6 +80,7 @@ traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
+wireRegistro();
 antesDePintar.push(revisarOrdenes);   // la orden cambiada y no usada vuelve atrás si se activa a otro
 // el mapa 2D con textura (foto-cenital.js): se redibuja al tener la foto, y se intenta al volver del 3D con la mesa ya bajada
 const redibujarMapa = () => { buildStatic(); renderAll(); };
