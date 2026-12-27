@@ -577,11 +577,13 @@ export function renderOverlay(cursor) {
   const dzA = zonaActiva();
   if (dzA) el("rect", {x:px(dzA.x)+2, y:px(dzA.y)+2, width:px(dzA.w)-4, height:px(dzA.h)-4, fill:TEAMCOL[dzA.team],
     "fill-opacity":0.14, stroke:TEAMCOL[dzA.team], "stroke-width":3, "stroke-dasharray":"10 6", "data-despliegue":dzA.team}, gOverlay);
-  // alcance de movimiento del agente seleccionado: azul translúcido donde puede acabar su peana (alcance.js)
-  const alc = alcanceActual();
-  if (alc) el("path", {d: alc, fill: "#3d7fe0", "fill-opacity": 0.2, stroke: "none", "shape-rendering": "crispEdges", "pointer-events": "none", "data-alcance": state.sel.id}, gOverlay);
   // visibility and valid shots: from the drag ghost while moving, else from the selected operative
   if (eye) renderShadows(eye);
+  // alcance de movimiento del agente seleccionado (alcance.js), encima de las sombras para que no lo apaguen:
+  // azul fuerte lo que alcanza con 1 PA y azul suave lo que exige encadenar otro movimiento (2 PA)
+  const alc = alcanceActual();
+  for (const [tramo, opacidad] of [["dos", 0.2], ["uno", 0.46]])
+    if (alc && alc[tramo]) el("path", {d: alc[tramo], fill: "#1f6fe8", "fill-opacity": opacidad, stroke: "none", "shape-rendering": "crispEdges", "pointer-events": "none", "data-alcance": tramo}, gOverlay);
   // where the ready enemies could charge the moving base, or shoot it from inside the cover void
   const threat = dragThreat();
   if (threat && state.threatStyle !== "warn")

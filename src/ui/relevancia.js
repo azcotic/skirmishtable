@@ -47,8 +47,9 @@ export function relevancia(e) {
   // Apuntar: solo si puede disparar (no oculto, con arma de distancia, sin enemigo en su zona de control salvo que una regla
   // lo permita: `disparaTrabado`, Ataque contundente del Portalacras con su Disparar libre pendiente)
   const puedeApuntar = !e.oculto && (!e.trabado || !!e.disparaTrabado) && e.armaDistancia;
-  if (puedeApuntar) hay.apuntar = estadoLegal(L.shoot) || "atenuado";
-  // Disparar (confirmar): solo con Apuntar ya elegido y un blanco
+  // Un solo botón a la vez: sin blanco, Apuntar; con blanco, Disparar en su lugar (tocar a otro enemigo cambia el blanco)
+  if (puedeApuntar && !e.conBlanco) hay.apuntar = estadoLegal(L.shoot) || "atenuado";
+  // Disparar (confirmar): solo con un blanco elegido
   if (puedeApuntar && e.conBlanco) hay.disparar = estadoLegal(L.shoot) || "atenuado";
   // Combatir: hay un enemigo al alcance y no está oculto
   if (!e.oculto && e.trabado && L.fight) hay.combatir = estadoLegal(L.fight) || "atenuado";

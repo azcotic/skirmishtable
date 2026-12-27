@@ -31,7 +31,7 @@ export function actualizarBandos() {
   asignarBandos(a, tel);
   const clave = a + (tel ? "t" : "c");
   if (clave === ultimo) return false;
-  const cambio = ultimo !== "";
+  // también la primera vez: las zonas del mapa ya estaban dibujadas con los colores clásicos
   ultimo = clave;
   const r = document.documentElement.style, e = 1 - a;
   if (tel) {
@@ -39,7 +39,7 @@ export function actualizarBandos() {
     r.setProperty(`--eq${e}`, COLOR_ENEMIGO.c); r.setProperty(`--eq${e}lt`, COLOR_ENEMIGO.lt);
   } else for (const p of ["--eq0", "--eq0lt", "--eq1", "--eq1lt"]) r.removeProperty(p);   // vuelven los colores clásicos de la hoja de estilos
   document.body.dataset.aliado = String(a);
-  return cambio;   // true si el verde cambió de bando (el mapa 2D redibuja sus zonas)
+  return true;   // true si el verde cambió de bando (el mapa 2D redibuja sus zonas)
 }
 export const simboloBando = team => team === bando.aliado ? T.bandos.simboloAliado : T.bandos.simboloEnemigo;
 export const rolBando = team => team === bando.aliado ? T.bandos.aliado : T.bandos.enemigo;

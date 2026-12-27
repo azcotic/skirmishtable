@@ -401,7 +401,7 @@ test('las etiquetas de tiro van en español y el alcance de movimiento se sombre
   await vista2d(page);
   await seleccionaUno(page);
   await kz(page, () => { const o = skirmishtable.state.sel; o.ready = true; o.ap = o.apl; o.used = []; skirmishtable.renderAll(); });
-  await expect(page.locator('#board [data-alcance]')).toHaveCount(1);
+  await expect(page.locator('#board [data-alcance="uno"]')).toHaveCount(1);
   // etiquetas de tiro en español sobre el mapa
   await kz(page, () => skirmishtable.renderAll());
   const etiquetas = await kz(page, () => [...document.querySelectorAll('#board [data-shot]')].map(t => t.textContent));

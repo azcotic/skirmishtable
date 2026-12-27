@@ -32,7 +32,7 @@ describe('relevancia de los botones del abanico', () => {
   it('con blanco elegido sale Disparar y pasa a ser el principal', () => {
     const r = relevancia(base({ apuntando: true, conBlanco: true }));
     expect(r.principal).toBe('disparar');
-    expect(ids(r)).toContain('apuntar');
+    expect(ids(r)).not.toContain('apuntar');   // un solo botón: Disparar ocupa el sitio de Apuntar
   });
 
   it('apuntado pero oculto: Disparar no sale', () => {

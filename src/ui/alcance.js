@@ -39,7 +39,8 @@ function tipoMovimiento(op) {
   return null;
 }
 
-// el trazo (en px del mapa) de la zona alcanzable, o null si no hay nada que mostrar
+// los trazos (en px del mapa) de la zona alcanzable, { uno, dos }: hasta dónde llega con un solo movimiento (1 PA) y lo
+// que exige encadenar Reposicionarse y Correr (2 PA). null si no hay nada que mostrar
 export function alcanceActual() {
   const op = state.sel;
   if (!op || !op.alive || !op.ready || op.deployed === false || !alcanceHooks.planes) return null;
@@ -68,7 +69,7 @@ function calcular(op, tipo) {
   if (!(cap > 0)) return null;
   useBase(opR(op));
   const F = campoAlcance(op, lo, hi, cap, tipo === "charge");
-  const partes = [];
+  const partes = { uno: [], dos: [] }, solo = pl.p1.allow;   // hasta `solo` pulgadas basta el primer movimiento
   let celdas = 0;
   const capas = [{ i0: 0, j0: 0, w: G.nx, h: G.ny, off: 0 }, ...LEVELS.map((B, i) => ({ i0: B.i0, j0: B.j0, w: B.w, h: B.h, off: LOFF[i + 1] }))];
   const g = px(GRES);
@@ -78,13 +79,13 @@ function calcular(op, tipo) {
       while (i < C.w) {
         const k = C.off + j * C.w + i;
         if (!(F.closed[k] && F.g[k] <= cap + 1e-9)) { i++; continue; }
-        const a = i;
-        while (i < C.w) { const m = C.off + j * C.w + i; if (!(F.closed[m] && F.g[m] <= cap + 1e-9)) break; i++; }
+        const a = i, cerca = F.g[k] <= solo + 1e-9;
+        while (i < C.w) { const m = C.off + j * C.w + i; if (!(F.closed[m] && F.g[m] <= cap + 1e-9) || (F.g[m] <= solo + 1e-9) !== cerca) break; i++; }
         celdas += i - a;
-        partes.push(`M${((C.i0 + a) * g).toFixed(1)} ${((C.j0 + j) * g).toFixed(1)}h${((i - a) * g).toFixed(1)}v${g.toFixed(1)}h${(-(i - a) * g).toFixed(1)}z`);
+        partes[cerca ? "uno" : "dos"].push(`M${((C.i0 + a) * g).toFixed(1)} ${((C.j0 + j) * g).toFixed(1)}h${((i - a) * g).toFixed(1)}v${g.toFixed(1)}h${(-(i - a) * g).toFixed(1)}z`);
       }
     }
   }
   alcanceStats.celdas = celdas;
-  return celdas ? partes.join("") : null;
+  return celdas ? { uno: partes.uno.join(""), dos: partes.dos.join("") } : null;
 }

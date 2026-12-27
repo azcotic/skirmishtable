@@ -208,17 +208,22 @@ body { overflow: hidden; overscroll-behavior: none; }
 
 /* ---------- barra de mando: botones de acción cuadrados con su costo en PA, y FIN ---------- */
 .mando { display: flex; align-items: stretch; min-width: 0; }
-.acciones { display: flex; gap: var(--h-gap); flex: 1 1 auto; min-width: 0; align-items: stretch;
+.acciones { display: flex; gap: var(--h-gap); flex: 1 1 auto; min-width: 0; align-items: stretch; scrollbar-width: none; }
+/* carrusel de acciones: se desliza y termina donde empieza FIN, que queda fuera y siempre fijo */
+.ac-carril { display: flex; gap: var(--h-gap); flex: 1 1 0; min-width: 0; align-items: stretch; padding-top: 4px; margin-top: -4px;
   overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
-.acciones::-webkit-scrollbar { display: none; }
-.mando .acciones .accion { position: relative; flex: none; width: var(--h-btn); height: calc(var(--h-btn) + 4px); min-height: 0; padding: 4px 2px 3px;
+.acciones::-webkit-scrollbar, .ac-carril::-webkit-scrollbar { display: none; }
+.ac-carril.mas-der { mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
+.ac-carril.mas-izq { mask-image: linear-gradient(270deg, #000 calc(100% - 26px), transparent); }
+.ac-carril.mas-izq.mas-der { mask-image: linear-gradient(90deg, transparent, #000 26px calc(100% - 26px), transparent); }
+.mando .acciones .accion { position: relative; flex: 0 1 auto; min-width: 48px; width: var(--h-btn); height: calc(var(--h-btn) + 4px); min-height: 0; padding: 4px 2px 3px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
   border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none;
   color: #ecc98a; text-shadow: 0 1px 0 #000; box-shadow: none; image-rendering: auto; transition: filter .08s, transform .08s; }
 .mando .accion .ac-ico { display: grid; place-items: center; }
 .mando .accion .ac-ico svg { width: 26px; height: 26px; }
 .mando .accion .ac-txt { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font: 700 11px/1 "Big Shoulders", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  font: 700 11px/1 "Big Shoulders", sans-serif; letter-spacing: .01em; text-transform: uppercase; }
 .mando .accion .ac-pa { position: absolute; top: -3px; right: -3px; min-width: 19px; height: 19px; padding: 0 3px;
   display: grid; place-items: center; font: 800 12px/1 "Big Shoulders", sans-serif; font-variant-numeric: tabular-nums;
   color: #1a1004; background: radial-gradient(circle at 35% 30%, #fff2c0, var(--h-oro) 60%, #8a5a14); border: 1px solid #1a1004;
@@ -239,9 +244,8 @@ body { overflow: hidden; overscroll-behavior: none; }
 .mando .accion.mision { color: var(--h-oro-claro); }
 .mando .accion.revertir .ac-ico { color: #f08a6b; }
 /* FIN: el botón grande, siempre a la vista al final de la barra */
-.mando .accion.fin { width: calc(var(--h-btn) + 18px); margin-left: auto; position: sticky; right: 0; z-index: 1;
-  border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: 0 1px 0 rgba(255, 240, 200, .5);
-  box-shadow: -8px 0 10px -4px rgba(0, 0, 0, .8); }
+.mando .acciones .accion.fin { flex: none; width: calc(var(--h-btn) + 14px); margin-left: auto;
+  border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: 0 1px 0 rgba(255, 240, 200, .5); }
 .mando .accion.fin .ac-ico svg { width: 30px; height: 30px; }
 .mando .accion.fin .ac-txt { font-size: 13px; }
 
@@ -269,6 +273,8 @@ body { overflow: hidden; overscroll-behavior: none; }
   border-image: url("./assets/hud/placa.svg") 14 fill / 14px stretch; box-shadow: none; animation: avisoEntra .18s ease-out; }
 .avisos .aviso:not(:first-child) { display: none; }
 .avisos .aviso.saliendo { opacity: 0; transform: none; }
+/* con el menú ☰ abierto los avisos esperan debajo: si no, tapaban su botón de cerrar */
+body:has(.menupanel:not([hidden])) .avisos { visibility: hidden; }
 .avisos .aviso .aviso-cerrar { top: 50%; transform: translateY(-50%); right: 4px; }
 .avisos .aviso.golpe { color: #ffd2b8; } .avisos .aviso.explica::before { color: var(--h-oro); }
 /* panel de habilidades: a la derecha de la mesa */
@@ -381,8 +387,9 @@ dialog.ficha[open] { position: fixed; z-index: 45; margin: 0; inset: auto 0 0 0;
   .app { padding-right: 0; }
   .acciones { display: grid; grid-template-columns: repeat(2, var(--h-btn)); grid-auto-rows: calc(var(--h-btn) - 2px); align-content: end;
     overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; flex: 1 1 auto; min-height: 0; }
+  .ac-carril { display: contents; }
   .mando .acciones .accion { width: auto; height: auto; }
-  .mando .accion.fin { grid-column: 1 / -1; width: auto; flex-direction: row; gap: 6px; margin: 4px 0 0; position: sticky; bottom: 0; right: auto; box-shadow: 0 -8px 10px -4px rgba(0, 0, 0, .8); }
+  .mando .acciones .accion.fin { grid-column: 1 / -1; width: auto; flex-direction: row; gap: 6px; margin: 4px 0 0; position: sticky; bottom: 0; right: auto; box-shadow: 0 -8px 10px -4px rgba(0, 0, 0, .8); }
   .acciones.especial { display: flex; flex-direction: column; width: 172px; grid-template-columns: none; overflow-x: hidden; overflow-y: auto; align-content: stretch; }
   .mando .acciones.especial .accion { flex: none; height: 46px; }
   /* la hoja y la ficha: paneles laterales plegables */

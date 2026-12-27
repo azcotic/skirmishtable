@@ -135,6 +135,13 @@ function delAgente(s) {
   return fin ? [...lista, fin] : lista;
 }
 
+// un borde difuminado avisa de que hay más botones hacia ese lado
+function bordesCarril(c) {
+  if (!c) return;
+  c.classList.toggle("mas-izq", c.scrollLeft > 2);
+  c.classList.toggle("mas-der", c.scrollLeft + c.clientWidth < c.scrollWidth - 2);
+}
+
 export function renderAcciones() {
   const bar = document.getElementById("acciones");
   if (!bar) return;
@@ -152,9 +159,18 @@ export function renderAcciones() {
   const volar = document.getElementById("volarsel");
   if (volar) volar.hidden = !(conAgente && accionesHooks.volar());
   const botones = conAgente ? delAgente(state.sel) : deLaPartida();
-  const html = botones.filter(Boolean).map(boton).join("");
+  // un carril que se desliza con las acciones y, fuera de él, FIN: ningún botón queda debajo de FIN
+  const hay = botones.filter(Boolean), esFin = b => (b.cls || []).includes("fin");
+  const html = `<div class="ac-carril">${hay.filter(b => !esFin(b)).map(boton).join("")}</div>${hay.filter(esFin).map(boton).join("")}`;
   bar.classList.toggle("con-agente", conAgente);
-  if (bar._html !== html) { bar.innerHTML = html; bar._html = html; }
+  if (bar._html !== html) {
+    const antes = bar.querySelector(".ac-carril"), x = antes ? antes.scrollLeft : 0, mismo = bar._agente === (conAgente ? state.sel.id : null);
+    bar.innerHTML = html; bar._html = html; bar._agente = conAgente ? state.sel.id : null;
+    const carril = bar.querySelector(".ac-carril");
+    if (mismo) carril.scrollLeft = x;   // al redibujar no vuelve al principio
+    carril.addEventListener("scroll", () => bordesCarril(carril), { passive: true });
+  }
+  bordesCarril(bar.querySelector(".ac-carril"));
   renderHabilidades();
   pintarBotonDados();
 }
@@ -182,7 +198,7 @@ export function wireAcciones(onQuitar) {
     // un botón que no se puede usar (o que las reglas restringen) explica por qué, en un aviso
     if (noDisponible || b.classList.contains("restricted")) {
       const razon = accionesHooks.porQue && accionesHooks.porQue(b.dataset.press);
-      if (razon) aviso(attr(razon), false, { siempre: true, ms: 6000, clave: "explica" });
+      if (razon) aviso(attr(razon).replace(/&lt;(\/?b)>/g, "<$1>"), false, { siempre: true, ms: 6000, clave: "explica" });
     }
     if (noDisponible) return;
     const src = b.dataset.press && document.getElementById(b.dataset.press);
