@@ -2906,4 +2906,10 @@ export const T = {
   disenoUI: {
     grupos: { mover: 'Mover', atacar: 'Atacar', habilidades: 'Habilidades', orden: 'Orden' },
   },
+
+  // ---------- zonas del HUD (bloque propio): la pista de una línea del escritorio (columnas.js) ----------
+  hudZonas: {
+    pistaCerrar: 'Ocultar la pista (vuelve con la próxima)',
+    pistaVer: 'Haz clic para ver la pista completa',
+  },
 };

@@ -1,5 +1,5 @@
 /**
- * Menú único ☰ del modo horizontal del teléfono (body.apaisado): arriba a la derecha, un solo botón que abre un
+ * Menú único ☰ del teléfono, acostado (body.apaisado) y de pie (body.vertical): arriba a la derecha, un solo botón que abre un
  * panel con TODO lo que antes estaba suelto abajo a la izquierda: pestañas (Agente, Registro, Misión, Más), vista
  * (3D, 2D, cenital), zoom, deshacer, descarga de Steam, dados y opciones.
  *

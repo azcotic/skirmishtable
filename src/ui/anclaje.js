@@ -51,6 +51,7 @@ function aPantalla(op) {
 const solape = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 // la pantalla menos las muescas (env(safe-area-inset-*), leídas de un elemento de prueba) y la barra superior
+// (en el teléfono de pie, la franja de iniciativa y el marcador que cuelga de ella)
 let sonda = null;
 function limites() {
   if (!sonda) {
@@ -59,7 +60,8 @@ function limites() {
     document.body.appendChild(sonda);
   }
   const cs = getComputedStyle(sonda), px = k => parseFloat(cs[k]) || 0;
-  const barra = document.querySelector(".topbar"), bb = barra && barra.offsetParent ? barra.getBoundingClientRect().bottom : 0;
+  const abajoDe = sel => { const e = document.querySelector(sel); return e && e.offsetParent ? e.getBoundingClientRect().bottom : 0; };
+  const bb = Math.max(abajoDe(".topbar"), document.body.classList.contains("vertical") ? Math.max(abajoDe("#hudtop"), abajoDe("#hudbug")) : 0);
   return { l: MARGEN + px("paddingLeft"), t: Math.max(MARGEN + px("paddingTop"), bb + 4), r: innerWidth - MARGEN - px("paddingRight"), b: innerHeight - MARGEN - px("paddingBottom") };
 }
 
