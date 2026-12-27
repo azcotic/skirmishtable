@@ -31,6 +31,7 @@ import { THREAT_COL, dragThreat, threatImageURL, threatLabel, threatLevel } from
 export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across)
 import { sync3DOps, sync3DOverlay, three, view3D } from '../view3d/table3d.js';
 import { retrato } from '../view3d/units.js';
+import { alcanceActual } from './alcance.js';
 
 let gStatic, gObj, gOps, gOverlay, gTags, gMis;
 // how climbing this terrain is priced under the current ruleset
@@ -492,9 +493,11 @@ function renderShadows(eye) {
       el("circle", {cx:px(o.x), cy:px(o.y), r:px(oR)+8, fill:"none", stroke:col, "stroke-width":5, opacity:0.25}, gOverlay);
     el("circle", {cx:px(o.x), cy:px(o.y), r:px(oR)+4, fill:"none", stroke:col,
       "stroke-width": k.valid ? 2.5 : 1.5, "stroke-dasharray": k.valid ? "none" : "4 3", opacity: k.valid ? 1 : 0.8}, gOverlay);
-    el("text", {x:px(o.x), y:px(o.y + oR)+16, "text-anchor":"middle", fill:col, stroke:"#f5efe2", "stroke-width":3,
+    // la etiqueta va encima de la ficha en pantalla (debajo están sus heridas y PA): un grupo que se endereza con el mapa girado
+    const et = derecho(el("g", {"pointer-events":"none"}, gTags), px(o.x), px(o.y));
+    el("text", {x:px(o.x), y:px(o.y - oR)-7, "text-anchor":"middle", fill:col, stroke:"#f5efe2", "stroke-width":3, transform:"rotate(0)",
       "paint-order":"stroke", "font-family":"'JetBrains Mono',monospace", "font-size":9.5, "font-weight":600,
-      "data-shot": sh.kind}, gTags).textContent = T.disparo.etiqueta[sh.kind] || k.tag;
+      "data-shot": sh.kind}, et).textContent = T.disparo.etiqueta[sh.kind] || k.tag;
   }
 }
 // The move label: "Reposition 5" / 6"", or both actions when the move chains into the second.
@@ -573,6 +576,9 @@ export function renderOverlay(cursor) {
   const dzA = zonaActiva();
   if (dzA) el("rect", {x:px(dzA.x)+2, y:px(dzA.y)+2, width:px(dzA.w)-4, height:px(dzA.h)-4, fill:TEAMCOL[dzA.team],
     "fill-opacity":0.14, stroke:TEAMCOL[dzA.team], "stroke-width":3, "stroke-dasharray":"10 6", "data-despliegue":dzA.team}, gOverlay);
+  // alcance de movimiento del agente seleccionado: azul translúcido donde puede acabar su peana (alcance.js)
+  const alc = alcanceActual();
+  if (alc) el("path", {d: alc, fill: "#3d7fe0", "fill-opacity": 0.2, stroke: "none", "shape-rendering": "crispEdges", "pointer-events": "none", "data-alcance": state.sel.id}, gOverlay);
   // visibility and valid shots: from the drag ghost while moving, else from the selected operative
   if (eye) renderShadows(eye);
   // where the ready enemies could charge the moving base, or shoot it from inside the cover void

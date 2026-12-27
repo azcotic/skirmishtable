@@ -16,6 +16,7 @@ import * as movement from './engine/movement.js';
 import * as sight from './engine/sight.js';
 import { state } from './state.js';
 import { renderAll } from './ui/board.js';
+import { alcanceStats } from './ui/alcance.js';
 import { tray } from './ui/panels.js';
 import { control } from './ui/control.js';
 import { loadMap, useRuleset, wireControls } from './ui/controls.js';
@@ -151,4 +152,4 @@ if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 revisarRuta();                  // si la dirección es #/encuadres (solo desarrollo)
 window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState,
   // solo lectura, para el banco de rendimiento (scripts/rendimiento.mjs): bytes de la mesa 3D y miniaturas pendientes
-  rendimiento: { modelos: progresoModelos, miniaturasPendientes } };
+  rendimiento: { modelos: progresoModelos, miniaturasPendientes, alcance: alcanceStats } };
