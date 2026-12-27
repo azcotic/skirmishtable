@@ -14,7 +14,7 @@ const KEY = "skirmishtable.options";
 // (calidad.js); off by default if the system asks for less motion
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const options = {panSpeed: 1, cardLayout: "chips", idle: calm ? "off" : "auto", despliegue: "turnos", activaciones: "alternas", orientacion: "auto", objetivosColocables: "no", escenaCombate: "si",
-  animaciones: calm ? "reducidas" : "si", vibracion: "si", velocidadIA: "x1", sonido: "bajo", ambiente: "no"};
+  animaciones: calm ? "reducidas" : "si", vibracion: "si", velocidadIA: "x1", texturaMapa: "auto", sonido: "bajo", ambiente: "no"};
 // only what the player set is stored, so a default (idle under reduced motion) stays a default
 let stored = {};
 try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; Object.assign(options, stored); } catch (e) {}
@@ -31,6 +31,7 @@ if (!["si", "reducidas"].includes(options.animaciones)) options.animaciones = ca
 if (!["si", "no"].includes(options.vibracion)) options.vibracion = "si";
 if (!["no", "bajo", "alto"].includes(options.sonido)) options.sonido = "bajo";
 if (!["no", "si"].includes(options.ambiente)) options.ambiente = "no";
+if (!["auto", "si", "no"].includes(options.texturaMapa)) options.texturaMapa = "auto";
 if (!["x1", "x2", "saltar"].includes(options.velocidadIA)) options.velocidadIA = "x1";
 const hooks = [];
 export const onOptionChange = fn => hooks.push(fn);
@@ -59,6 +60,8 @@ const OPTION_ROWS = [
    choices: [["si", T.opciones.escenaCombate.si], ["no", T.opciones.escenaCombate.no]]},
   {key: "objetivosColocables", label: T.opciones.objetivosColocables.label, help: T.opciones.objetivosColocables.help,
    choices: [["no", T.opciones.objetivosColocables.no], ["si", T.opciones.objetivosColocables.si]]},
+  {key: "texturaMapa", label: T.opciones.texturaMapa.label, help: T.opciones.texturaMapa.help,
+   choices: [["auto", T.opciones.texturaMapa.auto], ["si", T.opciones.texturaMapa.si], ["no", T.opciones.texturaMapa.no]]},
   {key: "orientacion", label: T.opciones.orientacion.label, help: T.opciones.orientacion.help,
    choices: [["auto", T.opciones.orientacion.auto], ["vertical", T.opciones.orientacion.vertical], ["horizontal", T.opciones.orientacion.horizontal]]},
   {key: "activaciones", label: T.opciones.activaciones.label, help: T.opciones.activaciones.help,

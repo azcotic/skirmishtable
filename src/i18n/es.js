@@ -2488,6 +2488,8 @@ export const T = {
     animaciones: { label: 'Animaciones', help: 'Sí: las fichas recorren su ruta, los disparos se ven y los PV vuelan al marcador. Reducidas: solo el número de daño y la ficha que se apaga, sin movimiento.', si: 'Sí', reducidas: 'Reducidas' },
     velocidadIA: { label: 'Velocidad de la computadora', help: 'También se cambia durante su turno, en la barra de abajo. Saltar: su jugada se resuelve al instante; solo ves los números de daño y el registro.', x1: 'Normal (×1)', x2: 'Rápida (×2)', saltar: 'Saltar' },
     escenaCombate: { label: 'Escena de combate', help: 'Sí: al resolverse un disparo o un combate, una pantalla muestra a los dos agentes, sus heridas y los dados. No: solo el aviso de texto de siempre.', si: 'Sí', no: 'No' },
+    texturaMapa: { label: 'Mapa 2D con textura', help: 'Usa una foto de la mesa 3D vista desde arriba, hecha en tu navegador. Automático: aparece cuando la mesa 3D ya se descargó. Sí: la descarga ahora si hace falta (unos 62 MB, una sola vez; mejor con Wi-Fi). No: el mapa dibujado de siempre.',
+      auto: 'Automático', si: 'Sí (descargar si falta)', no: 'No' },
     objetivosColocables: { label: 'Objetivos colocables', help: 'No: solo valen los objetivos fijos del mapa (lo normal). Sí: en el panel de operaciones aparece un botón para colocar objetivos extra en la mesa, que cuentan igual que los del mapa.',
       no: 'No (fijos del mapa)', si: 'Sí' },
     activaciones: { label: 'Activaciones', help: 'Alternas: como en las reglas, cada jugador activa un agente y termina su activación antes de que el otro active uno. Libres: puedes mover cualquier agente en cualquier momento (mesa de medir).',

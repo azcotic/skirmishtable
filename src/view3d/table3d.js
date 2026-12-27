@@ -28,7 +28,7 @@ import { opR } from '../engine/geometry.js';
 import { tray } from '../ui/panels.js';
 import { TIPOS } from '../game/marcadores.js';
 import { ANCHO_MATRIZ, matrizDe } from '../game/canoptico.js';
-import { addModels, ensureManifest, faltaDelMapa, hasModels, progress, retryFailed, setRedraw, steamRemembered, useSteamSource } from './models.js';
+import { addModels, ensureManifest, enUso3D, faltaDelMapa, hasModels, progress, retryFailed, setRedraw, steamRemembered, useSteamSource } from './models.js';
 import { onMinisChange, unitObject } from './units.js';
 import { animacionMiniaturas, onOptionChange, options } from '../ui/options.js';
 import { calidadActual } from './calidad.js';
@@ -1212,6 +1212,7 @@ export function setView(to3d) {
 
 // Wiring: event listeners and button handlers (called once from main.js).
 export function wireViewToggle() {
+  enUso3D.es = () => !!three;
   onMinisChange(() => { if (view3D) sync3DOps(); });   // a team picked, or a model finished loading
   // the cached canvas labels may have been painted before the web fonts arrived: repaint
   if (document.fonts) document.fonts.addEventListener("loadingdone", () => {

@@ -546,15 +546,26 @@ function tableTop(map) {
   return ys[ys.length >> 1] || 0;
 }
 
+// Para la foto cenital (foto-cenital.js): la escenografía de `map` bajada y leída, y soltarla después si la mesa 3D no la usa
+export const terrenoListo = map => Promise.all([...new Set((map.models3d || []).map(m => m.k))].filter(k => manifest && manifest.models[k]).map(k => loadModel(k).catch(() => null)));
+export const enUso3D = { es: () => false };   // table3d.js: ¿está montada la mesa 3D?
+export function soltarEscenografia(map) {
+  if (enUso3D.es()) return;
+  for (const k of new Set((map.models3d || []).map(m => m.k))) {
+    const p = modelCache[k]; if (!p) continue;
+    delete modelCache[k];
+    p.then(partes => { for (const x of partes) { x.geometry.dispose(); if (x.tex && texCache[x.tex]) olvidarTextura(texCache[x.tex]); } }).catch(() => {});
+  }
+}
 // Add every model of the map to `group` as it arrives. `isCurrent()` says whether the
 // group still belongs to the scene being built (the map may change mid-download).
 const contados = new Set();   // recursos de Steam ya sumados al total de la descarga
-export function addModels(group, map, renderer, BW, BH, isCurrent) {
+export function addModels(group, map, renderer, BW, BH, isCurrent, { sinGuias = false } = {}) {
   if (fromSteam) for (const r of recursosDeMapa(map)) if (!contados.has(r.url)) { contados.add(r.url); progress.total += r.bytes; }
   const top = tableTop(map);
   for (const m of map.models3d) {
     const info = manifest.models[m.k];
-    if (!info) continue;
+    if (!info || (sinGuias && m.k === GUIDE_KEY)) continue;
     const M = placementMatrix(m, map.frame || 0, top, BW, BH);
     loadModel(m.k).then(parts => {
       if (!isCurrent()) return;

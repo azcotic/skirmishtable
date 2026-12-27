@@ -18,6 +18,7 @@ import { controlDe } from '../engine/objetivos.js';
 import { pump } from '../net/sync.js';
 import { NS, el, lienzo, svg, derecho } from './dom.js';
 import { transformRaiz } from './vista2d.js';
+import { fotoDe } from '../view3d/foto-cenital.js';
 import { RULES, fmtIn, moveLabel } from '../rules/index.js';
 import { T, pulg } from '../i18n/es.js';
 import { zonaActiva } from './despliegue.js';
@@ -52,11 +53,16 @@ export function buildStatic() {
     s.setAttribute("offset", off); s.setAttribute("stop-color", col); s.setAttribute("stop-opacity", op);
     grad.appendChild(s);
   }
-  // paper board
-  el("rect", {x:0, y:0, width:px(BW), height:px(BH), fill:"#e9e1d1", rx:4}, gStatic);
+  // la foto cenital de la mesa 3D (foto-cenital.js) si ya está hecha en este navegador; si no, el tablero de papel de siempre
+  const foto = options.texturaMapa !== "no" ? fotoDe(MAP) : null, raya = foto ? "#ffffff" : "#d8cdb8";
+  el("rect", {x:0, y:0, width:px(BW), height:px(BH), fill: foto ? "#23211d" : "#e9e1d1", rx:4}, gStatic);
+  if (foto) {
+    el("image", {href: foto, x:0, y:0, width:px(BW), height:px(BH), preserveAspectRatio:"none", "data-foto":"1"}, gStatic);
+    el("rect", {x:0, y:0, width:px(BW), height:px(BH), fill:"#0b0d10", "fill-opacity":0.2}, gStatic);   // un velo: las fichas destacan
+  }
   // inch grid
-  for (let i = 1; i < BW; i++) el("line", {x1:px(i), y1:0, x2:px(i), y2:px(BH), stroke:"#d8cdb8", "stroke-width":i%5?0.5:1}, gStatic);
-  for (let j = 1; j < BH; j++) el("line", {x1:0, y1:px(j), x2:px(BW), y2:px(j), stroke:"#d8cdb8", "stroke-width":j%5?0.5:1}, gStatic);
+  for (let i = 1; i < BW; i++) el("line", {x1:px(i), y1:0, x2:px(i), y2:px(BH), stroke:raya, "stroke-width":i%5?0.5:1, "stroke-opacity": foto ? 0.09 : 1}, gStatic);
+  for (let j = 1; j < BH; j++) el("line", {x1:0, y1:px(j), x2:px(BW), y2:px(j), stroke:raya, "stroke-width":j%5?0.5:1, "stroke-opacity": foto ? 0.09 : 1}, gStatic);
   // centreline runs between the drop zones
   if (MAP && MAP.dropEdge === "long")
     el("line", {x1:0, y1:px(BH/2), x2:px(BW), y2:px(BH/2), stroke:"#a89a80", "stroke-width":1, "stroke-dasharray":"6 5"}, gStatic);
@@ -65,11 +71,11 @@ export function buildStatic() {
   // drop zones
   for (const dz of DROPZONES) {
     el("rect", {x:px(dz.x), y:px(dz.y), width:px(dz.w), height:px(dz.h),
-      fill: TEAMCOL[dz.team], opacity:0.14}, gStatic);
+      fill: TEAMCOL[dz.team], opacity: foto ? 0.17 : 0.14}, gStatic);
     // en vertical (vista2d.js) el rótulo va al centro de la zona, a lo ancho de la pantalla
     const rotuloY = lienzo.girarTextos && MAP && MAP.dropEdge !== "long" ? px(BH/2) : dz.y < BH/2 ? px(Math.min(1.1, dz.y+dz.h-0.4)) : px(BH-0.5);
     el("text", {x:px(dz.x+dz.w/2), y: rotuloY,
-      "text-anchor":"middle", fill: !esquemaTelefono() ? (dz.team===0?"#b4571f":"#4a7a8c") : esAliado(dz.team) ? COLOR_ALIADO.txt : COLOR_ENEMIGO.txt,
+      "text-anchor":"middle", ...(foto ? {stroke:"#0b0d10", "stroke-width":3, "paint-order":"stroke"} : {}), fill: foto ? TEAMCOL_LT[dz.team] : !esquemaTelefono() ? (dz.team===0?"#b4571f":"#4a7a8c") : esAliado(dz.team) ? COLOR_ALIADO.txt : COLOR_ENEMIGO.txt,
       "font-family":"'Big Shoulders',sans-serif", "font-size":15, "font-weight":700,
       "letter-spacing":"2"}, gStatic).textContent = T.terreno.zonaDescenso(TEAMNAME[dz.team]);
   }
@@ -78,7 +84,7 @@ export function buildStatic() {
     (() => { const r = document.createElementNS(NS, "rect");
       r.setAttribute("x", 0); r.setAttribute("y", 0);
       r.setAttribute("width", px(BW)); r.setAttribute("height", px(BH)); return r; })());
-  if (MAP && MAP.fine) renderFineTerrain();
+  if (MAP && MAP.fine) renderFineTerrain(foto);
   else {
     // height-scaled cast shadows first (sun from the north-west), then bodies
     const gShadow = el("g", {opacity:0.16, "clip-path":"url(#boardclip)"}, gStatic);
@@ -154,7 +160,8 @@ export function buildStatic() {
 }
 // Fine maps: the terrain grid drawn as merged cell rectangles, one SVG path per kind
 // and height so thousands of footprint cells stay a handful of DOM nodes.
-function renderFineTerrain() {
+// foto: la escenografía ya se ve en la imagen; aquí queda solo lo que hace falta para jugar (puertas, alturas y las ayudas al pasar el ratón)
+function renderFineTerrain(foto = null) {
   const f1 = v => +px(v).toFixed(1);
   const rp = (r, o = 0) => `M${f1(r.x + o)} ${f1(r.y + o)}h${f1(r.w)}v${f1(r.h)}h${-f1(r.w)}z`;
   const tip = (node, text) => { const t = document.createElementNS(NS, "title"); t.textContent = text; node.appendChild(t); return node; };
@@ -162,13 +169,13 @@ function renderFineTerrain() {
   el("rect", {width:7, height:7, fill:"#c9d7e4"}, pat);
   el("line", {x1:1, y1:0, x2:1, y2:7, stroke:"#9fb5cb", "stroke-width":2}, pat);
   if (OVERHEAD.length)
-    tip(el("path", {d: OVERHEAD.map(r => rp(r)).join(""), fill:"url(#ovhatch)", opacity:0.8}, gStatic),
+    tip(el("path", {d: OVERHEAD.map(r => rp(r)).join(""), fill: foto ? "#7fc4ff" : "url(#ovhatch)", opacity: foto ? 0.07 : 0.8}, gStatic),
       T.terreno.pisoSuperior(T.mover.nombre.reposition + (RULES.moves.charge ? "/" + T.mover.nombre.charge : "")));
   const byKZ = new Map();
   const puertas = TERRAIN.filter(t => t.acc);   // terreno accesible: se dibuja aparte, encima
   for (const t of TERRAIN) if (!t.acc) { const key = t.kind + "|" + t.z; if (!byKZ.has(key)) byKZ.set(key, []); byKZ.get(key).push(t); }
   const gShadow = el("g", {opacity:0.16, "clip-path":"url(#boardclip)"}, gStatic);
-  for (const [key, list] of byKZ) {        // a smear from the foot to the tip, so thin walls read as height
+  if (!foto) for (const [key, list] of byKZ) {        // a smear from the foot to the tip, so thin walls read as height
     const z = +key.split("|")[1], d = list.map(t => rp(t)).join("");
     for (let f = 1; f <= 3; f++) {
       const o = (px(z * 0.14 * f / 3)).toFixed(1);
@@ -176,7 +183,7 @@ function renderFineTerrain() {
     }
   }
   if (DECOR.length)
-    tip(el("path", {d: DECOR.map(r => rp(r)).join(""), fill:"#d9b765", "fill-opacity":0.6, stroke:"#b08d3a", "stroke-width":0.6}, gStatic),
+    tip(el("path", {d: DECOR.map(r => rp(r)).join(""), fill:"#d9b765", "fill-opacity": foto ? 0 : 0.6, stroke:"#b08d3a", "stroke-width": foto ? 0 : 0.6}, gStatic),
       T.terreno.escalon);
   const WALL_FILL = z => z <= 2 ? "#4a453d" : z === 3 ? "#2e2c28" : z === 4 ? "#1f1e1a" : "#121110";
   const order = [...byKZ.keys()].sort((a, b) => {
@@ -192,13 +199,13 @@ function renderFineTerrain() {
       : kind === "heavy"
       ? T.terreno.pesado(z, climbText(z))
       : T.terreno.ligero(z, climbText(z));
-    tip(el("path", {d: list.map(t => rp(t)).join(""), fill, stroke: fill, "stroke-width":0.6, "data-kind":kind}, gStatic), text);
+    tip(el("path", {d: list.map(t => rp(t)).join(""), fill: foto && kind === "light" ? "#4fbf7a" : foto ? "#000" : fill, "fill-opacity": !foto ? 1 : kind === "light" ? 0.24 : 0, stroke: foto ? "none" : fill, "stroke-width":0.6, "pointer-events":"all", "data-kind":kind}, gStatic), text);
   }
   if (puertas.length) {
     const pat2 = el("pattern", {id:"puertahatch", width:6, height:6, patternUnits:"userSpaceOnUse", patternTransform:"rotate(-45)"}, gStatic);
     el("rect", {width:6, height:6, fill:"#8a5a14"}, pat2);
     el("line", {x1:0, y1:0, x2:0, y2:6, stroke:"#e0a43a", "stroke-width":2.5}, pat2);
-    tip(el("path", {d: puertas.map(t => rp(t)).join(""), fill:"url(#puertahatch)", stroke:PUERTA_COL, "stroke-width":1, "data-kind":"puerta"}, gStatic),
+    tip(el("path", {d: puertas.map(t => rp(t)).join(""), fill:"url(#puertahatch)", "fill-opacity": foto ? 0.55 : 1, stroke:PUERTA_COL, "stroke-width": foto ? 0 : 1, "data-kind":"puerta"}, gStatic),
       T.terreno.puerta(Math.max(...puertas.map(t => t.z))));
   }
   for (const p of MAP.place || []) {        // rubble heights, as on the rect maps
@@ -206,7 +213,7 @@ function renderFineTerrain() {
     if (!tpl || tpl[4] === "step") continue;
     const r = p.a * Math.PI / 180, cx = tpl[2] * p.s, cz = tpl[3] * p.s;
     const X = p.x + cx * Math.cos(r) + cz * Math.sin(r), Y = p.y - cx * Math.sin(r) + cz * Math.cos(r);
-    el("text", {x:px(X), y:px(Y)+4, "text-anchor":"middle", fill: tpl[4] === "heavy" ? "#c8dccd" : "#26352a",
+    el("text", {x:px(X), y:px(Y)+4, "text-anchor":"middle", ...(foto ? {stroke:"#0b0d10", "stroke-width":3, "paint-order":"stroke"} : {}), fill: foto ? "#f2ead6" : tpl[4] === "heavy" ? "#c8dccd" : "#26352a",
       "font-family":"'JetBrains Mono',monospace", "font-size":11, "font-weight":600, "pointer-events":"none"}, gStatic).textContent = tpl[5] + '"';
   }
 }
@@ -215,13 +222,17 @@ function renderObjectives() {
   for (const o of OBJECTIVES) {
     const cd = controlDe(o, OPS), contest = cd.apl;   // el mismo control que puntúa (con los objetivos cargados)
     const owner = cd.controla === 0 || cd.controla === 1 ? cd.controla : -1;
-    el("circle", {cx:px(o.x), cy:px(o.y), r:px(OBJ_R), fill:"#cbbfa4", stroke:"#8a7c60", "stroke-width":2}, gObj);
+    el("circle", {cx:px(o.x), cy:px(o.y), r:px(OBJ_R), fill:"#1b1712", stroke:"#c99a3f", "stroke-width":3}, gObj);
+    // calavera de latón: cráneo, cuencas, nariz y dientes
+    const k = px(OBJ_R) / 14, cal = el("g", {transform:`translate(${px(o.x)} ${px(o.y)}) scale(${k})`, opacity: owner === -1 ? 0.95 : 0.35}, derecho(el("g", {"pointer-events":"none"}, gObj), px(o.x), px(o.y)));
+    el("path", {d:"M0-9C-5.6-9-8-5.4-8-1.6-8 1-6.9 2.4-5.4 3.2L-5 7.4H5L5.4 3.2C6.9 2.4 8 1 8-1.6 8-5.4 5.6-9 0-9Z", fill:"#d9b35c"}, cal);
+    el("path", {d:"M-5.6-1.6 -1.4-.8 -2.2 2.2 -5 1.8ZM5.6-1.6 1.4-.8 2.2 2.2 5 1.8ZM0 1.8 1.2 4.2H-1.2ZM-2.3 5.2h.8v2.2h-.8ZM-.4 5.2h.8v2.2h-.8ZM1.5 5.2h.8v2.2h-.8Z", fill:"#1b1712"}, cal);
     el("circle", {cx:px(o.x), cy:px(o.y), r:px(OBJ_R)+4, fill:"none",
       stroke: owner===-1 ? "#8a7c60" : TEAMCOL[owner], "stroke-width": owner===-1?1:3,
       "stroke-dasharray": owner===-1 ? "3 4" : "none", opacity:.9}, gObj);
-    el("text", {x:px(o.x), y:px(o.y)+4, "text-anchor":"middle", fill:"#5a5040",
-      "font-family":"'JetBrains Mono',monospace", "font-size":10, "font-weight":600}, gObj)
-      .textContent = owner===-1 ? "—" : T.terreno.objetivo(contest[owner]);
+    el("text", {x:px(o.x), y:px(o.y)+4, "text-anchor":"middle", fill:"#fff3d6", stroke:"#0b0d10", "stroke-width":3, "paint-order":"stroke",
+      "font-family":"'JetBrains Mono',monospace", "font-size":11, "font-weight":700}, gObj)
+      .textContent = owner===-1 ? "" : T.terreno.objetivo(contest[owner]);
     // marcas de las operaciones (src/ui/misiones.js): transmitiendo (anillo dorado que late) y chapitas (asegurado,
     // saqueado, orbe, datos, inerte, descargado, dispositivos, mártires, barrido / despejado)
     const mk = marcasObjetivo.de(o.id);
@@ -479,10 +490,11 @@ function drawCone([ax, ay], o, col, {strong = false, dashed = false} = {}) {
   el("circle", {cx: px(ax), cy: px(ay), r: strong ? 3.5 : 2.5, fill: col, stroke: "#14110e", "stroke-width": 1}, g);
 }
 function renderShadows(eye) {
-  const g = el("g", {opacity:0.15, "clip-path":"url(#boardclip)", "pointer-events":"none"}, gOverlay);
+  const foto = options.texturaMapa !== "no" && fotoDe(MAP);   // sobre la foto, oscura de por sí, la sombra va más marcada
+  const g = el("g", {opacity: foto ? 0.36 : 0.15, "clip-path":"url(#boardclip)", "pointer-events":"none"}, gOverlay);
   const poly = visibilityPolygon(eye.x, eye.y).map(p => px(p[0]).toFixed(1) + " " + px(p[1]).toFixed(1));
   el("path", {d: `M0 0H${px(BW)}V${px(BH)}H0Z M${poly.join(" L")}Z`,
-    fill:"#33291d", "fill-rule":"evenodd"}, g);
+    fill: foto ? "#05070a" : "#33291d", "fill-rule":"evenodd"}, g);
   // Every enemy, marked by how a shot at it is judged (base-to-base cover lines, so a
   // model peeking around a corner still counts): solid ring = a valid target, dashed =
   // not one. The cone runs from the base point the shooter picked to the whole target

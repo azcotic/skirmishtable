@@ -17,7 +17,7 @@ import * as grid from './engine/grid.js';
 import * as movement from './engine/movement.js';
 import * as sight from './engine/sight.js';
 import { state } from './state.js';
-import { antesDePintar, renderAll } from './ui/board.js';
+import { antesDePintar, buildStatic, renderAll } from './ui/board.js';
 import { alcanceStats } from './ui/alcance.js';
 import { revisarOrdenes, tray } from './ui/panels.js';
 import { control } from './ui/control.js';
@@ -43,6 +43,8 @@ import { wirePwa } from './ui/pwa.js';
 import { wireSidePanel } from './ui/sidepanel.js';
 import { wireAcciones } from './ui/acciones.js';
 import { despliegueActivo, wireDespliegue } from './ui/despliegue.js';
+import { alTenerFoto, fotoDe, intentar as intentarFoto } from './view3d/foto-cenital.js';
+import { onOptionChange, options } from './ui/options.js';
 import { wireVista2D } from './ui/vista2d.js';
 import { inicioAlAbrir, wireInicio } from "./ui/inicio.js";
 import { wireApaisado } from './ui/apaisado.js';
@@ -77,6 +79,15 @@ traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español of
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
 antesDePintar.push(revisarOrdenes);   // la orden cambiada y no usada vuelve atrás si se activa a otro
+// el mapa 2D con textura (foto-cenital.js): se redibuja al tener la foto, y se intenta al volver del 3D con la mesa ya bajada
+const redibujarMapa = () => { buildStatic(); renderAll(); };
+alTenerFoto(redibujarMapa);
+onOptionChange(k => {
+  if (k !== "texturaMapa") return;
+  redibujarMapa();
+  if (options.texturaMapa === "si") intentarFoto(undefined, { permitirDescarga: true });
+});
+document.getElementById("view2d").addEventListener("click", () => { if (options.texturaMapa !== "no") intentarFoto(); });
 wireAnimar();                     // fichas que caminan, disparos, daño y PV que vuelan (src/ui/animar.js)
 wireSonido();                     // efectos sintetizados; el audio arranca con el primer toque (src/ui/sonido.js)
 wireTacto();                      // vibración al confirmar
@@ -163,4 +174,5 @@ if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 revisarRuta();                  // si la dirección es #/encuadres (solo desarrollo)
 window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState, sonido: { estado: estadoSonido, medir: medirSonidos, sonar },
   // solo lectura, para el banco de rendimiento (scripts/rendimiento.mjs): bytes de la mesa 3D y miniaturas pendientes
+  foto: { intentar: intentarFoto, de: fotoDe },
   rendimiento: { modelos: progresoModelos, miniaturasPendientes, alcance: alcanceStats } };
