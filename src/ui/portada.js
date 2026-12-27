@@ -11,6 +11,7 @@ import { T } from '../i18n/es.js';
 import { MAPS } from '../engine/world.js';
 import { comandoPorId } from '../data/teams/index.js';
 import { emblemaDe } from './facciones.js';
+import { version } from '../../package.json';   // la versión publicada: se cambia solo ahí
 
 const CLAVE = 'skirmishtable.ultima';
 const V = 1;
@@ -52,7 +53,7 @@ export function pantallaPortada(e, { propia = false, hayPartida = false } = {}) 
   return {
     cuerpo: `<div class="pt">
       <div class="pt-cab"><span class="pt-emblema" aria-hidden="true"></span>
-        <h1 class="pt-marca">Skirmish<b>Table</b></h1><p class="pt-sub">${P.sub}</p></div>
+        <h1 class="pt-marca">Skirmish<b>Table</b></h1><p class="pt-sub">${P.sub}</p><p class="pt-version">${P.version(version)}</p></div>
       <section class="pt-jugar marco" aria-label="${P.queJuegas}">
         <p class="pt-origen">${propia ? P.ultima : P.recomendados}</p>
         <button class="pt-boton" data-a="jugar" aria-label="${esc(`${titulo}: ${P.contra(nombre(e.comando[0]), nombre(e.comando[1]))}`)}">

@@ -45,6 +45,7 @@ Se miden en un teléfono de gama media simulado (Playwright, 390×844, CPU ×4 m
 ## Versiones (orden de entrega, decidido el 26/12/2026)
 
 Una versión no empieza a publicarse hasta que la anterior está en `main`. Como mucho dos agentes a la vez: uno en la interfaz y otro en rendimiento.
+Cada versión sube el número en `package.json` (`npm version X.Y.Z --no-git-tag-version`): es el que muestra la pantalla de inicio.
 
 | Versión | Qué trae | Sale cuando |
 |---|---|---|

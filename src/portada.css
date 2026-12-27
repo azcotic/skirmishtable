@@ -13,6 +13,8 @@
 .pt-marca b { color: #e0672f; }
 .pt-sub { margin: 0; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--kt-texto2); }
 
+.pt-version { margin: 0; font: 700 14px/1.2 "Big Shoulders", sans-serif; letter-spacing: .06em; font-variant-numeric: tabular-nums; color: var(--kt-oro); }
+
 /* acción primaria: el duelo (emblemas de los dos comandos) y la franja dorada «Jugar …» forman un solo botón */
 .pt-jugar { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 4px; }
 .pt-origen { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--kt-oro); }

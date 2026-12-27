@@ -662,6 +662,7 @@ export const T = {
 
   // pantalla de inicio (src/ui/portada.js): jugar en un toque; todo lo demás, en «Personalizar»
   portada: {
+    version: v => `Versión ${v}`,
     sub: 'Kill Team (2024) · Reglas breves',
     queJuegas: 'Lo que vas a jugar',
     recomendados: 'Comandos recomendados', ultima: 'Tu última partida',
