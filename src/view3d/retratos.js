@@ -268,7 +268,7 @@ const fichas = new Map();     // k -> URL de la imagen, o null: consultado y no 
 const fallidas = new Set();   // no se pudo generar en esta sesión: no se reintenta
 // varias fichas que llegan juntas (al abrir la partida) se avisan con un solo redibujo
 let avisoPendiente = null;
-const avisarOyentes = () => { if (!avisoPendiente) avisoPendiente = setTimeout(() => { avisoPendiente = null; for (const fn of oyentes) fn(); }, 30); };
+export const avisarOyentes = () => { if (!avisoPendiente) avisoPendiente = setTimeout(() => { avisoPendiente = null; for (const fn of oyentes) fn(); }, 30); };
 // La ficha guardada, sin tocar el modelo: la URL si ya está; undefined mientras se consulta IndexedDB (avisa a los
 // oyentes al terminar); null si no está guardada.
 export function fichaGuardada(claveModelo, donde) {

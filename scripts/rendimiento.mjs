@@ -193,7 +193,7 @@ async function visita(dir, perfil, tipo, software) {
         const st = window.skirmishtable, board = document.getElementById('board');
         if (!st || !board || board.style.display === 'none') return null;
         const vivos = st.world.OPS.filter(o => o.alive).length;
-        return vivos > 0 && board.querySelectorAll('image').length >= vivos ? performance.now() : null;
+        return vivos > 0 && board.querySelectorAll('[data-oid]').length >= vivos ? performance.now() : null;
       }, null, { polling: 50, timeout: 60_000 });
       const t1 = await h.jsonValue();
       return { s: seg(t1 - t0), vista3dAlEmpezar: await ev(() => skirmishtable.table3d.view3D), largas: largasEntre(await largas(), t0, t1) };

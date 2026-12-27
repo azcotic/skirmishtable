@@ -12,7 +12,7 @@ import { opR } from '../engine/geometry.js';
 import { BH, BW, KINDS, MAP, OPS } from '../engine/world.js';
 import { noteFailure, olvidarTextura, prepararMesa, soltarPrioridades, steamMaterial, steamParts } from './models.js';
 import { idleClone, idleFields, idleGeometry, idlePhase } from './idle.js';
-import { claveFigura, fichaGuardada, frenteDe, retratoDe } from './retratos.js';
+import { avisarOyentes, claveFigura, fichaGuardada, frenteDe, retratoDe } from './retratos.js';
 import { state } from '../state.js';
 
 const PREF = "skirmishtable.minis";
@@ -224,18 +224,32 @@ export function soltarModeloSolo(model) {
 
 export function pausarRetratos2D(si) { retratos2DPausados = !!si; if (!si) { soltarPrioridades(); notify(); } }
 export const descargasEnPausa = () => retratos2DPausados;
+// La misma URL si su imagen ya se puede pintar; si no, null: se pide y, al llegar, se avisa para repintar. La que falla no se
+// vuelve a pedir en esta sesión.
+const imagenes = new Map();   // url -> true (llegó) | false (pendiente o falló)
+function imagenLista(url) {
+  if (!url || typeof Image === "undefined") return url;
+  if (!imagenes.has(url)) {
+    imagenes.set(url, false);
+    const im = new Image();
+    im.onload = () => { imagenes.set(url, true); avisarOyentes(); };
+    im.src = url;
+  }
+  return imagenes.get(url) ? url : null;
+}
 // Orden: la ficha generada desde el modelo 3D y guardada (fase 1.3: no necesita el modelo); si aún no existe, la imagen
 // del agente en battlekit (src/data/teams) y, sin ella, null (la ficha muestra su letra). El modelo se carga para
 // generarla solo cuando ya se sabe que no está guardada.
+// Solo devuelve imágenes que ya llegaron: un enlace que tarda o que no carga dejaba el círculo vacío, sin imagen ni letra.
 export function retrato(op) {
-  const perfil = KINDS[op.kind], propia = (perfil && perfil.imagen) || null;
+  const perfil = KINDS[op.kind], propia = imagenLista((perfil && perfil.imagen) || null);
   const model = modelOf(op);
   if (!model) return propia;
   const key = keyOf(model), donde = { comando: minis.sides[op.team].team, nombre: claveFigura(teamOf(op.team), model) };
   const guardada = fichaGuardada(key, donde);
-  if (guardada) return guardada;
+  if (guardada) return imagenLista(guardada) || propia;
   if (guardada === null) {
-    if (ready[key]) return retratoDe(key, ready[key], donde) || propia;
+    if (ready[key]) return imagenLista(retratoDe(key, ready[key], donde)) || propia;
     if (!(key in ready) && !retratos2DPausados) load(model);
   }
   return propia;
