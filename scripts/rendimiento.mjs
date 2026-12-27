@@ -8,9 +8,10 @@
 //   npm run rendimiento -- --software            WebGL por software (SwiftShader) en lugar de la GPU del equipo
 //   npm run rendimiento -- --sin-red --sin-cpu   diagnóstico: el teléfono sin limitar la red o la CPU
 //   RENDIMIENTO_PORT=4321 npm run rendimiento    fija el puerto
+//   RENDIMIENTO_CHROMIUM='--a;--b'               argumentos extra para Chromium (p. ej. un espejo local de Steam con --host-resolver-rules)
 //
 // Qué mide (cada visita: primero con un perfil de navegador vacío y luego reabriéndolo, con todo ya guardado):
-//   1. arranque: navegación → botón «Continuar» de la pantalla de inicio visible y habilitado
+//   1. arranque: navegación → botón «Jugar» de la pantalla de inicio visible y habilitado
 //   2. «¡A jugar!» → mapa 2D dibujado con los agentes (sin esperar a los modelos: «Empezar sin esperar»)
 //   5. primera activación de la computadora (le damos la iniciativa): duración y tareas largas (longtask)
 //   3. Mesa 3D → modelos del mapa y miniaturas cargados (se pulsa «Descargar de Steam» si hace falta), con tope
@@ -107,7 +108,7 @@ function avanzar(sels) {
   for (const s of sels) for (const e of document.querySelectorAll(s)) if (vis(e)) { e.click(); return { paso, clic: s }; }
   return { paso, clic: null };
 }
-const SELS_INICIO = ['#mazomision .mz-seguir', '#inicio [data-v="azar"]', '#inicio [data-a="carga-ya"]',
+const SELS_INICIO = ['#mazomision .mz-seguir', '#inicio [data-paso="tportada"] [data-a="personalizar"]', '#inicio [data-v="azar"]', '#inicio [data-a="carga-ya"]',
   '#inicio .tel-principal', '#inicio [data-a="continuar"]', '#inicio .pant-jugar'];
 const pasoActual = () => {
   const ini = document.getElementById('inicio');
@@ -132,7 +133,7 @@ async function medir(res, nombre, fn) {
 async function visita(dir, perfil, tipo, software) {
   const P = PERFILES[perfil];
   const lanzar = { channel: 'chromium', headless: !args.includes('--headed'), ...P.contexto,
-    args: ['--enable-precise-memory-info', ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-gpu', '--ignore-gpu-blocklist'])] };
+    args: ['--enable-precise-memory-info', ...(process.env.RENDIMIENTO_CHROMIUM || '').split(';').filter(Boolean), ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-gpu', '--ignore-gpu-blocklist'])] };
   if (process.env.PW_CHROMIUM_PATH) { delete lanzar.channel; lanzar.executablePath = process.env.PW_CHROMIUM_PATH; }
   delete lanzar.defaultBrowserType;
   const ctx = await chromium.launchPersistentContext(dir, lanzar);
@@ -151,7 +152,7 @@ async function visita(dir, perfil, tipo, software) {
     await medir(res, 'arranque', async () => {
       await page.goto(URL_APP, { waitUntil: 'commit', timeout: 120_000 });
       const h = await page.waitForFunction(() => {
-        const b = document.querySelector('#inicio [data-paso="tmodo"] [data-a="continuar"]');
+        const b = document.querySelector('#inicio [data-paso="tportada"] [data-a="jugar"]');
         return b && !b.disabled && b.getClientRects().length > 0 ? performance.now() : null;
       }, null, { polling: 50, timeout: 120_000 });
       const listo = await h.jsonValue();
@@ -193,7 +194,7 @@ async function visita(dir, perfil, tipo, software) {
         const st = window.skirmishtable, board = document.getElementById('board');
         if (!st || !board || board.style.display === 'none') return null;
         const vivos = st.world.OPS.filter(o => o.alive).length;
-        return vivos > 0 && board.querySelectorAll('image').length >= vivos ? performance.now() : null;
+        return vivos > 0 && board.querySelectorAll('[data-oid]').length >= vivos ? performance.now() : null;
       }, null, { polling: 50, timeout: 60_000 });
       const t1 = await h.jsonValue();
       return { s: seg(t1 - t0), vista3dAlEmpezar: await ev(() => skirmishtable.table3d.view3D), largas: largasEntre(await largas(), t0, t1) };
@@ -238,7 +239,7 @@ async function visita(dir, perfil, tipo, software) {
       try {
         const h = await page.waitForFunction(() => {
           const btn = document.getElementById('loadtts');
-          if (btn && btn.style.display !== 'none' && btn.getClientRects().length && !window.__pidioSteam) {
+          if (btn && btn.style.display !== 'none' && !window.__pidioSteam) {
             window.__pidioSteam = btn.textContent.trim(); btn.click();
           }
           const st = window.skirmishtable, m = st.rendimiento.modelos, ahora = performance.now();
@@ -320,7 +321,7 @@ const v = (x, f) => !x ? '—' : x.error ? `falló (${x.error.slice(0, 60)})` : 
 const lg = l => l ? `${l.n} · máx ${l.maxMs} ms` : '—';
 function tabla(perfil, fria, cal) {
   const filas = [
-    ['1. Arranque hasta «Continuar»', x => `${x.s} s`, 'arranque', `${METAS.arranque[perfil][0]} / ${METAS.arranque[perfil][1]}`],
+    ['1. Arranque hasta «Jugar»', x => `${x.s} s`, 'arranque', `${METAS.arranque[perfil][0]} / ${METAS.arranque[perfil][1]}`],
     ['   primer pintado (FCP)', x => x.fcpS == null ? '—' : `${x.fcpS} s`, 'arranque', ''],
     ['   tareas largas en el arranque', x => lg(x.largas), 'arranque', METAS.tareaMax],
     ['2. «¡A jugar!» → mapa 2D con agentes', x => `${x.s} s`, 'mapa2d', METAS.mapa2d],

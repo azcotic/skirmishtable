@@ -90,15 +90,21 @@ function enemyZones(e, r, bit, charge, close) {
 // charge the mover's base centred there, and who can shoot it from inside the cover void.
 // Cached until an enemy, the mover's base size, the map or the rules change.
 let memo = {key: null, map: null};
-export function threatMap(mover) {
+export function threatMap(mover) { const g = threatMapPasos(mover); let r; do r = g.next(); while (!r.done); return r.value; }
+// Lo mismo por pasos (generador): uno por enemigo, para quien necesite ceder el hilo entre medias (src/ai/facil.js)
+export function* threatMapPasos(mover) {
   const foes = OPS.filter(o => o.alive && o.ready && o.team !== mover.team).slice(0, 31), r = opR(mover);
   const key = `${NAVVER}|${RULES.id}|${r}|${G && G.n}|` +
     foes.map(o => `${o.id}@${o.x.toFixed(3)},${o.y.toFixed(3)},${o.z || 0},${o.wounds},${o.apl},${opR(o)}`).join(";");
   if (memo.key === key && memo.map && memo.map.g === G) return memo.map;
   const charge = new Uint32Array(G.n), close = new Uint32Array(G.n), prevR = NAV_R;
   let fields;
-  try { fields = foes.map((o, i) => enemyZones(o, r, 1 << i, charge, close)); }
-  finally { useBase(prevR); }
+  fields = [];
+  for (const [i, o] of foes.entries()) {
+    try { fields.push(enemyZones(o, r, 1 << i, charge, close)); }
+    finally { useBase(prevR); }
+    yield;
+  }
   memo = {key, map: {g: G, foes, fields, r, routes: new Map(), charge, close, version: (memo.map ? memo.map.version : 0) + 1}};
   return memo.map;
 }

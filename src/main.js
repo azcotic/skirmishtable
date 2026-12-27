@@ -120,8 +120,10 @@ window.addEventListener('hashchange', () => {
 /* ---------- go ---------- */
 world.initMaps();
 useRuleset("killteam", false);
+// Con la pantalla de inicio delante no hace falta ninguna mesa: montar un mapa cuesta ~1 s en un teléfono. El de la partida se
+// monta al empezar (inicio.js, empezarYa) y, si se cierra el inicio sin partida, el de siempre (inicio.js, cerrar).
 if (inicioAlAbrir()) pausarRetratos2D(true);   // nada de bajar modelos para la partida de fondo mientras se elige
-loadMap("v1");
+else loadMap("v1");
 for (const l of T.partida.bienvenida) logLine(l);
 renderAll();
 renderMinis();

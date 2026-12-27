@@ -913,12 +913,12 @@ export function renderVerdict() {
   else if (shot.kind === "hidden") { cls = "v-novis"; why.push(V.sinLinea); }
   else {
     if (shot.kind === "obscured") { cls = "v-obsc";
-      why.push(V.ofuscado(o.id, RULES.obscure.fromShooter, RULES.obscure.fromTarget));
+      why.push(V.ofuscado(o && o.id, RULES.obscure.fromShooter, RULES.obscure.fromTarget));
       if (c) why.push(V.tambienCubierto(c.id, shot.vantage)); }
     else if (shot.kind === "concealed") { cls = "v-novis";
-      why.push(V.oculto(c.id, s.hardCover)); }
+      why.push(V.oculto(c && c.id, s.hardCover)); }
     else if (shot.kind === "cover") { cls = "v-cover";
-      why.push(shot.vantage ? V.cubiertoAventajado(c.id) : V.cubierto(c.id, RULES.cover.range)); }
+      why.push(shot.vantage ? V.cubiertoAventajado(c && c.id) : V.cubierto(c && c.id, RULES.cover.range)); }
     else { cls = "v-valid"; why.push(V.limpio); }
     if (shot.accurate) why.push(V.certera(shot.accurate));
     // un blanco con orden de ocultarse sin cobertura sigue siendo válido (Reglas breves): se dice
@@ -942,11 +942,12 @@ const selEye = () => ({x: state.sel.x, y: state.sel.y, team: state.sel.team, op:
 const noShootWhy = n => n.why === "conceal" ? T.disparo.noPuede.conceal : T.disparo.noPuede.engaged(n.by.name);
 // one short reason per judgement, for the valid-shots list and the log
 function shotWhy(s) {
-  const c = s.sight.coverBy, o = s.sight.obscBy, P = T.disparo.porque;
+  // sin terreno (coverBy u obscBy null): lo cubre u ofusca una regla (Ataviados de medianoche, humo, camuflaje…)
+  const c = s.sight.coverBy, o = s.sight.obscBy, P = T.disparo.porque, ci = c ? c.id : null;
   if (s.kind === "clear") return P.clear;
-  if (s.kind === "cover") return s.vantage ? P.coverVantage(c.id) : P.cover(c.id, RULES.cover.range, s.accurate);
-  if (s.kind === "obscured") return P.obscured(o.id, c && c.id);
-  if (s.kind === "concealed") return s.escurridizo === "capa" ? P.capa((c || {}).id || "") : s.escurridizo ? P.escurridizo(c.id) : P.concealed(c.id);
+  if (s.kind === "cover") return s.vantage ? P.coverVantage(ci) : P.cover(ci, RULES.cover.range, s.accurate);
+  if (s.kind === "obscured") return P.obscured(o && o.id, ci);
+  if (s.kind === "concealed") return s.escurridizo === "capa" ? P.capa(ci || "") : s.escurridizo ? P.escurridizo(ci) : P.concealed(ci);
   if (s.kind === "engaged") return P.engaged(s.engagedBy.name);
   return P.hidden;
 }

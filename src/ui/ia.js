@@ -10,7 +10,7 @@ import { T } from '../i18n/es.js';
 import { TEAMNAME, WPN } from '../config.js';
 import { OPS } from '../engine/world.js';
 import { state } from '../state.js';
-import { decidirActivacion } from '../ai/facil.js';
+import { decidirActivacion, decidirActivacionPoco } from '../ai/facil.js';
 import { doFight, doShoot, endActivation, refreshSight, snapshot, tray, ventanaArdides } from './panels.js';
 import { puedeUnica } from '../game/unicas.js';
 import { accionesDe, contextoIA, hacerAccionMision } from './misionjuego.js';
@@ -64,6 +64,12 @@ const decidir = (bando, rng = Math.random, excluir = []) => {
   if (plan) plan.mis = mis;
   return plan;
 };
+// lo mismo cediendo el hilo: la pantalla responde mientras la computadora piensa
+const decidirPoco = async (bando, excluir = []) => {
+  const mis = contextoIA(bando), plan = await decidirActivacionPoco(bando, Math.random, excluir, mis);
+  if (plan) plan.mis = mis;
+  return plan;
+};
 
 
 export function sugerir() {
@@ -86,6 +92,9 @@ export function sugerir() {
 
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 let enCurso = false;
+// Número de la jugada en marcha: ahora la pantalla responde mientras la computadora piensa, así que «Jugar» se puede pulsar a
+// mitad (forzarTurnoIA empieza otra): la anterior lo nota y se retira sin tocar la mesa.
+let jugada = 0;
 
 // Juega la activación de la IA si le toca a su bando.
 export async function jugarTurnoIA() {
@@ -93,6 +102,7 @@ export async function jugarTurnoIA() {
   if (enCurso || bando === null || !esDeLaIA(bando)) return;
   enCurso = true;
   control.jugando = true;
+  const mia = ++jugada, sigo = () => mia === jugada && bandoEnTurno() === bando && esDeLaIA(bando);
   try {
     // sin agentes apostados: solo puede reaccionar. La IA fácil reacciona disparando si tiene
     // un buen disparo desde donde está; si no, pasa.
@@ -117,11 +127,13 @@ export async function jugarTurnoIA() {
     }
     hint(T.ia.pensando);
     await esperar(80);                       // deja que la pista se pinte antes de pensar
-    let plan = decidir(bando);
+    let plan = await decidirPoco(bando);
+    if (!sigo()) return;
     // el rival humano puede responder al inicio de su activación (Vocogrito de la Garra Némesis)
     if (plan && !online()) {
       await ventanaArdides('inicioActivacion', { op: plan.op });
-      if (vocogritoBloquea(plan.op)) plan = decidir(bando, Math.random, [plan.op.id]);
+      if (vocogritoBloquea(plan.op)) plan = await decidirPoco(bando, [plan.op.id]);
+      if (!sigo()) return;
     }
     if (!plan) return;
     const op = plan.op, texto = explicar(plan);
@@ -171,8 +183,7 @@ export async function jugarTurnoIA() {
     hint(T.ia.falloPista);
     return;
   } finally {
-    control.jugando = false;
-    enCurso = false;
+    if (mia === jugada) { control.jugando = false; enCurso = false; }
   }
   // ¿le vuelve a tocar? (el humano no tiene agentes apostados)
   setTimeout(() => {

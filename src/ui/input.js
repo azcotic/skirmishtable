@@ -325,7 +325,7 @@ function planDrag(x, y, hint, up) {
 // aplica igual (PA, registro, deshacer). tipo: reposition, dash o charge. true si se movió.
 export function moverA(op, x, y, tipo) {
   state.sel = op; state.moveType = tipo;
-  state.drag = { op, sx: op.x, sy: op.y, cx0: 0, cy0: 0, pid: -1, from3d: false,
+  state.drag = { op, directo: true, sx: op.x, sy: op.y, cx0: 0, cy0: 0, pid: -1, from3d: false,
                  goal: null, path: null, total: 0, valid: false, active: true };
   planDrag(x, y, 0, false);
   const d = state.drag;

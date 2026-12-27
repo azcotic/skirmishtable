@@ -41,6 +41,7 @@ function climbText(z) {
   return T.terreno.trepar(climbUp(z), climbDown(z), can);
 }
 export function buildStatic() {
+  if (!MAP) return;             // aún no hay mesa (pantalla de inicio)
   svg.innerHTML = "";
   lienzo.g = el("g", {id: "raiz", transform: transformRaiz()}, svg);   // el giro del mapa en vertical (vista2d.js)
   gStatic = el("g", {});
@@ -707,6 +708,7 @@ function sincronizarObjetivos() {
 // lo que se revisa antes de cada pintado (la misión: notas de asesinato, bajas, marcadores cargados; src/ui/ops.js)
 export const antesDePintar = [];
 export function renderAll(cursor) {
+  if (!MAP) return;             // aún no hay mesa (pantalla de inicio)
   for (const f of antesDePintar) f();
   // Círculo Canóptico: +1 LPA a sus agentes en la matriz de nodos de obeliscos (se pone y se quita según dónde estén)
   sincronizarLPA(OPS, [0, 1].map(s => matrizDe(tray.marcadores, s, OPS, tray.manipulador)));

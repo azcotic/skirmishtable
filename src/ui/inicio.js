@@ -15,7 +15,7 @@ import { repartirEquipo as repartirEquipoOrkos } from '../game/kommandos.js';
 import { bandoLobos, fenrisianoSinParar, lanzarRunasInicio, pedirSinParar, pedirTormenta } from './lobos.js';
 import { puedeAstucia } from '../game/lobos.js';
 import { alAtaque, alAtaqueUsado, puedeAlAtaque, tieneAlAtaque } from './fellgor.js';
-import { MAPS } from '../engine/world.js';
+import { MAP, MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { loadMap } from './controls.js';
 import { setTeam } from '../view3d/units.js';
@@ -982,7 +982,11 @@ export function abrirInicio({ conservar = false } = {}) {
   el.hidden = false;
   render();
 }
-export function cerrar() { const el = pantalla(); if (el) el.hidden = true; }
+export function cerrar() {
+  const el = pantalla();
+  if (el) el.hidden = true;
+  if (!MAP) loadMap("v1");   // la app abrió directo en el inicio, sin montar ninguna mesa (main.js)
+}
 
 // Al terminar el despliegue: confirmar antes del primer punto de inflexión. Equipo y
 // operaciones aparecen como pasos opcionales (aún no disponibles).
