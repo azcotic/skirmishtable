@@ -47,6 +47,15 @@ function vigilarMesa() {
     requestAnimationFrame(() => { pend = false; window.dispatchEvent(new Event("resize")); });
   }).observe(stage);
   if (franja) new ResizeObserver(() => document.documentElement.style.setProperty("--alto-franja", Math.round(franja.getBoundingClientRect().bottom) + "px")).observe(franja);
+  // los avisos salen en el sitio de la placa del agente (hud.css): nunca sobre la mesa
+  const placa = document.getElementById("agentesel");
+  const medirPlaca = () => {
+    const r = placa.getBoundingClientRect(), st = document.documentElement.style;
+    if (!r.width) { for (const k of ["--av-x", "--av-y", "--av-w", "--av-h"]) st.removeProperty(k); return; }   // fuera de la partida
+    st.setProperty("--av-x", Math.round(r.left) + "px"); st.setProperty("--av-y", Math.round(r.top) + "px");
+    st.setProperty("--av-w", Math.round(r.width) + "px"); st.setProperty("--av-h", Math.round(r.height) + "px");
+  };
+  if (placa) { new ResizeObserver(medirPlaca).observe(placa); window.addEventListener("resize", medirPlaca); }
 }
 
 export function wireApaisado() {

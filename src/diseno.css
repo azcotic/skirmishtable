@@ -1,13 +1,11 @@
 /* ===================== Diseño de la partida: decisiones y avisos =====================
  * Se carga DESPUÉS de styles.css y tema.css (main.js); el HUD de la partida (franja, barra de mando, hojas) está en hud.css.
- *   1. la tarjeta de decisión junto al agente (tirada.js + anclaje.js);
- *   2. los avisos breves apilados en el borde de arriba (dom.js). */
+ *   1. la tarjeta de decisión (tirada.js + anclaje.js);
+ *   2. los avisos breves (dom.js; dónde van: hud.css). */
 
-/* ---------- 1. decisiones en una tarjeta junto al agente: NO modal, compacta, con una línea hacia el agente que decide
+/* ---------- 1. decisiones en una tarjeta acoplada a la barra de mando: NO modal, compacta, con una línea hacia el agente que decide
    y aros en los implicados. La mesa sigue a la vista y la cámara se puede mover. ---------- */
-dialog.tirada.tarjeta { position: fixed; inset: auto; left: 8px; top: auto; bottom: 8px; margin: 0; z-index: 70;
-  width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
-  padding: 8px 10px 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, .7); }
+dialog.tirada.tarjeta { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px 10px; }
 dialog.tirada.tarjeta::after { display: none; }   /* sin las alas de los diálogos grandes: compacta */
 dialog.tirada.tarjeta h2 { font-size: 17px; line-height: 1.1; margin: 0 0 2px; }
 dialog.tirada.tarjeta .tquien { margin: 0 0 4px; font-size: 12px; }
@@ -20,13 +18,6 @@ dialog.tirada.tarjeta .tno, dialog.tirada.tarjeta .topc { min-height: 44px; marg
 dialog.tirada.tarjeta .topciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 5px; margin-top: 5px; }
 dialog.tirada.tarjeta .topciones .topc { margin-top: 0; }
 dialog.tirada.tarjeta .tlado { margin: 4px 0; padding: 5px 8px; }
-/* pantalla baja (teléfono acostado): más ancha y en dos columnas los botones de «no usar», para que quepa sin desplazarse */
-@media (max-height: 500px) {
-  dialog.tirada.tarjeta { width: min(380px, calc(100vw - 16px)); padding: 6px 10px 8px; }
-  dialog.tirada.tarjeta[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 6px; align-content: start; }
-  dialog.tirada.tarjeta[open] > * { grid-column: 1 / -1; }
-  dialog.tirada.tarjeta[open] > .tno { grid-column: auto; font-size: 12px; line-height: 1.15; }
-}
 .tjcapa { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 69; pointer-events: none; overflow: visible; }
 .tj-decide { fill: rgba(255, 209, 92, .14); stroke: #ffd77a; stroke-width: 3; animation: tjlatido 1.2s ease-in-out infinite; }
 .tj-otro { fill: none; stroke: #f3ece2; stroke-width: 2; stroke-dasharray: 6 4; opacity: .85; }

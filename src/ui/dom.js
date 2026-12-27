@@ -39,16 +39,8 @@ export function logRemote(html, hit) {
   if (/atq \[| vs /.test(p.textContent)) aviso(p.innerHTML, hit);   // dados del otro jugador
   if (logHooks.rec) logHooks.rec(p.textContent);
 }
-// La pista no queda fija sobre el mapa: sale unos segundos en la pila de avisos breves del borde (aviso, abajo) y
-// reemplaza a la pista anterior. `corto`: versión de una línea; el texto completo queda en el título de #hint.
-let pistaT = null, pistaUltima = "";
-export function pistaBreve(t, opt = {}) {
-  if (!t) return;
-  const ms = opt.ms || 3500;
-  aviso(String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), false, { siempre: true, ms, clave: "pista", clase: "pista" });
-  clearTimeout(pistaT);
-  pistaT = setTimeout(() => { pistaUltima = ""; }, ms);
-}
+// La pista de la jugada: el texto completo en #hint (y en la placa de la franja cuando no hay agente seleccionado).
+// No sale como aviso: los avisos (abajo) quedan para lo que el jugador no ve en otro sitio (dados, explicaciones).
 export function hint(t, corto) {
   const h = document.getElementById("hint");
   h.textContent = t;
@@ -56,11 +48,9 @@ export function hint(t, corto) {
   // sin agente seleccionado, la placa de la franja muestra esta pista (agentesel.js)
   const vacio = document.querySelector("#agentesel.vacio .as-vacio");
   if (vacio) vacio.textContent = t;
-  const txt = corto || t;
-  if (txt && txt !== T.ayuda.inicio && txt !== pistaUltima) { pistaUltima = txt; pistaBreve(txt); }
 }
 
-// Avisos breves apilados en el borde de arriba (styles.css, .avisos): el resultado de los dados, que en el
+// Avisos breves en la franja de arriba, en el sitio de la placa del agente (hud.css, .avisos): el resultado de los dados, que en el
 // teléfono no se ve porque el registro está en su pestaña, y las explicaciones. Se van solos (más tiempo cuanto
 // más largos) y no reciben toques: la mesa de debajo sigue respondiendo; solo la ✕ los cierra antes.
 // alCerrar: al cerrarlo con la ✕, las cajas de dados se cierran también (dicebox.js lo pone).

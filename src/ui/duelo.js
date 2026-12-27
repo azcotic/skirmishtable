@@ -79,7 +79,8 @@ export function renderDuelo() {
     if (html !== ultimo) { box.innerHTML = html; ultimo = html; }
     return;
   }
-  const activo = apaisado;
+  // solo mientras eliges blanco (modo «target»): después del ataque la franja vuelve a mostrar al agente
+  const activo = apaisado && state.mode === "target";
   let res = null;
   if (activo) { try { res = resumen(a, b); } catch (e) { res = null; } }
   document.body.classList.toggle("duelo-activo", !!(activo && res));
