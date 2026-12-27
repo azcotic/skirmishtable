@@ -1009,6 +1009,11 @@ export const T = {
     saturate: () => 'Saturación: sin cobertura', hot: v => `Sobrecalentamiento: el tirador pierde ${v}`, obscured: () => 'Ofuscado: un éxito menos',
     masDano: n => `+${n} de daño`, aturde: 'Aturdidora: −1 LPA', envenena: '¡Envenenado!', choque: 'Choque: el rival pierde un éxito',
   },
+  // la tirada en curso, a la vista en cada decisión (src/ui/tirada.js) y en la escena de combate
+  enCurso: {
+    defiende: 'defiende', cobertura: 'Cobertura: un éxito guardado sin tirar el dado', cobCorto: 'cobertura', quitado: 'La Penetración quita este dado de defensa', quitadoCorto: 'penetrado',
+    dano: (d, vida) => d >= vida ? `Te entran <b>${d}</b> de daño y te quedan ${vida} heridas: <b>caes</b>` : `Te entran <b>${d}</b> de daño: te quedarían ${vida - d} de ${vida} heridas`,
+  },
   // repeticiones que da una regla de arma: las decide el jugador (src/ui/tirada.js, elegirRelanzo)
   relanzo: {
     nombre: { Ceaseless: 'Incesante', Balanced: 'Equilibrada', Relentless: 'Implacable' },
@@ -1028,9 +1033,9 @@ export const T = {
     noUsar: 'No usar',
     noAvisar: 'No avisar hasta el próximo punto de inflexión',
     exitos: (c, dc, n, dn) => `${c} ${c === 1 ? 'crítico' : 'críticos'} (${dc} de daño) y ${n} ${n === 1 ? 'normal' : 'normales'} (${dn})`,
-    ctxAtaque: (c, dc, n, dn, blanco, salv, cubierto) => [
+    ctxAtaque: (c, dc, n, dn, blanco, salv, cubierto, dados = 3) => [
       `Tus éxitos: ${T.repeticion.exitos(c, dc, n, dn)}.`,
-      `${blanco} se defiende con 3 dados a ${salv}+${cubierto ? ', a cubierto (guarda 1 éxito sin tirarlo)' : ', sin cobertura'}.`],
+      `${blanco} se defiende con ${dados} ${dados === 1 ? 'dado' : 'dados'} a ${salv}+${dados < 3 ? ' (Penetración)' : ''}${cubierto ? ', y uno lo guarda la cobertura como éxito' : ', sin cobertura'}.`],
     ctxDefensa: (atacante, c, dc, n, dn, dev, ahora, siN, siC) => [
       `${atacante} logró ${T.repeticion.exitos(c, dc, n, dn)}${dev ? `, más ${dev} de daño de Devastadora` : ''}.`,
       `Con tu defensa actual recibes ${ahora} de daño.`,

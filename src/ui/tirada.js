@@ -19,6 +19,24 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 // anclaje.js los pone: seguir(d, quien) coloca la tarjeta junto al agente `quien` y resalta a los implicados
 // mientras está abierta; soltar() lo deshace.
 export const tiradaHooks = { seguir: () => {}, soltar: () => {} };
+// La tirada que se está resolviendo (panels.js la pone y la quita): toda decisión a mitad de un disparo la enseña arriba, con los dados
+// de los dos, para no decidir a ciegas. { a: {nombre, arma, dados, exito, critico}, d?: {nombre, dados, exito, cobertura, quitados}, dano?, vida? }
+export const enCurso = { tirada: null };
+export function filaDefensa({ dados, exito, cobertura, quitados }) {   // los dados que tira, los que guarda la cobertura y los que quitó la Penetración
+  const E = T.enCurso;
+  return dados.map(v => `<span class="tdado${exito(v) ? " exito" : ""}${v === 6 ? " critico" : ""}">${v}</span>`).join("") +
+    (cobertura ? `<span class="tdado exito cob" title="${esc(E.cobertura)}">${ESCUDO}<small>${esc(E.cobCorto)}</small></span>` : "") +
+    `<span class="tdado quitado" title="${esc(E.quitado)}">✕<small>${esc(E.quitadoCorto)}</small></span>`.repeat(quitados || 0);
+}
+const ESCUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l8.4 3v6.2c0 5.2-3.5 8.8-8.4 10.8-4.9-2-8.4-5.6-8.4-10.8V5z"/></svg>';
+function resumenEnCurso() {
+  const t = enCurso.tirada, E = T.enCurso;
+  if (!t) return "";
+  const { a, d } = t;
+  return `<div class="tcurso"><div class="tc-fila"><b>${esc(a.nombre)}<small>${esc(a.arma)}</small></b><span class="tdados">${a.dados.map(v => `<span class="tdado${a.exito(v) ? " exito" : ""}${a.critico(v) ? " critico" : ""}">${v}</span>`).join("")}</span></div>` +
+    (d ? `<div class="tc-fila"><b>${esc(d.nombre)}<small>${esc(E.defiende)}</small></b><span class="tdados">${filaDefensa(d)}</span></div>` : "") +
+    (t.dano !== undefined ? `<p class="tc-dano">${E.dano(t.dano, t.vida)}</p>` : "") + "</div>";
+}
 let abierta = null;   // { alEsc } mientras hay una decisión pendiente
 // ¿hay una decisión a la espera? (input.js no deja elegir ni mover agentes en la mesa mientras tanto)
 export const decisionAbierta = () => !!abierta;
@@ -51,7 +69,7 @@ function preguntar(html, porDefecto, quien) {
   return new Promise(resolve => {
     const d = dlg();
     if (!d) { resolve(porDefecto); return; }
-    d.innerHTML = html;
+    d.innerHTML = resumenEnCurso() + html;
     const fin = v => { cerrarTarjeta(d); resolve(v); };
     abrirTarjeta(d, quien, () => fin(porDefecto));
     d.onclick = ev => { const b = ev.target.closest && ev.target.closest("[data-v]"); if (b && !b.disabled) fin(JSON.parse(b.dataset.v)); };
@@ -141,7 +159,7 @@ export function ofrecerArdides({ lista, pm }) {
     const pendientes = [...lista], acum = { activar: [], silenciar: [] };
     const pintar = () => {
       const a = pendientes[0];
-      d.innerHTML = tarjeta(a);
+      d.innerHTML = resumenEnCurso() + tarjeta(a);
     };
     const elegir = ev => {
       const b = ev.target.closest && ev.target.closest("[data-v]");

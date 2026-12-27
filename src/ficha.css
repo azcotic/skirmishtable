@@ -324,3 +324,28 @@ body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
 }
 @media (orientation: landscape) and (max-height: 520px) { .as-arma:has(.as-gana) .as-wn { display: none; } }
 .du-lineas span { font-family: "Big Shoulders", sans-serif; letter-spacing: .01em; }
+
+/* la tirada en curso dentro de cada decisión (tirada.js) y las casillas de cobertura y Penetración */
+.tcurso { display: grid; gap: 6px; margin: 0 0 8px; padding: 8px; background: rgba(0, 0, 0, .35); border: 1px solid #6e5126; }
+.tc-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tc-fila > b { min-width: 0; font: 800 15px/1.05 "Big Shoulders", sans-serif; color: #f2e6c8; } .tc-fila > b small { display: block; font: 600 13px/1.1 "Big Shoulders", sans-serif; color: #cfc4aa; }
+.tcurso .tdados { flex: none; display: flex; gap: 4px; margin: 0; }
+.tcurso .tdado { position: relative; box-sizing: border-box; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; margin: 0; display: grid; place-items: center; font: 800 19px/1 "Big Shoulders", sans-serif; border-radius: 6px; opacity: 1; }
+.tcurso .tdado:not(.exito):not(.quitado) { filter: grayscale(1) brightness(.6); }
+.tcurso .tdado.critico { background: linear-gradient(#ffe08a, #c8942f); color: #1a1004; }
+.tcurso .tdado.cob { background: linear-gradient(#a5d8ff, #3b78a8); color: #06202f; } .tcurso .tdado.cob svg { width: 18px; height: 18px; }
+.tcurso .tdado.quitado { background: #1b0f0d; color: #ff8a70; border: 1px dashed #ff8a70; }
+.tcurso .tdado small { display: none; }
+.tc-dano { margin: 0; font: 600 15px/1.2 "Big Shoulders", sans-serif; color: #ffd9d0; } .tc-dano b { color: #ff9b80; }
+.ec-extra { position: relative; flex: none; box-sizing: border-box; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 7px; font: 800 20px/1 "Big Shoulders", sans-serif; }
+.ec-extra.cob { background: linear-gradient(#a5d8ff, #3b78a8); color: #06202f; box-shadow: 0 3px 0 #1d4663; } .ec-extra.cob svg { width: 24px; height: 24px; }
+.ec-extra.quitado { background: #1b0f0d; color: #ff8a70; border: 2px dashed #ff8a70; }
+.ec-extra small { position: absolute; top: 100%; left: 50%; translate: -50% 5px; font: 700 12px/1 "Big Shoulders", sans-serif; white-space: nowrap; color: #d8cdb4; }
+.ec-fila:has(.ec-extra) .ec-dados { margin-bottom: 16px; }
+/* todas las decisiones de tirada: misma letra y mismos botones de metal que el resto */
+dialog.tirada.tarjeta[open] p, dialog.tirada.tarjeta[open] > p, dialog.tirada.tarjeta[open] > .tctx p, dialog.tirada .tquien { font: 500 15px/1.25 "Big Shoulders", sans-serif; letter-spacing: .01em; color: #ddd2b8; }
+dialog.tirada .tctx { border-radius: 0; background: rgba(0, 0, 0, .3); border-color: #6e5126; }
+dialog.tirada .tcurso + h2 { margin-top: 2px; }
+dialog.tirada .topc, dialog.tirada .tno { box-sizing: border-box; min-height: 48px; margin: 0; padding: 4px 10px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border: 7px solid transparent; border-radius: 0; background: none;
+  border-image: url("./assets/hud/boton.svg") 14 fill / 9px stretch; font: 700 15px/1.1 "Big Shoulders", sans-serif; letter-spacing: .02em; color: #f0d9a4; cursor: pointer; }
+dialog.tirada .topc { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; } dialog.tirada .topc small { font: 600 13px/1.1 "Big Shoulders", sans-serif; color: inherit; opacity: .85; }

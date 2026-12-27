@@ -39,7 +39,7 @@ export function regla(rules, nombre) {
   const v = parseInt(r.slice(nombre.length), 10);
   return Number.isFinite(v) ? v : true;
 }
-const numero = (rules, nombre) => { const v = regla(rules, nombre); return typeof v === "number" ? v : 0; };
+export const numero = (rules, nombre) => { const v = regla(rules, nombre); return typeof v === "number" ? v : 0; };
 export const critDesde = rules => { const l = regla(rules, "Lethal"); return typeof l === "number" ? l : 6; };
 
 // Éxitos de unos dados de ataque ya tirados: críticos (≥ Letal o 6) y normales (≥ Impactar);
