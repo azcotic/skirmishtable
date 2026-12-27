@@ -94,7 +94,7 @@ export const SONIDOS = {
   corte: p => { p.ruido({ dura: 0.16, f0: 900, f1: 4600, q: 1.4, filtro: "bandpass", vol: 0.85, sube: 0.05 });
     for (const [f, v] of [[1180, 0.2], [1873, 0.15], [2790, 0.1]]) p.tono({ en: 0.1, dura: 0.38, f0: f, f1: f * 0.985, onda: "triangle", vol: v }); },
   // motosierra: arranca, muerde (el motor cae) y escupe metal
-  sierra: p => { p.motor({ dura: 0.85, f0: 176, f1: 104, vol: 0.6 }); p.ruido({ en: 0.16, dura: 0.55, f0: 3600, f1: 2100, q: 2.2, filtro: "bandpass", vol: 0.75, sube: 0.05 }); p.ruido({ en: 0.18, dura: 0.4, f0: 640, f1: 300, vol: 0.4 });
+  sierra: p => { p.motor({ dura: 0.85, f0: 176, f1: 104, vol: 1.1 }); p.ruido({ en: 0.16, dura: 0.55, f0: 3600, f1: 2100, q: 2.2, filtro: "bandpass", vol: 1.2, sube: 0.05 }); p.ruido({ en: 0.18, dura: 0.4, f0: 640, f1: 300, vol: 0.4 });
     for (let i = 0; i < 9; i++) p.ruido({ en: 0.16 + i * 0.05, dura: 0.03, f0: azar(2600, 5200), q: 5, filtro: "bandpass", vol: 0.4 }); },
   // campo de energía: zumbido que se abre, descarga y crepitar
   energia: p => { p.tono({ dura: 0.5, f0: 92, f1: 210, onda: "sawtooth", vol: 0.3, sube: 0.05, brillo: 1300 }); p.ruido({ dura: 0.2, f0: 700, f1: 5200, q: 1.2, filtro: "bandpass", vol: 0.7, sube: 0.07 }); p.tono({ en: 0.14, dura: 0.4, f0: 1500, f1: 190, onda: "square", vol: 0.16, brillo: 3200 });
@@ -105,13 +105,13 @@ export const SONIDOS = {
   acero: p => { p.ruido({ dura: 0.05, f0: 5200, filtro: "highpass", vol: 0.7 }); p.ruido({ dura: 0.16, f0: 1500, f1: 520, q: 0.8, filtro: "bandpass", vol: 0.8 }); for (const [f, v, d] of [[823, 0.2, 0.7], [1377, 0.2, 0.9], [2214, 0.15, 0.75], [3391, 0.1, 0.5], [4870, 0.05, 0.35]]) p.tono({ dura: d, f0: f, f1: f * 0.992, onda: "triangle", vol: v }); },
   sangre: p => { p.ruido({ dura: 0.2, f0: 1100, f1: 260, q: 1.4, filtro: "bandpass", vol: 0.7 }); for (let i = 0; i < 5; i++) p.ruido({ en: 0.08 + i * 0.05, dura: 0.05, f0: azar(320, 900), q: 4, filtro: "bandpass", vol: 0.4 }); },
   // los gritos. Marine: por la rejilla del casco, y la voz que se corta con estática
-  gritoVox: p => { p.voz({ dura: 1.15, curva: [[0, 190], [0.16, 285], [0.6, 235], [1.1, 92]], formantes: [[720, 6, 1], [1180, 8, 0.8], [2500, 9, 0.5]], vol: 0.85, vox: true, ronco: 0.55, temblor: 23 }); p.ruido({ en: 0.85, dura: 0.42, f0: 1900, q: 1.1, filtro: "bandpass", vol: 0.32 }); for (let i = 0; i < 4; i++) p.ruido({ en: 0.92 + i * 0.08, dura: 0.025, f0: 3600, filtro: "highpass", vol: 0.4 }); },
+  gritoVox: p => { p.voz({ dura: 1.15, curva: [[0, 190], [0.16, 285], [0.6, 235], [1.1, 92]], formantes: [[720, 6, 1], [1180, 8, 0.8], [2500, 9, 0.5]], vol: 1.9, vox: true, ronco: 0.55, temblor: 23 }); p.ruido({ en: 0.85, dura: 0.42, f0: 1900, q: 1.1, filtro: "bandpass", vol: 0.32 }); for (let i = 0; i < 4; i++) p.ruido({ en: 0.92 + i * 0.08, dura: 0.025, f0: 3600, filtro: "highpass", vol: 0.4 }); },
   // bestia: un bramido grave y ancho
-  rugido: p => { p.voz({ dura: 1.4, curva: [[0, 105], [0.22, 172], [0.8, 128], [1.35, 52]], formantes: [[430, 4, 1.1], [860, 5, 0.9], [2100, 6, 0.4]], vol: 1, ronco: 1.1, temblor: 31 }); p.ruido({ en: 0.1, dura: 1.1, f0: 520, f1: 180, q: 0.8, filtro: "bandpass", vol: 0.5, sube: 0.12 }); },
+  rugido: p => { p.voz({ dura: 1.4, curva: [[0, 105], [0.22, 172], [0.8, 128], [1.35, 52]], formantes: [[430, 4, 1.1], [860, 5, 0.9], [2100, 6, 0.4]], vol: 1.5, ronco: 1.1, temblor: 31 }); p.ruido({ en: 0.1, dura: 1.1, f0: 520, f1: 180, q: 0.8, filtro: "bandpass", vol: 0.5, sube: 0.12 }); },
   // orko: ¡waaaargh! abierto y destemplado
-  alarido: p => p.voz({ dura: 1.25, curva: [[0, 150], [0.2, 330], [0.65, 300], [1.2, 118]], formantes: [[780, 5, 1.1], [1240, 6, 0.9], [2700, 7, 0.55]], vol: 0.95, ronco: 0.9, temblor: 14 }),
+  alarido: p => p.voz({ dura: 1.25, curva: [[0, 150], [0.2, 330], [0.65, 300], [1.2, 118]], formantes: [[780, 5, 1.1], [1240, 6, 0.9], [2700, 7, 0.55]], vol: 1.5, ronco: 0.9, temblor: 14 }),
   // reptil: chillido agudo que se quiebra
-  chillido: p => { p.voz({ dura: 0.95, curva: [[0, 420], [0.12, 980], [0.45, 760], [0.9, 240]], formantes: [[1500, 5, 1], [2700, 6, 0.9], [4100, 7, 0.5]], vol: 0.75, ronco: 0.6, temblor: 41 }); p.ruido({ en: 0.5, dura: 0.5, f0: 4200, f1: 1600, q: 1.2, filtro: "bandpass", vol: 0.3 }); },
+  chillido: p => { p.voz({ dura: 0.95, curva: [[0, 420], [0.12, 980], [0.45, 760], [0.9, 240]], formantes: [[1500, 5, 1], [2700, 6, 0.9], [4100, 7, 0.5]], vol: 1.2, ronco: 0.6, temblor: 41 }); p.ruido({ en: 0.5, dura: 0.5, f0: 4200, f1: 1600, q: 1.2, filtro: "bandpass", vol: 0.3 }); },
   // necrón: la máquina que se apaga
   apagado: p => { p.tono({ dura: 1.2, f0: 640, f1: 38, onda: "square", vol: 0.26, brillo: 1700 }); p.tono({ dura: 1.2, f0: 655, f1: 41, onda: "sawtooth", vol: 0.2, brillo: 1300 }); for (let i = 0; i < 8; i++) p.tono({ en: i * 0.09, dura: 0.05, f0: azar(300, 2600), onda: "square", vol: 0.14, brillo: 4000 }); },
   // armadura vacía: el polvo que se va con un suspiro
