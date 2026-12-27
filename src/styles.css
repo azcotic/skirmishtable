@@ -1110,7 +1110,7 @@ dialog.tirada, dialog.ficha { max-width: calc(100vw - max(24px, env(safe-area-in
 :is(body.apaisado, body.vertical) .acciones.abanico { position: fixed; left: auto; top: auto; transform: none; right: calc(var(--seg-d) + 8px + 28px); bottom: calc(var(--seg-b) + 8px + 28px);
   width: 0; height: 0; min-height: 0; max-width: none; padding: 0; overflow: visible; display: block; background: none; border: 0; border-radius: 0;
   -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion, :is(body.apaisado, body.vertical) .acciones.abanico .accion.orden { position: absolute; right: calc(var(--dx) * 1px - var(--w) * .5px); bottom: calc(var(--dy) * 1px - var(--w) * .5px);
+:is(body.apaisado, body.vertical) .acciones.abanico .accion, :is(body.apaisado, body.vertical) .acciones.abanico .accion.orden { position: absolute; pointer-events: auto; right: calc(var(--dx) * 1px - var(--w) * .5px); bottom: calc(var(--dy) * 1px - var(--w) * .5px);
   width: calc(var(--w) * 1px); height: calc(var(--w) * 1px); border-radius: 50%; border-width: 2px; opacity: .92; animation: abrir .16s ease-out; }
 @keyframes abrir { from { opacity: 0; transform: scale(.6); } }
 :is(body.apaisado, body.vertical) .acciones.abanico .accion::before { font-size: calc(var(--w) * .38px); }

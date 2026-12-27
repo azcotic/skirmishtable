@@ -129,6 +129,8 @@ body.vertical .hsq-cara { display: block; position: absolute; inset: 2px; width:
 body.vertical .hsq-letra { display: flex; align-items: center; justify-content: center; color: #f3ece2; font: 800 10px "Big Shoulders", sans-serif; background: #1b2226; }
 body.vertical button.hsq.spent .hsq-cara { filter: grayscale(1); opacity: .5; }
 body.vertical button.hsq.dead .hsq-cara { filter: grayscale(1); opacity: .25; }
+/* 44 px de alto de toque, sin pisar al retrato de al lado (con la zona ancha, tocar uno elegía al vecino) */
+body.vertical button.hsq::after { inset: -14px 0; }
 body.vertical button.hsq.sel { outline: 2px solid #ffd15c; outline-offset: 1px; }
 body.vertical button.hsq .hx { z-index: 1; }
 /* el marcador cuelga del centro de la franja: PM, PV y PI con cifras de ancho fijo (no salta al cambiar) */
