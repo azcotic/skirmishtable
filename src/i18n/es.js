@@ -234,6 +234,7 @@ export const T = {
     acercar: 'Acercar', alejar: 'Alejar', encuadrar: 'Encuadrar',
     deshacer: 'Deshacer', descargar: 'Descargar de Steam', opciones: 'Opciones',
     dadosDe: equipo => `Dados de ${equipo}`,
+    terreno: 'Terreno del mapa 2D', controles: { contraste: 'Contraste', brillo: 'Brillo', penumbra: 'Sombra de lo que no ves' }, restablecer: 'Restablecer',
   },
 
   // colores de los bandos (src/ui/bandos.js): verde = aliado, rojo = enemigo; el símbolo ayuda a quien no distingue colores

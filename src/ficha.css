@@ -351,3 +351,13 @@ dialog.tirada .topc, dialog.tirada .tno { box-sizing: border-box; min-height: 48
 dialog.tirada .topc { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; } dialog.tirada .topc small { font: 600 13px/1.1 "Big Shoulders", sans-serif; color: inherit; opacity: .85; }
 .ec-blanco { margin: 0; font: 800 16px/1.1 "Big Shoulders", sans-serif; letter-spacing: .04em; text-align: center; text-transform: uppercase; color: #ff9b6a; }
 dialog.tirada .tdeq { margin: 8px 0 2px; font: 600 15px/1.2 "Big Shoulders", sans-serif; color: #ddd2b8; } dialog.tirada .tdeq b { color: #8ff0a4; } dialog.tirada .tdeq.rival b { color: #ff9b80; }
+/* menú: contraste, brillo y penumbra del terreno (terreno.js) */
+.mu-terreno { display: grid; gap: 4px; }
+.mu-control { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; padding: 2px 4px; font: 700 15px/1.1 "Big Shoulders", sans-serif; color: #f0d9a4; } .mu-control output { font: 700 15px/1 "Big Shoulders", sans-serif; color: #ffe0a0; }
+.mu-control input { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 40px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.mu-control input::-webkit-slider-runnable-track { height: 8px; background: linear-gradient(#0a1216, #22343e); border: 1px solid #6e5126; } .mu-control input::-moz-range-track { height: 8px; background: #14212a; border: 1px solid #6e5126; }
+.mu-control input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 30px; margin-top: -12px; background: linear-gradient(#ffe08a, #b8862a); border: 2px solid #3a2606; border-radius: 0; box-shadow: 0 2px 4px #000; } .mu-control input::-moz-range-thumb { width: 22px; height: 26px; background: #e0b04a; border: 2px solid #3a2606; border-radius: 0; }
+.menupanel.mirando { background: none; border-color: transparent; border-image: none !important; box-shadow: none; } .menupanel.mirando .mu-cab, .menupanel.mirando .mu-cuerpo > :not(.mu-terreno), .menupanel.mirando .mu-terreno > :not(.mu-control.moviendo) { visibility: hidden; }
+.menupanel.mirando .mu-control.moviendo { background: rgba(6, 14, 18, .88); border: 1.5px solid #e9b54a; }
+.mu-control output { grid-area: 1 / 2; } .mu-control input { grid-row: 2; }
+.menupanel .mu-btn { font: 700 15px/1.05 "Big Shoulders", sans-serif; letter-spacing: .02em; }

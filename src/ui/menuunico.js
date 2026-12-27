@@ -12,6 +12,8 @@ import { teamOf } from '../view3d/units.js';
 import { TEAMNAME } from '../config.js';
 import { view3D } from '../view3d/table3d.js';
 import { zoomPaso } from './vista2d.js';
+import { options } from './options.js';
+import { TERRENO, fijarTerreno, probarTerreno, restablecerTerreno, terrenoTocado } from './terreno.js';
 
 const M = T.menuUnico;
 const KEY = "skirmishtable.menuseccion";
@@ -38,13 +40,17 @@ function html() {
   const zoom = `<button class="mu-btn" data-zoom="1" aria-label="${M.acercar}" title="${M.acercar}">＋</button>` +
     `<button class="mu-btn" data-zoom="-1" aria-label="${M.alejar}" title="${M.alejar}">－</button>` +
     (view3D ? "" : boton("vistareset", M.encuadrar, false, orig("vistareset") && orig("vistareset").hidden ? " disabled" : "").replace(/ title="[^"]*"/, ""));
+  // contraste, brillo y penumbra del terreno: solo en el mapa 2D
+  const terreno = view3D ? "" : `<section class="mu-terreno"><h3>${M.terreno}</h3>${Object.entries(TERRENO).map(([k, [min, max]]) =>
+    `<label class="mu-control"><span>${M.controles[k]}</span><input type="range" data-terr="${k}" min="${min}" max="${max}" step="2" value="${options[k]}"><output>${options[k]} %</output></label>`).join("")}` +
+    `<button class="mu-btn" data-terr-base="1"${terrenoTocado() ? "" : " disabled"}>${M.restablecer}</button></section>`;
   const steam = visible(orig("loadtts")) && orig("loadtts").textContent.trim() ? boton("loadtts", esc(orig("loadtts").textContent.trim()), true) : "";
   const extra = ["rulerbtn", "ardidestiroteo", "iasugerir", "iajugar"].map(id => orig(id) && !orig(id).hidden && !orig(id).disabled ? boton(id, esc(orig(id).textContent.trim()), true) : "").join("");
   const partida = boton("undo", "↶ " + M.deshacer, true) + extra + steam + boton("optionsbtn", "⚙ " + M.opciones, true);
   const dados = orig("dadoflot") ? `<button class="mu-btn mu-dado" data-dado="1" data-cierra="1">🎲 ${M.dados}</button>` : "";
   const sec = (t, c) => `<section><h3>${t}</h3><div class="mu-fila">${c}</div></section>`;
   return `<div class="mu-cab"><b>${M.abrir}</b><button class="mu-x" id="menucerrar" aria-label="${M.cerrar}" title="${M.cerrar}">✕</button></div>` +
-    `<div class="mu-cuerpo">${sec(M.secciones, tabs)}${sec(M.vista, vistas)}${sec(M.zoom, zoom)}${sec(M.partida, partida)}${sec(M.dados, dados)}</div>`;
+    `<div class="mu-cuerpo">${sec(M.secciones, tabs)}${sec(M.vista, vistas)}${sec(M.zoom, zoom)}${terreno}${sec(M.partida, partida)}${sec(M.dados, dados)}</div>`;
 }
 
 export function renderMenu() {
@@ -65,7 +71,14 @@ export function wireMenuUnico() {
   const b = orig("menubtn"), p = orig("menupanel");
   if (!b || !p) return;
   b.onclick = () => { abierto ? cerrarMenu() : abrirMenu(); };
+  // mientras se arrastra un control, el menú se aparta para ver el mapa
+  const mirar = r => { p.classList.toggle("mirando", !!r); for (const l of p.querySelectorAll(".mu-control")) l.classList.toggle("moviendo", !!r && l.contains(r)); };
+  p.addEventListener("pointerdown", ev => { if (ev.target.matches("[data-terr]")) mirar(ev.target); });
+  for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => mirar(null));
+  p.addEventListener("input", ev => { const r = ev.target.closest("[data-terr]"); if (r) { r.nextElementSibling.textContent = `${r.value} %`; probarTerreno(r.dataset.terr, +r.value); } });
+  p.addEventListener("change", ev => { const r = ev.target.closest("[data-terr]"); if (r) { fijarTerreno(r.dataset.terr, +r.value); p.querySelector("[data-terr-base]").disabled = !terrenoTocado(); } });
   p.addEventListener("click", ev => {
+    if (ev.target.closest("[data-terr-base]")) { restablecerTerreno(); renderMenu(); return; }
     if (ev.target.closest("#menucerrar")) { cerrarMenu(); return; }
     const z = ev.target.closest("[data-zoom]");
     if (z) {

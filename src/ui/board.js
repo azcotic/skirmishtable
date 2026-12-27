@@ -35,6 +35,7 @@ import { sync3DOps, sync3DOverlay, three, view3D } from '../view3d/table3d.js';
 import { retrato } from '../view3d/units.js';
 import { alcanceActual } from './alcance.js';
 import { urlSombra } from './sombra.js';
+import { filtroDibujo, fotoAjustada, opacidadPenumbra } from './terreno.js';
 import { dibujarPisos, pisoSobre, placa } from './alturas.js';
 
 let gStatic, gObj, gOps, gOverlay, gTags, gMis;
@@ -48,7 +49,7 @@ export function buildStatic() {
   if (!MAP) return;             // aún no hay mesa (pantalla de inicio)
   svg.innerHTML = "";
   lienzo.g = el("g", {id: "raiz", transform: transformRaiz()}, svg);   // el giro del mapa en vertical (vista2d.js)
-  gStatic = el("g", {});
+  gStatic = el("g", {"data-terreno":"1"});
   // heat glow for the Engage order
   const grad = el("radialGradient", {id:"hotglow"}, gStatic);
   for (const [off, col, op] of [["35%","#ff8c2e",0.9],["65%","#ff9d3d",0.45],["100%","#ff9d3d",0]]) {
@@ -59,8 +60,10 @@ export function buildStatic() {
   // la foto cenital de la mesa 3D (foto-cenital.js) si ya está hecha en este navegador; si no, el tablero de papel de siempre
   const foto = options.texturaMapa !== "no" ? fotoDe(MAP) : null, raya = foto ? "#ffffff" : "#d8cdb8";
   el("rect", {x:0, y:0, width:px(BW), height:px(BH), fill: foto ? "#23211d" : "#e9e1d1", rx:4}, gStatic);
+  if (!foto && filtroDibujo()) gStatic.style.filter = filtroDibujo();
   if (foto) {
-    el("image", {href: foto, x:0, y:0, width:px(BW), height:px(BH), preserveAspectRatio:"none", "data-foto":"1"}, gStatic);
+    const a = fotoAjustada(foto);   // con el contraste y el brillo del menú (terreno.js)
+    el("image", {href: a.href, x:0, y:0, width:px(BW), height:px(BH), preserveAspectRatio:"none", "data-foto":"1", "data-origen":foto, ...(a.filtro ? {style:`filter:${a.filtro}`} : {})}, gStatic);
     el("rect", {x:0, y:0, width:px(BW), height:px(BH), fill:"#0b0d10", "fill-opacity":0.2}, gStatic);   // un velo: las fichas destacan
   }
   // inch grid
@@ -490,7 +493,7 @@ function drawCone([ax, ay, az = 0], o, col, {strong = false, dashed = false} = {
 }
 function renderShadows(eye) {
   const foto = options.texturaMapa !== "no" && fotoDe(MAP);   // sobre la foto, oscura de por sí, la sombra va más marcada
-  const g = el("g", {opacity: foto ? 0.36 : 0.15, "clip-path":"url(#boardclip)", "pointer-events":"none"}, gOverlay);
+  const g = el("g", {opacity: opacidadPenumbra(!!foto), "data-penumbra":"1", "clip-path":"url(#boardclip)", "pointer-events":"none"}, gOverlay);
   const color = foto ? "#05070a" : "#33291d";
   if (LEVELS.length) el("image", {href: urlSombra(eye.x, eye.y, eye.z || 0, color), x:0, y:0, width:px(BW), height:px(BH), preserveAspectRatio:"none", "data-sombra":eye.z || 0}, g);   // con pisos: según la altura
   else {
