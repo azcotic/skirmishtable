@@ -18,7 +18,7 @@ import { nombreES } from '../i18n/nombres.js';
 import { comandoPorId } from '../data/teams/index.js';
 // units.js y models.js se importan aquí aunque ellos importen este archivo: solo se usan dentro de funciones, así que el ciclo es
 // inofensivo; una importación dinámica (import()) no funciona en el build de un solo archivo (queda sin sustituir __VITE_PRELOAD__)
-import { cargarModeloSolo, soltarModeloSolo } from './units.js';
+import { cargarModeloSolo, descargasEnPausa, soltarModeloSolo } from './units.js';
 import { priorizar } from './models.js';
 import { guardarMesa, leerMesa } from './mesa-guardada.js';
 
@@ -357,7 +357,8 @@ export function retratoCuerpo(idComando, m, { forzar = false } = {}) {
     if (enCache) return enCache;
     if (typeof window === "undefined" || !window.THREE || (!forzar && (conexionLenta() || fallos.has(m.clave)))) return null;
     fallos.delete(m.clave);
-    const soltar = priorizar(urlsDeModelo(m.modelo));
+    // con la partida ya empezada, las figuras que quedaran en cola no se adelantan a la mesa
+    const soltar = descargasEnPausa() ? priorizar(urlsDeModelo(m.modelo)) : () => {};
     let url = null;
     try {
       const plantilla = await cargarModeloSolo(m.modelo);

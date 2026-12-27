@@ -10,7 +10,7 @@ import { TTS_TEAMS } from '../data/tts-teams.js';
 import { snapBase } from '../config.js';
 import { opR } from '../engine/geometry.js';
 import { BH, BW, KINDS, MAP, OPS } from '../engine/world.js';
-import { noteFailure, olvidarTextura, prepararMesa, steamMaterial, steamParts } from './models.js';
+import { noteFailure, olvidarTextura, prepararMesa, soltarPrioridades, steamMaterial, steamParts } from './models.js';
 import { idleClone, idleFields, idleGeometry, idlePhase } from './idle.js';
 import { claveFigura, fichaGuardada, frenteDe, retratoDe } from './retratos.js';
 import { state } from '../state.js';
@@ -222,7 +222,7 @@ export function soltarModeloSolo(model) {
 // Mientras están abiertas las pantallas de inicio, las fichas 2D de la partida de fondo (que nadie ve) no bajan modelos:
 // las descargas son para las miniaturas que se están eligiendo. pausarRetratos2D(false) las reanuda.
 
-export function pausarRetratos2D(si) { retratos2DPausados = !!si; if (!si) notify(); }
+export function pausarRetratos2D(si) { retratos2DPausados = !!si; if (!si) { soltarPrioridades(); notify(); } }
 export const descargasEnPausa = () => retratos2DPausados;
 // Orden: la ficha generada desde el modelo 3D y guardada (fase 1.3: no necesita el modelo); si aún no existe, la imagen
 // del agente en battlekit (src/data/teams) y, sin ella, null (la ficha muestra su letra). El modelo se carga para

@@ -118,20 +118,37 @@ export function priorizar(urls) {
   return () => {
     if (hecho) return;
     hecho = true;
-    for (const u of lista) { const n = prioritarias.get(u) - 1; if (n > 0) prioritarias.set(u, n); else prioritarias.delete(u); }
-    if (!prioritarias.size) { const l = enEspera; enEspera = []; for (const f of l) f(); }
+    for (const u of lista) { const n = (prioritarias.get(u) || 1) - 1; if (n > 0) prioritarias.set(u, n); else prioritarias.delete(u); }
+    if (!prioritarias.size) despertar();
   };
 }
+function despertar() { const l = enEspera; enEspera = []; for (const f of l) f(); }
+// Al empezar la partida los retratos de las pantallas de inicio dejan de pasar delante: lo que esperaba turno sigue ya
+export function soltarPrioridades() { prioritarias.clear(); despertar(); }
 const esperarTurno = url => prioritarias.size && !prioritarias.has(url)
   ? new Promise(r => { enEspera.push(r); setTimeout(r, 30000); }) : null;
+// Cada archivo se baja UNA vez aunque lo pidan varios a la vez (la peana que comparten diez miniaturas, la precarga, la
+// preparación de fondo y la mesa): sin esto, un comando bajaba diez veces la misma peana de 6,7 MB y, con la red de un
+// teléfono, la mesa 3D no acababa de cargar.
+const bajando = new Map();               // url -> promesa del Blob
 export async function cachedFetch(url) {
   let cache = null;
   try { cache = await caches.open(STEAM_CACHE); const hit = await cache.match(url); if (hit) return hit; } catch (e) {}
+  if (!bajando.has(url)) {
+    const p = bajar(url, cache), fuera = () => bajando.delete(url);
+    bajando.set(url, p);
+    p.then(fuera, fuera);
+  }
+  return new Response(await bajando.get(url));
+}
+async function bajar(url, cache) {
   const turno = esperarTurno(url);
   if (turno) await turno;
   const r = await download(url);
-  if (cache) try { await cache.put(url, r.clone()); } catch (e) {}
-  return r;
+  let blob;
+  try { blob = await r.blob(); } catch (e) { throw Object.assign(e, { download: true }); }   // se cortó a mitad de la descarga
+  if (cache) try { await cache.put(url, new Response(blob, { headers: { "content-type": blob.type || "application/octet-stream", "content-length": String(blob.size) } })); } catch (e) {}
+  return blob;
 }
 // Downloads that failed (Steam unreachable, blocked, an error): each keeps the bytes it
 // counted as done and how to forget it, so Retry can fetch it again. Logged with the cause.
@@ -181,6 +198,8 @@ function workerJob(buf, kind, here, extra) {
           const job = pending.get(data.id); pending.delete(data.id); w.busy--;
           if (data.error) job.reject(new Error(data.error)); else job.resolve(data);
         };
+        // si el worker no arranca o revienta no contesta: sus trabajos fallan (y se usa el respaldo) en vez de esperar siempre
+        w.onerror = ev => { for (const [id, job] of pending) if (job.w === w) { pending.delete(id); w.busy--; job.reject(new Error((ev && ev.message) || "worker")); } };
         workers.push(w);
       }
     } catch (e) { workers = false; }
@@ -189,7 +208,7 @@ function workerJob(buf, kind, here, extra) {
   const w = workers.reduce((a, b) => b.busy < a.busy ? b : a);
   return new Promise((resolve, reject) => {
     const id = ++jobs;
-    pending.set(id, { resolve, reject }); w.busy++;
+    pending.set(id, { resolve, reject, w }); w.busy++;
     w.postMessage({ id, buf, kind, ...extra }, buf ? [buf] : []);
   });
 }

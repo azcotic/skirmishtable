@@ -10,7 +10,7 @@
 //   RENDIMIENTO_PORT=4321 npm run rendimiento    fija el puerto
 //
 // Qué mide (cada visita: primero con un perfil de navegador vacío y luego reabriéndolo, con todo ya guardado):
-//   1. arranque: navegación → botón «Continuar» de la pantalla de inicio visible y habilitado
+//   1. arranque: navegación → botón «Jugar» de la pantalla de inicio visible y habilitado
 //   2. «¡A jugar!» → mapa 2D dibujado con los agentes (sin esperar a los modelos: «Empezar sin esperar»)
 //   5. primera activación de la computadora (le damos la iniciativa): duración y tareas largas (longtask)
 //   3. Mesa 3D → modelos del mapa y miniaturas cargados (se pulsa «Descargar de Steam» si hace falta), con tope
@@ -107,7 +107,7 @@ function avanzar(sels) {
   for (const s of sels) for (const e of document.querySelectorAll(s)) if (vis(e)) { e.click(); return { paso, clic: s }; }
   return { paso, clic: null };
 }
-const SELS_INICIO = ['#mazomision .mz-seguir', '#inicio [data-v="azar"]', '#inicio [data-a="carga-ya"]',
+const SELS_INICIO = ['#mazomision .mz-seguir', '#inicio [data-paso="tportada"] [data-a="personalizar"]', '#inicio [data-v="azar"]', '#inicio [data-a="carga-ya"]',
   '#inicio .tel-principal', '#inicio [data-a="continuar"]', '#inicio .pant-jugar'];
 const pasoActual = () => {
   const ini = document.getElementById('inicio');
@@ -151,7 +151,7 @@ async function visita(dir, perfil, tipo, software) {
     await medir(res, 'arranque', async () => {
       await page.goto(URL_APP, { waitUntil: 'commit', timeout: 120_000 });
       const h = await page.waitForFunction(() => {
-        const b = document.querySelector('#inicio [data-paso="tmodo"] [data-a="continuar"]');
+        const b = document.querySelector('#inicio [data-paso="tportada"] [data-a="jugar"]');
         return b && !b.disabled && b.getClientRects().length > 0 ? performance.now() : null;
       }, null, { polling: 50, timeout: 120_000 });
       const listo = await h.jsonValue();
@@ -320,7 +320,7 @@ const v = (x, f) => !x ? '—' : x.error ? `falló (${x.error.slice(0, 60)})` : 
 const lg = l => l ? `${l.n} · máx ${l.maxMs} ms` : '—';
 function tabla(perfil, fria, cal) {
   const filas = [
-    ['1. Arranque hasta «Continuar»', x => `${x.s} s`, 'arranque', `${METAS.arranque[perfil][0]} / ${METAS.arranque[perfil][1]}`],
+    ['1. Arranque hasta «Jugar»', x => `${x.s} s`, 'arranque', `${METAS.arranque[perfil][0]} / ${METAS.arranque[perfil][1]}`],
     ['   primer pintado (FCP)', x => x.fcpS == null ? '—' : `${x.fcpS} s`, 'arranque', ''],
     ['   tareas largas en el arranque', x => lg(x.largas), 'arranque', METAS.tareaMax],
     ['2. «¡A jugar!» → mapa 2D con agentes', x => `${x.s} s`, 'mapa2d', METAS.mapa2d],
