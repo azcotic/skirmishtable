@@ -97,10 +97,10 @@ Se miden en un teléfono de gama media simulado (Playwright, 390×844, CPU ×4 m
 Base ya hecha (15/12): fila de iniciativa, tarjeta del agente, anillo de acciones, decisiones en tarjeta junto al agente y avisos apilados.
 
 ### 2.1 Entrar a jugar en 2 toques
-- [ ] Inicio nuevo: **Jugar contra la computadora** (comandos recomendados ya elegidos), **Jugar con un amigo** y **Aprender**.
+- [x] Inicio nuevo (`src/ui/portada.js`; «Aprender» queda como «Pronto»): **Jugar contra la computadora** (comandos recomendados ya elegidos), **Jugar con un amigo** y **Aprender**.
   Lo avanzado queda en **«Personalizar»**, que conserva entero el flujo actual: carrusel de facciones, elegir cualquiera de los
   comandos, formación, equipo y misiones. Pocos toques para empezar y todo lo de hoy a un toque de distancia.
-- [ ] Recordar la última configuración y ofrecer «Continuar partida».
+- [x] Recordar la última configuración y ofrecer «Continuar partida».
 
 ### 2.2 Controles de un solo dedo
 - [ ] **Mover:** tocas el agente, tocas el destino y se ve la ruta con su costo («4″ de 6″»). Un segundo toque confirma.
