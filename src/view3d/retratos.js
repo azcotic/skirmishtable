@@ -20,6 +20,7 @@ import { comandoPorId } from '../data/teams/index.js';
 // inofensivo; una importación dinámica (import()) no funciona en el build de un solo archivo (queda sin sustituir __VITE_PRELOAD__)
 import { cargarModeloSolo, descargasEnPausa, soltarModeloSolo } from './units.js';
 import { priorizar } from './models.js';
+import { calma } from '../ui/gestos.js';
 import { guardarMesa, leerMesa } from './mesa-guardada.js';
 
 export const TAM = 192;                // px del retrato (se recorta en círculo al dibujarlo)
@@ -294,6 +295,7 @@ export function retratoDe(claveModelo, plantilla, donde) {
   (async () => {
     // espera a las texturas (hasta 40 s); sin ellas el retrato saldría gris o vacío
     for (let i = 0; i < 100 && !texturasListas(plantilla); i++) await new Promise(r => setTimeout(r, 400));
+    await calma();                         // pintarlo ocupa el hilo: no mientras mueves el mapa
     const blob = texturasListas(plantilla)
       ? await pintar(plantilla, enc, { w: TAM_FICHA, h: TAM_FICHA }, cv => new Promise(ok => cv.toBlob(ok, "image/webp", 0.9))) : null;
     if (!blob) throw new Error("no se pudo pintar la miniatura (sin texturas o sin WebGL)");

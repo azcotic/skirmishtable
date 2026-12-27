@@ -122,6 +122,8 @@ button.restricted { opacity: .5; }
   .hotpulse { animation: hotpulse 1.6s ease-in-out infinite; }
   @keyframes hotpulse { 0%, 100% { opacity: .5; } 50% { opacity: .95; } }
   .engpulse { animation: engpulse 0.9s ease-in-out infinite; }
+  /* en el teléfono, quietos: latir sin parar obligaba a redibujar el mapa entero todo el tiempo (y gasta batería) */
+  @media (pointer: coarse) { .hotpulse, .engpulse { animation: none; } }
   @keyframes engpulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 }
 

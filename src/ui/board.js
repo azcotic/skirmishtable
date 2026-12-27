@@ -374,6 +374,7 @@ function renderOps() {
           "font-weight":700, "pointer-events":"none"}, g).textContent = fmtIn(r) + "″";
       el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+2.5, fill:"none", stroke:"#f5e9d8", "stroke-width":2, opacity:.9}, g);
     }
+    if (ofrecidos.es(op)) el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+6, fill:"none", stroke:"#ffd15c", "stroke-width":4, "data-ofrecido":op.id, "pointer-events":"none"}, gOps);   // fuera de g: los usados van en gris
     const moved = op.used.some(u => u === "reposition" || u === "dash" || u === "charge");
     const fill = moved || !op.ready ? TEAMGREY[op.team] : TEAMCOL[op.team];
     if (RULES.orders && op.order === "engage") { // hot ember glow — active and dangerous (dimmed once expended)
@@ -722,6 +723,8 @@ function sincronizarObjetivos() {
 }
 // lo que se revisa antes de cada pintado (la misión: notas de asesinato, bajas, marcadores cargados; src/ui/ops.js)
 export const antesDePintar = [];
+// agentes que se ofrecen para elegir (reaccion.js): un aro dorado los distingue de los demás usados. Función: op -> booleano
+export const ofrecidos = { es: () => false };
 export function renderAll(cursor) {
   if (!MAP) return;             // aún no hay mesa (pantalla de inicio)
   for (const f of antesDePintar) f();

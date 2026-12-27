@@ -65,7 +65,7 @@ export function wireApaisado() {
   // la hoja de paneles flota sobre la mesa: un toque fuera la cierra
   document.addEventListener("pointerdown", ev => {
     if (!document.querySelector(".main.hoja-abierta")) return;
-    if (ev.target.closest("#sidepanel, #menuhud, dialog, #avisos")) return;
+    if (ev.target.closest("#sidepanel, #menuhud, #registrobtn, dialog, #avisos")) return;
     cerrarHoja();
   });
   ACOSTADO.addEventListener("change", ajustar);

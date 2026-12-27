@@ -189,7 +189,7 @@ export const T = {
 
   // menú único ☰ (src/ui/menuunico.js)
   menuUnico: {
-    abrir: 'Menú', cerrar: 'Cerrar el menú',
+    abrir: 'Menú', cerrar: 'Cerrar el menú', registro: 'Registro de la partida',
     secciones: 'Secciones', vista: 'Vista', zoom: 'Zoom', partida: 'Partida', dados: 'Dados',
     acercar: 'Acercar', alejar: 'Alejar', encuadrar: 'Encuadrar',
     deshacer: 'Deshacer', descargar: 'Descargar de Steam', opciones: 'Opciones',
@@ -973,7 +973,9 @@ export const T = {
     boton: `${G.reaccionar.es}`,
     titulo: `Hace gratis una acción de 1 ${G.pa.abrev} (moviendo como mucho 2″). Una vez por punto de inflexión.`,
     pasar: 'Pasar',
-    pista: equipo => `Turno de ${equipo}: todos sus agentes están usados. Puede ${G.reaccionar.es.toLowerCase()} con un agente con orden de trabarse (o un Astartes con cualquier orden: una acción gratis de 1 ${G.pa.abrev}) o pasar.`,
+    pista: equipo => `¿Quién reacciona? Elige a un agente de ${equipo}: hace gratis una acción de 1 ${G.pa.abrev} (moviendo como mucho 2″). O pasa.`,
+    combate: ids => `Combate con ${ids}`, blancos: n => `${n} ${n === 1 ? 'blanco' : 'blancos'} a la vista`,
+    sinBlancos: 'Sin blancos', soloMover: 'Oculto: solo mover',
     empieza: n => `${n} reacciona: haz una acción de 1 ${G.pa.abrev} (moviendo como mucho 2″) y termina su activación.`,
     log: n => `<b>${n}</b> reacciona.`,
     ecos: n => `Ecos de la Disformidad: ${n} puede cambiar su orden y hacer dos acciones distintas de 1 ${G.pa.abrev} (una vez por batalla).`,

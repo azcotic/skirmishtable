@@ -18,6 +18,8 @@ function apply() {
   main.classList.toggle("hoja-abierta", !!tab);
   aside.dataset.tab = tab;
   for (const b of document.querySelectorAll(".hojatabs [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+  const reg = document.getElementById("registrobtn");
+  if (reg) reg.setAttribute("aria-expanded", String(tab === "registro"));
   avisarTamano();
 }
 
@@ -74,6 +76,8 @@ function wireAdvanced() {
 }
 
 export function wireSidePanel() {
+  const reg = document.getElementById("registrobtn");   // el registro, a un toque: junto al ☰
+  if (reg) reg.onclick = () => abrirPestana("registro");
   wireAdvanced();
   wireAsa();
   for (const b of document.querySelectorAll(".hojatabs [data-tab]")) b.onclick = () => abrirPestana(b.dataset.tab);

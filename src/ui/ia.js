@@ -17,9 +17,10 @@ import { accionesDe, contextoIA, hacerAccionMision } from './misionjuego.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
 import { online } from '../net/sync.js';
 import { moverA } from './input.js';
-import { iniciarReaccion, pasar, reaccionables, ventanaReaccion } from './reaccion.js';
+import { iniciarReaccion, pasar, reaccionables, pistaReaccion, ventanaReaccion } from './reaccion.js';
 import { mejorDisparo } from '../ai/facil.js';
 import { control, esDeLaIA } from './control.js';
+import { seguir } from './vista2d.js';
 import { bandoEnTurno } from './turno.js';
 import { flashOp2D, renderAll } from './board.js';
 import { hint, logLine } from './dom.js';
@@ -97,6 +98,7 @@ const mirando = () => (state.sel && state.sel !== mostrado ? state.sel : null);
 function mostrar(op, blanco = null) {
   if (mirando()) return;
   mostrado = state.sel = op; state.target = blanco;
+  seguir(blanco || op);                    // con zoom, el mapa va a donde pasa la acción
   if (blanco) refreshSight();
 }
 function volverA(ficha) {
@@ -218,7 +220,7 @@ export async function jugarTurnoIA() {
   setTimeout(() => {
     const t = bandoEnTurno();
     if (t !== null && esDeLaIA(t)) jugarTurnoIA();
-    else if (t !== null) hint(T.ia.tuTurno);
+    else if (t !== null) hint(pistaReaccion() || T.ia.tuTurno);
   }, 150);
 }
 

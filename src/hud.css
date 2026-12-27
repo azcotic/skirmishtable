@@ -39,8 +39,11 @@ body { overflow: hidden; overscroll-behavior: none; }
   grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .mando { grid-area: mando; }
 .boardwrap { position: relative; min-height: 0; min-width: 0; }
-.stage { position: absolute; inset: 0; }
-.stage svg#board, .stage #board3d { width: 100%; height: 100%; }
+.stage { position: absolute; inset: 0; overflow: hidden; }
+.stage #board3d { width: 100%; height: 100%; }
+/* el mapa 2D: vista2d.js le da tamaño y lugar según el zoom, y lo desliza en su propia capa. Sin toques propios: en 3D no tapa */
+.hoja2d { position: absolute; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.hoja2d svg#board { width: 100%; height: 100%; pointer-events: auto; }
 
 /* ---------- placa de metal: la franja, la barra de mando y los paneles flotantes ---------- */
 .franja, .mando {
@@ -58,7 +61,8 @@ body { overflow: hidden; overscroll-behavior: none; }
 
 /* ---------- franja: marcador, ☰ y la placa del agente ---------- */
 .franja { display: grid; gap: 9px 6px; align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "mc menu" "ag ag"; }
+  grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "mc reg menu" "ag ag ag"; }
+.registrobtn { grid-area: reg; }
 .hudtop { grid-area: mc; display: flex; justify-content: center; min-width: 0; }
 .menuhud { grid-area: menu; position: relative; }
 .agentesel { grid-area: ag; min-width: 0; }
@@ -362,7 +366,7 @@ dialog.ficha[open] { position: fixed; z-index: 45; margin: 0; inset: auto 0 0 0;
 @media (orientation: landscape) {
   .app { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas: "franja franja" "rep rep" "mesa mando"; }
-  .franja { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "ag mc menu"; padding-top: calc(var(--seg-t) + 4px); }
+  .franja { grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-areas: "ag mc reg menu"; padding-top: calc(var(--seg-t) + 4px); }
   .agentesel { min-height: 0; height: 60px; padding: 2px 4px 2px 4px; max-width: 820px; }
   .as-retrato { width: 48px; height: 56px; }
   .as-retrato img, .as-retrato .as-letra { left: 5px; top: 5px; width: 38px; height: 46px;
@@ -459,4 +463,44 @@ body.decidiendo .mando > * { visibility: hidden; }
   dialog.tirada.tarjeta[open] > .tctx p, dialog.tirada.tarjeta[open] > p { font-size: 11px; line-height: 1.25; }
   dialog.tirada.tarjeta .tdado { width: 40px; height: 40px; font-size: 20px; }
   dialog.tirada.tarjeta[open] > .tno { font-size: 11.5px; min-height: 44px; }
+}
+
+/* ---------- de pie: la franja, más baja (el mismo estilo, menos alto para que gane la mesa) ---------- */
+@media (orientation: portrait) and (max-width: 699px) {
+  .franja { row-gap: 6px; }
+  .marcador { min-height: 36px; padding: 0 6px; gap: 2px; }
+  .marcador::before, .marcador::after { display: none; }
+  .mc-lado { gap: 5px; } .mc-emb { width: 24px; height: 24px; } .mc-pv { font-size: 21px; min-width: 1.3ch; }
+  .mc-pm { font-size: 12px; } .mc-pi { min-width: 32px; height: 28px; margin: 0 4px; padding: 0 4px; }
+  .mc-pi small { font-size: 7px; } .mc-pi b { font-size: 15px; }
+  /* el dibujo mide 38 px; la zona de toque, 44 */
+  .franja .menubtn { position: relative; width: 42px; height: 38px; min-height: 38px; }
+  .franja .menubtn::before { content: ""; position: absolute; inset: -4px -2px; }
+  .menubtn svg { width: 21px; height: 21px; }
+  .agentesel { height: 80px; min-height: 0; padding: 0 2px 0 4px; }   /* fijo: la mesa no salta al elegir */
+  .agentesel::before { width: 74px; height: 17px; top: -14px; }
+  .as-retrato { width: 48px; height: 56px; }
+  .as-retrato img, .as-retrato .as-letra { left: 5px; top: 5px; width: 38px; height: 46px;
+    clip-path: path("M2 0H36L38 2V23.6C38 32.4 30.4 38.4 19 41.8C7.6 38.4 0 32.4 0 23.6V2Z"); }
+  .as-cuerpo { gap: 1px; } .as-nom { font-size: 16px; }
+  .as-ic { width: 30px; height: 27px; } .as-arma { height: 25px; min-height: 25px; }
+  .as-x { width: 40px; }
+}
+
+/* ---------- reaccionar: a quién eliges (retrato, nombre y qué tiene a mano), y confirmar o pasar siempre a la vista ---------- */
+.acciones.especial:has(.re-lista) { display: flex; gap: 6px; overflow: hidden; }
+.re-lista { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 50px; gap: 5px;
+  max-height: 160px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.re-botones { flex: none; width: 88px; display: flex; flex-direction: column; gap: 5px; }
+.mando .acciones.especial .re-tarjeta { padding: 2px 6px 2px 4px; gap: 6px; }
+.mando .acciones.especial .re-tarjeta .acc-txt b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12.5px; line-height: 1.05; }
+.mando .acciones.especial .re-tarjeta .acc-txt small { font: 600 11px/1.2 "Big Shoulders", sans-serif; letter-spacing: .02em; }
+.mando .acciones.especial .re-botones .accion { flex-direction: column; justify-content: center; gap: 2px; padding: 4px; text-align: center; }
+.mando .acciones.especial .re-ok { flex: 1 1 auto; min-height: 56px; border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; }
+.mando .acciones.especial .re-ok:disabled { filter: grayscale(.85) brightness(.6); }
+.mando .acciones.especial .re-pasar { flex: none; height: 44px; }
+.re-botones .ac-txt { font: 800 13px/1 "Big Shoulders", sans-serif; text-transform: uppercase; }
+@media (orientation: landscape) {
+  .acciones.especial:has(.re-lista) { flex-direction: column; }
+  .re-lista { grid-template-columns: minmax(0, 1fr); max-height: none; } .re-botones { width: auto; }
 }

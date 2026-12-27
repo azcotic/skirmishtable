@@ -4,20 +4,25 @@
  * acción de 1 PA, moviendo como mucho 2″. Cada agente reacciona una vez por punto de inflexión.
  *
  * Cuando se abre esa ventana (turnoDeActivacion la da al bando que solo puede reaccionar), la
- * barra de acciones muestra "Reaccionar con …" por cada agente que puede, y "Pasar". Reaccionar
+ * barra de acciones muestra una tarjeta por cada agente que puede (retrato, nombre y qué tiene a mano), y
+ * "Pasar". Tocar una tarjeta (o la ficha en el mapa, con aro dorado) solo lo elige; se confirma con "Reaccionar". Reaccionar
  * deja al agente apostado con 1 PA (op.reaccion) para esa acción; al terminar su activación,
  * vuelve a quedar usado. Pasar le da el turno al rival.
  */
 import { T } from '../i18n/es.js';
-import { TEAMNAME } from '../config.js';
+import { TEAMCOL, TEAMNAME, WPN } from '../config.js';
 import { KINDS, OPS } from '../engine/world.js';
 import { enDespliegue } from '../engine/deploy.js';
-import { puedeReaccionar } from '../game/acciones.js';
+import { enZonaDeControl, puedeReaccionar } from '../game/acciones.js';
 import { tieneEfecto } from '../data/teams/index.js';
 import { state } from '../state.js';
 import { mayControl, online } from '../net/sync.js';
 import { pasarTurno, snapshot, ventanaArdides } from './panels.js';
-import { renderAll } from './board.js';
+import { ofrecidos, renderAll } from './board.js';
+import { retrato } from '../view3d/units.js';
+import { SHOT_KINDS, judgeShot } from '../engine/shots.js';
+import { ICONO } from './iconos.js';
+import { seguir } from './vista2d.js';
 import { hint, logLine } from './dom.js';
 import { setModoEspecial } from './acciones.js';
 import { alternasObligatorias, bandoEnTurno, enActivacion } from './turno.js';
@@ -54,22 +59,49 @@ export function pasar(s) {
   control.alTerminarActivacion();   // ¿le toca a la IA?
 }
 
+// Qué puede hacer ahora: combatir si está trabado, a cuántos puede disparar, o solo moverse. Se guarda mientras no cambie la mesa.
+let memo = { clave: "", v: {} };
+function opciones(op) {
+  const clave = OPS.map(o => [o.id, o.alive, o.x.toFixed(2), o.y.toFixed(2), o.z || 0, o.order].join()).join("|");
+  if (memo.clave !== clave) memo = { clave, v: {} };
+  if (memo.v[op.id]) return memo.v[op.id];
+  const cerca = enZonaDeControl(op, OPS);
+  let r;
+  if (op.order === "conceal") r = T.reaccion.soloMover;
+  else if (cerca.length) r = T.reaccion.combate(cerca.map(o => o.id).join(", "));
+  else {
+    const n = op.weapons.some(k => WPN[k] && WPN[k].type === "R")
+      ? OPS.filter(o => o.alive && o.team !== op.team && SHOT_KINDS[judgeShot({ x: op.x, y: op.y, team: op.team, op }, o).kind].valid).length : 0;
+    r = n ? T.reaccion.blancos(n) : T.reaccion.sinBlancos;
+  }
+  return (memo.v[op.id] = r);
+}
+const elegido = s => (state.sel && state.sel.team === s && puedeReaccionar(state.sel) ? state.sel : null);
+
 function accionesHTML() {
   const s = ventanaReaccion();
   if (s === null) return null;
   const mio = mayControl({ team: s }) && !esDeLaIA(s);
   if (!mio) return "";
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  return reaccionables(s).map(o => `<button class="accion eq${s}" data-esp="r:${o.id}" title="${esc(T.reaccion.titulo)}">` +
-    `<b>${esc(T.reaccion.boton)}</b><small>${esc(nombre(o))}</small></button>`).join("") +
-    `<button class="accion" data-esp="pasar">${T.reaccion.pasar}</button>`;
+  const op = elegido(s);
+  const tarjetas = reaccionables(s).map(o => {
+    const r = retrato(o);
+    const cara = r ? `<img class="acc-cara" src="${esc(r)}" alt="" style="border-color:${TEAMCOL[s]}">` : `<span class="acc-cara acc-letra" style="background:${TEAMCOL[s]}">${esc(o.id)}</span>`;
+    return `<button class="accion re-tarjeta${o === op ? " active" : ""}" data-esp="r:${o.id}" aria-pressed="${o === op}" title="${esc(nombre(o))}">` +
+      `${cara}<span class="acc-txt"><b>${esc(nombre(o))}</b><small>${esc(opciones(o))}</small></span></button>`;
+  }).join("");
+  return `<div class="re-lista">${tarjetas}</div><div class="re-botones">` +
+    `<button class="accion re-ok" data-esp="ok" title="${esc(T.reaccion.titulo)}"${op ? "" : " disabled"}><span class="ac-ico">${ICONO.habilidad}</span><span class="ac-txt">${esc(T.reaccion.boton)}</span></button>` +
+    `<button class="accion re-pasar" data-esp="pasar"><span class="ac-txt">${T.reaccion.pasar}</span></button></div>`;
 }
 function click(b) {
   const s = ventanaReaccion();
   if (s === null) return;
   if (b.dataset.esp === "pasar") return pasar(s);
+  if (b.dataset.esp === "ok") { const op = elegido(s); if (op) iniciarReaccion(op); return; }
   const op = OPS.find(o => o.id === b.dataset.esp.slice(2));
-  if (op) iniciarReaccion(op);
+  if (op) { state.sel = op; state.target = null; state.lastShot = null; renderAll(); seguir(op); }
 }
 
 // La pista cuando se abre la ventana
@@ -80,4 +112,5 @@ export function pistaReaccion() {
 
 export function wireReaccion() {
   setModoEspecial({ html: accionesHTML, click });
+  ofrecidos.es = op => { const s = ventanaReaccion(); return s !== null && op.team === s && !esDeLaIA(s) && puedeReaccionar(op); };
 }
