@@ -39,6 +39,8 @@ export const animacionMiniaturas = () => options.idle === "on" || (options.idle 
 export function setOption(k, v) {
   options[k] = v; stored[k] = v;
   try { localStorage.setItem(KEY, JSON.stringify(stored)); } catch (e) { /* private window: just don't remember */ }
+  const sel = document.getElementById(`opt-${k}`);   // cambiada desde fuera de ⚙ (la velocidad de la computadora)
+  if (sel && sel.tagName === "SELECT") sel.value = v;
   for (const fn of hooks) fn(k);
 }
 
@@ -51,6 +53,8 @@ const OPTION_ROWS = [
    choices: [["si", T.opciones.vibracion.si], ["no", T.opciones.vibracion.no]]},
   {key: "animaciones", label: T.opciones.animaciones.label, help: T.opciones.animaciones.help,
    choices: [["si", T.opciones.animaciones.si], ["reducidas", T.opciones.animaciones.reducidas]]},
+  {key: "velocidadIA", label: T.opciones.velocidadIA.label, help: T.opciones.velocidadIA.help,
+   choices: [["x1", T.opciones.velocidadIA.x1], ["x2", T.opciones.velocidadIA.x2], ["saltar", T.opciones.velocidadIA.saltar]]},
   {key: "escenaCombate", label: T.opciones.escenaCombate.label, help: T.opciones.escenaCombate.help,
    choices: [["si", T.opciones.escenaCombate.si], ["no", T.opciones.escenaCombate.no]]},
   {key: "objetivosColocables", label: T.opciones.objetivosColocables.label, help: T.opciones.objetivosColocables.help,

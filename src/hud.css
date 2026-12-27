@@ -488,6 +488,11 @@ body.decidiendo .mando > * { visibility: hidden; }
 }
 
 /* ---------- reaccionar: a quién eliges (retrato, nombre y qué tiene a mano), y confirmar o pasar siempre a la vista ---------- */
+/* turno de la computadora: su velocidad (ritmo.js), con el alto de siempre para que el tablero no salte */
+.acciones.especial:has(.rt-vel) { display: flex; }
+.rt-vel { flex: 1 1 auto; display: flex; gap: 6px; min-width: 0; padding-top: 4px; }
+.mando .acciones.especial .rt-vel .accion { flex: 1 1 0; height: var(--h-btn); flex-direction: column; justify-content: center; gap: 3px; padding: 4px; text-align: center; }
+.rt-vel svg { width: 24px; height: 24px; fill: currentColor; } .rt-vel .ac-txt { font: 800 13px/1 "Big Shoulders", sans-serif; text-transform: uppercase; white-space: nowrap; }
 .acciones.especial:has(.re-lista) { display: flex; gap: 6px; overflow: hidden; }
 .re-lista { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 50px; gap: 5px;
   max-height: 160px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -501,6 +506,7 @@ body.decidiendo .mando > * { visibility: hidden; }
 .mando .acciones.especial .re-pasar { flex: none; height: 44px; }
 .re-botones .ac-txt { font: 800 13px/1 "Big Shoulders", sans-serif; text-transform: uppercase; }
 @media (orientation: landscape) {
+  .rt-vel { flex-direction: column; justify-content: flex-end; } .mando .acciones.especial .rt-vel .accion { flex: none; }
   .acciones.especial:has(.re-lista) { flex-direction: column; }
   .re-lista { grid-template-columns: minmax(0, 1fr); max-height: none; } .re-botones { width: auto; }
 }

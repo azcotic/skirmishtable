@@ -27,6 +27,7 @@ import { NS } from './dom.js';
 import { fxDeArma, sonidoDeArma } from './fx-armas.js';
 import { options } from './options.js';
 import { tray } from './panels.js';
+import { saltandoIA as saltando } from './ritmo.js';
 import { sonar } from './sonido.js';
 import { vibrar } from './tacto.js';
 import { aVistaMesa, capaFx, hoja, seguir, transformRaiz } from './vista2d.js';
@@ -34,7 +35,6 @@ import { aVistaMesa, capaFx, hoja, seguir, transformRaiz } from './vista2d.js';
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const reducidas = () => options.animaciones !== "si";
 // el turno de la computadora con «Saltar» no anima nada; con «Rápida», más corto
-const saltando = () => control.jugando && options.velocidadIA === "saltar";
 const prisa = () => (control.jugando && options.velocidadIA !== "x1" ? 0.6 : 1);
 
 /* ---------- dónde se pinta: sobre el mapa 2D o, con la mesa 3D, sobre la pantalla ---------- */
@@ -106,6 +106,8 @@ export function animarMovimiento(op, ruta) {
   andando.set(op.id, { x, y, pts, tramos, ms, reloj: setTimeout(() => dejarDeAndar(op.id), ms + 40) });
   if (view3D) mover3D(op.id, pts, tramos, ms);
 }
+// «Saltar»: las que van de camino llegan ya
+export const terminarMovimientos = () => { for (const id of [...andando.keys()]) dejarDeAndar(id); };
 function alPintarFicha(op, g) {
   const m = andando.get(op.id);
   if (!m || view3D) return;
@@ -137,7 +139,7 @@ function comparar() {
   if (!seguimos) {                           // otra partida, o se deshizo algo: nada que animar
     cola = [];
     for (const b of capaFx.querySelectorAll(".fx-caido")) b.remove();
-    for (const id of [...andando.keys()]) dejarDeAndar(id);
+    terminarMovimientos();
   } else {
     const movidos = remoto ? enMesa.filter(o => { const v = vistos.get(o.id); return v.op !== o && o.alive && Math.hypot(o.x - v.x, o.y - v.y) > 0.05; }) : [];
     if (movidos.length === 1) {              // el rival en línea movió a uno: llega sin la ruta, va en línea recta
@@ -178,7 +180,7 @@ export function escenaAbierta(si) {
 export function registrarAtaque(c) {
   const de = o => ({ x: o.x, y: o.y, z: o.z || 0 });
   cola.push({ t: "ataque", tipo: c.tipo, a: c.a.id, b: c.b.id, de: de(c.a), en: de(c.b), armas: c.armas || [],
-    conEscena: options.escenaCombate !== "no", crit: c.atq.dice.includes(6), critB: c.tipo === "fight" && c.def.dice.includes(6) });
+    conEscena: c.conEscena, crit: c.atq.dice.includes(6), critB: c.tipo === "fight" && c.def.dice.includes(6) });
 }
 async function procesar() {
   if (ocupado || escena || !cola.length) return;

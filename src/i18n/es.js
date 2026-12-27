@@ -1995,6 +1995,11 @@ export const T = {
   },
 
   // la IA (src/ai/facil.js, src/ui/ia.js)
+  // velocidad del turno de la computadora, en la barra de mando (ritmo.js)
+  ritmo: {
+    titulo: 'Velocidad del turno de la computadora', x1: 'Normal ×1', x2: 'Rápida ×2', saltar: 'Saltar',
+    ayuda: { x1: 'La computadora juega a velocidad normal', x2: 'La computadora juega al doble de velocidad', saltar: 'La jugada de la computadora se resuelve al instante' },
+  },
   ia: {
     esDeLaIA: 'Este agente lo lleva la computadora: espera a que juegue su activación.',
     pensando: 'Turno de la computadora: está pensando su jugada…',
@@ -2481,6 +2486,7 @@ export const T = {
     ambiente: { label: 'Sonido de ambiente', help: 'Un zumbido grave y muy bajo de fondo durante la partida. Gasta un poco más de batería.', no: 'No', si: 'Sí' },
     vibracion: { label: 'Vibración', help: 'El teléfono vibra un instante al confirmar una acción, al impactar y al recibir daño. En iPhone el navegador no lo permite.', si: 'Sí', no: 'No' },
     animaciones: { label: 'Animaciones', help: 'Sí: las fichas recorren su ruta, los disparos se ven y los PV vuelan al marcador. Reducidas: solo el número de daño y la ficha que se apaga, sin movimiento.', si: 'Sí', reducidas: 'Reducidas' },
+    velocidadIA: { label: 'Velocidad de la computadora', help: 'También se cambia durante su turno, en la barra de abajo. Saltar: su jugada se resuelve al instante; solo ves los números de daño y el registro.', x1: 'Normal (×1)', x2: 'Rápida (×2)', saltar: 'Saltar' },
     escenaCombate: { label: 'Escena de combate', help: 'Sí: al resolverse un disparo o un combate, una pantalla muestra a los dos agentes, sus heridas y los dados. No: solo el aviso de texto de siempre.', si: 'Sí', no: 'No' },
     objetivosColocables: { label: 'Objetivos colocables', help: 'No: solo valen los objetivos fijos del mapa (lo normal). Sí: en el panel de operaciones aparece un botón para colocar objetivos extra en la mesa, que cuentan igual que los del mapa.',
       no: 'No (fijos del mapa)', si: 'Sí' },

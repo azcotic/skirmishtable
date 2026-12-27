@@ -420,6 +420,14 @@ function makeBox(side, dock) {
     else toSlots();
   }
 
+  // un toque en cualquier parte: los dados que ya saben su cara dejan de rodar
+  function saltar() {
+    if (!open || hand) return;
+    const r = dice.filter(d => d.mode === "rolling" && d.val != null);
+    for (const d of r) { d.vx = d.vy = d.vr = 0; d.face = d.val; }
+    if (r.length) settleT = 1;
+  }
+
   function show(on) {
     open = on;
     mat.hidden = !on;
@@ -441,7 +449,7 @@ function makeBox(side, dock) {
   mat.addEventListener("pointercancel", release);
   icon.onclick = () => show(!open);
   window.addEventListener("resize", () => { if (open) show(true); });
-  return { side, sync, show, updateBar, isOpen: () => open };
+  return { side, sync, show, saltar, updateBar, isOpen: () => open };
 }
 
 export function wireDiceBox() {
@@ -451,6 +459,7 @@ export function wireDiceBox() {
   }
   // cerrar el aviso de los dados cierra también las cajas
   avisoHooks.alCerrar = () => { for (const b of boxes) if (b.isOpen()) b.show(false); };
+  document.addEventListener("pointerdown", () => { for (const b of boxes) b.saltar(); }, { capture: true, passive: true });
   onDiceRender(() => { for (const b of boxes) b.sync(); });
   for (const b of boxes) b.sync();
 }
