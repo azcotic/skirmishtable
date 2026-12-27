@@ -1,7 +1,7 @@
 /**
- * Menú único ☰ del modo horizontal del teléfono (body.apaisado): arriba a la derecha, un solo botón que abre un
- * panel con TODO lo que antes estaba suelto abajo a la izquierda: pestañas (Agente, Registro, Misión, Más), vista
- * (3D, 2D, cenital), zoom, deshacer, descarga de Steam, dados y opciones.
+ * Menú único ☰ de la partida (franja de arriba, en todos los tamaños): un solo botón que abre un panel con todo lo que
+ * no hace falta a cada momento: pestañas (Agente, Registro, Misión, Más), vista (3D, 2D, cenital), zoom, deshacer, la
+ * regla, los ardides, la ayuda de la computadora, la descarga de Steam, los dados y las opciones.
  *
  * Sin lógica propia, igual que acciones.js: cada botón del menú pulsa el original de index.html (que en este
  * modo está oculto), así que las reglas de qué se puede hacer siguen en un solo lugar. El menú se cierra al
@@ -39,7 +39,8 @@ function html() {
     `<button class="mu-btn" data-zoom="-1" aria-label="${M.alejar}" title="${M.alejar}">－</button>` +
     (view3D ? "" : boton("vistareset", M.encuadrar, false, orig("vistareset") && orig("vistareset").hidden ? " disabled" : "").replace(/ title="[^"]*"/, ""));
   const steam = visible(orig("loadtts")) && orig("loadtts").textContent.trim() ? boton("loadtts", esc(orig("loadtts").textContent.trim()), true) : "";
-  const partida = boton("undo", "↶ " + M.deshacer, true) + steam + boton("optionsbtn", "⚙ " + M.opciones, true);
+  const extra = ["rulerbtn", "ardidestiroteo", "iasugerir", "iajugar"].map(id => orig(id) && !orig(id).hidden && !orig(id).disabled ? boton(id, esc(orig(id).textContent.trim()), true) : "").join("");
+  const partida = boton("undo", "↶ " + M.deshacer, true) + extra + steam + boton("optionsbtn", "⚙ " + M.opciones, true);
   const dados = orig("dadoflot") ? `<button class="mu-btn mu-dado" data-dado="1" data-cierra="1">🎲 ${M.dados}</button>` : "";
   const sec = (t, c) => `<section><h3>${t}</h3><div class="mu-fila">${c}</div></section>`;
   return `<div class="mu-cab"><b>${M.abrir}</b><button class="mu-x" id="menucerrar" aria-label="${M.cerrar}" title="${M.cerrar}">✕</button></div>` +

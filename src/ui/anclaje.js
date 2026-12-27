@@ -50,7 +50,7 @@ function aPantalla(op) {
 
 const solape = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-// la pantalla menos las muescas (env(safe-area-inset-*), leídas de un elemento de prueba) y la barra superior
+// la caja del tablero (sin la franja de arriba ni la barra de mando) y sin las muescas (env(safe-area-inset-*), leídas de un elemento de prueba)
 let sonda = null;
 function limites() {
   if (!sonda) {
@@ -59,8 +59,10 @@ function limites() {
     document.body.appendChild(sonda);
   }
   const cs = getComputedStyle(sonda), px = k => parseFloat(cs[k]) || 0;
-  const barra = document.querySelector(".topbar"), bb = barra && barra.offsetParent ? barra.getBoundingClientRect().bottom : 0;
-  return { l: MARGEN + px("paddingLeft"), t: Math.max(MARGEN + px("paddingTop"), bb + 4), r: innerWidth - MARGEN - px("paddingRight"), b: innerHeight - MARGEN - px("paddingBottom") };
+  const st = document.querySelector(".stage"), c = st && st.getBoundingClientRect();
+  const m = c && c.width ? c : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  return { l: Math.max(m.left, px("paddingLeft")) + MARGEN, t: Math.max(m.top, px("paddingTop")) + MARGEN,
+    r: Math.min(m.right, innerWidth - px("paddingRight")) - MARGEN, b: Math.min(m.bottom, innerHeight - px("paddingBottom")) - MARGEN };
 }
 
 // elige el lado (derecha, izquierda, abajo, arriba) que menos tape a los implicados

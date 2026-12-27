@@ -1,5 +1,6 @@
 /**
- * La ficha de datos completa de un agente, en una ventana (index.html, dialog#ficha):
+ * La ficha de datos completa de un agente, en una hoja que no bloquea la mesa (index.html, dialog#ficha; de pie sube
+ * desde abajo, acostado y en escritorio es un panel a la izquierda: src/hud.css):
  * nombre y modelo, atributos (Movimiento, LPA, Salvación, Heridas) y sus armas con ATAQ.,
  * IMP., DAÑO y reglas de armas. Se abre con doble toque sobre un agente en la barra del
  * despliegue (despliegue.js); sirve para cualquier otro lugar que quiera mostrarla.
@@ -70,7 +71,7 @@ export function abrirFicha(op) {
     <p class="fnota">${perfil.comando ? F.oficial : F.provisional}</p>
     <button class="ffin" data-cerrar="1">${F.cerrar}</button>`;
   tocadaDesdeQueAbrio = false;
-  if (!dlg.open) dlg.showModal();
+  if (!dlg.open) dlg.show();
 }
 // Al soltar una pulsación larga el navegador genera un clic sobre el fondo de la ficha recién
 // abierta: solo cierra un toque que haya empezado después de abrirla.
@@ -85,6 +86,9 @@ export function wireFicha() {
     if (ev.target.closest && ev.target.closest("#verficha, .verficha") && state.sel) abrirFicha(state.sel);
   });
   dlg.addEventListener("pointerdown", () => { tocadaDesdeQueAbrio = true; });
+  // no es modal: Escape o un toque fuera (que no sea el retrato que la abre) la cierran
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && dlg.open) dlg.close(); });
+  document.addEventListener("pointerdown", ev => { if (dlg.open && !ev.target.closest("#ficha, .verficha, #avisos")) dlg.close(); });
   dlg.addEventListener("click", ev => {
     if (!tocadaDesdeQueAbrio) return;
     // ✕, "Cerrar" o tocar fuera de la ficha (el fondo del diálogo) la cierran

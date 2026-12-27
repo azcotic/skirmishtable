@@ -39,10 +39,8 @@ export function logRemote(html, hit) {
   if (/atq \[| vs /.test(p.textContent)) aviso(p.innerHTML, hit);   // dados del otro jugador
   if (logHooks.rec) logHooks.rec(p.textContent);
 }
-// `corto`: versión de una línea para el teléfono horizontal (la pista no se recorta); el texto completo queda en el título
-// Teléfono horizontal: ninguna tira de texto fija sobre el mapa. La pista sale como una etiqueta de una línea unos segundos
-// y se va; con opt.cerca queda sobre el abanico de acciones (el motivo de un botón atenuado, al tocarlo).
-// Sale en la misma pila de avisos breves del borde (aviso, abajo), y reemplaza a la pista anterior.
+// La pista no queda fija sobre el mapa: sale unos segundos en la pila de avisos breves del borde (aviso, abajo) y
+// reemplaza a la pista anterior. `corto`: versión de una línea; el texto completo queda en el título de #hint.
 let pistaT = null, pistaUltima = "";
 export function pistaBreve(t, opt = {}) {
   if (!t) return;
@@ -53,32 +51,23 @@ export function pistaBreve(t, opt = {}) {
 }
 export function hint(t, corto) {
   const h = document.getElementById("hint");
-  // teléfono acostado o de pie: la pista no queda fija sobre el mapa, sale como aviso breve
-  const apaisado = document.body.classList.contains("apaisado") || document.body.classList.contains("vertical");
-  h.textContent = corto && apaisado ? corto : t;
+  h.textContent = t;
   if (corto) h.title = t; else h.removeAttribute("title");
-  const txt = corto && apaisado ? corto : t;
-  if (apaisado && txt && txt !== T.ayuda.inicio && txt !== pistaUltima) { pistaUltima = txt; pistaBreve(txt); }
+  const txt = corto || t;
+  if (txt && txt !== T.ayuda.inicio && txt !== pistaUltima) { pistaUltima = txt; pistaBreve(txt); }
 }
 
 // Avisos breves apilados en el borde de arriba (styles.css, .avisos): el resultado de los dados, que en el
 // teléfono no se ve porque el registro está en su pestaña, y las explicaciones. Se van solos (más tiempo cuanto
 // más largos) y no reciben toques: la mesa de debajo sigue respondiendo; solo la ✕ los cierra antes.
-// En escritorio, con el panel lateral a la vista, solo si el panel está plegado.
 // alCerrar: al cerrarlo con la ✕, las cajas de dados se cierran también (dicebox.js lo pone).
 export const avisoHooks = { alCerrar: () => {} };
-const ANCHO = typeof matchMedia === "function" ? matchMedia("(min-width: 1024px)") : { matches: false };
-// opt.siempre: también en escritorio con el panel a la vista (las explicaciones de por qué no se puede algo);
+// opt.siempre: con la clase «explica» (las explicaciones de por qué no se puede algo);
 // opt.ms: se cierra a los ms (si no, según el largo); opt.clave: reemplaza al aviso anterior con esa clave (no se apilan);
 // opt.clase: una clase propia en lugar de «explica» (p. ej. la pista breve)
 export function aviso(html, golpe = false, opt = {}) {
   const caja = document.getElementById("avisos");
   if (!caja) return;
-  const main = document.querySelector(".main");
-  if (!opt.siempre && ANCHO.matches && main && !main.classList.contains("folded")) return;
-  // teléfono de pie: justo debajo de la fila de iniciativa (la barra de arriba cambia de alto)
-  const stage = document.body.classList.contains("vertical") && document.querySelector(".stage");
-  caja.style.top = stage ? Math.round(stage.getBoundingClientRect().top + 52) + "px" : "";
   if (opt.clave) for (const v of caja.querySelectorAll(`.aviso[data-clave="${opt.clave}"]`)) v.remove();
   const a = document.createElement("div");
   a.className = "aviso" + (golpe ? " golpe" : "") + (opt.clase ? " " + opt.clase : opt.siempre ? " explica" : "");

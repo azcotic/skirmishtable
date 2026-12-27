@@ -1,6 +1,5 @@
 /**
- * Panel de habilidades (modo horizontal del teléfono, body.apaisado): un panel semitransparente a la derecha del
- * mapa, con tarjetas compactas de lo que el agente seleccionado puede ACTIVAR: sus acciones únicas (ni las armas, que tienen su
+ * Panel de habilidades (botón ⚡ de la barra de mando): una hoja sobre la mesa (abajo de pie, a la derecha acostado), con tarjetas compactas de lo que el agente seleccionado puede ACTIVAR: sus acciones únicas (ni las armas, que tienen su
  * botón Arma, ni las habilidades pasivas, que ya aplican solas). No tiene lógica propia: lee los mismos botones de la ficha
  * (panels.js, #opcard) y al confirmar pulsa el original, igual que la barra de acciones (acciones.js); así las reglas de
  * «puede o no» siguen en un solo lugar. Tocar una tarjeta de acción la elige; tocarla otra vez (o «Usar») la ejecuta.
@@ -43,7 +42,7 @@ function tarjetas() {
 export function renderHabilidades() {
   const box = panel();
   if (!box) return;
-  const vis = abierto && (document.body.classList.contains("apaisado") || document.body.classList.contains("vertical"));   // de pie también (styles.css)
+  const vis = abierto;
   box.hidden = !vis;
   if (!vis) { ultimo = ""; return; }
   const lista = tarjetas();

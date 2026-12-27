@@ -7,6 +7,7 @@ import './styles.css';
 import './tema.css';
 import './diseno.css';             // decisiones junto al agente, avisos breves, teléfono de pie y escritorio
 import './portada.css';            // pantalla de inicio (src/ui/portada.js)
+import './hud.css';                // HUD único de la partida: franja, barra de mando, hojas (después de todo lo demás)
 import { vista } from './ui/vista.js';
 import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)
 import * as world from './engine/world.js';
@@ -31,7 +32,7 @@ import { wireHabilidades } from './ui/habilidades.js';
 import { wireStatusCards } from './ui/statuscards.js';
 import { wireShare } from './net/share.js';
 import { wireReplay } from './net/replayer.js';
-import { clickOp, moverA, wireInput, wireVuelo } from './ui/input.js';
+import { moverA, wireInput, wireVuelo } from './ui/input.js';
 import { wireOpMenu } from './ui/opmenu.js';
 import { wireThreatPicker } from './ui/threat.js';
 import { wireOptions } from './ui/options.js';
@@ -41,10 +42,9 @@ import { wireAcciones } from './ui/acciones.js';
 import { despliegueActivo, wireDespliegue } from './ui/despliegue.js';
 import { wireVista2D } from './ui/vista2d.js';
 import { inicioAlAbrir, wireInicio } from "./ui/inicio.js";
-import { wireColumnas } from './ui/columnas.js';
 import { wireApaisado } from './ui/apaisado.js';
+import { wireAgenteSel } from './ui/agentesel.js';
 import { wireMenuUnico } from './ui/menuunico.js';
-import { wireLista } from './ui/lista.js';
 import { programarGuardado, restaurarPartida, wireMenuPartida } from './ui/guardado.js';
 import { wireFicha } from './ui/ficha.js';
 import { wireIA } from './ui/ia.js';
@@ -77,13 +77,12 @@ wireControls();
 table3d.wireViewToggle();
 vista.aMapa2D = () => { if (table3d.view3D) table3d.setView(false); };   // enlace para panels.js y plaga.js (src/ui/vista.js)
 wireThreatPicker(() => renderAll());
-wireMenuUnico();                  // menú único ☰ (modo horizontal)
+wireMenuUnico();                  // menú único ☰ de la franja de arriba
 wireApaisado();                   // teléfono acostado (opción Orientación = Horizontal): antes del mapa, que revisa su giro
 wireVista2D();                    // mapa 2D: en vertical si la pantalla está de pie; zoom con dos dedos o la rueda
 wireOptions();
 wirePwa();                        // app instalable y pantalla completa (botones en Opciones)
-wireColumnas();
-wireLista(oid => clickOp(oid, true));
+wireAgenteSel();                  // el agente seleccionado en la franja de arriba: tocar un icono explica qué es
 wireSidePanel();
 wireDespliegue();
 wireFicha();
