@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- placa de acero pavonado con canto de latón envejecido, esquinas achaflanadas y cuatro remaches (arte propio; border-image, corte 14) -->
+  <defs>
+    <linearGradient id="laton" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2bf74"/><stop offset=".35" stop-color="#9a7538"/><stop offset=".7" stop-color="#6b4c22"/><stop offset="1" stop-color="#3b2a12"/>
+    </linearGradient>
+    <linearGradient id="acero" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e2d30"/><stop offset=".5" stop-color="#142124"/><stop offset="1" stop-color="#0b1416"/>
+    </linearGradient>
+    <radialGradient id="remache" cx=".38" cy=".34" r=".7">
+      <stop offset="0" stop-color="#fbe6b0"/><stop offset=".45" stop-color="#a7823f"/><stop offset="1" stop-color="#2b1f0c"/>
+    </radialGradient>
+  </defs>
+  <path d="M7 .8H41L47.2 7V41L41 47.2H7L.8 41V7Z" fill="url(#laton)" stroke="#0d0904" stroke-width="1.4"/>
+  <path d="M7.4 2H40.6" stroke="#fff0c4" stroke-opacity=".55" stroke-width="1"/>
+  <path d="M8.6 4.4H39.4L43.6 8.6V39.4L39.4 43.6H8.6L4.4 39.4V8.6Z" fill="#120c05"/>
+  <path d="M9 5.6H39L42.4 9V39L39 42.4H9L5.6 39V9Z" fill="url(#acero)"/>
+  <path d="M9.4 6.4H38.6" stroke="#6f8b8c" stroke-opacity=".35" stroke-width=".8"/>
+  <g stroke="#0d0904" stroke-width=".7">
+    <circle cx="7.4" cy="7.4" r="2.3" fill="url(#remache)"/><circle cx="40.6" cy="7.4" r="2.3" fill="url(#remache)"/>
+    <circle cx="7.4" cy="40.6" r="2.3" fill="url(#remache)"/><circle cx="40.6" cy="40.6" r="2.3" fill="url(#remache)"/>
+  </g>
+</svg>

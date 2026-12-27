@@ -1,0 +1,384 @@
+/* =====================================================================================================
+ * HUD único de la partida (se carga después de styles.css y tema.css; manda sobre ambos).
+ *
+ * Una sola maqueta que se reacomoda sola:
+ *   - teléfono de pie:  franja arriba (marcador + ☰, y debajo la placa del agente), tablero, barra de mando abajo.
+ *   - acostado / PC:    franja arriba (placa del agente | marcador | ☰), tablero, columna de mando a la derecha
+ *                       con FIN abajo.
+ * El tablero ocupa SOLO la caja que le dejan la franja y la barra (grid de .app): ningún elemento del HUD queda
+ * encima de las unidades. Lo que se abre a pedido (ficha, hoja de registro/misión, menú, habilidades) se pliega.
+ *
+ * Arte propio (src/assets/hud/*.svg): placa de acero con canto de latón y remaches, botones de bronce y de oro
+ * con bisel, y el escudo del retrato. Números en cifras de ancho fijo. Paleta y emblemas del tema (tema.css).
+ * ===================================================================================================== */
+:root {
+  --h-laton: #c9a25a; --h-laton-osc: #6e5126; --h-oro: var(--kt-oro, #e9b54a); --h-oro-claro: var(--kt-oro-claro, #ffd77a);
+  --h-texto: #efe6d2; --h-tenue: #a99d84; --h-acero: linear-gradient(180deg, #1c2b2e 0%, #111c1e 55%, #0a1213 100%);
+  --h-sombra-txt: 0 1px 0 #000, 0 0 6px rgba(0, 0, 0, .8);
+  --h-btn: 58px;            /* lado de un botón de acción */
+  --h-gap: 4px;
+  --seg-t: env(safe-area-inset-top, 0px); --seg-b: env(safe-area-inset-bottom, 0px);
+  --seg-i: env(safe-area-inset-left, 0px); --seg-d: env(safe-area-inset-right, 0px);
+  --alto-franja: 52px;      /* lo actualiza apaisado.js con el alto real de la franja */
+}
+
+/* ---------- la página: una rejilla que nunca se desplaza ---------- */
+html, body { height: 100%; }
+body { overflow: hidden; overscroll-behavior: none; }
+.app {
+  display: grid; height: 100vh; height: 100dvh; min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "franja" "rep" "mesa" "mando";
+  padding: 0 var(--seg-d) 0 var(--seg-i);
+}
+.topbar, .viewbar, .hud-oculto, .scadd, .diceicon { display: none !important; }
+.franja { grid-area: franja; }
+#replaybar { grid-area: rep; margin: 0; border-radius: 0; }
+.main { grid-area: mesa; position: relative; min-height: 0; min-width: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.mando { grid-area: mando; }
+.boardwrap { position: relative; min-height: 0; min-width: 0; }
+.stage { position: absolute; inset: 0; }
+.stage svg#board, .stage #board3d { width: 100%; height: 100%; }
+
+/* ---------- placa de metal: la franja, la barra de mando y los paneles flotantes ---------- */
+.franja, .mando {
+  position: relative; z-index: 25; color: var(--h-texto);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .018) 0 2px, transparent 2px 7px),
+    var(--h-acero);
+}
+.franja { padding: calc(var(--seg-t) + 4px) 6px 5px;
+  border-bottom: 3px solid #0d0904; box-shadow: inset 0 -2px 0 var(--h-laton-osc), 0 4px 12px rgba(0, 0, 0, .55); }
+.mando { padding: 6px 6px calc(var(--seg-b) + 6px);
+  border-top: 3px solid #0d0904; box-shadow: inset 0 2px 0 var(--h-laton-osc), 0 -4px 12px rgba(0, 0, 0, .55); }
+/* todo lo de la franja y la barra recibe toques (nada lo deja pasar al tablero) */
+.franja, .franja *, .mando, .mando * { pointer-events: auto; }
+
+/* ---------- franja: marcador, ☰ y la placa del agente ---------- */
+.franja { display: grid; gap: 5px 6px; align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "mc menu" "ag ag"; }
+.hudtop { grid-area: mc; display: flex; justify-content: center; min-width: 0; }
+.menuhud { grid-area: menu; position: relative; }
+.agentesel { grid-area: ag; min-width: 0; }
+
+.marcador { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px;
+  border: 2px solid transparent; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none;
+  color: var(--h-texto); font-variant-numeric: tabular-nums; cursor: pointer; text-shadow: var(--h-sombra-txt); }
+.marcador:hover { filter: brightness(1.15); }
+.marcador:active { transform: translateY(1px); filter: brightness(.9); }
+.marcador[aria-expanded=true] { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; }
+.mc-lado { display: inline-flex; align-items: center; gap: 6px; padding: 0 2px; }
+.mc-lado.s1 { flex-direction: row-reverse; }
+.mc-lado b { min-width: 2ch; font: 800 24px/1 "Big Shoulders", sans-serif; color: var(--eqlt, var(--h-texto)); text-align: center; }
+.mc-emb { width: 30px; height: 30px; flex: none; background: center / contain no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(0 1px 0 #000); }
+.mc-emb:not([class*=emb-]) { border-radius: 50%; background: radial-gradient(circle, var(--eqlt) 0 40%, transparent 42%); }
+.mc-lado.enturno .mc-emb { filter: drop-shadow(0 0 4px var(--eqlt)) drop-shadow(0 1px 0 #000); }
+.mc-lado.enturno b { text-decoration: underline 2px; text-underline-offset: 4px; }
+.mc-pi { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 40px; height: 36px;
+  margin: 0 6px; padding: 0 6px; color: #1a1004; text-shadow: none;
+  border: 2px solid transparent; border-image: url("./assets/hud/boton-oro.svg") 10 fill / 8px stretch; }
+.mc-pi small { font: 700 9px/1 "Big Shoulders", sans-serif; letter-spacing: .1em; }
+.mc-pi b { font: 800 19px/1 "Big Shoulders", sans-serif; }
+
+.menubtn { width: 48px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
+  border: 2px solid transparent; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; color: var(--h-oro); }
+.menubtn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; }
+.menubtn:hover { filter: brightness(1.2); }
+.menubtn:active { transform: translateY(1px); }
+.menubtn[aria-expanded=true] { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; }
+.menupanel { position: absolute; z-index: 60; top: calc(100% + 6px); right: 0; width: min(300px, calc(100vw - 16px));
+  max-height: calc(100dvh - var(--alto-franja) - 24px); display: flex; flex-direction: column; }
+.menupanel[hidden] { display: none; }
+.mu-cab { display: flex; align-items: center; justify-content: space-between; flex: none; min-height: 40px; padding: 0 2px 0 10px;
+  font: 800 15px "Big Shoulders", sans-serif; text-transform: uppercase; }
+.mu-x { width: 44px; height: 44px; min-height: 44px; padding: 0; background: none; border: 0; color: var(--h-texto); font-size: 18px; }
+.mu-cuerpo { overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+.mu-cuerpo h3 { margin: 4px 2px 2px; font: 700 11px "Big Shoulders", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--h-tenue); }
+.mu-fila { display: flex; flex-wrap: wrap; gap: 6px; }
+.mu-btn { flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 0 10px; font-size: 12px; cursor: pointer;
+  border: 2px solid transparent; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; color: #ecc98a; }
+.mu-btn:hover { filter: brightness(1.2); }
+.mu-btn.activo, .mu-btn[aria-selected=true] { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; }
+.mu-btn:disabled { opacity: .4; filter: grayscale(.6); }
+.mu-tab { flex: 1 1 0; padding: 0 2px; font-size: 11px; }
+.mu-dado { flex: 1 1 100%; text-align: left; }
+
+/* sin agente: la fila de la placa muestra la pista de la jugada (mismo alto: el tablero no salta al seleccionar) */
+.as-vacio { margin: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 10px;
+  font: 600 14px/1.25 "Big Shoulders", sans-serif; letter-spacing: .03em; color: var(--h-tenue); text-shadow: var(--h-sombra-txt);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+/* ---------- la placa del agente seleccionado ---------- */
+.agentesel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center;
+  min-height: 84px; padding: 4px 4px 4px 6px;
+  border: 2px solid transparent; border-image: url("./assets/hud/placa.svg") 14 fill / 14px stretch; }
+.agentesel.vacio { grid-template-columns: minmax(0, 1fr); }
+/* el retrato en su escudo (botón: abre la ficha completa) */
+.as-retrato { position: relative; width: 60px; height: 70px; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  border-radius: 0; text-shadow: none; flex: none; }
+.as-retrato img, .as-retrato .as-letra { position: absolute; left: 6px; top: 6px; width: 48px; height: 58px; object-fit: cover; object-position: 50% 18%;
+  clip-path: path("M2.6 0H45.4L48 2.6V29.6C48 40.6 38.4 48.2 24 52.4C9.6 48.2 0 40.6 0 29.6V2.6Z");
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--eq) 55%, #1b130a), #0b0805); }
+.as-retrato .as-letra { display: grid; place-items: center; font: 800 20px "Big Shoulders", sans-serif; color: #f3e6c4; }
+.as-retrato::after { content: ""; position: absolute; inset: 0; background: url("./assets/hud/escudo.svg") center / 100% 100% no-repeat; }
+.as-retrato .as-id { position: absolute; z-index: 1; left: 50%; bottom: 2px; transform: translateX(-50%); min-width: 22px; padding: 0 3px;
+  font: 800 11px/14px "Big Shoulders", sans-serif; color: #14110e; background: var(--eq); border: 1px solid #0d0904; text-align: center; }
+.as-retrato:hover { filter: brightness(1.15); }
+.as-retrato:active { transform: translateY(1px); }
+.as-retrato:focus-visible { outline: 2px solid var(--h-oro); outline-offset: 2px; }
+
+.as-cuerpo { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.as-f1, .as-f2, .as-f3 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* el nombre y los PA también abren la ficha (parecen pulsables: lo son) */
+.as-f1.verficha, .as-f2.verficha { cursor: pointer; border-radius: 2px; }
+.as-f1.verficha:hover .as-nom { color: var(--h-oro-claro); }
+.as-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 800 17px/1.05 "Big Shoulders", sans-serif; letter-spacing: .03em; text-transform: uppercase; color: var(--h-oro); text-shadow: 0 2px 0 #2a1a08; }
+.as-lider { flex: none; padding: 0 4px; font: 700 10px/15px "Big Shoulders", sans-serif; letter-spacing: .08em; text-transform: uppercase;
+  color: #1a1004; background: linear-gradient(#ffe08a, #b8892a); border: 1px solid #3a2606; }
+.as-orden { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; }
+.as-orden svg { width: 18px; height: 18px; }
+.as-orden.engage { color: var(--ord-trabarse); } .as-orden.conceal { color: var(--ord-ocultarse); }
+.as-f1 em { flex: none; font: 700 10px/15px "Big Shoulders", sans-serif; letter-spacing: .06em; text-transform: uppercase; font-style: normal; padding: 0 4px;
+  border: 1px solid currentColor; }
+.as-f1 em.lesion { color: #f08a6b; } .as-f1 em.usado { color: var(--h-tenue); }
+
+.as-pa { flex: none; display: inline-flex; gap: 3px; }
+.as-pa i { width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid var(--h-laton); background: #120c05; box-shadow: 0 1px 0 #000; }
+.as-pa i.on { background: radial-gradient(circle at 35% 35%, #fff2c0, var(--h-oro) 55%, #8a5a14); border-color: #fff0c4; }
+.as-pa.usado i { opacity: .5; }
+.as-h { flex: 1 1 auto; min-width: 70px; display: flex; align-items: center; gap: 5px; }
+.as-barra { flex: 1 1 auto; height: 9px; border: 1px solid #0d0904; background: #1a0f0b; box-shadow: inset 0 1px 2px #000, 0 0 0 1px var(--h-laton-osc); }
+.as-barra i { display: block; height: 100%; background: linear-gradient(#9cf0a8, #3f9a52); }
+.as-barra i.dano { background: linear-gradient(#ffd98a, #c08a2a); } .as-barra i.crit { background: linear-gradient(#ff9b80, #b8321e); }
+.as-h b { flex: none; font: 700 13px/1 "Big Shoulders", sans-serif; font-variant-numeric: tabular-nums; color: var(--h-texto); }
+
+.as-st { flex: none; display: inline-flex; align-items: center; gap: 2px; color: var(--h-laton); }
+.as-st svg { width: 16px; height: 16px; }
+.as-st b { font: 700 14px/1 "Big Shoulders", sans-serif; font-variant-numeric: tabular-nums; color: var(--h-texto); }
+.as-arma { flex: 0 1 auto; min-width: 0; min-height: 30px; height: 30px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px;
+  border: 2px solid transparent; border-image: url("./assets/hud/boton.svg") 10 fill / 8px stretch; background: none; color: var(--h-texto); }
+.as-arma svg { flex: none; width: 15px; height: 15px; color: var(--h-laton); }
+.as-wn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px "Big Shoulders", sans-serif; }
+.as-wp { flex: none; display: inline-flex; gap: 4px; font: 500 11px "Big Shoulders", sans-serif; color: var(--h-tenue); font-variant-numeric: tabular-nums; }
+.as-wp b { color: var(--h-oro-claro); font-weight: 800; }
+.as-ics { flex: none; display: inline-flex; gap: 2px; margin-left: auto; }
+.as-ic { width: 32px; height: 32px; min-height: 0; padding: 0; display: grid; place-items: center;
+  border: 2px solid transparent; border-image: url("./assets/hud/boton.svg") 10 fill / 8px stretch; background: none; color: var(--h-oro); }
+.as-ic svg { width: 17px; height: 17px; }
+.as-ic.regla { color: #d8cdb4; }
+.as-ic.no { opacity: .5; }
+.as-ic.mas { font: 800 13px "Big Shoulders", sans-serif; color: var(--h-texto); }
+.as-arma:hover, .as-ic:hover { filter: brightness(1.25); }
+.as-arma:active, .as-ic:active { transform: translateY(1px); }
+.as-x { align-self: start; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
+  background: none; border: 0; color: var(--h-tenue); }
+.as-x svg { width: 18px; height: 18px; }
+.as-x:hover { color: var(--h-texto); }
+
+/* iconos del HUD (iconos.js): trazo en currentColor, partes rellenas con la clase r */
+.ico { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ico .r { fill: currentColor; stroke: none; }
+
+/* la explicación de un icono de la placa */
+.mtip { position: absolute; z-index: 70; max-width: min(280px, calc(100vw - 16px)); padding: 8px 10px; font-size: 12px; line-height: 1.35;
+  background: rgba(10, 8, 5, .97); color: var(--h-texto); border: 1px solid var(--h-laton); box-shadow: 0 6px 18px rgba(0, 0, 0, .7); }
+.mtip[hidden] { display: none; }
+.mtip b { display: block; font: 800 14px "Big Shoulders", sans-serif; letter-spacing: .03em; color: var(--h-oro); text-transform: uppercase; }
+
+/* ---------- barra de mando: botones de acción cuadrados con su costo en PA, y FIN ---------- */
+.mando { display: flex; align-items: stretch; min-width: 0; }
+.acciones { display: flex; gap: var(--h-gap); flex: 1 1 auto; min-width: 0; align-items: stretch;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.acciones::-webkit-scrollbar { display: none; }
+.mando .acciones .accion { position: relative; flex: none; width: var(--h-btn); height: calc(var(--h-btn) + 4px); min-height: 0; padding: 4px 2px 3px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+  border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none;
+  color: #ecc98a; text-shadow: 0 1px 0 #000; box-shadow: none; image-rendering: auto; transition: filter .08s, transform .08s; }
+.mando .accion .ac-ico { display: grid; place-items: center; }
+.mando .accion .ac-ico svg { width: 26px; height: 26px; }
+.mando .accion .ac-txt { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 700 11px/1 "Big Shoulders", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.mando .accion .ac-pa { position: absolute; top: -3px; right: -3px; min-width: 19px; height: 19px; padding: 0 3px;
+  display: grid; place-items: center; font: 800 12px/1 "Big Shoulders", sans-serif; font-variant-numeric: tabular-nums;
+  color: #1a1004; background: radial-gradient(circle at 35% 30%, #fff2c0, var(--h-oro) 60%, #8a5a14); border: 1px solid #1a1004;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); width: 22px; height: 22px; text-shadow: none; }
+.mando .accion:hover { filter: brightness(1.2); color: #ffe0a0; }
+.mando .accion:active { transform: translateY(2px); filter: brightness(.85); }
+.mando .accion:focus-visible { outline: 2px solid var(--h-oro-claro); outline-offset: 1px; }
+/* la acción que toca ahora (principal) y la que está en curso (active), en oro */
+.mando .accion.principal, .mando .accion.active, .mando .accion.sugerido { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: 0 1px 0 rgba(255, 240, 200, .5); }
+.mando .accion.sugerido { animation: hud-latido 1.2s ease-in-out infinite; }
+@keyframes hud-latido { 50% { filter: brightness(1.25) drop-shadow(0 0 6px rgba(255, 215, 122, .7)); } }
+@media (prefers-reduced-motion: reduce) { .mando .accion.sugerido { animation: none; } }
+/* no disponible: se ve apagado pero sigue recibiendo el toque para explicar por qué (acciones.js) */
+.mando .accion[aria-disabled=true], .mando .accion.atenuado, .mando .accion:disabled { filter: grayscale(.85) brightness(.6); color: #a08d6a; }
+.mando .accion[aria-disabled=true] .ac-pa { filter: grayscale(1); }
+/* órdenes: el color de la orden */
+.mando .accion.engage .ac-ico { color: var(--ord-trabarse); } .mando .accion.conceal .ac-ico { color: var(--ord-ocultarse); }
+.mando .accion.mision { color: var(--h-oro-claro); }
+.mando .accion.revertir .ac-ico { color: #f08a6b; }
+/* FIN: el botón grande, siempre a la vista al final de la barra */
+.mando .accion.fin { width: calc(var(--h-btn) + 18px); margin-left: auto; position: sticky; right: 0; z-index: 1;
+  border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: 0 1px 0 rgba(255, 240, 200, .5);
+  box-shadow: -8px 0 10px -4px rgba(0, 0, 0, .8); }
+.mando .accion.fin .ac-ico svg { width: 30px; height: 30px; }
+.mando .accion.fin .ac-txt { font-size: 13px; }
+
+/* modo propio (despliegue, reacciones, objetos): una lista de agentes con su retrato que se desplaza; no tapa la mesa */
+.acciones.especial { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 48px); grid-auto-columns: minmax(150px, 46%);
+  gap: var(--h-gap); overflow-x: auto; overflow-y: hidden; }
+.mando .acciones.especial .accion { width: auto; height: auto; min-height: 0; min-width: 0; padding: 2px 8px; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; text-align: left;
+  border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; color: #ecc98a; }
+.mando .acciones.especial .accion.active { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; }
+.mando .acciones.especial .accion:hover { filter: brightness(1.2); }
+.mando .acciones.especial .accion:active { transform: translateY(1px); }
+.acciones.especial .acc-cara { width: 34px; height: 34px; border-width: 2px; }
+.acciones.especial .acc-txt { display: flex; flex-direction: column; min-width: 0; }
+.acciones.especial .acc-txt b, .acciones.especial .acc-txt small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acciones.especial .acc-txt b { font: 700 13px "Big Shoulders", sans-serif; letter-spacing: .02em; }
+.acciones.especial .acc-txt small { font-size: 10px; opacity: .8; }
+
+/* ---------- la mesa: avisos, habilidades, duelo, cajas de dados ---------- */
+/* avisos: arriba de la mesa, justo bajo la franja (no en medio del tablero) */
+.avisos { left: 50%; right: auto; top: calc(var(--alto-franja) + 8px); transform: translateX(-50%); width: min(420px, calc(100vw - 16px)); }
+.aviso { border-radius: 0; background: rgba(10, 8, 5, .93); border: 1px solid var(--h-laton-osc); box-shadow: 0 0 0 1px #000, 0 6px 16px rgba(0, 0, 0, .6); }
+.aviso.golpe { border-color: #e0672f; } .aviso.explica { border-color: var(--h-oro); }
+/* panel de habilidades: a la derecha de la mesa */
+.habpanel { display: none; }
+.habpanel:not([hidden]) { display: flex; flex-direction: column; position: absolute; z-index: 9; top: 6px; bottom: 6px; right: 6px;
+  width: min(84%, 320px); overflow: hidden; }
+.hb-cab { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 2px 10px; flex: none;
+  font: 800 15px "Big Shoulders", sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+.hb-cab .mini { width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.hb-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 6px; display: flex; flex-direction: column; gap: 5px; }
+.hb-cuerpo h3 { margin: 6px 2px 0; font: 700 11px "Big Shoulders", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--h-tenue); }
+.hb-card { position: relative; display: block; text-align: left; width: 100%; min-height: 44px; padding: 6px 40px 6px 10px; cursor: pointer;
+  border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; color: var(--h-texto); }
+.hb-card:hover { filter: brightness(1.15); }
+.hb-card b { display: block; font: 700 14px "Big Shoulders", sans-serif; color: var(--h-oro); }
+.hb-card small { font-size: 11px; line-height: 1.3; color: #c8bca4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.hb-card em { display: block; font-style: normal; font-size: 10px; color: #d3a04a; margin-top: 2px; }
+.hb-card .hb-pa { position: absolute; top: 6px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center;
+  font: 800 13px "Big Shoulders", sans-serif; color: #1a1004; background: radial-gradient(circle at 35% 30%, #fff2c0, var(--h-oro) 60%, #8a5a14);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.hb-tabs { display: flex; gap: 4px; padding: 0 6px 4px; flex: none; }
+.hb-tab { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; font-size: 11px;
+  border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; color: #c9bfae; }
+.hb-tab[aria-selected=true] { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; }
+.hb-ico { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 16px; line-height: 1; font-style: normal; opacity: .85; }
+.hb-card.con-ico { padding-left: 32px; }
+.hb-card.sel { border-image-source: url("./assets/hud/boton-oro.svg"); }
+.hb-card.sel b, .hb-card.sel small { color: #1a1004; }
+.hb-card.no { opacity: .55; }
+.hb-pie { flex: none; padding: 4px 6px 8px; }
+.hb-pie .mini { width: 100%; min-height: 44px; }
+
+/* duelo: el defensor arriba a la derecha de la mesa (el atacante ya está en la placa) y la confirmación arriba a la izquierda */
+.duelo { display: none; }
+.duelo:not([hidden]) { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.du-card { position: absolute; top: 6px; display: flex; align-items: center; gap: 6px; max-width: 46%; padding: 4px 8px 4px 4px;
+  background: rgba(10, 8, 5, .88); border: 1px solid var(--h-laton-osc); box-shadow: 0 0 0 1px #000; color: var(--h-texto); }
+.du-card.atq { display: none; }
+.du-card.def { right: 6px; flex-direction: row-reverse; padding: 4px 4px 4px 8px; }
+.du-card.def .du-txt { text-align: right; }
+.du-cara { flex: none; width: 40px; height: 40px; border: 2px solid #e8722e; background: #26301f; object-fit: cover; box-sizing: border-box;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
+.du-letra { display: inline-flex; align-items: center; justify-content: center; color: #14110e; font: 800 13px "Big Shoulders", sans-serif; }
+.du-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.du-txt b { font: 700 12px "Big Shoulders", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.du-txt small { font-size: 10px; color: #b8ad9e; }
+.du-barra { display: block; height: 6px; background: #1a0f0b; overflow: hidden; min-width: 70px; box-shadow: 0 0 0 1px var(--h-laton-osc); }
+.du-barra i { display: block; height: 100%; background: #6faf82; } .du-barra i.herido { background: #d3a04a; }
+.du-ico { font-size: 11px; margin-left: 2px; }
+.du-etq { position: absolute; left: 6px; top: 6px; display: flex; align-items: center; gap: 6px; max-width: 52%; padding: 5px 6px 5px 10px;
+  background: rgba(10, 8, 5, .92); border: 1px solid var(--h-oro); color: #f3ece2; pointer-events: auto; }
+.du-lineas { display: flex; flex-direction: column; gap: 1px; font-size: 11px; line-height: 1.25; }
+.du-lineas .du-l0 { color: var(--h-oro-claro); font-weight: 600; }
+.du-botones { display: flex; gap: 4px; align-items: center; }
+.du-ok { min-width: 70px; min-height: 44px; padding: 0 10px; font: 800 14px "Big Shoulders", sans-serif; text-transform: uppercase;
+  border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton-oro.svg") 10 fill / 10px stretch; background: none; color: #1a1004; }
+.du-ok:disabled { opacity: .45; }
+.du-x { width: 44px; height: 44px; min-height: 44px; padding: 0; border: 2px solid transparent; border-radius: 0;
+  border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; color: var(--h-texto); }
+.du-botones button { pointer-events: auto; }
+body.duelo-activo .scards { display: none; }
+
+/* ---------- hoja (registro, misión, más) y ficha completa: se pliegan; de pie, desde abajo ---------- */
+.hoja { position: fixed; z-index: 40; left: var(--seg-i); right: var(--seg-d); bottom: 0; max-height: 64dvh;
+  display: flex; flex-direction: column; background: #0a1418; padding-bottom: var(--seg-b); }
+.hoja.alta { max-height: calc(100dvh - var(--alto-franja)); }
+.main:not(.hoja-abierta) .hoja { display: none; }
+.hojaasa { position: relative; display: flex; justify-content: flex-end; padding: 2px 4px 0; min-height: 44px; touch-action: none; cursor: grab; }
+.hojaasa .mini { min-width: 44px; min-height: 44px; }
+.hojacuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 2px 10px 12px; }
+.hoja .panel[data-tab] { display: none; }
+.hoja[data-tab=agente] .panel[data-tab=agente], .hoja[data-tab=partida] .panel[data-tab=partida],
+.hoja[data-tab=mision] .panel[data-tab=mision], .hoja[data-tab=registro] .panel[data-tab=registro],
+.hoja[data-tab=mas] .panel[data-tab=mas] { display: block; }
+.hoja .panel[hidden] { display: none !important; }
+
+dialog.ficha[open] { position: fixed; z-index: 45; margin: 0; inset: auto 0 0 0; width: 100%; max-width: none;
+  max-height: 72dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--seg-b); }
+
+/* =====================================================================================================
+ * acostado (teléfono horizontal, tablet y PC): la placa, el marcador y ☰ en una franja; la mando a la derecha
+ * ===================================================================================================== */
+@media (orientation: landscape) {
+  .app { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "franja franja" "rep rep" "mesa mando"; }
+  .franja { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "ag mc menu"; padding-top: calc(var(--seg-t) + 4px); }
+  .agentesel { min-height: 0; height: 60px; padding: 2px 4px 2px 4px; max-width: 640px; }
+  .as-retrato { width: 48px; height: 56px; }
+  .as-retrato img, .as-retrato .as-letra { left: 5px; top: 5px; width: 38px; height: 46px;
+    clip-path: path("M2 0H36L38 2V23.6C38 32.4 30.4 38.4 19 41.8C7.6 38.4 0 32.4 0 23.6V2Z"); }
+  .as-retrato .as-id { font-size: 10px; line-height: 12px; bottom: 1px; }
+  .as-cuerpo { display: grid; grid-template-columns: minmax(120px, auto) minmax(0, 1fr); grid-template-areas: "f1 f3" "f2 f3"; gap: 2px 10px; align-items: center; }
+  .as-f1 { grid-area: f1; } .as-f2 { grid-area: f2; } .as-f3 { grid-area: f3; }
+  .as-h { min-width: 60px; max-width: 140px; }
+  .as-x { align-self: center; }
+  .as-vacio { font-size: 13px; }
+  /* la columna de mando: dos botones por fila, FIN abajo a lo ancho */
+  .mando { flex-direction: column; padding: 6px calc(var(--seg-d) + 6px) calc(var(--seg-b) + 6px) 6px; border-top: 0;
+    border-left: 3px solid #0d0904; box-shadow: inset 2px 0 0 var(--h-laton-osc), -4px 0 12px rgba(0, 0, 0, .55); }
+  .app { padding-right: 0; }
+  .acciones { display: grid; grid-template-columns: repeat(2, var(--h-btn)); grid-auto-rows: calc(var(--h-btn) - 2px); align-content: end;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; flex: 1 1 auto; min-height: 0; }
+  .mando .acciones .accion { width: auto; height: auto; }
+  .mando .accion.fin { grid-column: 1 / -1; width: auto; flex-direction: row; gap: 6px; margin: 4px 0 0; position: sticky; bottom: 0; right: auto; box-shadow: 0 -8px 10px -4px rgba(0, 0, 0, .8); }
+  .acciones.especial { display: flex; flex-direction: column; width: 172px; grid-template-columns: none; overflow-x: hidden; overflow-y: auto; align-content: stretch; }
+  .mando .acciones.especial .accion { flex: none; height: 46px; }
+  /* la hoja y la ficha: paneles laterales plegables */
+  .hoja { top: var(--alto-franja); bottom: 0; left: auto; right: 0; width: min(400px, 48vw); max-height: none; padding-right: var(--seg-d); }
+  .hoja.alta { max-height: none; }
+  .hojaasa { cursor: default; }
+  dialog.ficha[open] { inset: var(--alto-franja) auto 0 var(--seg-i); width: min(440px, 52vw); max-height: none; height: auto; }
+}
+/* teléfono acostado bajito: botones algo más pequeños */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --h-btn: 54px; }
+  .mando .accion .ac-ico svg { width: 22px; height: 22px; }
+  .marcador { min-height: 44px; padding: 0 10px; }
+  .mc-emb { width: 24px; height: 24px; } .mc-lado b { font-size: 21px; }
+}
+/* escritorio: todo un punto más grande */
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 640px) {
+  :root { --h-btn: 74px; --h-gap: 6px; }
+  .franja { padding: 6px 10px; }
+  .agentesel { height: 74px; max-width: 760px; }
+  .as-retrato { width: 60px; height: 70px; }
+  .as-retrato img, .as-retrato .as-letra { left: 6px; top: 6px; width: 48px; height: 58px;
+    clip-path: path("M2.6 0H45.4L48 2.6V29.6C48 40.6 38.4 48.2 24 52.4C9.6 48.2 0 40.6 0 29.6V2.6Z"); }
+  .as-nom { font-size: 21px; } .as-wn { font-size: 14px; } .as-wp { font-size: 13px; }
+  .as-ic { width: 38px; height: 38px; } .as-ic svg { width: 20px; height: 20px; }
+  .as-arma { height: 36px; }
+  .mando .accion .ac-ico svg { width: 32px; height: 32px; }
+  .mando .accion .ac-txt { font-size: 13px; }
+  .mando .accion.fin .ac-txt { font-size: 16px; }
+  .mc-emb { width: 36px; height: 36px; } .mc-lado b { font-size: 28px; }
+  .acciones.especial { width: 220px; }
+  .mando .acciones.especial .accion { height: 54px; }
+}
