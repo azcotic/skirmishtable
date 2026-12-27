@@ -548,7 +548,12 @@ export const T = {
         devastating: `Devastadora: ${v} de daño inmediato`, piercing: `Penetración: ${v} ${v === '1' ? 'dado' : 'dados'} de defensa menos`,
         hot: `Sobrecalentamiento: ${v} de daño al tirador`,
         resguardo: 'Resguardo hexagrámico: se ignora un dado de ataque', tortura: 'Tortura mental: se repiten los críticos',
-        hiperescudos: `Hiperescudos: repite los ${v} de su defensa`, banishment: 'Destierro dimensional', estallido: 'Estallido de escudos: ignora un daño normal',
+        hiperescudos: `Hiperescudos: repite los ${v} de su defensa`, banishment: 'Destierro dimensional', estallido: 'Estallido de escudos: ignora un daño normal', robustos: 'Robustos: los 5+ defienden como críticos',
+        fortaleza: 'Fortaleza repugnante: los 5+ defienden como críticos', asqueroso: `Asquerosamente resistentes: ${v} de daño menos`, robustez: 'Robustez enfermiza: menos daño', aura: 'Aura de hierro: un golpe ignorado',
+        estandarte: 'Estandarte del rebaño: menos daño', unidad: 'Marea de Unidad: menos daño', proteccionDestino: 'Protección del destino: repite la defensa', sabotaje: 'Sabotear destino: repite los 6',
+        emboscada: 'Emboscada', determinacion: 'Determinación temeraria', ezkondidoz: 'Ezkondidoz', fisiologia: 'Fisiología transhumana: una salvación pasa a crítica', indomitus: 'Indomitus', ocultos: 'Ocultos en la tormenta',
+        colmillo: 'Colmillo en la brecha', estrellas: 'Lector de estrellas', sigilosos: 'Sigilosos: mejor cobertura', veloCeleste: 'Velo celeste', furiaAnimal: 'Furia animal: más daño', gong: 'Tañido de gong', portento: 'Portento: un golpe ignorado',
+        razguno: 'Zolo ez un razguño: un golpe ignorado', todoPolvo: 'Todo es polvo: menos daño', tunicas: 'Túnicas arcanas: menos daño',
       })[k] || s;
     },
     fueraDeAlcance: (n, arma, alc, dist) => `<b>${n}</b> está fuera del alcance de ${arma}: ${pulg(dist)} (Alcance ${pulg(alc)}).`,
@@ -2481,7 +2486,7 @@ export const T = {
     continuar: 'Continuar',
     dispara: (a, b, d) => `${a} dispara a ${b}: ${d === 0 ? 'sin daño' : `${d} de daño`}.`,
     combate: (a, b, ha, hb) => `${a} combate contra ${b}: quedan ${ha} H y ${hb} H.`,
-    baja: '¡Baja!',
+    baja: '¡Baja!', motivo: t => `Su plan: ${t}`,
     incapacitado: n => ` ${n} queda incapacitado.`, lesionado: n => ` ${n} queda lesionado.`,
   },
 

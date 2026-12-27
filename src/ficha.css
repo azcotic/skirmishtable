@@ -301,3 +301,6 @@ body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
   .pl-mitad.ali header { bottom: auto; top: 0; } .pl-mitad.ali .pl-fig, .pl-mitad.ene .pl-fig { top: 60px; bottom: 4px; } .pl-mitad.ali .pl-fig { left: auto; right: 0; } .pl-mitad.ene .pl-fig { right: auto; left: 0; }
   .pl-mitad.ali .pl-mano { bottom: auto; top: 74px; right: auto; left: 14px; } .pl-mitad.ene .pl-mano { left: auto; right: 12px; } .pl-mitad.ene .pl-dados { justify-content: flex-end; } .pl-mitad.ene .pl-mano small { text-align: right; }
 }
+
+.ec-eti small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; font: 600 14px/1.1 "Big Shoulders", sans-serif; letter-spacing: 0; text-transform: none; color: #cfc4aa; }
+.ec-motivo { margin: 0; text-align: center; font: 500 15px/1.25 "Big Shoulders", sans-serif; color: #cfc4aa; }

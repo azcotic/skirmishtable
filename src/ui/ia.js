@@ -171,7 +171,7 @@ export async function jugarTurnoIA() {
     mostrar(op);
     renderAll();
     hint(T.ia.activa(nombre(op), texto));
-    logLine(T.ia.log(TEAMNAME[bando], texto));
+    logLine(T.ia.log(TEAMNAME[bando], texto)); control.motivo = texto;   // la escena de combate lo enseña
     const mov = plan.pasos.find(p => p.x !== undefined);
     if (mov) flashOp2D({ ...op, x: mov.x, y: mov.y });
     await esperar(control.pausa);

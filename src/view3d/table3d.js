@@ -250,14 +250,38 @@ export function boardToScreen(x, y, z = 0) {
   const v = new THREE.Vector3(x, z, y).project(three.camera), r = three.renderer.domElement.getBoundingClientRect();
   return {x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height};
 }
-export function topDown(on) {
+// Coloca la cámara para que la mesa entera quepa en su caja. De pie se mira a lo largo, con el borde x = 0 abajo, igual que el mapa
+// 2D (vista2d.js); acostado, de frente. arriba: vista cenital. Prueba distancias hasta que las esquinas (y algo de altura) entran.
+let vistaCenital = false, encuadrada = false, deLado = null;   // encuadrada: el jugador aún no ha movido la cámara
+const dePie = () => three.box.clientHeight > three.box.clientWidth * 1.05;
+function encuadrar(arriba = vistaCenital) {
   if (!three) return;
-  if (on) three.camera.position.set(BW / 2, Math.max(BW, BH) * 1.25, BH / 2 + 0.01);
-  else three.camera.position.set(BW/2, BH * 0.95, BH * 1.55);
-  three.controls.target.set(BW / 2, 0, BH / 2);
-  three.controls.update();
+  vistaCenital = arriba; deLado = dePie(); encuadrada = true;
+  // de pie, la inclinación más tumbada que llene el alto de la caja (entre 52° y 64°, para que las miniaturas no se vean desde el techo); acostado, 40°
+  let e = arriba ? 89.9 : deLado ? 52 : 40, alto = situar(e);
+  while (!arriba && deLado && alto < 1.86 && e < 63) { e += 3; alto = situar(e); }
   requestRender();
 }
+function situar(e) {
+  const { camera, controls } = three, a = e * Math.PI / 180, h = Math.cos(a), dir = deLado ? new THREE.Vector3(-h, Math.sin(a), 0) : new THREE.Vector3(0, Math.sin(a), h);
+  const centro = new THREE.Vector3(BW / 2, 0, BH / 2), P = [];
+  for (const x of [0, BW]) for (const z of [0, BH]) for (const y of [0, 2]) P.push(new THREE.Vector3(x, y, z));
+  const medir = d => { camera.position.copy(centro).addScaledVector(dir, d); camera.lookAt(centro); camera.updateMatrixWorld(true); const q = P.map(p => p.clone().project(camera)); return { x: Math.max(...q.map(v => Math.abs(v.x))), y0: Math.min(...q.map(v => v.y)), y1: Math.max(...q.map(v => v.y)) }; };
+  let cerca = 8, lejos = 88;
+  const lado = deLado ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1);
+  centro.set(BW / 2, 0, BH / 2);
+  for (let i = 0; i < 26; i++) {
+    const d = (cerca + lejos) / 2;
+    // la perspectiva deja más aire arriba: se corre el punto de mira hasta centrar la mesa en alto
+    for (let k = 0; k < 3; k++) { const m = medir(d); centro.addScaledVector(lado, (m.y0 + m.y1) / 2 * d * Math.tan(camera.fov * Math.PI / 360) * 0.8); }
+    const m = medir(d);
+    if (m.x <= 0.985 && m.y1 <= 0.97 && m.y0 >= -0.97) lejos = d; else cerca = d;
+  }
+  const m = medir(lejos);
+  controls.target.copy(centro); controls.update();
+  return m.y1 - m.y0;       // cuánto del alto de la caja ocupa (2: todo)
+}
+export function topDown(on) { encuadrar(!!on); }
 function clearGroup(g) {
   while (g.children.length) {
     const o = g.children.pop();
@@ -663,7 +687,7 @@ function init3D() {
     else colocarEn(p[0], p[1]);   // despliegue: tocar la zona de descenso coloca al agente elegido (igual que en el mapa 2D)
   });
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x4a443c);          // light enough for the black table edge to read
+  scene.background = new THREE.Color(0x22302f);          // el tono de la HUD, algo más claro que el canto negro de la mesa
   scene.add(new THREE.HemisphereLight(0xfff6ea, 0x3a332a, 0.55));
   scene.add(new THREE.AmbientLight(0xfff4e4, 0.25));
   const sun = new THREE.DirectionalLight(0xffffff, 0.95);
@@ -681,6 +705,7 @@ function init3D() {
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.minDistance = 6; controls.maxDistance = 90;
   controls.addEventListener("change", () => requestRender());
+  controls.addEventListener("start", () => { encuadrada = false; });
   const terrainGroup = new THREE.Group(), opsGroup = new THREE.Group(), overlayGroup = new THREE.Group();
   scene.add(terrainGroup); scene.add(opsGroup); scene.add(overlayGroup);
   three = {renderer, scene, camera, controls, terrainGroup, opsGroup, overlayGroup, box, sun, raycaster: new THREE.Raycaster()};
@@ -784,11 +809,9 @@ function resize3D() {
   const w = three.box.clientWidth || 800, h = three.box.clientHeight || Math.round(w * BH / BW);
   three.renderer.setSize(w, h);
   three.camera.aspect = w / h;
-  // teléfono de pie: la caja es alta y estrecha; se abre el ángulo vertical para ver el mismo ancho de mesa que con
-  // una caja casi cuadrada (si no, los lados, donde están las zonas de despliegue, quedan fuera)
-  const MIN_ASPECTO = 0.9;
-  three.camera.fov = w / h < MIN_ASPECTO ? Math.min(75, 2 * Math.atan(Math.tan(24 * Math.PI / 180) * MIN_ASPECTO / (w / h)) * 180 / Math.PI) : 48;
+  three.camera.fov = 42;
   three.camera.updateProjectionMatrix();
+  if (encuadrada || (deLado !== null && deLado !== dePie())) encuadrar();   // si el jugador la movió, se respeta, salvo al girar el teléfono
   requestRender();
 }
 const MAT3D = {};
@@ -884,10 +907,8 @@ export function build3DScene() {
   finishScene();
 }
 function finishScene() {
-  three.camera.position.set(BW/2, BH * 0.95, BH * 1.55);
-  three.controls.target.set(BW/2, 0, BH/2);
-  three.controls.update();      // aims the camera at the target
-  resize3D();
+  encuadrada = true; vistaCenital = false;
+  resize3D();                   // también encuadra la mesa
   sync3DOps();
 }
 // operative bodies: one material per colour and state (the cylinder is only a pick target

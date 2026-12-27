@@ -2,8 +2,8 @@
  * Escena de combate (estilo "Advance Wars"): al resolverse un disparo o un combate cuerpo a cuerpo, una pantalla completa
  * muestra al atacante a la izquierda y al defensor a la derecha (borde verde = aliado, rojo = enemigo) con sus barras de
  * heridas, el tapete con los dados de las dos tiradas en el centro y, debajo, un resumen corto. Las barras bajan al
- * final y la escena se queda hasta que el jugador toca en cualquier parte; la computadora espera (animar.js, asentado). En su turno a
- * velocidad Rápida se va sola; con Saltar no sale. Se apaga en ⚙ ("Escena de combate").
+ * final y la escena se queda hasta que el jugador toca «Continuar»; la computadora espera (animar.js, asentado) y, si hay otro ataque, sale
+ * después. Con la velocidad Saltar no sale. Se apaga en ⚙ ("Escena de combate").
  *
  * Solo dibuja: las reglas y el registro siguen en panels.js. Devuelve true si se mostró (entonces panels.js no lanza el
  * aviso de texto, que taparía los dados).
@@ -52,24 +52,26 @@ function herir(s, op, arma, tipo, veneno) {
   lienzo.sprite("humo", { x: c.x, y: c.y + c.h * .2, tam: tam * 1.2, demora: 260, ms: 1400, vy: -26, alfa: .8 });
 }
 
-let cierre = null, golpe = null, salida = null, raiz = null;
+let golpe = null, salida = null, raiz = null;
 let lienzo = null;   // el de la escena abierta
 let lista = 0;   // hasta entonces no la cierra un toque: el de Disparar o el de la última decisión podría caer encima
+let pendientes = [];   // ataques que llegaron con una escena sin leer: salen de uno en uno, al cerrar la anterior
 function ocultar() {
-  clearTimeout(cierre); clearTimeout(golpe); cierre = null;
+  clearTimeout(golpe);
   if (!raiz || raiz.hidden) return;
   raiz.classList.add("saliendo");
   const r = raiz; salida = setTimeout(() => { r.hidden = true; r.classList.remove("saliendo"); if (lienzo) { lienzo.quitar(); lienzo = null; } r.innerHTML = ""; }, 220);
+  if (pendientes.length) { const c = pendientes.shift(); setTimeout(() => mostrar(c), 230); return; }   // la computadora sigue esperando
   document.body.classList.remove("en-combate");
   escenaAbierta(false);
   avisoHooks.alCerrar();          // las cajas de dados se cierran con la escena
 }
 
-function lateral(op, antes, quien) {
-  const r = retrato(op), p0 = pct(antes, op.maxW), p1 = pct(op.wounds, op.maxW);
+function lateral(op, antes, fin, quien) {
+  const r = retrato(op), p0 = pct(antes, op.maxW), p1 = pct(fin, op.maxW);
   const cara = r ? `<img class="ec-cara" src="${r}" alt="">` : `<span class="ec-cara ec-letra">${esc(op.id)}</span>`;
   const grande = r ? `<img class="ec-fig" src="${r}" alt="">` : `<span class="ec-fig ec-letra grande">${esc(op.id)}</span>`;
-  return `<section class="ec-lado ${quien} ${lado(op)}" data-h0="${antes}" data-h1="${op.wounds}">
+  return `<section class="ec-lado ${quien} ${lado(op)}" data-h0="${antes}" data-h1="${fin}">
     <div class="ec-panel">${cara}<div class="ec-nom"><b>${esc(op.id)} · ${esc(op.name)}</b><span class="ec-barra"><i class="${tono(p0)}" style="width:${p0}%" data-a="${p1}"></i></span></div>
       <div class="ec-h"><small>${T.hud.stat.heridas}</small><b>${antes}</b></div></div>
     <div class="ec-mini">${grande}<span class="ec-ped"></span></div></section>`;
@@ -80,17 +82,22 @@ export function escenaCombate(c) {
   const conEscena = options.escenaCombate !== "no" && !saltandoIA() && typeof document !== "undefined";
   registrarAtaque({ ...c, conEscena });   // en el mapa: trazado, impacto y daño, al cerrarse la escena
   if (!conEscena) return false;
-  if (!raiz) { raiz = document.createElement("div"); raiz.id = "escenacombate"; raiz.className = "escenacombate"; raiz.hidden = true; document.body.appendChild(raiz); raiz.addEventListener("click", () => { if (performance.now() >= lista) ocultar(); }); }
+  c = { ...c, fin: [c.a.wounds, c.b.wounds], motivo: control.jugando ? control.motivo : "" };   // tal como quedó este ataque
+  if (raiz && !raiz.hidden && !raiz.classList.contains("saliendo")) pendientes.push(c); else mostrar(c);
+  return true;
+}
+function mostrar(c) {
+  if (!raiz) { raiz = document.createElement("div"); raiz.id = "escenacombate"; raiz.className = "escenacombate"; raiz.hidden = true; document.body.appendChild(raiz); raiz.addEventListener("click", ev => { if (ev.target.closest(".ec-seguir") && performance.now() >= lista) ocultar(); }); }
   const E = T.escenaCombate, f = c.tipo === "fight";
   // de pie es un duelo vertical: el aliado abajo y el enemigo arriba (como en el mapa), cada uno con sus dados al lado (ficha.css)
   raiz.classList.toggle("a-abajo", lado(c.a) === "ali" || lado(c.b) !== "ali");
-  const fila = (t, eti, quien) => `<div class="ec-fila ${quien} ${lado(quien === "a" ? c.a : c.b)}"><span class="ec-eti">${eti}</span><span class="ec-dados">${t.dice.map((v, i) => dado(v, t.hit, i)).join("")}</span>` +
+  const fila = (t, eti, quien) => `<div class="ec-fila ${quien} ${lado(quien === "a" ? c.a : c.b)}"><span class="ec-eti">${eti}${quien === "a" && c.armas && c.armas[0] ? `<small>${esc(c.armas[0])}</small>` : ""}</span><span class="ec-dados">${t.dice.map((v, i) => dado(v, t.hit, i)).join("")}</span>` +
     `<span class="ec-cuenta">${(k => E.cuenta(k.crit, k.ok))(cuenta(t.dice, t.hit))}</span></div>`;
   raiz.innerHTML = `<header class="ec-titulo"><span>${E.titulo[c.tipo]}</span></header>` +
-    lateral(c.a, c.antes[0], "izq") +
+    lateral(c.a, c.antes[0], c.fin[0], "izq") +
     `<section class="ec-centro"><div class="ec-tapete">${fila(c.atq, f ? E.golpes : E.ataque, "a")}${fila(c.def, f ? E.golpes : E.salvacion, "b")}</div>` +
-    `<div class="ec-paso">${(c.reglas || []).length ? `<div class="ec-reglas">${c.reglas.map((r, i) => `<span style="--n:${i}">${esc(r)}</span>`).join("")}</div>` : ""}<p class="ec-res">${c.resumen}</p></div></section>` +
-    lateral(c.b, c.antes[1], "der") +
+    `<div class="ec-paso">${(c.reglas || []).length ? `<div class="ec-reglas">${c.reglas.map((r, i) => `<span style="--n:${i}">${esc(r)}</span>`).join("")}</div>` : ""}<p class="ec-res">${c.resumen}</p>${c.motivo ? `<p class="ec-motivo">${esc(E.motivo(c.motivo))}</p>` : ""}</div></section>` +
+    lateral(c.b, c.antes[1], c.fin[1], "der") +
     `<button class="ec-seguir" type="button">${E.continuar}</button>`;
   clearTimeout(salida); clearTimeout(golpe);   // una escena detrás de otra: la anterior ya no la cierra
   lienzo = crearFx(raiz); cargarFx([...(c.armas || []).filter(Boolean).map(n => efectoDeArma(n, c.tipo).fx), cuerpoOp(c.a).sangre, cuerpoOp(c.b).sangre, cuerpoOp(c.a).extra, cuerpoOp(c.b).extra, "chispas", "humo", ...((c.veneno || []).some(Boolean) ? ["icor"] : [])].filter(Boolean));
@@ -101,7 +108,7 @@ export function escenaCombate(c) {
   const v = control.jugando && options.velocidadIA === "x2" ? 0.6 : 1;
   golpe = setTimeout(() => {
     sonar(efectoDeArma((c.armas || [])[0], c.tipo).son, { vol: 0.9 });
-    if (c.antes[1] !== c.b.wounds || c.antes[0] !== c.a.wounds) sonar("impacto", { demora: 0.12 });
+    if (c.antes[1] !== c.fin[1] || c.antes[0] !== c.fin[0]) sonar("impacto", { demora: 0.12 });
     for (const s of raiz.querySelectorAll(".ec-lado")) {
       const i = s.querySelector(".ec-barra i"), h = s.querySelector(".ec-h b"), de = +s.dataset.h0, a = +s.dataset.h1;
       if (i) { i.style.width = i.dataset.a + "%"; i.className = tono(+i.dataset.a); }
@@ -116,9 +123,7 @@ export function escenaCombate(c) {
   // cada regla que contó cae como un sello, una tras otra, con su golpe y su vibración
   const nr = (c.reglas || []).length, prop = !control.jugando;
   for (let i = 0; i < nr; i++) setTimeout(() => { if (!raiz.hidden && !raiz.classList.contains("saliendo")) { sonar("pv", { vol: 0.6 }); if (prop) vibrar(18); } }, 1150 + i * 230);
-  // se queda hasta que el jugador la cierre: hay cosas que leer. Solo se va sola en el turno de la computadora a velocidad Rápida
-  clearTimeout(cierre); cierre = v < 1 ? setTimeout(ocultar, (3500 + nr * 450) * v) : null;
-  lista = performance.now() + 700;
-  return true;
+  lista = performance.now() + 700;   // no se cierra sola nunca: solo con «Continuar»
 }
-export const cerrarEscenaCombate = ocultar;
+// al cambiar la velocidad de la computadora a «Saltar» (ia.js): fuera todo lo pendiente
+export const cerrarEscenaCombate = () => { pendientes = []; ocultar(); };
