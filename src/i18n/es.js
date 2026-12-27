@@ -2400,7 +2400,7 @@ export const T = {
 
   // marcador flotante sobre la mesa y hoja de puntuación (hud.js)
   hud: {
-    marcadorAria: (a, pva, b, pvb, pi) => `${a} ${pva} ${PV}, ${b} ${pvb} ${PV}, ${PI} ${pi}. Abre la hoja de puntuación`,
+    marcadorAria: (a, pva, b, pvb) => `${a} ${pva} ${PV}, ${b} ${pvb} ${PV}. Abre la hoja de puntuación`,
     stat: { heridas: G.heridas.es },
     hojaTitulo: `Hoja de puntuación: ${PV} de operaciones crítica, táctica y de asesinato por punto de inflexión, y ${PM}`,
     pm: n => `${n} ${PM}`,

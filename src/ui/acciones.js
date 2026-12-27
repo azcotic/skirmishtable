@@ -25,7 +25,7 @@ import { renderAgenteSel } from './agentesel.js';
 import { ICONO } from './iconos.js';
 
 // sin selección: [id del botón original, icono]; el primero es el FIN de la barra
-const DE_LA_PARTIDA = [["endtp", "finPI"], ["undo", "revertir"]];
+const DE_LA_PARTIDA = [["undo", "revertir"], ["endtp", "finPI"]];
 
 let alQuitarSeleccion = () => {};
 // 🪽 volar (Vuelo inmaterial): input.js dice si el agente seleccionado puede y si ya lo eligió

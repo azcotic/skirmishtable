@@ -229,7 +229,7 @@ body { overflow: hidden; overscroll-behavior: none; }
 .mando .accion.fin .ac-txt { font-size: 13px; }
 
 /* modo propio (despliegue, reacciones, objetos): una lista de agentes con su retrato que se desplaza; no tapa la mesa */
-.acciones.especial { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 48px); grid-auto-columns: minmax(150px, 46%);
+.acciones.especial { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 48px); grid-auto-columns: minmax(120px, calc((100% - 2 * var(--h-gap)) / 3));
   gap: var(--h-gap); overflow-x: auto; overflow-y: hidden; }
 .mando .acciones.especial .accion { width: auto; height: auto; min-height: 0; min-width: 0; padding: 2px 8px; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; text-align: left;
   border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; color: #ecc98a; }

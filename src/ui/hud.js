@@ -36,7 +36,7 @@ function lado(s) {
 }
 function marcador() {
   return `<button class="marcador" id="hudbug" aria-expanded="${sheetOpen}" title="${esc(T.hud.hojaTitulo)}" ` +
-    `aria-label="${esc(T.hud.marcadorAria(teamName(0), tray.vp[0], teamName(1), tray.vp[1], tray.tp))}">` +
+    `aria-label="${esc(T.hud.pi(tray.tp) + ". " + T.hud.marcadorAria(teamName(0), tray.vp[0], teamName(1), tray.vp[1]))}">` +
     `${lado(0)}<span class="mc-pi"><small>${G.puntoInflexion.abrev}</small><b>${tray.tp}</b></span>${lado(1)}</button>`;
 }
 function sheet() {
