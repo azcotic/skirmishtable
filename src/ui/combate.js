@@ -14,7 +14,9 @@ import { COLOR_ALIADO, COLOR_ENEMIGO, esAliado } from '../config.js';
 import { retrato } from '../view3d/units.js';
 import { options } from './options.js';
 import { avisoHooks } from './dom.js';
-import { fxDeArma, sonidoDeArma } from './fx-armas.js';
+import { cargarFx, crearFx, cuerpoDe, efectoDeArma } from './fx-canvas.js';
+import { KINDS } from '../engine/world.js';
+import { emblemaDe } from './facciones.js';
 import { escenaAbierta, registrarAtaque } from './animar.js';
 import { saltandoIA } from './ritmo.js';
 import { control } from './control.js';
@@ -32,23 +34,32 @@ const dado = (v, hit, i) => `<span class="mdie ${resultado(v, hit)}" data-f="${v
 const pct = (w, max) => Math.max(0, Math.min(100, Math.round(100 * w / Math.max(1, max))));
 const tono = p => (p <= 33 ? "crit" : p <= 66 ? "dano" : "");
 
-// un efecto de sprite (tira de 6 cuadros de pixel art, src/assets/ui/fx-*.png) sobre la miniatura de ese lado
-function fx(lado, tipo, retraso) {
-  const m = lado.querySelector(".ec-mini");
-  if (!m) return;
-  const e = document.createElement("span");
-  e.className = "ec-fx fx-" + tipo; e.style.animationDelay = retraso + "ms";
-  m.appendChild(e);
-  setTimeout(() => e.remove(), 1500 + retraso);
+// Los efectos de la escena (fx-canvas.js) sobre el lado que recibe el daño: el del arma, cómo sangra cada cual y, si cae, su grito y
+// la figura que se deshace. de y a: heridas antes y después; op: quien lo recibe; arma: la del otro
+const cuerpoOp = op => cuerpoDe(emblemaDe((KINDS[op.kind] || {}).comando), op.name);
+function herir(s, op, arma, tipo, veneno) {
+  const f = s.querySelector(".ec-fig"), Q = cuerpoOp(op), A = efectoDeArma(arma, tipo), cae = +s.dataset.h1 <= 0, hacia = s.classList.contains("der") ? 1 : -1;
+  if (!f || !lienzo) return;
+  const c = lienzo.centro(f), tam = Math.max(c.w, c.h) * 1.35, serie = A.son === "bolter" ? 3 : 1;
+  for (let i = 0; i < serie; i++) lienzo.sprite(A.fx, { x: c.x + (serie > 1 ? (i - 1) * c.w * .2 : 0), y: c.y + (serie > 1 ? [.1, -.18, .05][i] * c.h : 0), tam: tam * (serie > 1 ? .62 : 1), demora: i * 85, ms: 560, espejo: hacia < 0 });
+  lienzo.sprite("chispas", { x: c.x, y: c.y, tam: tam * .8, demora: 40 });
+  lienzo.sprite(Q.sangre, { x: c.x, y: c.y, tam: tam * .85, demora: 90, ms: 700, espejo: hacia < 0, desde: 1 }); sonar("sangre", { vol: .7, demora: .1 });
+  if (veneno) lienzo.sprite("icor", { x: c.x, y: c.y, tam, demora: 450, ms: 800 });
+  if (!cae) return;
+  sonar(Q.grito, { demora: .16 }); if (!control.jugando || esAliado(op.team)) vibrar([60, 40, 140, 50, 220]);
+  if (Q.extra) lienzo.sprite(Q.extra, { x: c.x, y: c.y, tam: tam * 1.2, demora: 120, ms: 900 });
+  if (f.tagName === "IMG") { lienzo.deshacer(f, { empuje: hacia * 150, espejo: getComputedStyle(f).transform.startsWith("matrix(-1"), ceniza: Q.ceniza }); f.style.visibility = "hidden"; }
+  lienzo.sprite("humo", { x: c.x, y: c.y + c.h * .2, tam: tam * 1.2, demora: 260, ms: 1400, vy: -26, alfa: .8 });
 }
 
 let cierre = null, golpe = null, salida = null, raiz = null;
+let lienzo = null;   // el de la escena abierta
 let lista = 0;   // hasta entonces no la cierra un toque: el de Disparar o el de la última decisión podría caer encima
 function ocultar() {
   clearTimeout(cierre); clearTimeout(golpe); cierre = null;
   if (!raiz || raiz.hidden) return;
   raiz.classList.add("saliendo");
-  const r = raiz; salida = setTimeout(() => { r.hidden = true; r.classList.remove("saliendo"); r.innerHTML = ""; }, 220);
+  const r = raiz; salida = setTimeout(() => { r.hidden = true; r.classList.remove("saliendo"); if (lienzo) { lienzo.quitar(); lienzo = null; } r.innerHTML = ""; }, 220);
   document.body.classList.remove("en-combate");
   escenaAbierta(false);
   avisoHooks.alCerrar();          // las cajas de dados se cierran con la escena
@@ -82,13 +93,14 @@ export function escenaCombate(c) {
     lateral(c.b, c.antes[1], "der") +
     `<button class="ec-seguir" type="button">${E.continuar}</button>`;
   clearTimeout(salida); clearTimeout(golpe);   // una escena detrás de otra: la anterior ya no la cierra
+  lienzo = crearFx(raiz); cargarFx([...(c.armas || []).filter(Boolean).map(n => efectoDeArma(n, c.tipo).fx), cuerpoOp(c.a).sangre, cuerpoOp(c.b).sangre, cuerpoOp(c.a).extra, cuerpoOp(c.b).extra, "chispas", "humo", ...((c.veneno || []).some(Boolean) ? ["icor"] : [])].filter(Boolean));
   raiz.hidden = false; raiz.classList.remove("saliendo");
   document.body.classList.add("en-combate"); escenaAbierta(true);
   sonar("dados");
   // al final de la caída de los dados, las barras bajan y el número de heridas cuenta hacia atrás
   const v = control.jugando && options.velocidadIA === "x2" ? 0.6 : 1;
   golpe = setTimeout(() => {
-    sonar(sonidoDeArma((c.armas || [])[0], c.tipo), { vol: 0.8 });
+    sonar(efectoDeArma((c.armas || [])[0], c.tipo).son, { vol: 0.9 });
     if (c.antes[1] !== c.b.wounds || c.antes[0] !== c.a.wounds) sonar("impacto", { demora: 0.12 });
     for (const s of raiz.querySelectorAll(".ec-lado")) {
       const i = s.querySelector(".ec-barra i"), h = s.querySelector(".ec-h b"), de = +s.dataset.h0, a = +s.dataset.h1;
@@ -98,8 +110,7 @@ export function escenaCombate(c) {
         const m = s.querySelector(".ec-mini"), n = document.createElement("b"); n.className = "ec-dano"; n.textContent = "−" + (de - a); m.appendChild(n);
         if (a <= 0) { const k = document.createElement("b"); k.className = "ec-baja"; k.textContent = E.baja; m.appendChild(k); s.classList.add("caido"); }
       }
-      if (de !== a) { s.classList.add("golpeado"); fx(s, fxDeArma((c.armas || [])[s.classList.contains("izq") ? 1 : 0], c.tipo), 0); }   // el efecto lo pone el arma de quien golpea
-      if (c.veneno && c.veneno[s.classList.contains("izq") ? 0 : 1]) fx(s, "veneno", 450);
+      if (de !== a) { const k = s.classList.contains("izq") ? 0 : 1; s.classList.add("golpeado"); herir(s, k ? c.b : c.a, (c.armas || [])[1 - k] || (c.armas || [])[0], c.tipo, c.veneno && c.veneno[k]); }   // el efecto lo pone el arma de quien golpea
     }
   }, 950 * v);   // después de caer las dos tiradas
   // cada regla que contó cae como un sello, una tras otra, con su golpe y su vibración

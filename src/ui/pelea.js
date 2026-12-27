@@ -91,7 +91,7 @@ export function abrirPelea({ est, ops }) {
       const bloqueo = (con, contra) => opciones.filter(o => o.tipo === "bloqueo" && o.con === con && (!contra || [].concat(o.contra).includes(contra))).sort((x, y) => evita(y) - evita(x))[0];
       let sel = null, arr = null;
       raiz.classList.add("tu-turno"); pie.classList.remove("oculto");
-      const nota = o => o.tipo === "golpe" ? (dano(o.con) >= est.vida[r].wounds ? P.remata(dano(o.con)) : P.golpea(dano(o.con), est.vida[r].wounds - dano(o.con))) : P.evita(evita(o), [].concat(o.contra).length);
+      const nota = o => o.tipo === "golpe" ? (dano(o.con) >= est.vida[r].wounds && !(est.rasgos && est.rasgos[r] || {}).furia ? P.remata(dano(o.con)) : P.golpea(dano(o.con), Math.max(1, est.vida[r].wounds - dano(o.con)))) : P.evita(evita(o), [].concat(o.contra).length);
       const pista = t => { q(".pl-banda").lastChild.textContent = t; };
       const pintar = () => {
         const con = sel && sel.dataset.tipo, g = con && golpe(con), b = con && bloqueo(con);
@@ -183,7 +183,7 @@ export function abrirPelea({ est, ops }) {
     fx.sprite(A.fx, { x: c.x, y: c.y, tam, espejo: hacia < 0, giro: (Math.random() - .5) * .5, ms: A.fx === "sierra" ? 820 : 560 });
     sonar(A.son);
     if (paso.dmg > 0) {
-      fx.sprite(cuerpo[r].sangre, { x: c.x + hacia * 12, y: c.y, tam: tam * .95, espejo: hacia < 0, ms: 760, demora: 50 });
+      fx.sprite(cuerpo[r].sangre, { x: c.x + hacia * 8, y: c.y, tam: tam * (crit ? .95 : .78), espejo: hacia < 0, ms: 700, demora: 60 });
       sonar("sangre", { vol: .7, demora: .07 });
       if (crit) {   // el crítico: un segundo tajo cruzado y chispas
         fx.sprite(A.fx, { x: c.x, y: c.y, tam: tam * .9, espejo: hacia > 0, giro: 2.2, demora: 110, ms: 520 });
@@ -214,9 +214,9 @@ export function abrirPelea({ est, ops }) {
   }
   async function morir(r, hacia, c, tam) {   // cámara lenta, el grito y la figura que se deshace
     const Q = cuerpo[r];
-    fig[r].dataset.fuera = 1; fx.frenar(.28, 950);
+    fig[r].dataset.fuera = 1; fx.frenar(.4, 800);
     sonar(Q.grito); sonar("baja", { demora: .55, vol: .8 }); vibrar([90, 60, 140, 60, 260]);
-    for (const [i, dx, dy, e] of [[0, 0, -.12, 1.15], [1, .2, .1, .85], [2, -.18, .16, .8]]) fx.sprite(Q.sangre, { x: c.x + dx * c.w, y: c.y + dy * c.h, tam: tam * e, giro: i * 1.9, demora: 40 + i * 70, ms: 900, espejo: i % 2 === 1 });
+    for (const [i, dx, dy, e] of [[0, .1, -.2, .95], [1, .22, .05, .8], [2, -.2, .2, .7], [3, -.12, -.28, .6]]) fx.sprite(Q.sangre, { x: c.x + dx * c.w, y: c.y + dy * c.h, tam: tam * e, giro: [0, .8, 2.7, -2.2][i] * hacia, demora: 20 + i * 55, ms: 820, desde: 3, alfa: .92, espejo: hacia < 0 });
     if (Q.extra) fx.sprite(Q.extra, { x: c.x, y: c.y, tam: tam * 1.2, demora: 90, ms: 900 });
     if (img[r]) { fx.deshacer(img[r], { empuje: hacia * 170, espejo: r !== abajo, ceniza: Q.ceniza }); img[r].style.visibility = "hidden"; }
     fx.sprite("humo", { x: c.x, y: c.y + c.h * .2, tam: tam * 1.3, demora: 260, ms: 1500, vy: -26, alfa: .8 });

@@ -53,12 +53,11 @@ const hojas = await p.evaluate(solo => {
   const rayo = (g, x0, y0, x1, y1, col, w, a, d = 5) => { let P = [[x0, y0], [x1, y1]], k = Math.hypot(x1 - x0, y1 - y0) * .22; for (let i = 0; i < d; i++) { const Q = [P[0]]; for (let j = 1; j < P.length; j++) { const [ax, ay] = P[j - 1], [bx, by] = P[j], n = az(-k, k), l = Math.hypot(bx - ax, by - ay) || 1; Q.push([(ax + bx) / 2 - (by - ay) / l * n, (ay + by) / 2 + (bx - ax) / l * n], P[j]); } P = Q; k *= .52; } trazo(g, P, col, w, a); return P; };
   const rayos = (n, col, radio = .46) => (g, t) => { sem = 5 + Math.floor(t * N) * 97; const a = (1 - t) ** .8; halo(g, 0, 0, W * .3 * (1 - t * .4), col, a * .8); for (let i = 0; i < n; i++) { const an = az(0, 6.283), r = W * radio * az(.55, 1) * Math.min(1, .45 + t * 2); const P = rayo(g, 0, 0, Math.cos(an) * r, Math.sin(an) * r, col, az(1.4, 3.4), a); if (rnd() > .35) { const [x, y] = P[Math.floor(P.length * az(.3, .7))]; rayo(g, x, y, x + az(-1, 1) * r * .5, y + az(-1, 1) * r * .5, col, 1.2, a * .8, 4); } } };
   // líquidos: gotas fundidas por desenfoque y umbral, con volumen y brillo
-  const liquido = (base, luzc, o) => { sem = o.sem; const G = Array.from({ length: o.n }, (_, i) => ({ a: az(0, 6.283), v: az(.1, 1) ** .8, r: i < 10 ? az(20, 36) : az(3, 13), l: az(.6, 1.1), e: az(1, 2.6) }));
+  const liquido = (base, luzc, o) => { sem = o.sem; const G = Array.from({ length: o.n }, (_, i) => { const f = rnd() < .78, u = az(-1, 1); return { a: f ? u * Math.abs(u) * 1.15 - .25 : az(0, 6.283), v: f ? az(.12, 1) : az(.08, .5), r: i < 9 ? az(11, 19) : i < 50 ? az(5, 10) : az(2, 5), l: az(.55, 1.1), e: az(1.6, 4.2) }; });
     return t => { const [c, g] = nuevo(); g.translate(W / 2, W / 2); g.fillStyle = '#fff'; const k = 1 - Math.exp(-3.6 * t);
       for (const s of G) { const x = Math.cos(s.a) * s.v * k * W * .44, y = Math.sin(s.a) * s.v * k * W * .4 + (o.g || .55) * t * t * W * .42, r = s.r * S * .62 * (1 - (t / s.l) ** 2.4); if (r <= .6) continue; g.save(); g.translate(x, y); g.rotate(Math.atan2(Math.sin(s.a) * s.v + t * 1.1, Math.cos(s.a) * s.v)); g.beginPath(); g.ellipse(0, 0, r * (1 + (s.e - 1) * (1 - t)), r * .8, 0, 0, 7); g.fill(); g.restore(); }
-      if (t < .5) { g.beginPath(); g.arc(0, 0, W * .11 * (1 - t * 2), 0, 7); g.fill(); }
-      const [d, h] = nuevo(); h.filter = `blur(${2.3 * S}px)`; h.drawImage(c, 0, 0); const im = h.getImageData(0, 0, W, W), q = im.data, A = new Float32Array(W * W); for (let i = 0; i < A.length; i++) A[i] = q[4 * i + 3] / 255;
-      for (let y = 1; y < W - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x, v = A[i], al = Math.max(0, Math.min(1, (v - .3) * 9)); q[4 * i + 3] = al * 255; if (!al) continue; const nx = A[i - 1] - A[i + 1], ny = A[i - W] - A[i + W], som = Math.max(0, Math.min(1, .5 - (nx + ny) * 7)), br = Math.max(0, -(nx + ny) * 13 - .55) ** 2; for (let z = 0; z < 3; z++) q[4 * i + z] = Math.min(255, base[z] * (.42 + som * .95) + luzc[z] * Math.min(1, br)); }
+      const [d, h] = nuevo(); h.filter = `blur(${1.5 * S}px)`; h.drawImage(c, 0, 0); const im = h.getImageData(0, 0, W, W), q = im.data, A = new Float32Array(W * W); for (let i = 0; i < A.length; i++) A[i] = q[4 * i + 3] / 255;
+      for (let y = 1; y < W - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x, v = A[i], al = Math.max(0, Math.min(1, (v - .3) * 9)); q[4 * i + 3] = al * 255; if (!al) continue; const nx = A[i - 1] - A[i + 1], ny = A[i - W] - A[i + W], som = Math.max(0, Math.min(1, .5 - (nx + ny) * 7)), br = Math.max(0, -(nx + ny) * 9 - .8) ** 2 * .8; for (let z = 0; z < 3; z++) q[4 * i + z] = Math.min(255, base[z] * (.38 + som * .9) * (1.15 - .4 * v) + luzc[z] * Math.min(1, br)); }
       h.filter = 'none'; h.putImageData(im, 0, 0); return d; }; };
   const mezcla = (...f) => t => { const [c, g] = nuevo(); for (const x of f) g.drawImage(x(t), 0, 0, W, W); return c; };
   const suma = (...f) => (g, t) => f.forEach(x => x(g, t));
@@ -78,9 +77,9 @@ const hojas = await p.evaluate(solo => {
     disforme: mezcla(campo(DISF, (x, y, t) => { const a = Math.atan2(y, x) + Math.hypot(x, y) * 2.6 - t * 3, r = Math.hypot(x, y); return bola(1, 21, 1.15)(Math.cos(a) * r, Math.sin(a) * r, t); }), luz(rayos(4, '255,120,230', .42))),
     gauss: mezcla(campo(VERDE, bola(1.4, 33, 1.1)), luz(rayos(6, '110,255,130', .45))),
     rayos: luz(rayos(9, '120,196,255')),
-    sangre: liquido([122, 4, 8], [255, 150, 140], { n: 150, sem: 61 }),
-    icor: liquido([96, 122, 18], [236, 255, 170], { n: 130, sem: 67 }),
-    aceite: liquido([22, 24, 28], [150, 210, 170], { n: 110, sem: 71 }),
+    sangre: liquido([150, 6, 8], [255, 128, 116], { n: 260, sem: 61 }),
+    icor: liquido([96, 122, 18], [236, 255, 170], { n: 230, sem: 67 }),
+    aceite: liquido([22, 24, 28], [150, 210, 170], { n: 220, sem: 71 }),
   };
   const out = {};
   for (const [id, f] of Object.entries(EF)) { if (solo && !solo.includes(id)) continue; const [c, g] = nuevo(4 * T, 3 * T); g.imageSmoothingQuality = 'high'; for (let i = 0; i < N; i++) g.drawImage(f((i + .5) / N), i % 4 * T, Math.floor(i / 4) * T, T, T); out[id] = c.toDataURL('image/webp', .82); }

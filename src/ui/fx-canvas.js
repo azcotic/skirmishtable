@@ -3,7 +3,7 @@
  * figura que salen volando y cifras de daño. Un lienzo por escena; solo dibuja mientras hay algo vivo. `tempo` frena todo a la vez
  * (la pausa del golpe y la cámara lenta del remate). No sabe nada de la partida.
  */
-const V = 1, CUADROS = 12, COLUMNAS = 4, LADO = 256;
+const V = 2, CUADROS = 12, COLUMNAS = 4, LADO = 256;
 // los que son luz se suman al fondo; los líquidos y el humo lo tapan
 const SUMA = new Set(["tajo", "energia", "sierra", "garras", "chispas", "rayos", "plasma", "gauss", "disforme", "fuego", "explosion"]);
 const hojas = new Map();
@@ -36,11 +36,11 @@ export function crearFx(caja) {
 
   return {
     // un sprite: x, y al centro; tam: lado en px; giro en radianes; espejo: mira al otro lado
-    sprite(id, { x, y, tam = 220, giro = 0, ms = 620, demora = 0, espejo = false, alfa = 1, vx = 0, vy = 0 }) {
+    sprite(id, { x, y, tam = 220, giro = 0, ms = 620, demora = 0, espejo = false, alfa = 1, vx = 0, vy = 0, desde = 0 }) {   // desde: el primer cuadro (saltarse el arranque)
       const h = hojas.get(id); if (!h) return;
       meter(ms, demora, (t, s) => {
         if (!h.im.naturalWidth) return;
-        const n = Math.min(CUADROS - 1, Math.floor(t * CUADROS));
+        const n = Math.min(CUADROS - 1, desde + Math.floor(t * (CUADROS - desde)));
         g.globalCompositeOperation = SUMA.has(id) ? "lighter" : "source-over"; g.globalAlpha = alfa;
         g.translate(x + vx * s, y + vy * s); g.rotate(giro); if (espejo) g.scale(-1, 1);
         g.drawImage(h.im, n % COLUMNAS * LADO, Math.floor(n / COLUMNAS) * LADO, LADO, LADO, -tam / 2, -tam / 2, tam, tam);

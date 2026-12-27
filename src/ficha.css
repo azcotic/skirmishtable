@@ -261,7 +261,7 @@ body.decidiendo.duelo-activo .agentesel { visibility: hidden; }   /* la vista pr
 
 /* ---------- el cuerpo a cuerpo que se juega (src/ui/pelea.js) ---------- */
 .fx-lienzo { position: absolute; inset: 0; z-index: 8; width: 100%; height: 100%; pointer-events: none; }
-.pelea { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto; overflow: hidden; padding: env(safe-area-inset-top) 0 0; background: #070d0e; color: #efe6d2; font-family: "Big Shoulders", sans-serif;
+.pelea { position: fixed; inset: 0; z-index: 90; box-shadow: 0 0 0 40px #070d0e; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto; overflow: hidden; padding: env(safe-area-inset-top) 0 0; background: #070d0e; color: #efe6d2; font-family: "Big Shoulders", sans-serif;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
 .pl-mitad { position: relative; min-height: 0; min-width: 0; }
@@ -282,6 +282,7 @@ body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
 .pl-dados { display: flex; flex-wrap: wrap; gap: 9px; min-height: 52px; }
 .pelea .pl-dado { position: relative; flex: none; width: 50px; height: 50px; min-height: 0; padding: 8px; margin: 0; border: 0; animation: none; cursor: default; touch-action: none; } .pelea .pl-dado i { width: 9px; height: 9px; }
 .pl-mitad.ene .pl-dado.hit { background: linear-gradient(#ff9b80, #c4452c); box-shadow: 0 4px 0 #6e1c10, 0 6px 12px rgba(0, 0, 0, .6); }
+.pl-dado[data-ido] { opacity: 0 !important; pointer-events: none; }
 .pl-dado.puede { cursor: grab; } .pl-dado.sel { z-index: 9; outline: 3px solid #fff3c4; outline-offset: 2px; } .pelea.arrastrando .pl-dado.sel { cursor: grabbing; pointer-events: none; }
 .pl-dado.blanco { outline: 3px solid #8ff0a4; outline-offset: 2px; cursor: pointer; } .pl-dado.encima { outline-color: #fff; scale: 1.18; }
 .pl-banda { position: relative; z-index: 4; min-height: 62px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 9px 14px; text-align: center; background: linear-gradient(180deg, #2b2114, #171009); box-shadow: inset 0 3px 0 var(--h-laton), inset 0 -3px 0 var(--h-laton-osc), 0 0 22px #000; }
