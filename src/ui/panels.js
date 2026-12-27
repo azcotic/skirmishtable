@@ -467,6 +467,7 @@ export async function doShoot() {
     showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
     showRoll(r.dfn.dice, effSave(b), b.team, T.disparo.tiradaDef(b.name, r.dfn.cover));
     b.wounds = Math.max(0, b.wounds - r.dmg);
+    a.danoHecho = (a.danoHecho || 0) + vidaAntes[1] - b.wounds;   // para el mejor agente (pantalla-fin.js)
     const reanimador = b.wounds === 0 && !r.semilla ? reanimarCC(b, [b.id, ...secundarios.map(x => x.id)]) : null;   // Reanimar (Círculo Canóptico)
     if (r.semilla) b.semillaUsada = true;         // Semilla de renacimiento (r.dmg ya la cuenta)
     if (r.aura) gastarHabilidad(b, "aura");       // Aura de hierro: ya la gastó
@@ -633,6 +634,7 @@ export function doFight(opts = {}) {
     line += textoPasosFellgor(r.pasos, a, b) + textoPasosL(r.pasos, a, b);   // Luchadores salvajes   // Furia asesina y Cazacabezas
     line += trasCombateCC(a, b, die);           // Defensa agresiva (Círculo Canóptico)
     sincronizarFuria(a); sincronizarFuria(b);
+    a.danoHecho = (a.danoHecho || 0) + Math.max(0, vidaAntes[1] - b.wounds); b.danoHecho = (b.danoHecho || 0) + Math.max(0, vidaAntes[0] - a.wounds);
     const escena = escenaCombate({ tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
       veneno: [envenenados.includes(a), envenenados.includes(b)],
       resumen: T.escenaCombate.combate(nombreColor(a), nombreColor(b), a.wounds, b.wounds) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : "") + (!a.alive ? T.escenaCombate.incapacitado(nombreColor(a)) : "") });

@@ -10,6 +10,7 @@ import './ardides.css';
 import './efectos.css';            // animaciones de la mesa (src/ui/animar.js)
 import './portada.css';            // pantalla de inicio (src/ui/portada.js)
 import './hud.css';                // HUD único de la partida: franja, barra de mando, hojas (después de todo lo demás)
+import './ficha.css';              // ficha completa del agente y pantalla de fin (después de hud.css: usa sus piezas)
 import { vista } from './ui/vista.js';
 import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)
 import * as world from './engine/world.js';

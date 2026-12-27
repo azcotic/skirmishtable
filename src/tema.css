@@ -34,7 +34,7 @@ dialog#options::backdrop, dialog.tirada::backdrop, dialog.ficha::backdrop { back
 .hojaasa::before { background: #7d5733; border-radius: 0; height: 4px; box-shadow: 0 1px 0 #000; }
 
 /* títulos dorados en mayúsculas */
-.panel h2, dialog#options h2, dialog.tirada h2, .mu-cab, .hb-cab, .tel-sec, .fcab .fnom {
+.panel h2, dialog#options h2, dialog.tirada h2, .mu-cab, .hb-cab, .tel-sec {
   color: var(--kt-oro); text-shadow: 0 2px 0 #2a1a08; letter-spacing: .06em; }
 .panel h2 { font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
 .tel-titulo, .pant-marca { color: var(--kt-oro); text-shadow: 0 2px 0 #2a1a08, 0 0 12px rgba(233, 181, 74, .25); }
@@ -97,7 +97,6 @@ dialog#options, dialog.tirada, dialog.ficha, .hoja { overflow: visible; }
 dialog#options::after, dialog.tirada::after { content: ""; position: absolute; top: -24px; left: 50%; width: 98px; height: 32px; transform: translateX(-50%); pointer-events: none;
   background: url("./assets/ui/alas.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); }
 dialog.ficha { overflow: hidden; }
-dialog.ficha .fcab { background: linear-gradient(90deg, color-mix(in srgb, var(--eq) 30%, #0d1a20), #0d1a20); border-bottom: 2px solid #7d5733; }
 .tel-cuerpo, .fm2-izq { scrollbar-color: #7d5733 #0b1516; }
 
 /* campos y listas */

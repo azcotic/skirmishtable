@@ -55,6 +55,7 @@ import { showRoll } from './dicetray.js';
 import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
 import { elegirTacticaSecreta, faltanGambitos, gambitosIA, gambitosMisionHTML, revelarCritica, tacticaIA, usarGambitoMision } from './misiones.js';
 import { pantallaArdides } from './pantalla-ardides.js';
+import { pantallaFin } from './pantalla-fin.js';
 import { sprite } from './sprites.js';
 import { pausarRetratos2D, prepararMesaDeFondo, setPick } from '../view3d/units.js';
 import { precargar, precargarMapa } from '../view3d/models.js';
@@ -534,25 +535,10 @@ function contenido() {
         botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
     case "fin": {
-      const F = T.fin, r = resultadoFinal();
-      const fila = s => `<div class="pant-fin-bando eq${s}${r.ganador === s ? " gana" : ""}">` +
-        `<span class="pant-fin-nombre">${esc(bando(s))}${esDeLaIA(s) ? ` <small>${F.computadora}</small>` : ""}</span>` +
-        `<b>${tray.vp[s]} ${G.pv.abrev}</b><span>${F.enPie(r.enPie[s], r.total[s])} · ${F.bajas(r.bajas[s])} · ${T.operaciones.gradoCorto(gradoActual(s))}</span>` +
-        desglose(desglosePV(s)) + `</div>`;
-      // de dónde salen sus PV: operación crítica, táctica (a mano), asesinato (nota y extra), primaria y modo sencillo
-      function desglose(d) {
-        const partes = [F.dCritica(d.op ? T.mision.ops[d.op].nombre : "—", d.critica), F.dBajas(d.nota)];
-        if (d.bono) partes.push(F.dBono(d.bono));
-        if (d.asesinato - d.nota - d.bono > 0) partes.push(F.dAMano(d.asesinato - d.nota - d.bono));
-        if (d.tactica || d.tac) partes.push(F.dTactica(d.tac ? T.mision.ops[d.tac].nombre : "—", d.tactica));
-        if (d.primCol !== null && d.primCol !== undefined) partes.push(F.dPrimaria(d.primaria, T.mision.colNombre[d.primCol]));
-        if (d.sencillo) partes.push(F.dObjetivos(d.objetivos, d.porPI));
-        return `<ul class="pant-fin-desglose">${partes.map(p => `<li>${p}</li>`).join("")}</ul>`;
-      }
-      return { titulo: F.titulo, sub: r.motivo === "aniquilado" ? F.aniquilado(tray.tp) : F.trasPI(tray.tp),
-        html: `<div class="pant-fin-ganador">${r.ganador === null ? F.empate : F.gana(esc(bando(r.ganador)), esDeLaIA(r.ganador))}</div>` +
-          fila(0) + fila(1),
-        principal: `<button class="pant-jugar" id="pantnueva">${F.nueva}</button><button class="pant-secundario" id="pantmesa">${F.verMesa}</button>` };
+      const r = resultadoFinal();
+      return { propio: pantallaFin({ ...r, yo: ladoPropio(r.ganador), compartido: control.ia === null && !online(), pi: tray.tp, pv: tray.vp, ia: control.ia,
+        equipos: [0, 1].map(s => ({ nombre: teamOf(0) && teamOf(1) && teamOf(0).id !== teamOf(1).id ? teamOf(s).name : bando(s), comando: (teamOf(s) || {}).id })), agentes: OPS.filter(o => o.deployed !== false),
+        desglose: [0, 1].map(desglosePV), revancha: !online() && !!ultimaEleccion }) };
     }
     case "invitar": {
       const link = location.origin + location.pathname + location.search + "#room=" + net.code;
@@ -1008,6 +994,8 @@ function resultadoFinal() {
   const ganador = tray.vp[0] > tray.vp[1] ? 0 : tray.vp[1] > tray.vp[0] ? 1 : null;
   return { enPie, total, bajas, ganador, motivo };
 }
+// el bando de quien mira este teléfono; con dos jugadores en el mismo, el que gana (siempre hay quien celebra)
+const ladoPropio = ganador => control.ia !== null ? 1 - control.ia : online() ? net.seat : ganador;
 export function abrirFin() {
   const el = pantalla();
   if (!el) return;
@@ -1015,8 +1003,7 @@ export function abrirFin() {
   paso = "fin"; pila.length = 0;
   el.hidden = false;
   render();
-  // victoria o derrota de quien mira este teléfono; con dos jugadores en el mismo, siempre hay quien celebra
-  const { ganador } = resultadoFinal(), yo = control.ia !== null ? 1 - control.ia : online() ? net.seat : ganador;
+  const { ganador } = resultadoFinal(), yo = ladoPropio(ganador);
   sonar(ganador === null ? "ardid" : ganador === yo ? "victoria" : "derrota");
 }
 function comprobarFin() {
@@ -1100,6 +1087,7 @@ export function wireInicio() {
     if (b.id === "pantmisionok") return ir("resumen");
     if (b.id === "pantmesa") return cerrar();
     if (b.id === "pantnueva") return abrirInicio();
+    if (b.id === "pantrevancha") return reiniciarPartida();
     if (b.id === "pantlistoarmar") {               // comando armado a mano
       const s = +paso.slice(-1);
       eleccion.config[s] = T.inicio.propia;

@@ -117,6 +117,38 @@ export const REGLAS_ARMA = {
   'Explosive*': 'Explosiva*', 'Hidden*': 'Posición oculta*',
   'Toxic': 'Tóxica', 'Poison': 'Veneno', 'Headhunter': 'Cazacabezas*', 'Sensory': 'Cazador sensorial*', 'Demolishing': 'Golpes demoledores*', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*', 'Banishment*': 'Destierro dimensional*',
 };
+// Qué hace cada regla de arma, con nuestras palabras (la ficha del agente las muestra al tocarlas). x: su número, si lo lleva.
+const QUE_HACE = {
+  'Accurate': x => `Hasta ${x} de tus dados de ataque cuentan como éxitos normales sin tirarlos.`,
+  'Balanced': () => 'Puedes repetir uno de tus dados de ataque.',
+  'Blast': x => `Después del blanco, también dispara a cada agente a ${x} o menos de él y visible para él, sean amigos o enemigos.`,
+  'Brutal': () => 'El rival solo puede bloquear tus golpes con éxitos críticos.',
+  'Ceaseless': () => 'Puedes repetir todos los dados de ataque que muestren un mismo número, el que elijas.',
+  'Devastating': x => `Cada éxito crítico hace ${x} de daño al momento, sin que se pueda salvar.`,
+  'Heavy': () => 'No puede disparar en la misma activación en la que se mueve, salvo con el movimiento que indique.',
+  'Hot': () => 'Después de usarla, tira un D6: si sale menos que su valor de Impactar, quien dispara recibe el doble de ese resultado en daño.',
+  'Lethal': x => `Los resultados de ${x} o más son éxitos críticos, no solo los 6.`,
+  'Limited': x => `Solo se puede usar ${x === '1' ? 'una vez' : x + ' veces'} por batalla.`,
+  'Piercing Crits': x => `Si sacas algún crítico, quien defiende tira ${x} ${x === '1' ? 'dado' : 'dados'} menos.`,
+  'Piercing': x => `Quien defiende tira ${x} ${x === '1' ? 'dado' : 'dados'} menos.`,
+  'Punishing': () => 'Si sacas algún crítico, uno de tus fallos pasa a ser un éxito normal.',
+  'Range': x => `Solo alcanza a blancos a ${x} o menos.`,
+  'Relentless': () => 'Puedes repetir todos los dados de ataque que quieras.',
+  'Rending': () => 'Si sacas algún crítico, uno de tus éxitos normales pasa a ser crítico.',
+  'Saturate': () => 'Quien defiende no puede guardar dados por estar a cubierto.',
+  'Seek': x => x ? 'El blanco no puede esconderse tras escenografía ligera para no ser un blanco válido.' : 'El blanco no puede esconderse tras la escenografía para no ser un blanco válido.',
+  'Severe': () => 'Si no sacas ningún crítico, uno de tus éxitos normales pasa a ser crítico.',
+  'Shock': () => 'La primera vez que golpeas con un crítico en el combate, el rival pierde además uno de sus éxitos sin usar.',
+  'Silent': () => 'Puede disparar aunque el agente tenga la orden de ocultarse.',
+  'Stun': () => 'Si sacas algún crítico, el blanco pierde 1 LPA hasta el final de su siguiente activación.',
+  'Torrent': x => `Además del blanco, puede disparar a otros enemigos a ${x} o menos de él.`,
+};
+export function queHaceRegla(r) {
+  const s = String(r).trim(), dv = /^(\d+(?:\.\d+)?)" Devastating (\d+)$/.exec(s);
+  if (dv) return `Cada éxito crítico hace ${dv[2]} de daño al momento al blanco y a cada agente a ${num(+dv[1])}″ o menos de él.`;
+  const k = Object.keys(QUE_HACE).sort((a, b) => b.length - a.length).find(c => s === c || s.startsWith(c + ' '));
+  return k ? QUE_HACE[k](s.slice(k.length + 1).replace(/"/g, '″').replace(/\+$/, '')) : 'Regla propia de su comando: está explicada en las habilidades de su ficha.';
+}
 // Una regla de arma en español, con su parámetro: 'Range 8"' -> 'Alcance 8″',
 // 'Heavy (Reposition only)' -> 'Pesada (solo Reposicionarse)', 'Seek Light' -> 'Buscadora (Ligero)'.
 const CLAVES_REGLAS = Object.keys(REGLAS_ARMA).sort((a, b) => b.length - a.length);
@@ -658,6 +690,14 @@ export const T = {
     gana: (equipo, ia) => ia ? `Gana la computadora (${equipo})` : `Gana ${equipo}`,
     empate: 'Empate',
     computadora: 'computadora',
+    victoria: 'Victoria', derrota: 'Derrota',
+    subGana: equipo => `La zona queda en manos de ${equipo}`,
+    subEmpate: 'Nadie domina la zona de aniquilación',
+    mejor: 'Mejor agente', mejorDato: (bajas, dano) => [bajas ? `${bajas} ${bajas === 1 ? 'baja' : 'bajas'}` : '', dano ? `${dano} de daño` : ''].filter(Boolean).join(' · '),
+    agentes: 'Los agentes', caido: nombre => `${nombre}, incapacitado`, vivo: nombre => `${nombre}, en pie`,
+    puntos: 'De dónde salen los puntos', total: 'Total',
+    fCritica: 'Op. crítica', fTactica: 'Op. táctica', fAsesinato: 'Op. de asesinato', fPrimaria: 'Op. primaria', fObjetivos: 'Objetivos',
+    revancha: 'Revancha', revanchaTitulo: 'Los mismos comandos, desde el despliegue',
     enPie: (n, total) => `${n} de ${total} en pie`,
     bajas: n => `${n} ${n === 1 ? 'enemigo incapacitado' : 'enemigos incapacitados'}`,
     // desglose de los PV de cada bando
@@ -2110,6 +2150,8 @@ export const T = {
     astartesBolterDesc: `En su activación puede Disparar dos veces o Combatir dos veces. Si dispara dos veces, al menos una con un arma bólter; si las dos son con el rifle bólter de francotirador o con el bólter pesado, la segunda cuesta 1 ${G.pa.abrev} más. Puede reaccionar con cualquier orden.`,
     astartesPlasmaDesc: `Astartes a la caza: en su activación puede Disparar dos veces o Combatir dos veces. Si dispara dos veces y las dos con un rifle o pistola de plasma, la segunda cuesta 1 ${G.pa.abrev} más; no puede elegir dos armas psíquicas. Puede reaccionar con cualquier orden.`,
     ver: 'Ver ficha',
+    armas: 'Armas', habilidades: 'Habilidades', enMano: 'En mano', tocaRegla: 'Toca una regla para ver qué hace',
+    lesionado: 'Lesionado', caido: 'Incapacitado', opcion: 'Opción elegida',
     noImplementada: '(aún sin efecto en la app)',
     // reglas propias de cada ficha, por "<id del comando>:<clave del agente>": [nombre, texto con nuestras palabras, ¿falta implementarla?]
     reglasAgente: {

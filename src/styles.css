@@ -451,28 +451,6 @@ dialog.tirada .tnota { font-size: 10px; color: #8b8072; }
 dialog.ficha { width: min(440px, calc(100vw - 24px)); padding: 0; border: 1px solid var(--eq); border-radius: 14px;
   background: #0f1e25; color: #e8e2d8; overflow: hidden; }
 dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
-.fcab { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--eq) 35%, #0f1e25), #0f1e25); border-bottom: 1px solid #2c4248; }
-.fid { font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: 22px; color: #14110e; background: var(--eqlt);
-  border-radius: 8px; padding: 2px 8px; }
-.ftit { flex: 1; min-width: 0; }
-.ftit h2 { margin: 0; font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: 22px; line-height: 1.05;
-  text-transform: uppercase; color: #f3ece2; }
-.ftit p { margin: 2px 0 0; font-size: 11px; color: #b8ad9e; }
-.flider { display: inline-block; padding: 0 6px; border-radius: 8px; background: var(--eq); color: #14110e; font-weight: 600; }
-.fstats { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #2c4248; }
-.fstats div { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-right: 1px solid #2c4248; }
-.fstats div:last-child { border-right: 0; }
-.fstats b { font-family: "Big Shoulders", sans-serif; font-size: 28px; line-height: 1; color: var(--eqlt); }
-.fstats span { font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: #9a9184; margin-top: 4px; }
-.farmas { width: 100%; border-collapse: collapse; font-size: 12px; }
-.farmas th { font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: #9a9184; text-align: center; padding: 8px 4px 4px; }
-.farmas th:first-child, .farmas td.fnombre { text-align: left; padding-left: 14px; }
-.farmas td { text-align: center; padding: 8px 4px; border-top: 1px solid #2c4248; }
-.farmas td.fnombre small { display: block; font-size: 10px; color: #9a9184; }
-.farmas td.freglas { font-size: 11px; color: #b8ad9e; padding-right: 12px; }
-.fnota { margin: 0; padding: 10px 14px; font-size: 11px; color: #a89a80; border-top: 1px solid #2c4248; }
-.ffin { display: block; width: calc(100% - 24px); margin: 0 12px 12px; min-height: 44px; }
 .pant-dados { display: flex; justify-content: center; gap: 24px; padding: 14px; border-radius: 12px; background: #0f1e25;
   border: 1px solid #2c4248; font-size: 14px; }
 .pant-dados b { font-family: "Big Shoulders", sans-serif; font-size: 34px; margin-left: 6px; vertical-align: middle; }
@@ -503,15 +481,6 @@ dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
 .pant-ver, .pant-mas { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 10px; font-size: 18px; }
 .pant-mas { border-color: #e0672f; color: #f0a276; }
 .pant-jugar:disabled { background: #4a3a2c; color: #9a9184; }
-.pant-fin-ganador { font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: 30px; text-transform: uppercase;
-  text-align: center; padding: 18px 12px; border-radius: 14px; background: #2a1f17; border: 1px solid #e0672f; color: #f3ece2; }
-.pant-fin-bando { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 14px; border-radius: 12px;
-  background: #0f1e25; border: 1px solid #2c4248; border-left: 4px solid var(--eq, #2c4248); }
-.pant-fin-bando.eq0 { --eq: var(--eq0); } .pant-fin-bando.eq1 { --eq: var(--eq1); }
-.pant-fin-bando.gana { background: #231a12; }
-.pant-fin-bando b { font-family: "Big Shoulders", sans-serif; font-size: 26px; grid-row: span 2; align-self: center; color: #f3ece2; }
-.pant-fin-nombre { font-weight: 600; } .pant-fin-nombre small { color: #9a9184; font-weight: 400; }
-.pant-fin-bando span:last-child { font-size: 11px; color: #9a9184; }
 .pant-nota { margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #a89a80; }
 
 /* ======================================================================================
@@ -1171,10 +1140,6 @@ dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
 /* retratos de battlekit en listas, fichas y paneles: encuadrados por arriba (la cabeza), no por el centro */
 img[src^="https://battlekit.killteam.ru/img/rosters/"] { object-position: 50% 8%; }
 /* pantalla de fin: desglose de los PV de cada bando */
-.pant-fin-bando > span:not(.pant-fin-nombre) { font-size: 11px; color: #9a9184; }
-.pant-fin-desglose { grid-column: 1 / -1; margin: 6px 0 0; padding: 6px 0 0; list-style: none; border-top: 1px solid rgba(255, 255, 255, .08); display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; color: #c9bfb2; }
-.pant-fin-bando .pant-fin-desglose b { font-family: inherit; font-size: 13px; font-weight: 700; grid-row: auto; align-self: auto; color: #f3ece2; }
-.pant-fin-desglose small { color: #9a9184; }
 
 /* ===================== Compactar la formación y el equipo (teléfono horizontal) =====================
  * Cabecera baja (el botón ← sigue midiendo 44 px: sobresale por arriba y por abajo), perfil del agente en una sola fila
