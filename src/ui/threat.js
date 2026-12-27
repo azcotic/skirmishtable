@@ -2,10 +2,11 @@
  * Threat overlay while dragging: the charge zone and the cover-broken zone of every enemy
  * that hasn't activated yet (engine/threat.js), painted once into a canvas that the 2D map
  * shows as an <image> and the 3D table lays on the board as a texture. Four looks, picked in the view bar:
- *   edge     — the default: only the charge zone's red border, so the map stays readable
+ *   edge     — only the charge zone's red border, so the map stays readable
  *   bands    — charge = solid red tint with a red edge; cover broken = amber stripes
  *   outlines — just the two edges (red thick, amber thin) over a faint wash
  *   warn     — no zones; only the landing ghost, its label and lines to the threats
+ *   off      — the default: nothing is drawn
  */
 import { T } from '../i18n/es.js';
 import { state } from '../state.js';
@@ -25,7 +26,7 @@ function pref(name, opts, dflt) {
   try { const v = localStorage.getItem(key); state[name] = v in opts ? v : dflt; } catch { state[name] = dflt; }
   return v => { state[name] = v; try { localStorage.setItem(key, v); } catch { /* private window: just don't remember */ } };
 }
-export const setThreatStyle = pref("threatStyle", THREAT_STYLES, "edge");
+export const setThreatStyle = pref("threatStyle", THREAT_STYLES, "off");
 export const setThreatStrength = pref("threatStrength", THREAT_STRENGTHS, "soft");
 // still arrows by default for anyone who asked their system for reduced motion
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
