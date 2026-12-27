@@ -32,11 +32,12 @@ function lado(s) {
   const t = teamOf(s), e = t && emblemaDe(t.id);
   const enTurno = alternasObligatorias() && !enDespliegue(OPS) && bandoEnTurno() === s;
   return `<span class="mc-lado s${s}${enTurno ? " enturno" : ""}" style="--eqlt:${TEAMCOL_LT[s]}">` +
-    `<span class="mc-emb${e ? ` emb-${e}` : ""}" aria-hidden="true"></span><b>${tray.vp[s]}</b></span>`;
+    `<small class="mc-pm">${tray.cp[s]}<i>${G.pm.abrev}</i></small><span class="mc-emb${e ? ` emb-${e}` : ""}" aria-hidden="true"></span>` +
+    `<b class="mc-pv">${tray.vp[s]}</b></span>`;
 }
 function marcador() {
   return `<button class="marcador" id="hudbug" aria-expanded="${sheetOpen}" title="${esc(T.hud.hojaTitulo)}" ` +
-    `aria-label="${esc(T.hud.pi(tray.tp) + ". " + T.hud.marcadorAria(teamName(0), tray.vp[0], teamName(1), tray.vp[1]))}">` +
+    `aria-label="${esc(T.hud.pi(tray.tp) + ". " + T.hud.marcadorAria(teamName(0), tray.vp[0], teamName(1), tray.vp[1]) + " " + T.hud.pm(tray.cp[0]) + " / " + T.hud.pm(tray.cp[1]))}">` +
     `${lado(0)}<span class="mc-pi"><small>${G.puntoInflexion.abrev}</small><b>${tray.tp}</b></span>${lado(1)}</button>`;
 }
 function sheet() {

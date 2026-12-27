@@ -63,6 +63,14 @@ export const ICONO = {
   // pistola y espada (perfil del arma de la franja)
   distancia: svg(`<path class="r" d="M2.6 6.6h15.6l2.2 2v2.6H11l-1.2 1.2v.8l1.4 6.2H6.8l-1.2-6.2L2.6 10z"/>`),
   cuerpo: svg(`<path d="M18.6 2.6L8 13.2M20.8 4.8l-2.2-2.2M4.6 13.2l6.2 6.2M3.4 20.6l3.8-3.8"/><path class="r" d="M21.4 2.6l-.6 3.2L10 16.6l-2.6-2.6L18.2 3.2z" opacity=".55"/>`),
+  // tipos de habilidad en la placa del agente (agentesel.js): curación (cruz con gota), aura o vista (ojo), defensa (escudo con
+  // remache), ataque a distancia (mira con bala), cuerpo a cuerpo (puño de cuchilla) y movimiento (ala)
+  habCurar: svg(`<path class="r" d="M9.4 3h5.2v6.4H21v5.2h-6.4V21H9.4v-6.4H3V9.4h6.4z" opacity=".35"/><path d="M9.4 3h5.2v6.4H21v5.2h-6.4V21H9.4v-6.4H3V9.4h6.4z"/>`),
+  habAura: svg(`<path d="M1.8 12c2.6-4.6 6-6.8 10.2-6.8s7.6 2.2 10.2 6.8c-2.6 4.6-6 6.8-10.2 6.8S4.4 16.6 1.8 12z"/><circle class="r" cx="12" cy="12" r="3.4"/><path d="M12 1.4v2.2M12 20.4v2.2M3.6 3.6l1.6 1.6M20.4 3.6l-1.6 1.6"/>`),
+  habDefensa: svg(`<path class="r" d="M12 2l8.4 3v6.2c0 5.2-3.6 8.8-8.4 10.6-4.8-1.8-8.4-5.4-8.4-10.6V5z" opacity=".35"/><path d="M12 2l8.4 3v6.2c0 5.2-3.6 8.8-8.4 10.6-4.8-1.8-8.4-5.4-8.4-10.6V5zM12 6v12M7 10.6h10"/>`),
+  habDisparo: svg(`<circle cx="12" cy="12" r="7.6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><path class="r" d="M10.6 8.4h2.8v5.2L12 15.6l-1.4-2z"/>`),
+  habCombate: svg(`<path d="M5 19l9.6-9.6M14.6 9.4l1.6-5.8 4.2-1.6-1.6 4.2-5.8 1.6"/><path class="r" d="M3.6 17.4l3 3 2.2-2.2-3-3z"/><path d="M8.4 12.8l2.8 2.8"/>`),
+  habMover: svg(`<path class="r" d="M2 13.6c3.6-.4 6.4-2.4 8.4-6.4 1 3.2 1 6.2 0 9.2C8 16.4 4.6 15.6 2 13.6z" opacity=".6"/><path d="M10.4 7.2c2.6 3 6 4 11.6 3.2-3 4.2-7.2 6-11.6 6"/><path d="M14 20l4-3.6"/>`),
 };
 
 // icono de la acción de un botón (acciones.js); "" si no tiene

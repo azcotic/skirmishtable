@@ -57,13 +57,13 @@ body { overflow: hidden; overscroll-behavior: none; }
 .franja, .franja *, .mando, .mando * { pointer-events: auto; }
 
 /* ---------- franja: marcador, ☰ y la placa del agente ---------- */
-.franja { display: grid; gap: 5px 6px; align-items: center;
+.franja { display: grid; gap: 9px 6px; align-items: center;
   grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "mc menu" "ag ag"; }
 .hudtop { grid-area: mc; display: flex; justify-content: center; min-width: 0; }
 .menuhud { grid-area: menu; position: relative; }
 .agentesel { grid-area: ag; min-width: 0; }
 
-.marcador { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px;
+.marcador { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 0 10px;
   border: 2px solid transparent; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none;
   color: var(--h-texto); font-variant-numeric: tabular-nums; cursor: pointer; text-shadow: var(--h-sombra-txt); }
 .marcador:hover { filter: brightness(1.15); }
@@ -71,12 +71,18 @@ body { overflow: hidden; overscroll-behavior: none; }
 .marcador[aria-expanded=true] { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; }
 .mc-lado { display: inline-flex; align-items: center; gap: 6px; padding: 0 2px; }
 .mc-lado.s1 { flex-direction: row-reverse; }
-.mc-lado b { min-width: 2ch; font: 800 24px/1 "Big Shoulders", sans-serif; color: var(--eqlt, var(--h-texto)); text-align: center; }
-.mc-emb { width: 30px; height: 30px; flex: none; background: center / contain no-repeat; image-rendering: pixelated;
-  filter: drop-shadow(0 1px 0 #000); }
-.mc-emb:not([class*=emb-]) { border-radius: 50%; background: radial-gradient(circle, var(--eqlt) 0 40%, transparent 42%); }
+.mc-pv { min-width: 1.6ch; text-align: center; font: 800 26px/1 "Big Shoulders", sans-serif; font-variant-numeric: tabular-nums; color: var(--eqlt, var(--h-texto)); }
+.mc-pm { display: inline-flex; flex-direction: column; align-items: center; font: 800 14px/1 "Big Shoulders", sans-serif; font-variant-numeric: tabular-nums; color: var(--h-texto); }
+.mc-pm i { font: 700 8px/1.1 "Big Shoulders", sans-serif; font-style: normal; letter-spacing: .08em; color: var(--h-tenue); }
+/* el emblema del comando (pixel art propio, styles.css .emb-*); sin emblema, una calavera */
+.mc-emb { width: 30px; height: 30px; flex: none; background-position: center; background-size: contain; background-repeat: no-repeat;
+  image-rendering: pixelated; filter: drop-shadow(0 1px 0 #000); }
+.mc-emb:not([class*=" emb-"]) { background-image: url("./assets/ui/calavera-s.png"); background-size: 70%; }
 .mc-lado.enturno .mc-emb { filter: drop-shadow(0 0 4px var(--eqlt)) drop-shadow(0 1px 0 #000); }
-.mc-lado.enturno b { text-decoration: underline 2px; text-underline-offset: 4px; }
+.mc-lado.enturno .mc-pv { text-decoration: underline 2px; text-underline-offset: 3px; }
+/* calaveras en las puntas del marcador */
+.marcador::before, .marcador::after { content: ""; width: 12px; height: 12px; flex: none; opacity: .85;
+  background: url("./assets/ui/calavera-s.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 1px 0 #000); }
 .mc-pi { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 40px; height: 36px;
   margin: 0 6px; padding: 0 6px; color: #1a1004; text-shadow: none;
   border: 2px solid transparent; border-image: url("./assets/hud/boton-oro.svg") 10 fill / 8px stretch; }
@@ -116,13 +122,22 @@ body { overflow: hidden; overscroll-behavior: none; }
   min-height: 84px; padding: 4px 4px 4px 6px;
   border: 2px solid transparent; border-image: url("./assets/hud/placa.svg") 14 fill / 14px stretch; }
 .agentesel.vacio { grid-template-columns: minmax(0, 1fr); }
+/* remate de la placa: la calavera alada del tema (src/assets/ui/emblema.png) sobre el canto de arriba */
+.agentesel { position: relative; }
+.agentesel::before { content: ""; position: absolute; z-index: 2; left: 50%; top: -23px; width: 96px; height: 22px; transform: translateX(-50%);
+  background: url("./assets/ui/emblema.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); pointer-events: none; }
 /* el retrato en su escudo (botón: abre la ficha completa) */
 .as-retrato { position: relative; width: 60px; height: 70px; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer;
   border-radius: 0; text-shadow: none; flex: none; }
 .as-retrato img, .as-retrato .as-letra { position: absolute; left: 6px; top: 6px; width: 48px; height: 58px; object-fit: cover; object-position: 50% 18%;
-  clip-path: path("M2.6 0H45.4L48 2.6V29.6C48 40.6 38.4 48.2 24 52.4C9.6 48.2 0 40.6 0 29.6V2.6Z");
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--eq) 55%, #1b130a), #0b0805); }
-.as-retrato .as-letra { display: grid; place-items: center; font: 800 20px "Big Shoulders", sans-serif; color: #f3e6c4; }
+  clip-path: path("M2.6 0H45.4L48 2.6V29.6C48 40.6 38.4 48.2 24 52.4C9.6 48.2 0 40.6 0 29.6V2.6Z"); }
+/* el fondo (emblema o inicial) va en la letra, debajo; la imagen no tiene fondo propio: mientras carga, se ve el emblema */
+.as-retrato img { background: none; }
+.as-retrato .as-letra { background-color: color-mix(in srgb, var(--eq) 40%, #120c05); }
+.as-retrato .as-letra:not([class*=" emb-"]) { background-image: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, .12), transparent 70%); }
+.as-retrato .as-letra { display: grid; place-items: center; font: 800 24px "Big Shoulders", sans-serif; color: #f3e6c4; text-shadow: 0 2px 0 #000;
+  background-position: center; background-size: 72%; background-repeat: no-repeat; image-rendering: pixelated; }
+.as-retrato .as-letra[class*=" emb-"] { background-color: #1b130a; }
 .as-retrato::after { content: ""; position: absolute; inset: 0; background: url("./assets/hud/escudo.svg") center / 100% 100% no-repeat; }
 .as-retrato .as-id { position: absolute; z-index: 1; left: 50%; bottom: 2px; transform: translateX(-50%); min-width: 22px; padding: 0 3px;
   font: 800 11px/14px "Big Shoulders", sans-serif; color: #14110e; background: var(--eq); border: 1px solid #0d0904; text-align: center; }
@@ -169,6 +184,8 @@ body { overflow: hidden; overscroll-behavior: none; }
 .as-ic { width: 32px; height: 32px; min-height: 0; padding: 0; display: grid; place-items: center;
   border: 2px solid transparent; border-image: url("./assets/hud/boton.svg") 10 fill / 8px stretch; background: none; color: var(--h-oro); }
 .as-ic svg { width: 17px; height: 17px; }
+.as-ic { position: relative; }
+.as-ini { position: absolute; right: 1px; bottom: 0; letter-spacing: -.02em; font: 800 9px/1 "Big Shoulders", sans-serif; font-style: normal; color: var(--h-texto); text-shadow: 0 1px 0 #000, 0 0 3px #000; }
 .as-ic.regla { color: #d8cdb4; }
 .as-ic.no { opacity: .5; }
 .as-ic.mas { font: 800 13px "Big Shoulders", sans-serif; color: var(--h-texto); }
@@ -243,10 +260,17 @@ body { overflow: hidden; overscroll-behavior: none; }
 .acciones.especial .acc-txt small { font-size: 10px; opacity: .8; }
 
 /* ---------- la mesa: avisos, habilidades, duelo, cajas de dados ---------- */
-/* avisos: arriba de la mesa, justo bajo la franja (no en medio del tablero) */
-.avisos { left: 50%; right: auto; top: calc(var(--alto-franja) + 8px); transform: translateX(-50%); width: min(420px, calc(100vw - 16px)); }
-.aviso { border-radius: 0; background: rgba(10, 8, 5, .93); border: 1px solid var(--h-laton-osc); box-shadow: 0 0 0 1px #000, 0 6px 16px rgba(0, 0, 0, .6); }
-.aviso.golpe { border-color: #e0672f; } .aviso.explica { border-color: var(--h-oro); }
+/* avisos: en el sitio de la placa del agente (apaisado.js mide su caja), nunca sobre la mesa; se ve el más reciente */
+.avisos { position: fixed; left: var(--av-x, 6px); top: var(--av-y, 50px); width: var(--av-w, calc(100vw - 12px)); height: var(--av-h, 84px);
+  right: auto; transform: none; display: block; z-index: 70; pointer-events: none; }
+.avisos .aviso { position: absolute; inset: 0; margin: 0; padding: 6px 46px 6px 14px; display: flex; flex-direction: column; justify-content: center;
+  overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; cursor: default; font-size: 13px; line-height: 1.3; border-radius: 0;
+  color: var(--h-texto); background: linear-gradient(180deg, #1b1409, #0d0904); border: 2px solid transparent;
+  border-image: url("./assets/hud/placa.svg") 14 fill / 14px stretch; box-shadow: none; animation: avisoEntra .18s ease-out; }
+.avisos .aviso:not(:first-child) { display: none; }
+.avisos .aviso.saliendo { opacity: 0; transform: none; }
+.avisos .aviso .aviso-cerrar { top: 50%; transform: translateY(-50%); right: 4px; }
+.avisos .aviso.golpe { color: #ffd2b8; } .avisos .aviso.explica::before { color: var(--h-oro); }
 /* panel de habilidades: a la derecha de la mesa */
 .habpanel { display: none; }
 .habpanel:not([hidden]) { display: flex; flex-direction: column; position: absolute; z-index: 9; top: 6px; bottom: 6px; right: 6px;
@@ -277,26 +301,29 @@ body { overflow: hidden; overscroll-behavior: none; }
 .hb-pie { flex: none; padding: 4px 6px 8px; }
 .hb-pie .mini { width: 100%; min-height: 44px; }
 
-/* duelo: el defensor arriba a la derecha de la mesa (el atacante ya está en la placa) y la confirmación arriba a la izquierda */
+/* duelo (vista previa del ataque): en el sitio de la placa del agente, como los avisos; nunca sobre la mesa.
+   El atacante ya es el seleccionado: se ven el blanco y lo que se espera del ataque; se confirma con Disparar o Combatir */
 .duelo { display: none; }
-.duelo:not([hidden]) { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
-.du-card { position: absolute; top: 6px; display: flex; align-items: center; gap: 6px; max-width: 46%; padding: 4px 8px 4px 4px;
-  background: rgba(10, 8, 5, .88); border: 1px solid var(--h-laton-osc); box-shadow: 0 0 0 1px #000; color: var(--h-texto); }
+.duelo:not([hidden]) { position: fixed; z-index: 65; left: var(--av-x, 6px); top: var(--av-y, 50px); width: var(--av-w, calc(100vw - 12px)); height: var(--av-h, 84px);
+  display: flex; align-items: stretch; gap: 6px; padding: 6px 8px; pointer-events: auto;
+  background: linear-gradient(180deg, #1b1409, #0d0904); border: 2px solid transparent; border-image: url("./assets/hud/placa.svg") 14 fill / 14px stretch; }
+.du-card { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--h-texto); }
 .du-card.atq { display: none; }
-.du-card.def { right: 6px; flex-direction: row-reverse; padding: 4px 4px 4px 8px; }
-.du-card.def .du-txt { text-align: right; }
-.du-cara { flex: none; width: 40px; height: 40px; border: 2px solid #e8722e; background: #26301f; object-fit: cover; box-sizing: border-box;
+.du-card.def { flex: 0 1 46%; flex-direction: row-reverse; justify-content: flex-end; padding-right: 8px; border-right: 1px solid var(--h-laton-osc); }
+.du-card.def .du-txt { text-align: left; }
+.du-cara { flex: none; width: 44px; height: 50px; border: 2px solid #e8722e; background: #26301f; object-fit: cover; object-position: 50% 20%; box-sizing: border-box;
   clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
 .du-letra { display: inline-flex; align-items: center; justify-content: center; color: #14110e; font: 800 13px "Big Shoulders", sans-serif; }
-.du-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.du-txt b { font: 700 12px "Big Shoulders", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.du-txt small { font-size: 10px; color: #b8ad9e; }
-.du-barra { display: block; height: 6px; background: #1a0f0b; overflow: hidden; min-width: 70px; box-shadow: 0 0 0 1px var(--h-laton-osc); }
-.du-barra i { display: block; height: 100%; background: #6faf82; } .du-barra i.herido { background: #d3a04a; }
+.du-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.du-txt b { font: 800 14px "Big Shoulders", sans-serif; color: #ff9b80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.du-txt small { font: 600 12px "Big Shoulders", sans-serif; color: #c8bca4; font-variant-numeric: tabular-nums; }
+.du-barra { display: block; height: 7px; background: #1a0f0b; overflow: hidden; min-width: 60px; box-shadow: 0 0 0 1px var(--h-laton-osc); }
+.du-barra i { display: block; height: 100%; background: linear-gradient(#ff9b80, #b8321e); } .du-barra i.herido { background: linear-gradient(#ffd98a, #c08a2a); }
 .du-ico { font-size: 11px; margin-left: 2px; }
-.du-etq { position: absolute; left: 6px; top: 6px; display: flex; align-items: center; gap: 6px; max-width: 52%; padding: 5px 6px 5px 10px;
-  background: rgba(10, 8, 5, .92); border: 1px solid var(--h-oro); color: #f3ece2; pointer-events: auto; }
-.du-lineas { display: flex; flex-direction: column; gap: 1px; font-size: 11px; line-height: 1.25; }
+.du-etq { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; color: #f3ece2; }
+.du-etq.info { font: 600 13px/1.25 "Big Shoulders", sans-serif; color: var(--h-oro-claro); }
+.du-lineas { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.du-lineas span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .du-lineas .du-l0 { color: var(--h-oro-claro); font-weight: 600; }
 .du-botones { display: flex; gap: 4px; align-items: center; }
 .du-ok { min-width: 70px; min-height: 44px; padding: 0 10px; font: 800 14px "Big Shoulders", sans-serif; text-transform: uppercase;
@@ -304,7 +331,6 @@ body { overflow: hidden; overscroll-behavior: none; }
 .du-ok:disabled { opacity: .45; }
 .du-x { width: 44px; height: 44px; min-height: 44px; padding: 0; border: 2px solid transparent; border-radius: 0;
   border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; color: var(--h-texto); }
-.du-botones button { pointer-events: auto; }
 body.duelo-activo .scards { display: none; }
 
 /* ---------- hoja (registro, misión, más) y ficha completa: se pliegan; de pie, desde abajo ---------- */
@@ -331,15 +357,23 @@ dialog.ficha[open] { position: fixed; z-index: 45; margin: 0; inset: auto 0 0 0;
   .app { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas: "franja franja" "rep rep" "mesa mando"; }
   .franja { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "ag mc menu"; padding-top: calc(var(--seg-t) + 4px); }
-  .agentesel { min-height: 0; height: 60px; padding: 2px 4px 2px 4px; max-width: 640px; }
+  .agentesel { min-height: 0; height: 60px; padding: 2px 4px 2px 4px; max-width: 820px; }
   .as-retrato { width: 48px; height: 56px; }
   .as-retrato img, .as-retrato .as-letra { left: 5px; top: 5px; width: 38px; height: 46px;
     clip-path: path("M2 0H36L38 2V23.6C38 32.4 30.4 38.4 19 41.8C7.6 38.4 0 32.4 0 23.6V2Z"); }
   .as-retrato .as-id { font-size: 10px; line-height: 12px; bottom: 1px; }
-  .as-cuerpo { display: grid; grid-template-columns: minmax(120px, auto) minmax(0, 1fr); grid-template-areas: "f1 f3" "f2 f3"; gap: 2px 10px; align-items: center; }
-  .as-f1 { grid-area: f1; } .as-f2 { grid-area: f2; } .as-f3 { grid-area: f3; }
-  .as-h { min-width: 60px; max-width: 140px; }
+  /* dos filas: nombre e iconos de habilidad arriba; PA, heridas, atributos y arma abajo */
+  .as-cuerpo { display: grid; grid-template-columns: auto minmax(64px, 150px) minmax(0, 1fr); grid-template-areas: "f1 f1 ic" "pa h f3"; gap: 1px 8px; align-items: center; }
+  .as-f2 { display: contents; }
+  .as-f1 { grid-area: f1; } .as-pa { grid-area: pa; } .as-h { grid-area: h; min-width: 0; } .as-ics { grid-area: ic; justify-self: end; } .as-f3 { grid-area: f3; }
+  .as-ic { width: 30px; height: 26px; } .as-ic svg { width: 15px; height: 15px; }
+  .as-arma { height: 28px; min-height: 0; }
+  .as-wn { min-width: 3em; }
   .as-x { align-self: center; }
+  .agentesel::before { display: none; }
+  .hudtop::before { display: none; }
+  .hudtop::before { content: ""; align-self: center; width: 110px; height: 26px; margin-right: 8px; flex: none;
+    background: url("./assets/ui/emblema.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); }
   .as-vacio { font-size: 13px; }
   /* la columna de mando: dos botones por fila, FIN abajo a lo ancho */
   .mando { flex-direction: column; padding: 6px calc(var(--seg-d) + 6px) calc(var(--seg-b) + 6px) 6px; border-top: 0;
@@ -359,14 +393,16 @@ dialog.ficha[open] { position: fixed; z-index: 45; margin: 0; inset: auto 0 0 0;
 }
 /* teléfono acostado bajito: botones algo más pequeños */
 @media (orientation: landscape) and (max-height: 500px) {
-  :root { --h-btn: 54px; }
+  :root { --h-btn: 60px; }
+  .mando .accion .ac-txt { font-size: 10.5px; letter-spacing: 0; }
   .mando .accion .ac-ico svg { width: 22px; height: 22px; }
   .marcador { min-height: 44px; padding: 0 10px; }
-  .mc-emb { width: 24px; height: 24px; } .mc-lado b { font-size: 21px; }
+  .mc-emb { width: 24px; height: 24px; } .mc-pv { font-size: 22px; }
 }
 /* escritorio: todo un punto más grande */
 @media (orientation: landscape) and (min-width: 1100px) and (min-height: 640px) {
   :root { --h-btn: 84px; --h-gap: 6px; }
+  .hudtop::before { display: block; }
   .franja { padding: 6px 10px; }
   .agentesel { height: 84px; max-width: 860px; }
   .as-retrato { width: 60px; height: 70px; }
@@ -381,7 +417,39 @@ dialog.ficha[open] { position: fixed; z-index: 45; margin: 0; inset: auto 0 0 0;
   .mando .accion .ac-txt { font-size: 14px; }
   .mando .accion .ac-pa { width: 26px; height: 26px; font-size: 14px; }
   .mando .accion.fin .ac-txt { font-size: 16px; }
-  .mc-emb { width: 36px; height: 36px; } .mc-lado b { font-size: 28px; }
+  .mc-emb { width: 36px; height: 36px; } .mc-pv { font-size: 30px; } .mc-pm { font-size: 17px; }
   .acciones.especial { width: 220px; }
   .mando .acciones.especial .accion { height: 54px; }
+}
+
+/* =====================================================================================================
+ * decisión (tirada.js): la tarjeta va acoplada en el sitio de la barra de mando, que toma su tamaño (anclaje.js mide
+ * --alto-decision); la mesa se reencuadra en lo que queda, así el que decide y su blanco siguen a la vista.
+ * ===================================================================================================== */
+dialog.tirada.tarjeta { position: fixed; z-index: 70; margin: 0; inset: auto var(--seg-d) 0 var(--seg-i); width: auto; max-width: none;
+  max-height: 46dvh; padding: 6px 10px calc(var(--seg-b) + 8px); border-radius: 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, .6); }
+dialog.tirada.tarjeta[open] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; }
+dialog.tirada.tarjeta[open] > * { flex: 1 1 100%; margin: 0; min-width: 0; }
+dialog.tirada.tarjeta[open] > h2 { flex: 0 1 auto; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+dialog.tirada.tarjeta[open] > .tquien { flex: 1 1 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+dialog.tirada.tarjeta[open] > .tctx { padding: 3px 8px; }
+dialog.tirada.tarjeta[open] > .tctx p, dialog.tirada.tarjeta[open] > p { font-size: 12px; line-height: 1.3; }
+dialog.tirada.tarjeta[open] > .tdados { display: flex; justify-content: center; }
+dialog.tirada.tarjeta[open] > .tno { flex: 1 1 0; margin: 0; font-size: 12.5px; line-height: 1.15; }
+body.decidiendo .mando { height: var(--alto-decision, auto); overflow: hidden; }
+body.decidiendo .mando > * { visibility: hidden; }
+@media (orientation: landscape) {
+  :root { --ancho-decision: 300px; }
+  dialog.tirada.tarjeta { inset: var(--alto-franja) var(--seg-d) 0 auto; width: var(--ancho-decision); max-height: none; padding: 8px 10px calc(var(--seg-b) + 8px);
+    box-shadow: -4px 0 14px rgba(0, 0, 0, .6); }
+  dialog.tirada.tarjeta[open] { align-content: flex-start; }
+  body.decidiendo .mando { height: auto; width: var(--ancho-decision); }
+}
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 640px) { :root { --ancho-decision: 360px; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --ancho-decision: 330px; }
+  dialog.tirada.tarjeta[open] > h2 { font-size: 15px; }
+  dialog.tirada.tarjeta[open] > .tctx p, dialog.tirada.tarjeta[open] > p { font-size: 11px; line-height: 1.25; }
+  dialog.tirada.tarjeta .tdado { width: 40px; height: 40px; font-size: 20px; }
+  dialog.tirada.tarjeta[open] > .tno { font-size: 11.5px; min-height: 44px; }
 }
