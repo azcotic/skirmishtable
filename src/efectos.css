@@ -1,0 +1,40 @@
+/* Animaciones de la mesa (src/ui/animar.js). Elementos sueltos que viven menos de un segundo, movidos con transform y opacity.
+   --inv: un píxel de pantalla en unidades de la capa del mapa (que está escalada con el zoom); en la mesa 3D vale 1. */
+.fx2d { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; }
+.fxpantalla { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; --inv: 1; }
+.fx2d > *, .fxpantalla > * { position: absolute; pointer-events: none; }
+.fx-ficha { overflow: visible; }
+.fx-apagado { filter: grayscale(1) brightness(.6); }
+.fx-num { z-index: 6; font: 800 calc(30px * var(--inv)) / 1 "Big Shoulders", sans-serif; color: #ff6a4a; white-space: nowrap;
+  -webkit-text-stroke: calc(5px * var(--inv)) #14080a; paint-order: stroke fill; }
+.fx-num.critico { font-size: calc(40px * var(--inv)); color: #ffd15c; }
+.fx-num.cura { color: #7fe39a; }
+.fx-num.nada { font-size: calc(24px * var(--inv)); color: #cfc6b2; }
+/* impacto: las mismas tiras de 6 cuadros de la escena de combate (la imagen de cada arma, en tema.css) */
+.fx-spr { z-index: 3; width: calc(58px * var(--inv)); height: calc(58px * var(--inv)); margin: calc(-29px * var(--inv)) 0 0 calc(-29px * var(--inv));
+  image-rendering: pixelated; background-size: 600% 100%; background-repeat: no-repeat; animation: fx-tira .4s steps(5) both; }
+.fx-spr.fx-llamas { animation-duration: .4s; }
+@keyframes fx-tira { to { background-position: 100% 0; } }
+.fx-golpe { z-index: 2; width: calc(64px * var(--inv)); height: calc(64px * var(--inv)); border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 246, 214, .95) 0 18%, rgba(255, 170, 60, .7) 42%, rgba(255, 90, 30, 0) 70%); }
+.fx-boca { z-index: 4; width: calc(34px * var(--inv)); height: calc(34px * var(--inv)); border-radius: 50%;
+  background: radial-gradient(circle, #fff8dc 0 20%, rgba(255, 180, 70, .85) 45%, rgba(255, 110, 30, 0) 70%); }
+.fx-bala { z-index: 4; width: calc(26px * var(--inv)); height: calc(5px * var(--inv)); border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255, 150, 40, 0), #ffb347 45%, #fff6d0); box-shadow: 0 0 0 calc(1px * var(--inv)) rgba(60, 20, 0, .55); }
+.fx-bola { z-index: 4; width: calc(20px * var(--inv)); height: calc(20px * var(--inv)); border-radius: 50%; }
+.fx-t-plasma { background: radial-gradient(circle, #f2ffff 0 25%, #55d8ff 50%, rgba(20, 90, 220, 0) 72%); }
+.fx-bola.fx-t-explosion { background: radial-gradient(circle, #6a5d45 0 40%, #1c1710 70%, rgba(0, 0, 0, 0) 72%); }
+.fx-t-laser { background: radial-gradient(circle, #fff 0 20%, rgba(255, 70, 60, .9) 45%, rgba(255, 20, 20, 0) 70%); }
+.fx-rayo { z-index: 4; height: calc(8px * var(--inv)); transform-origin: 0 50%;
+  background: linear-gradient(180deg, rgba(214, 20, 16, .15), #e8281c 28%, #fff1ec 46% 54%, #e8281c 72%, rgba(214, 20, 16, .15)); }
+.fx-llama { z-index: 4; width: calc(30px * var(--inv)); height: calc(30px * var(--inv)); border-radius: 50%;
+  background: radial-gradient(circle, #fff2b0 0 15%, #ff9a2a 45%, rgba(210, 50, 10, 0) 72%); }
+/* tajo: media luna de luz, hecha con un borde */
+.fx-tajo { z-index: 4; width: calc(62px * var(--inv)); height: calc(62px * var(--inv)); border-radius: 50%; box-sizing: border-box;
+  border: calc(6px * var(--inv)) solid transparent; border-right-color: #fff4dc; }
+.fx-calavera { z-index: 5; width: calc(34px * var(--inv)); height: calc(34px * var(--inv)); image-rendering: pixelated;
+  background: url("./assets/ui/calavera.png") center / contain no-repeat; }
+/* un PV ganado, camino del marcador */
+.fx-pv { left: 0; top: 0; width: 26px; height: 26px; image-rendering: pixelated; border-radius: 50%;
+  background: url("./assets/ui/calavera-s.png") center / 62% no-repeat, radial-gradient(circle, #ffe9a8 0 30%, #e9b54a 62%, #7a5316 66% 72%, rgba(0, 0, 0, 0) 73%); }
+.mc-pv { display: inline-block; }

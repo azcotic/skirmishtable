@@ -13,7 +13,8 @@ const KEY = "skirmishtable.options";
 // miniature breathes and its ring moves on the 3D table — "auto" follows the quality level
 // (calidad.js); off by default if the system asks for less motion
 const calm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const options = {panSpeed: 1, cardLayout: "chips", idle: calm ? "off" : "auto", despliegue: "turnos", activaciones: "alternas", orientacion: "auto", objetivosColocables: "no", escenaCombate: "si"};
+export const options = {panSpeed: 1, cardLayout: "chips", idle: calm ? "off" : "auto", despliegue: "turnos", activaciones: "alternas", orientacion: "auto", objetivosColocables: "no", escenaCombate: "si",
+  animaciones: calm ? "reducidas" : "si", vibracion: "si", velocidadIA: "x1"};
 // only what the player set is stored, so a default (idle under reduced motion) stays a default
 let stored = {};
 try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; Object.assign(options, stored); } catch (e) {}
@@ -26,6 +27,9 @@ if (!["alternas", "libres"].includes(options.activaciones)) options.activaciones
 if (!["auto", "vertical", "horizontal"].includes(options.orientacion)) options.orientacion = "auto";
 if (!["no", "si"].includes(options.objetivosColocables)) options.objetivosColocables = "no";
 if (!["no", "si"].includes(options.escenaCombate)) options.escenaCombate = "si";
+if (!["si", "reducidas"].includes(options.animaciones)) options.animaciones = calm ? "reducidas" : "si";
+if (!["si", "no"].includes(options.vibracion)) options.vibracion = "si";
+if (!["x1", "x2", "saltar"].includes(options.velocidadIA)) options.velocidadIA = "x1";
 const hooks = [];
 export const onOptionChange = fn => hooks.push(fn);
 // la animación de las miniaturas, resuelta: en «auto», según el nivel de calidad
@@ -37,6 +41,10 @@ export function setOption(k, v) {
 }
 
 const OPTION_ROWS = [
+  {key: "vibracion", label: T.opciones.vibracion.label, help: T.opciones.vibracion.help,
+   choices: [["si", T.opciones.vibracion.si], ["no", T.opciones.vibracion.no]]},
+  {key: "animaciones", label: T.opciones.animaciones.label, help: T.opciones.animaciones.help,
+   choices: [["si", T.opciones.animaciones.si], ["reducidas", T.opciones.animaciones.reducidas]]},
   {key: "escenaCombate", label: T.opciones.escenaCombate.label, help: T.opciones.escenaCombate.help,
    choices: [["si", T.opciones.escenaCombate.si], ["no", T.opciones.escenaCombate.no]]},
   {key: "objetivosColocables", label: T.opciones.objetivosColocables.label, help: T.opciones.objetivosColocables.help,

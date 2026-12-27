@@ -7,6 +7,7 @@ import './styles.css';
 import './tema.css';
 import './diseno.css';             // decisiones junto al agente, avisos breves, teléfono de pie y escritorio
 import './ardides.css';
+import './efectos.css';            // animaciones de la mesa (src/ui/animar.js)
 import './portada.css';            // pantalla de inicio (src/ui/portada.js)
 import './hud.css';                // HUD único de la partida: franja, barra de mando, hojas (después de todo lo demás)
 import { vista } from './ui/vista.js';
@@ -51,6 +52,8 @@ import { wireNotaVista } from './ui/notavista.js';
 import { programarGuardado, restaurarPartida, wireMenuPartida } from './ui/guardado.js';
 import { wireFicha } from './ui/ficha.js';
 import { wireIA } from './ui/ia.js';
+import { wireAnimar } from './ui/animar.js';
+import { wireTacto } from './ui/tacto.js';
 import { wireReaccion } from './ui/reaccion.js';
 import { registrarComandos } from './data/teams/index.js';
 registrarComandos();              // perfiles reales de Garra Némesis y Aquelarre Disforme (KINDS y WPN)
@@ -73,6 +76,8 @@ traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español of
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
 antesDePintar.push(revisarOrdenes);   // la orden cambiada y no usada vuelve atrás si se activa a otro
+wireAnimar();                     // fichas que caminan, disparos, daño y PV que vuelan (src/ui/animar.js)
+wireTacto();                      // vibración al confirmar
 wireAnclaje();                    // las decisiones de tirada, en una tarjeta junto al agente que decide
 wireOpMenu();
 wireHud();

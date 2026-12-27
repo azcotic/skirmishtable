@@ -2477,6 +2477,8 @@ export const T = {
     orientacion: { label: 'Orientación del teléfono', help: 'Automático: con el teléfono de pie, el mapa va vertical; con el teléfono acostado, el tablero ocupa toda la pantalla y las acciones flotan en las esquinas. Vertical: nunca usa el diseño acostado. Horizontal: igual que Automático con el teléfono acostado, y si está de pie te avisa que lo gires.',
       auto: 'Automático', vertical: 'Vertical', horizontal: 'Horizontal',
       avisoGirar: 'Elegiste el modo horizontal: gira el teléfono para usarlo. Mientras tanto, el juego sigue con el diseño de siempre.' },
+    vibracion: { label: 'Vibración', help: 'El teléfono vibra un instante al confirmar una acción, al impactar y al recibir daño. En iPhone el navegador no lo permite.', si: 'Sí', no: 'No' },
+    animaciones: { label: 'Animaciones', help: 'Sí: las fichas recorren su ruta, los disparos se ven y los PV vuelan al marcador. Reducidas: solo el número de daño y la ficha que se apaga, sin movimiento.', si: 'Sí', reducidas: 'Reducidas' },
     escenaCombate: { label: 'Escena de combate', help: 'Sí: al resolverse un disparo o un combate, una pantalla muestra a los dos agentes, sus heridas y los dados. No: solo el aviso de texto de siempre.', si: 'Sí', no: 'No' },
     objetivosColocables: { label: 'Objetivos colocables', help: 'No: solo valen los objetivos fijos del mapa (lo normal). Sí: en el panel de operaciones aparece un botón para colocar objetivos extra en la mesa, que cuentan igual que los del mapa.',
       no: 'No (fijos del mapa)', si: 'Sí' },

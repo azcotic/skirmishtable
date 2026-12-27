@@ -204,9 +204,9 @@ body.en-combate .dicedock { visibility: hidden; }
 /* sprites de efecto sobre la miniatura (6 cuadros de 48 px, a x2) */
 .ec-fx { position: absolute; z-index: 3; left: 50%; bottom: 20%; width: 96px; height: 96px; margin-left: -48px; pointer-events: none; opacity: 0; image-rendering: pixelated !important;
   background: center / 600% 100% no-repeat; animation: ec-fx .7s steps(5) both; }
-.ec-fx.fx-corte { background-image: url("./assets/ui/fx-corte.png"); } .ec-fx.fx-bolter, .ec-fx.fx-explosion { background-image: url("./assets/ui/fx-disparo.png"); }
-.ec-fx.fx-explosion { width: 144px; height: 144px; margin-left: -72px; } .ec-fx.fx-plasma { background-image: url("./assets/ui/fx-plasma.png"); } .ec-fx.fx-laser { background-image: url("./assets/ui/fx-laser.png"); }
-.ec-fx.fx-llamas { background-image: url("./assets/ui/fx-llamas.png"); animation-duration: .9s; } .ec-fx.fx-impacto { background-image: url("./assets/ui/fx-impacto.png"); } .ec-fx.fx-veneno { background-image: url("./assets/ui/fx-veneno.png"); animation-duration: .9s; }
+.ec-fx.fx-corte, .fx-spr.fx-corte { background-image: url("./assets/ui/fx-corte.png"); } .ec-fx.fx-bolter, .ec-fx.fx-explosion, .fx-spr { background-image: url("./assets/ui/fx-disparo.png"); }
+.ec-fx.fx-explosion { width: 144px; height: 144px; margin-left: -72px; } .ec-fx.fx-plasma, .fx-spr.fx-plasma { background-image: url("./assets/ui/fx-plasma.png"); } .ec-fx.fx-laser, .fx-spr.fx-laser { background-image: url("./assets/ui/fx-laser.png"); }
+.ec-fx.fx-llamas, .fx-spr.fx-llamas { background-image: url("./assets/ui/fx-llamas.png"); animation-duration: .9s; } .ec-fx.fx-impacto, .fx-spr.fx-impacto { background-image: url("./assets/ui/fx-impacto.png"); } .ec-fx.fx-veneno { background-image: url("./assets/ui/fx-veneno.png"); animation-duration: .9s; }
 @keyframes ec-fx { 0% { opacity: 1; background-position: 0 0; } 90% { opacity: 1; } 100% { opacity: 0; background-position: 100% 0; } }
 @media (orientation: landscape) and (max-height: 500px) { .ec-fx { width: 72px; height: 72px; margin-left: -36px; } .ec-fx.fx-explosion { width: 108px; height: 108px; margin-left: -54px; } }
 

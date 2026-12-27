@@ -13,6 +13,7 @@ import { retrato } from '../view3d/units.js';
 import { options } from './options.js';
 import { avisoHooks } from './dom.js';
 import { fxDeArma } from './fx-armas.js';
+import { escenaAbierta, registrarAtaque } from './animar.js';
 
 const esc = s => String(s).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 const lado = op => (esAliado(op.team) ? "ali" : "ene");
@@ -43,6 +44,7 @@ function ocultar() {
   raiz.classList.add("saliendo");
   const r = raiz; setTimeout(() => { r.hidden = true; r.classList.remove("saliendo"); r.innerHTML = ""; }, 220);
   document.body.classList.remove("en-combate");
+  escenaAbierta(false);
   avisoHooks.alCerrar();          // las cajas de dados se cierran con la escena
 }
 
@@ -58,6 +60,7 @@ function lateral(op, antes, quien) {
 
 // c: { tipo: "shoot" | "fight", a, b, atq: {dice, hit}, def: {dice, hit}, antes: [heridas de a, de b], resumen: html, veneno?: [a, b] (quién queda envenenado), armas?: [nombre del arma de a, de b] }
 export function escenaCombate(c) {
+  registrarAtaque(c);             // en el mapa: trazado, impacto y daño, al cerrarse la escena
   if (options.escenaCombate === "no" || typeof document === "undefined") return false;
   if (!raiz) { raiz = document.createElement("div"); raiz.id = "escenacombate"; raiz.className = "escenacombate"; raiz.hidden = true; document.body.appendChild(raiz); raiz.addEventListener("click", ocultar); }
   const E = T.escenaCombate, f = c.tipo === "fight";
@@ -70,7 +73,7 @@ export function escenaCombate(c) {
     lateral(c.b, c.antes[1], "der") +
     `<button class="ec-seguir" type="button">${E.continuar}</button>`;
   raiz.hidden = false; raiz.classList.remove("saliendo");
-  document.body.classList.add("en-combate");
+  document.body.classList.add("en-combate"); escenaAbierta(true);
   // al final de la caída de los dados, las barras bajan y el número de heridas cuenta hacia atrás
   setTimeout(() => {
     for (const s of raiz.querySelectorAll(".ec-lado")) {
