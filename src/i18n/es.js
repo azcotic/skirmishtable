@@ -566,7 +566,7 @@ export const T = {
     agotada: arma => `${arma} ya no se puede usar: su regla Limitada no le deja más usos en esta batalla.`,
     sobrecalentado: (n, d) => ` — <b>${n}</b> se sobrecalienta: ${d} de daño`,
     secundarios: (tipo, nombres) => `${tipo === 'area' ? 'Área' : 'Ráfaga'}: el disparo también alcanza a ${nombres.join(', ')}.`,
-    secundario: '↳',
+    secundario: '↳', amigoEnArea: '¡Amigo!',
     devArea: (dmg, d, nombres) => ` — Devastadora a ${pulg(d)}: ${dmg} de daño también a ${nombres.join(', ')}`,
     cae: ' (cae)',
     aturdido: n => ` — <b>${n}</b> queda aturdido: 1 LPA menos hasta el final de su siguiente activación`,
@@ -1828,6 +1828,7 @@ export const T = {
     confirmarSalir: '¿Salir al menú principal? Se pierde la partida en curso.',
     reiniciada: '<b>Partida reiniciada</b> con la misma configuración.',
     restaurada: 'Se recuperó tu partida tal como la dejaste.',
+    atras: 'Tu partida está guardada. Toca «atrás» otra vez para salir.', noSeGuarda: 'No se pudo guardar la partida en este teléfono: libera espacio en ⚙ Opciones o no cierres la página.',
   },
   // pantalla #/encuadres: elegir el encuadre del retrato 2D de cada miniatura (src/ui/encuadres.js)
   // editor de puertas (?editor=puertas, src/ui/editorpuertas.js)
@@ -2491,7 +2492,7 @@ export const T = {
 
   // Escena de combate a pantalla completa (src/ui/combate.js)
   escenaCombate: {
-    titulo: { shoot: 'Disparo', fight: 'Combate' },
+    titulo: { shoot: 'Disparo', fight: 'Combate' }, blanco: (n, t, regla) => `Blanco ${n} de ${t}${regla ? ` · ${regla}` : ''}`,
     ataque: 'Ataque', salvacion: 'Salvación', golpes: 'Combate',
     cuenta: (c, o) => [c ? `${c} ${c === 1 ? 'crítico' : 'críticos'}` : '', o ? `${o} ${o === 1 ? 'éxito' : 'éxitos'}` : ''].filter(Boolean).join(' · ') || 'Nada',
     continuar: 'Continuar',

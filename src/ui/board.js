@@ -2,11 +2,12 @@
  * SVG board rendering: terrain, objectives, operatives, shadows and the move overlay.
  */
 import { state } from '../state.js';
+import { WPN } from '../config.js';
 import { CTRL, ENGAGE_COL, OBJ_R, COLOR_ALIADO, COLOR_ENEMIGO, ORDEN_COL, TEAMCOL, esquemaTelefono, TEAMCOL_LT, TEAMGREY, TEAMNAME, esAliado } from '../config.js';
 import { actualizarBandos } from './bandos.js';
 import { renderHud } from './hud.js';
 import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
-import { isInjured } from '../engine/dice.js';
+import { distanciaRegla, isInjured } from '../engine/dice.js';
 import { blobPoints, dist, opR, px, wallSegments } from '../engine/geometry.js';
 import { chopIncrements, climbDown, climbUp, frontSteps, opLayer } from '../engine/movement.js';
 import { LEVELS } from '../engine/grid.js';
@@ -22,7 +23,7 @@ import { fotoDe } from '../view3d/foto-cenital.js';
 import { RULES, fmtIn, moveLabel } from '../rules/index.js';
 import { T, pulg } from '../i18n/es.js';
 import { zonaActiva } from './despliegue.js';
-import { refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
+import { blancosSecundarios, reglaArea, refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { sincronizarBrechas } from '../game/kommandos.js';
 import { TIPOS, objetivosDeMapa } from '../game/marcadores.js';
 import { ANCHO_MATRIZ, cerrarControles, matrizDe, sincronizarLPA } from '../game/canoptico.js';
@@ -694,6 +695,7 @@ export function renderOverlay(cursor) {
         .textContent = T.mover.bloqueado;
     }
   }
+  dibujarArea();
   // the chosen target's sight cone, and the terrain that gives it cover or obscures it
   if (state.lastShot && state.sel && state.target && state.target.alive) {
     const s = state.lastShot.sight;
@@ -707,6 +709,25 @@ export function renderOverlay(cursor) {
   }
 }
 // "Where is it?": a burst of light on an operative's token (picked from the board overlay)
+// Apuntando con un arma de Área o Ráfaga: el círculo que alcanza alrededor del blanco y cada agente que también recibirá el disparo,
+// en rojo si es enemigo y en ámbar a rayas si es de los tuyos
+function dibujarArea() {
+  const a = state.sel, b = state.target;
+  if (state.mode !== "target" || !a || !b || !b.alive || !state.lastShot || a.team === b.team) return;
+  const w = WPN[a.weapon], d = w && w.type === "R" ? distanciaRegla(w.rules, "Blast") || distanciaRegla(w.rules, "Torrent") : 0;
+  if (!d) return;
+  const cx = px(b.x), cy = px(b.y), r = px(opR(b) + d), g = el("g", {"pointer-events":"none", "data-area":d}, gOverlay);
+  el("circle", {cx, cy, r, fill:"#ff5a2a", "fill-opacity":0.2, stroke:"#1a0803", "stroke-width":6, "stroke-opacity":0.6}, g);
+  el("circle", {cx, cy, r, fill:"none", stroke:"#ff8a4a", "stroke-width":3, "stroke-dasharray":"12 6"}, g);
+  for (const s of blancosSecundarios(a, b, w, state.lastShot)) {
+    const o = OPS.find(x => x.id === s.id); if (!o) continue;
+    const amigo = o.team === a.team;
+    el("line", {x1:cx, y1:cy, x2:px(o.x), y2:px(o.y), stroke:amigo ? "#ffd15c" : "#ff8a4a", "stroke-width":2.5, "stroke-dasharray":"4 4"}, g);
+    el("circle", {cx:px(o.x), cy:px(o.y), r:px(opR(o)) + 6, fill:amigo ? "#ffd15c" : "#ff3a1a", "fill-opacity":0.3, stroke:amigo ? "#ffd15c" : "#ff5a2a", "stroke-width":5, "data-alcanza":o.id}, g);
+    if (amigo) placa(g, px(o.x), px(o.y), T.disparo.amigoEnArea, "subir", {dy: px(opR(o)) + 26, escala: .8});
+  }
+  placa(g, cx, cy, reglaArea(w), "no", {dy: r * .94 + 4});
+}
 export function flashOp2D(op) {
   const g = el("g", {class: "flash2d", "pointer-events": "none"});
   for (const [r, w, d] of [[opR(op) + 0.2, 3, 0], [opR(op) + 0.2, 2, 0.3], [opR(op) + 0.2, 1.5, 0.6]])

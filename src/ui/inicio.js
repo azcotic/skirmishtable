@@ -886,7 +886,7 @@ function empezar() {
 function empezarYa() {
   pausarRetratos2D(false); renderOps();   // ya se pueden bajar las cartas y fichas del panel de operaciones
   ultimaEleccion = JSON.parse(JSON.stringify(eleccion)); partidaIniciada = true;   // para Reiniciar y para guardar
-  pantallaPendiente = null;
+  pantallaPendiente = null; partidaHooks.nueva();
   if (flujo) guardarUltima(ultimaEleccion);   // lo que repetirá «Jugar» en la pantalla de inicio
   control.ia = eleccion.modo === "ia" ? 1 : null;   // contra la computadora: la IA lleva el comando rival
   setOption("despliegue", eleccion.despliegue);
@@ -952,7 +952,14 @@ function prepararPersonalizar() {
 }
 // «Continuar partida»: vuelve a la mesa (o a la pantalla de la fase de estrategia en la que estaba)
 let pantallaPendiente = null;
+// guardado.js: { nueva: empieza una partida; ponerAlDia: antes de continuar, por si la guardada es más reciente que la de esta página }
+export const partidaHooks = { nueva: () => {}, ponerAlDia: () => false };
 function continuarPartida() {
+  if (partidaHooks.ponerAlDia()) {   // había una más reciente y ya está en la mesa
+    pantallaPendiente = null; pausarRetratos2D(false);
+    if (!PASOS_GUARDABLES.includes(paso)) cerrar();
+    return;
+  }
   const p = pantallaPendiente; pantallaPendiente = null;
   pausarRetratos2D(false);
   if (p) return restaurarPantalla(p);

@@ -19,14 +19,21 @@ import { opsState, setOpsState } from './ops.js';
 import { renderAll } from './board.js';
 import { migrar } from '../game/marcadores.js';
 import { renderMinis } from './minis.js';
-import { hint } from './dom.js';
+import { aviso, hint } from './dom.js';
 import { minis, setMinisSides, syncBases } from '../view3d/units.js';
 import { leaveGame, online } from '../net/sync.js';
-import { KEY_PARTIDA, eleccionDeLaPartida, hayPartidaIniciada, marcarPartida, pantallaGuardable,
+import { KEY_PARTIDA, partidaHooks, eleccionDeLaPartida, hayPartidaIniciada, marcarPartida, pantallaGuardable,
   reiniciarPartida, restaurarPantalla, salirAlMenu } from './inicio.js';
 
 const V = 1;
 let timer = null;
+// Cuándo se escribió lo último que esta página conoce. Si en el almacén hay algo más nuevo, lo escribió otra copia de la app (otra
+// pestaña, o esta misma antes de que «atrás» trajera una página vieja que el navegador tenía en memoria): nunca se pisa, se retoma.
+let conocida = 0, avisado = false;
+const enAlmacen = () => { try { return JSON.parse(localStorage.getItem(KEY_PARTIDA)); } catch (e) { return null; } };
+const hayMasNueva = () => { const s = enAlmacen(); return !!s && s.at > conocida; };
+partidaHooks.nueva = () => { conocida = Date.now(); };                       // empieza otra partida: esta sí reemplaza a la guardada
+partidaHooks.ponerAlDia = () => !online() && !state.replay && hayMasNueva() && restaurarPartida();   // al tocar «Continuar partida»
 
 // Se llama tras cada cambio de la mesa (net/sync.js, pump): guarda una vez que se calma
 export function programarGuardado() {
@@ -37,16 +44,25 @@ export function programarGuardado() {
 
 export function guardarAhora() {
   timer = null;
-  if (!hayPartidaIniciada() || online() || state.replay) return;
+  if (!hayPartidaIniciada() || online() || state.replay || hayMasNueva()) return;
   try {
     const mapa = Object.keys(MAPS).find(k => MAPS[k] === MAP) || null;
     if (!mapa) return;
-    localStorage.setItem(KEY_PARTIDA, JSON.stringify({
-      v: V, at: Date.now(), rules: RULES.id, map: mapa, mapDef: /^imp/.test(mapa) ? MAPS[mapa] : undefined,
+    const at = Date.now(), texto = JSON.stringify({
+      v: V, at, rules: RULES.id, map: mapa, mapDef: /^imp/.test(mapa) ? MAPS[mapa] : undefined,
       ops: OPS, tray, minis: minis.sides, mission: opsState, ia: control.ia,
       eleccion: eleccionDeLaPartida(), pantalla: pantallaGuardable(),
-    }));
-  } catch (e) { /* ventana privada o sin espacio: simplemente no se recuerda */ }
+    });
+    try { localStorage.setItem(KEY_PARTIDA, texto); }
+    catch (e) {   // sin espacio: la partida importa más que las grabaciones
+      for (const k of ["skirmishtable.replay.prev", "skirmishtable.replay"]) localStorage.removeItem(k);
+      localStorage.setItem(KEY_PARTIDA, texto);
+    }
+    conocida = at; avisado = false;
+  } catch (e) {
+    console.warn("SkirmishTable: no se pudo guardar la partida", e);
+    if (!avisado) { avisado = true; aviso(T.guardado.noSeGuarda, false, { siempre: true, clave: "guardado" }); }   // una vez: que el jugador lo sepa
+  }
 }
 
 // Al abrir la app: vuelve la partida guardada. true si se restauró.
@@ -69,6 +85,7 @@ export function restaurarPartida() {
     state.sel = null; state.target = null; state.lastShot = null;
     renderMinis(); renderAll();
     if (s.pantalla) restaurarPantalla(s.pantalla);
+    conocida = s.at || 0;
     hint(T.guardado.restaurada);
     return true;
   } catch (e) {
@@ -78,6 +95,30 @@ export function restaurarPartida() {
   }
 }
 export function olvidarPartida() { try { localStorage.removeItem(KEY_PARTIDA); } catch (e) {} }
+
+// Salir de la app guarda al momento, sin esperar; al volver, si hay una partida más nueva que la de esta página, se retoma. Y «atrás»
+// en mitad de una partida no la cierra a la primera: cierra lo que haya abierto o avisa, y solo con otro toque se sale.
+export function wireGuardado() {
+  const ya = () => { if (timer) { clearTimeout(timer); guardarAhora(); } };
+  addEventListener("pagehide", ya);
+  const volver = () => { if (hayPartidaIniciada() && !online() && !state.replay && hayMasNueva()) location.reload(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) ya(); else volver(); });
+  addEventListener("pageshow", ev => { if (ev.persisted) volver(); });
+  let armada = false;
+  // el navegador solo respeta la entrada si nace de un toque: se pone con el siguiente toque en la partida
+  addEventListener("pointerup", () => {
+    if (armada || !hayPartidaIniciada() || online() || !document.getElementById("inicio").hidden) return;
+    armada = true; history.pushState({ partida: 1 }, "");
+  });
+  addEventListener("popstate", () => {
+    if (!armada) return;
+    armada = false; ya();
+    if (online() || !hayPartidaIniciada() || !document.getElementById("inicio").hidden) return;
+    const d = [...document.querySelectorAll("dialog[open]:not(#tirada)")].pop();
+    if (d) d.close();
+    aviso(T.guardado.atras, false, { siempre: true, clave: "atras", ms: 4000 });
+  });
+}
 
 // Botones del menú ⚙: Reiniciar partida y Salir al menú principal
 export function wireMenuPartida() {

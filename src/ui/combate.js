@@ -68,11 +68,11 @@ function ocultar() {
   avisoHooks.alCerrar();          // las cajas de dados se cierran con la escena
 }
 
-function lateral(op, antes, fin, quien) {
+function lateral(op, antes, fin, quien, bando = lado(op)) {
   const r = retrato(op), p0 = pct(antes, op.maxW), p1 = pct(fin, op.maxW);
   const cara = r ? `<img class="ec-cara" src="${r}" alt="">` : `<span class="ec-cara ec-letra">${esc(op.id)}</span>`;
   const grande = r ? `<img class="ec-fig" src="${r}" alt="">` : `<span class="ec-fig ec-letra grande">${esc(op.id)}</span>`;
-  return `<section class="ec-lado ${quien} ${lado(op)}" data-h0="${antes}" data-h1="${fin}">
+  return `<section class="ec-lado ${quien} ${bando}" data-h0="${antes}" data-h1="${fin}">
     <div class="ec-panel">${cara}<div class="ec-nom"><b>${esc(op.id)} · ${esc(op.name)}</b><span class="ec-barra"><i class="${tono(p0)}" style="width:${p0}%" data-a="${p1}"></i></span></div>
       <div class="ec-h"><small>${T.hud.stat.heridas}</small><b>${antes}</b></div></div>
     <div class="ec-mini">${grande}<span class="ec-ped"></span></div></section>`;
@@ -90,15 +90,16 @@ export function escenaCombate(c) {
 function mostrar(c) {
   if (!raiz) { raiz = document.createElement("div"); raiz.id = "escenacombate"; raiz.className = "escenacombate"; raiz.hidden = true; document.body.appendChild(raiz); raiz.addEventListener("click", ev => { if (ev.target.closest(".ec-seguir") && performance.now() >= lista) ocultar(); }); }
   const E = T.escenaCombate, f = c.tipo === "fight";
+  const ba = lado(c.a), bb = lado(c.b) !== ba ? lado(c.b) : ba === "ali" ? "ene" : "ali";   // fuego amigo (Área): el blanco va enfrente igual
   // de pie es un duelo vertical: el aliado abajo y el enemigo arriba (como en el mapa), cada uno con sus dados al lado (ficha.css)
-  raiz.classList.toggle("a-abajo", lado(c.a) === "ali" || lado(c.b) !== "ali");
-  const fila = (t, eti, quien) => `<div class="ec-fila ${quien} ${lado(quien === "a" ? c.a : c.b)}"><span class="ec-eti">${eti}${quien === "a" && c.armas && c.armas[0] ? `<small>${esc(c.armas[0])}</small>` : ""}</span><span class="ec-dados">${t.dice.map((v, i) => dado(v, t.hit, i, t.cd)).join("")}${t.cobertura ? `<span class="ec-extra cob" title="${esc(T.enCurso.cobertura)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l8.4 3v6.2c0 5.2-3.5 8.8-8.4 10.8-4.9-2-8.4-5.6-8.4-10.8V5z"/></svg><small>${esc(T.enCurso.cobCorto)}</small></span>` : ""}${`<span class="ec-extra quitado" title="${esc(T.enCurso.quitado)}">✕</span>`.repeat(t.quitados || 0)}</span>` +
+  raiz.classList.toggle("a-abajo", ba === "ali");
+  const fila = (t, eti, quien) => `<div class="ec-fila ${quien} ${quien === "a" ? ba : bb}"><span class="ec-eti">${eti}${quien === "a" && c.armas && c.armas[0] ? `<small>${esc(c.armas[0])}</small>` : ""}</span><span class="ec-dados">${t.dice.map((v, i) => dado(v, t.hit, i, t.cd)).join("")}${t.cobertura ? `<span class="ec-extra cob" title="${esc(T.enCurso.cobertura)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l8.4 3v6.2c0 5.2-3.5 8.8-8.4 10.8-4.9-2-8.4-5.6-8.4-10.8V5z"/></svg><small>${esc(T.enCurso.cobCorto)}</small></span>` : ""}${`<span class="ec-extra quitado" title="${esc(T.enCurso.quitado)}">✕</span>`.repeat(t.quitados || 0)}</span>` +
     `<span class="ec-cuenta">${(k => E.cuenta(k.crit, k.ok + (t.cobertura ? 1 : 0)))(cuenta(t.dice, t.hit, t.cd))}</span></div>`;
   raiz.innerHTML = `<header class="ec-titulo"><span>${E.titulo[c.tipo]}</span></header>` +
-    lateral(c.a, c.antes[0], c.fin[0], "izq") +
+    lateral(c.a, c.antes[0], c.fin[0], "izq", ba) +
     `<section class="ec-centro"><div class="ec-tapete">${fila(c.atq, f ? E.golpes : E.ataque, "a")}${fila(c.def, f ? E.golpes : E.salvacion, "b")}</div>` +
-    `<div class="ec-paso">${(c.reglas || []).length ? `<div class="ec-reglas">${c.reglas.map((r, i) => `<span style="--n:${i}">${esc(r)}</span>`).join("")}</div>` : ""}<p class="ec-res">${c.resumen}</p>${c.motivo ? `<p class="ec-motivo">${esc(E.motivo(c.motivo))}</p>` : ""}</div></section>` +
-    lateral(c.b, c.antes[1], c.fin[1], "der") +
+    `<div class="ec-paso">${c.paso ? `<p class="ec-blanco">${esc(c.paso)}${lado(c.a) === lado(c.b) ? ` · ${esc(T.disparo.amigoEnArea)}` : ""}</p>` : ""}${(c.reglas || []).length ? `<div class="ec-reglas">${c.reglas.map((r, i) => `<span style="--n:${i}">${esc(r)}</span>`).join("")}</div>` : ""}<p class="ec-res">${c.resumen}</p>${c.motivo ? `<p class="ec-motivo">${esc(E.motivo(c.motivo))}</p>` : ""}</div></section>` +
+    lateral(c.b, c.antes[1], c.fin[1], "der", bb) +
     `<button class="ec-seguir" type="button">${E.continuar}</button>`;
   clearTimeout(salida); clearTimeout(golpe);   // una escena detrás de otra: la anterior ya no la cierra
   lienzo = crearFx(raiz); cargarFx([...(c.armas || []).filter(Boolean).map(n => efectoDeArma(n, c.tipo).fx), cuerpoOp(c.a).sangre, cuerpoOp(c.b).sangre, cuerpoOp(c.a).extra, cuerpoOp(c.b).extra, "chispas", "humo", ...((c.veneno || []).some(Boolean) ? ["icor"] : [])].filter(Boolean));

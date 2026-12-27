@@ -54,7 +54,7 @@ import { wireApaisado } from './ui/apaisado.js';
 import { wireAgenteSel } from './ui/agentesel.js';
 import { wireMenuUnico } from './ui/menuunico.js';
 import { wireNotaVista } from './ui/notavista.js';
-import { programarGuardado, restaurarPartida, wireMenuPartida } from './ui/guardado.js';
+import { programarGuardado, restaurarPartida, wireGuardado, wireMenuPartida } from './ui/guardado.js';
 import { wireFicha } from './ui/ficha.js';
 import { wireIA } from './ui/ia.js';
 import { wireAnimar } from './ui/animar.js';
@@ -164,7 +164,7 @@ wireReplay();                   // record this game; or open a replay (#replay=)
 // la partida guardada vuelve al recargar; si no hay (o no se pudo), pantallas de inicio
 setAlCambiar(programarGuardado);
 restaurarPartida();
-wireMenuPartida();
+wireMenuPartida(); wireGuardado();
 wireInicio();                   // pantallas de inicio: modo, mapa, comandos, despliegue (si no hay partida en la dirección)
 // la mesa 3D es la vista por defecto, salvo durante el despliegue (se despliega en el mapa 2D)
 // al abrir la app con las pantallas de inicio: mapa 2D y nada que bajar; la partida carga la mesa 3D desde la caché

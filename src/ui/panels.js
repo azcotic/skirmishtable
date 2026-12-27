@@ -57,11 +57,11 @@ import { showRoll } from './dicetray.js';
 import { escenaCombate, nombreColor } from './combate.js';
 import { options } from './options.js';
 import { abrirPelea } from './pelea.js';
-import { escenaAbierta, registrarAtaque } from './animar.js';
+import { asentado, escenaAbierta, registrarAtaque } from './animar.js';
 import { sonar } from './sonido.js';
 import { fairNote, rollFor } from '../net/roll.js';
 import { renderMinis } from './minis.js';
-import { G, T, pulg } from '../i18n/es.js';
+import { G, T, pulg, traducirRegla } from '../i18n/es.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { peleaEnPuerta } from '../game/puertas.js';
 import { accionesLegales, agotada, alcanceArma, blancoFueraDeZona, blancoValidoCon, buscadoraAplica, costeAccion, esAutoBlanco, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
@@ -314,34 +314,90 @@ function efectosDisparo(a, b, r, die = null) {
   if (aturdir(b, r.w.rules, r.atkC)) extra += T.disparo.aturdido(b.name);
   return extra;
 }
-// Cada blanco secundario, uno tras otro: su propia tirada (sin decisiones a mitad), sin gastar
-// PA ni usos; Sobrecalentamiento solo se tiró en el principal.
-// caido: el tirador ya está incapacitado (¡Bum! del Garrapato Bomba) y dispara igual
-// el disparo a un secundario, con las repeticiones del arma a elección del jugador (fuera de línea)
-async function tirarSecundario(what, a, b, die) {
-  const w = armaPara(WPN[what.w], a, b, "disparo"), hit = effHit(a, w), atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b, true);
+// Una secuencia de disparo completa fuera de línea, con todas sus decisiones (repeticiones, ardides, habilidades): la del blanco
+// principal y, en Área o Ráfaga, la de cada secundario, que se tira aparte (Reglas básicas). Devuelve el resultado sin aplicarlo.
+async function secuenciaDisparo(what, a, b, die) {
+  let r;
+  // fuera de línea: se puede usar Repetición de mando en el ataque y en la defensa
+  let w = armaPara(WPN[what.w], a, b, "disparo");
+  const hit = effHit(a, w), cd = critDesde(w.rules);
+  const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b, !esDeLaIA(a.team));
   if (await repetirPorArma(a, atk, hit, w, die)) { Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules)); usada(atk, w); }
-  return resolverDisparo(what, w, hit, atk, b, die, null, false);
+  const exitoAtk = v => v !== 1 && (v >= cd || v >= hit), fijos = unosFijos(a, b, atk.dice);   // Piel desollada: los 1 no se repiten
+  if ((await usarDestino([{ team: a.team, nombre: a.name, dados: atk.dice, exito: exitoAtk, fijos }])).length)
+    Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
+  const ctxAtk = T.repeticion.ctxAtaque(atk.crit, w.dmgC, atk.norm, w.dmgN, b.name, effSave(b), !!what.cover, Math.max(0, 3 - numero(w.rules, "Piercing") - (atk.crit ? numero(w.rules, "Piercing Crits") : 0)));
+  if (await repeticionDeMando(a.team, atk.dice, exitoAtk, die, T.repeticion.ataque, a.name, ctxAtk, false, fijos))
+    Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
+  if (aplicarSellos(a, atk.dice, hit, w.rules)) Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));   // Sellos de pureza
+  // Sigilosos: el defensor elige cómo guardar su cobertura (la computadora, sola)
+  // desde aquí, cada decisión enseña lo que sacó el atacante
+  enCurso.tirada = { a: { nombre: a.name, arma: w.name, dados: [...atk.dice], exito: exitoAtk, critico: v => v >= cd } };
+  const conDefensa = () => { enCurso.tirada.d = { nombre: b.name, dados: [...r.dfn.dice], exito: v => v === 6 || (v !== 1 && v >= effSave(b)), cobertura: r.dfn.cover, quitados: Math.max(0, 3 - r.dfn.dice.length - (r.dfn.cover ? 1 : 0)) }; enCurso.tirada.dano = r.dmg; enCurso.tirada.vida = b.wounds; };
+  const sig = opcionesSigilosos(b, w, what);
+  if (sig.length && !esDeLaIA(b.team))
+    what.sigilo = await elegirSigilosos({ quien: b.name, atacante: a.name, ids: sig, ataque: { crit: atk.crit, norm: atk.norm + certera(what, w) } });
+  if (habilidadDisponible(b, "danoNormal") && !esDeLaIA(b.team)) what.aura = false;   // la ventana decide
+  await ventanaArdides('antesDefensa', { a, b, w, what, atk, hit, die });     // Sello del Caos (Expoliagores Impíos)
+  if (what.sello) w = sinUnaPenetracion(w);
+  r = resolverDisparo(what, w, hit, atk, b, die);
+  // lo que sacó el atacante y cuánto cambiaría el daño si la repetición sale bien
+  const siNormal = r.dev + bloquear(r.atkN, r.atkC, r.dfn.norm + 1, r.dfn.crit, w.dmgN, w.dmgC).dmg;
+  const siCritico = r.dev + bloquear(r.atkN, r.atkC, r.dfn.norm, r.dfn.crit + 1, w.dmgN, w.dmgC).dmg;
+  const ctxDfn = T.repeticion.ctxDefensa(a.name, r.atkC, w.dmgC, r.atkN, w.dmgN, r.dev, r.dmg, siNormal, siCritico);
+  const dfn = [...r.dfn.dice];
+  if (dfn.length && await repeticionDeMando(b.team, dfn, v => v === 6 || (v !== 1 && v >= effSave(b)), die, T.repeticion.defensa, b.name, ctxDfn, siCritico === r.dmg))
+    r = resolverDisparo(what, w, hit, atk, b, die, dfn, r.hotDado);
+  conDefensa();
+  // Fisiología transhumana: tras la defensa, un éxito normal se guarda como crítico
+  if ((await ventanaArdides('trasDefensa', { a, b, w, r, what })).length) r = resolverDisparo(what, w, hit, atk, b, die, [...r.dfn.dice], r.hotDado);
+  // Aura de hierro: un dado normal va a hacerle daño: ¿lo ignora?
+  if (r.auraPosible && what.aura === false && await preguntarHabilidad("aura", [a.name, w.dmgN], b.name)) {
+    what.aura = true;
+    r = resolverDisparo(what, w, hit, atk, b, die, [...r.dfn.dice], r.hotDado);
+  }
+  // Ardides de tiroteo al recibir daño (p. ej. Todo es polvo): cuántos dados normales llegan
+  const resto = r.aura ? { n: 0, c: 0 } : bloquear(r.atkN, r.atkC, r.dfn.norm, r.dfn.crit, w.dmgN, w.dmgC);
+  conDefensa();
+  await ventanaArdides('recibirDano', { a, b, w, r, normales: resto.n, criticos: resto.c });
+  enCurso.tirada = null;
+  return r;
 }
-async function disparosSecundarios(a, what, lista, caido = false) {
-  for (const s of lista) {
+// Cada blanco secundario, uno tras otro: su propia secuencia, con su escena de combate, sin gastar PA ni usos; Sobrecalentamiento solo se
+// tira en el principal. La siguiente espera a que se cierre la escena de la anterior.
+// caido: el tirador ya está incapacitado (¡Bum! del Garrapato Bomba) y dispara igual
+// la escena de un disparo ya resuelto; paso: «Blanco 2 de 3 · Área 2″» cuando el arma alcanza a varios
+function escenaDisparo(a, b, r, what, vidaAntes, line, paso = "") {
+  return escenaCombate({ tipo: "shoot", paso, a, b, atq: { dice: r.atk.dice, hit: r.hit, cd: critDesde(r.w.rules) }, def: { dice: r.dfn.dice, hit: effSave(b), cobertura: r.dfn.cover, quitados: Math.max(0, 3 - r.dfn.dice.length - (r.dfn.cover ? 1 : 0)) }, antes: vidaAntes, armas: [r.w.name, null],
+      veneno: [false, line.includes(T.disparo.terrotoxinas(b.name)) || line.includes(T.plaga.ficha(b.name))],
+      reglas: sellos([r.atk.usoRegla, ...r.notes].filter(Boolean), r.w, WPN[what.w], r.atk.dice, [line.includes(T.disparo.aturdido(b.name)) ? T.sellos.aturde : "", line.includes(T.disparo.terrotoxinas(b.name)) || line.includes(T.plaga.ficha(b.name)) ? T.sellos.envenena : ""]), resumen: T.escenaCombate.dispara(nombreColor(a), nombreColor(b), r.dmg) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : isInjured(b) ? T.escenaCombate.lesionado(nombreColor(b)) : "") });
+}
+// «Área 2″» o «Ráfaga 2″» si el arma alcanza a más de uno
+export function reglaArea(w) { const x = (w ? w.rules : []).find(q => /^(Blast|Torrent)\b/.test(q)); return x ? traducirRegla(x) : ""; }
+async function disparosSecundarios(a, what, lista, caido = false, regla = "") {
+  for (const [k, s] of lista.entries()) {
     const b = OPS.find(o => o.id === s.id);
     if ((!a.alive && !caido) || !b || !b.alive) continue;
+    if (!online()) { await asentado(); if (!b.alive) continue; }
     const w2 = { k: "shoot", by: a.id, at: b.id, w: what.w, acc: s.acc, obsc: s.obsc, cover: s.cover, sec: what.at, ...(s.alto ? { alto: true } : {}) };
     await new Promise(fin => {
       const why = rollFor(w2, async (die, done, n) => {
-        const r = n != null || online() || esDeLaIA(a.team) ? shootRoll(w2, a, b, die) : await tirarSecundario(w2, a, b, die);
+        const r = n != null || online() ? shootRoll(w2, a, b, die) : await secuenciaDisparo(w2, a, b, die);
         if (!r) { fin(); return; }
+        const vidaAntes = [a.wounds, b.wounds];
         showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
         showRoll(r.dfn.dice, effSave(b), b.team, T.disparo.tiradaDef(b.name, r.dfn.cover));
         b.wounds = Math.max(0, b.wounds - r.dmg);
+        if (a.team !== b.team) a.danoHecho = (a.danoHecho || 0) + vidaAntes[1] - b.wounds;
         const reanimador = b.wounds === 0 && !r.semilla ? reanimarCC(b, [what.at, ...lista.map(x => x.id)]) : null;   // Reanimar
         if (r.semilla) b.semillaUsada = true;     // Semilla de renacimiento (r.dmg ya la cuenta)
+        if (r.aura) gastarHabilidad(b, "aura");
         let line = (reanimador ? T.canoptico.logReanimar(reanimador.name, b.name) + ' ' : '') + `${T.disparo.secundario} ` + T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
-        if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; }
+        if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; if (a.team !== b.team) alIncapacitar(a, b); }
         else if (isInjured(b)) line += T.heridas.lesionado;
         line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die) + trasDisparoCC(a, b, r, die);
-        logLine(line + fairNote(n), r.dmg > 0, true);
+        const escena = escenaDisparo(a, b, r, what, vidaAntes, line, T.escenaCombate.blanco(k + 2, lista.length + 1, regla));
+        logLine(line + fairNote(n), r.dmg > 0, !escena);
         rolled(n, done);
         if (reanimador && b.alive) correrReanimado(b, reanimador, { terminar: o => endActivation(o), esIA: s => esDeLaIA(s) });
         fin();
@@ -460,49 +516,7 @@ export async function doShoot() {
     let r;
     if (n != null || online()) r = shootRoll(what, a, b, die);   // en línea: sin decisiones a mitad de tirada
     else {
-      // fuera de línea: se puede usar Repetición de mando en el ataque y en la defensa
-      let w = armaPara(WPN[what.w], a, b, "disparo");
-      const hit = effHit(a, w), cd = critDesde(w.rules);
-      const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b, !esDeLaIA(a.team));
-      if (await repetirPorArma(a, atk, hit, w, die)) { Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules)); usada(atk, w); }
-      const exitoAtk = v => v !== 1 && (v >= cd || v >= hit), fijos = unosFijos(a, b, atk.dice);   // Piel desollada: los 1 no se repiten
-      if ((await usarDestino([{ team: a.team, nombre: a.name, dados: atk.dice, exito: exitoAtk, fijos }])).length)
-        Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
-      const ctxAtk = T.repeticion.ctxAtaque(atk.crit, w.dmgC, atk.norm, w.dmgN, b.name, effSave(b), !!what.cover, Math.max(0, 3 - numero(w.rules, "Piercing") - (atk.crit ? numero(w.rules, "Piercing Crits") : 0)));
-      if (await repeticionDeMando(a.team, atk.dice, exitoAtk, die, T.repeticion.ataque, a.name, ctxAtk, false, fijos))
-        Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
-      if (aplicarSellos(a, atk.dice, hit, w.rules)) Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));   // Sellos de pureza
-      // Sigilosos: el defensor elige cómo guardar su cobertura (la computadora, sola)
-      // desde aquí, cada decisión enseña lo que sacó el atacante
-      enCurso.tirada = { a: { nombre: a.name, arma: w.name, dados: [...atk.dice], exito: exitoAtk, critico: v => v >= cd } };
-      const conDefensa = () => { enCurso.tirada.d = { nombre: b.name, dados: [...r.dfn.dice], exito: v => v === 6 || (v !== 1 && v >= effSave(b)), cobertura: r.dfn.cover, quitados: Math.max(0, 3 - r.dfn.dice.length - (r.dfn.cover ? 1 : 0)) }; enCurso.tirada.dano = r.dmg; enCurso.tirada.vida = b.wounds; };
-      const sig = opcionesSigilosos(b, w, what);
-      if (sig.length && !esDeLaIA(b.team))
-        what.sigilo = await elegirSigilosos({ quien: b.name, atacante: a.name, ids: sig, ataque: { crit: atk.crit, norm: atk.norm + certera(what, w) } });
-      if (habilidadDisponible(b, "danoNormal") && !esDeLaIA(b.team)) what.aura = false;   // la ventana decide
-      await ventanaArdides('antesDefensa', { a, b, w, what, atk, hit, die });     // Sello del Caos (Expoliagores Impíos)
-      if (what.sello) w = sinUnaPenetracion(w);
-      r = resolverDisparo(what, w, hit, atk, b, die);
-      // lo que sacó el atacante y cuánto cambiaría el daño si la repetición sale bien
-      const siNormal = r.dev + bloquear(r.atkN, r.atkC, r.dfn.norm + 1, r.dfn.crit, w.dmgN, w.dmgC).dmg;
-      const siCritico = r.dev + bloquear(r.atkN, r.atkC, r.dfn.norm, r.dfn.crit + 1, w.dmgN, w.dmgC).dmg;
-      const ctxDfn = T.repeticion.ctxDefensa(a.name, r.atkC, w.dmgC, r.atkN, w.dmgN, r.dev, r.dmg, siNormal, siCritico);
-      const dfn = [...r.dfn.dice];
-      if (dfn.length && await repeticionDeMando(b.team, dfn, v => v === 6 || (v !== 1 && v >= effSave(b)), die, T.repeticion.defensa, b.name, ctxDfn, siCritico === r.dmg))
-        r = resolverDisparo(what, w, hit, atk, b, die, dfn, r.hotDado);
-      conDefensa();
-      // Fisiología transhumana: tras la defensa, un éxito normal se guarda como crítico
-      if ((await ventanaArdides('trasDefensa', { a, b, w, r, what })).length) r = resolverDisparo(what, w, hit, atk, b, die, [...r.dfn.dice], r.hotDado);
-      // Aura de hierro: un dado normal va a hacerle daño: ¿lo ignora?
-      if (r.auraPosible && what.aura === false && await preguntarHabilidad("aura", [a.name, w.dmgN], b.name)) {
-        what.aura = true;
-        r = resolverDisparo(what, w, hit, atk, b, die, [...r.dfn.dice], r.hotDado);
-      }
-      // Ardides de tiroteo al recibir daño (p. ej. Todo es polvo): cuántos dados normales llegan
-      const resto = r.aura ? { n: 0, c: 0 } : bloquear(r.atkN, r.atkC, r.dfn.norm, r.dfn.crit, w.dmgN, w.dmgC);
-      conDefensa();
-      await ventanaArdides('recibirDano', { a, b, w, r, normales: resto.n, criticos: resto.c });
-      enCurso.tirada = null;
+      r = await secuenciaDisparo(what, a, b, die);
     }
     const vidaAntes = [a.wounds, b.wounds];   // para la escena de combate
     showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
@@ -528,12 +542,10 @@ export async function doShoot() {
     line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die);     // Devastadora con distancia, Aturdidora
     if (reanimador) line += T.canoptico.logReanimar(reanimador.name, b.name);
     line += trasDisparoCC(a, b, r, die);  // Círculo Canóptico: Destierro dimensional, Defensa agresiva, Cambiafases
-    const escena = escenaCombate({ tipo: "shoot", a, b, atq: { dice: r.atk.dice, hit: r.hit, cd: critDesde(r.w.rules) }, def: { dice: r.dfn.dice, hit: effSave(b), cobertura: r.dfn.cover, quitados: Math.max(0, 3 - r.dfn.dice.length - (r.dfn.cover ? 1 : 0)) }, antes: vidaAntes, armas: [r.w.name, null],
-      veneno: [false, line.includes(T.disparo.terrotoxinas(b.name)) || line.includes(T.plaga.ficha(b.name))],
-      reglas: sellos([r.atk.usoRegla, ...r.notes].filter(Boolean), r.w, WPN[what.w], r.atk.dice, [line.includes(T.disparo.aturdido(b.name)) ? T.sellos.aturde : "", line.includes(T.disparo.terrotoxinas(b.name)) || line.includes(T.plaga.ficha(b.name)) ? T.sellos.envenena : ""]), resumen: T.escenaCombate.dispara(nombreColor(a), nombreColor(b), r.dmg) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : isInjured(b) ? T.escenaCombate.lesionado(nombreColor(b)) : "") });
+    const escena = escenaDisparo(a, b, r, what, vidaAntes, line, secundarios.length ? T.escenaCombate.blanco(1, secundarios.length + 1, reglaArea(w)) : "");
     logLine(line + fairNote(n), r.dmg > 0, !escena);   // también en un aviso en pantalla (si no hay escena de combate)
     rolled(n, done);
-    if (secundarios.length) await disparosSecundarios(a, what, secundarios, auto);
+    if (secundarios.length) await disparosSecundarios(a, what, secundarios, auto, reglaArea(w));
     if (reanimador && b.alive) correrReanimado(b, reanimador, { terminar: o => endActivation(o), esIA: s => esDeLaIA(s) });   // Explosiva*: el Área estalla aunque él ya cayera
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
