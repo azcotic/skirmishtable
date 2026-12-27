@@ -53,7 +53,8 @@ registrarComandos();              // perfiles reales de Garra Némesis y Aquelar
 import { cancelMode } from './ui/panels.js';
 import * as table3d from './view3d/table3d.js';
 import * as rules from './rules/index.js';
-import { minis, onMinisChange, pausarRetratos2D } from './view3d/units.js';
+import { minis, miniaturasPendientes, onMinisChange, pausarRetratos2D } from './view3d/units.js';
+import { progress as progresoModelos } from './view3d/models.js';
 import { onRetrato } from './view3d/retratos.js';
 import { TTS_TEAMS } from './data/tts-teams.js';
 import { aplicarTextos } from './i18n/aplicar.js';
@@ -143,4 +144,6 @@ if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 // Debug/test handle: live views of the engine modules and UI state, for the browser
 // console and the Playwright tests (e.g. skirmishtable.movement.findPath(...)).
 revisarRuta();                  // si la dirección es #/encuadres (solo desarrollo)
-window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState };
+window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState,
+  // solo lectura, para el banco de rendimiento (scripts/rendimiento.mjs): bytes de la mesa 3D y miniaturas pendientes
+  rendimiento: { modelos: progresoModelos, miniaturasPendientes } };
