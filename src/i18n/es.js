@@ -294,7 +294,7 @@ export const T = {
     deshacerTitulo: 'Deshace la última acción confirmada',
     reiniciar: 'Reiniciar',
     nueva: 'Nueva partida',
-    nuevaTitulo: 'Vuelve a las pantallas de inicio: modo, zona de aniquilación, comandos y despliegue',
+    nuevaTitulo: 'Vuelve a la pantalla de inicio: desde ahí puedes continuar esta partida o empezar otra',
     regla: 'Regla',
     reglaTitulo: 'Medición libre: toca dos puntos',
   },
@@ -659,6 +659,22 @@ export const T = {
     verMesa: 'Ver la mesa',
   },
 
+  // pantalla de inicio (src/ui/portada.js): jugar en un toque; todo lo demás, en «Personalizar»
+  portada: {
+    sub: 'Kill Team (2024) · Reglas breves',
+    queJuegas: 'Lo que vas a jugar',
+    recomendados: 'Comandos recomendados', ultima: 'Tu última partida',
+    jugarIA: 'Jugar contra la computadora', jugarSolo: 'Jugar en este dispositivo', jugarLinea: 'Jugar con un amigo en línea',
+    tu: 'Tú', computadora: 'Computadora', amigoLinea: 'Tu amigo (en línea)', amigoAqui: 'Tu amigo (aquí)', vs: 'contra',
+    contra: (a, b) => `${a} contra ${b}`,
+    despliegueTurnos: 'Despliegue por turnos', despliegueAzar: 'Despliegue al azar',
+    cambiar: 'Cambiar', cambiarTitulo: 'Elige otros comandos, agentes, mapa y opciones',
+    masOpciones: 'Más opciones',
+    continuar: 'Continuar partida', continuarDesc: 'Sigue donde la dejaste.',
+    amigo: 'Jugar con un amigo', amigoDesc: 'En línea con un enlace, o los dos en este dispositivo.',
+    personalizar: 'Personalizar', personalizarDesc: 'Facción, comando, agentes, equipo, mapa y misión.',
+    aprender: 'Aprender a jugar', aprenderDesc: 'Lecciones cortas: mover, cobertura, disparar y combatir.', pronto: 'Pronto',
+  },
   // flujo de inicio (src/ui/inicio.js, modomapa.js, facciones.js, formacion.js): modo + mapa, facción, formación, aviso
   modoMapa: {
     titulo: 'Prepara la partida', modoTitulo: 'Modo de juego', mapaTitulo: 'Zona de aniquilación', pronto: 'Pronto',
