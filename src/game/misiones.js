@@ -294,7 +294,7 @@ export function aplicarAccion(m, accion, ctx, blanco, destino = null) {
       } else { const c = (m.cargas || []).find(k => k.id === blanco); if (c) c.lleva = ctx.opId; }
       break;
     }
-    case 'misionDejar': { const c = (m.cargas || []).find(k => k.id === blanco); if (c) Object.assign(c, { lleva: null, x: ctx.x, y: ctx.y }); break; }
+    case 'misionDejar': { const c = (m.cargas || []).find(k => k.id === blanco); if (c) Object.assign(c, { lleva: null, x: ctx.x, y: ctx.y, z: ctx.z || 0 }); break; }
   }
   if (r.revela && tacticaDe(m, t) === opDeAccion(accion)) m.tacRev[t] = true;
   return r;
@@ -304,9 +304,9 @@ export const extraRecogerObjetivo = tp => tp <= 2 ? 2 : tp === 3 ? 1 : 0;
 // las cargas que lleva el agente `opId`
 export const cargasDe = (m, opId) => (m && m.cargas || []).filter(c => c.lleva === opId);
 // quien lo lleva lo suelta donde está (al caer)
-export function soltarCargas(m, opId, x, y) {
+export function soltarCargas(m, opId, x, y, z = 0) {
   let n = 0;
-  for (const c of m.cargas || []) if (c.lleva === opId) { Object.assign(c, { lleva: null, x, y }); n++; }
+  for (const c of m.cargas || []) if (c.lleva === opId) { Object.assign(c, { lleva: null, x, y, z }); n++; }
   return n;
 }
 
@@ -372,7 +372,7 @@ export function alBaja(m, ev) {
   if (!m.bajasTac) m.bajasTac = [m.bajas.slice(), m.bajas.slice()];   // misión de antes: lo ya contado, contado
   if (!m.bajas.includes(ev.id)) {
     m.bajas = [...m.bajas, ev.id];
-    soltarCargas(m, ev.id, ev.x, ev.y);
+    soltarCargas(m, ev.id, ev.x, ev.y, ev.z);
   }
   if (!aprobadas(m)) return r;
   const v = ev.team, k = 1 - v, dis = ev.disputados || [], mata = ev.asesino && ev.asesino.team === k ? ev.asesino : null;
@@ -600,7 +600,7 @@ export function limpiarMision(x) {
   m.sig = ent(x.sig, 999);
   const num = v => typeof v === 'number' && Number.isFinite(v) ? Math.max(-5, Math.min(100, v)) : 0;
   m.cargas = Array.isArray(x.cargas) ? x.cargas.filter(c => c && okId(c.id) && ['obj', 'intel', 'recup', 'estandarte'].includes(c.tipo)).slice(0, 40)
-    .map(c => ({ id: c.id, tipo: c.tipo, dueno: bando(c.dueno), obj: okId(c.obj) ? c.obj : null, x: num(c.x), y: num(c.y), lleva: okId(c.lleva) ? c.lleva : null })) : [];
+    .map(c => ({ id: c.id, tipo: c.tipo, dueno: bando(c.dueno), obj: okId(c.obj) ? c.obj : null, x: num(c.x), y: num(c.y), ...(c.z ? { z: num(c.z) } : {}), lleva: okId(c.lleva) ? c.lleva : null })) : [];
   m.orbe = okId(x.orbe) ? x.orbe : null;
   m.datos = mapa(x.datos, v => ent(v, 9));
   m.compilado = lista(x.compilado); m.compilados = dos(x.compilados, v => ent(v, 30));

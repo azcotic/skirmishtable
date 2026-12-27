@@ -55,7 +55,7 @@ function ajustarObjetivos(lista) {
     const c = cs.find(k => k.obj === o.id);
     if (!c) return o;
     const p = c.lleva ? opPorId(c.lleva) : null;
-    return p ? { ...o, x: p.x, y: p.y } : { ...o, x: c.x, y: c.y };
+    return p ? { ...o, x: p.x, y: p.y, z: p.z || 0 } : { ...o, x: c.x, y: c.y, z: c.z || 0 };   // a su altura: arriba si lo lleva o lo dejó en un piso
   });
 }
 // un objetivo cargado lo controla el bando de quien lo lleva
@@ -76,7 +76,7 @@ export function ctxDe(op, accion = null) {
     if (c.lleva || c.tipo === 'obj' || (c.tipo !== 'estandarte' && c.dueno !== t)) continue;
     if (dist(op.x, op.y, c.x, c.y) - opR(op) - R_MARCADOR <= CTRL + 1e-9 && controlMarcador(c).controla === t) recogibles.push(c.id);
   }
-  return { tp: tray.tp, team: t, opId: op.id, x: op.x, y: op.y, orden: op.order, enRango, recogibles,
+  return { tp: tray.tp, team: t, opId: op.id, x: op.x, y: op.y, z: op.z || 0, orden: op.order, enRango, recogibles,
     lleva: MG.cargasDe(m, op.id).map(c => c.id), recogio: (op.used || []).includes('unica:misionRecoger'),
     terrRival: MG.enTerritorio(g, 1 - t, op.x, op.y, R_MARCADOR), bordeOk: MG.aBordeNeutral(g, op.x, op.y) > 5 + R_MARCADOR,
     blancos: accion === 'misionExplorar' ? OPS.filter(e => enMesa(e) && e.team !== t && e.ready && opGap(op, e) > 6 && ven(op, e)).map(e => e.id) : [],
@@ -128,7 +128,7 @@ function vigilarBajas() {
     if (o.alive) { if (m.bajas.includes(o.id)) { MG.alVolver(m, o.id); cambio = true; } continue; }
     if (!MG.bajaPendiente(m, o.id)) continue;   // (en línea, lo de una táctica que aquí no se conoce lo cuenta su dueño)
     const k = o.incapacitadoPor ? opPorId(o.incapacitadoPor) : (state.sel && state.sel.team !== o.team ? state.sel : null);
-    const ev = { id: o.id, team: o.team, maxW: o.maxW || 0, prescindible: prescindible(o), x: o.x, y: o.y,
+    const ev = { id: o.id, team: o.team, maxW: o.maxW || 0, prescindible: prescindible(o), x: o.x, y: o.y, z: o.z || 0,
       disputados: OBJECTIVES.filter(ob => enRangoDe(o, ob)).map(ob => ob.id),
       asesino: k ? { id: k.id, team: k.team } : null,
       asesinoCercaZona: !!k && MG.aZona(g, o.team, k.x, k.y, opR(k)) <= 6 + 1e-9 };

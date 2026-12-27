@@ -141,6 +141,14 @@ Todo son unas pocas distancias por destino: no encarece la búsqueda.
 **Explicación**: `razon.mision` y `razon.meta` llevan el motivo; lo que viene de su táctica solo se escribe en el
 registro si ya la reveló, para no delatarla.
 
+#### Pisos superiores (ya implementado: `destinosArriba`, `amenazasArriba` y `capa` en cada paso)
+
+Además del suelo, mira hasta 5 sitios de los 2 pisos más cercanos a los que llega de verdad (campo de rutas del motor, con lo que
+cuesta trepar). No hay premio por subir: el valor sale del daño esperado desde esa altura (Certera, blancos que abajo no se ven)
+y del riesgo en ese piso (quién puede subir a cargarle, quién ya lo tiene a tiro). Terminar arriba sin disparar cuesta
+`arriba` (1) y desde arriba no se controla ningún objetivo, así que baja en cuanto le conviene. También carga a quien esté
+en un piso. Lo que se ve desde cada sitio se calcula una vez por decisión y sirve para todos sus agentes.
+
 4. **Explicación**: el plan elegido guarda sus 2–3 términos más grandes para escribir el porqué en el registro.
 
 ### Probabilidades de dados (sin simular)
