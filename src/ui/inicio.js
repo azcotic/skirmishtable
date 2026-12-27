@@ -53,6 +53,8 @@ import { d6 } from '../engine/dice.js';
 import { showRoll } from './dicetray.js';
 import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
 import { elegirTacticaSecreta, faltanGambitos, gambitosIA, gambitosMisionHTML, revelarCritica, tacticaIA, usarGambitoMision } from './misiones.js';
+import { pantallaArdides } from './pantalla-ardides.js';
+import { sprite } from './sprites.js';
 import { pausarRetratos2D, prepararMesaDeFondo, setPick } from '../view3d/units.js';
 import { precargar, precargarMapa } from '../view3d/models.js';
 import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
@@ -301,6 +303,8 @@ const nombreComando = id => id ? (TTS_TEAMS.find(t => t.id === id) || {}).name |
 const nombreMapa = k => MAPS[k] ? MAPS[k].name : k;
 
 // una opción grande: título, descripción y valor
+// la pantalla de ardides: la carta elegida (data-v) y la pestaña abierta (null: la que haga falta)
+let cartaAr = null, pestanaAr = null, pasoAr = null;
 const opcion = (v, titulo, desc = "", { activa = false, deshabilitada = false, extra = "" } = {}) =>
   `<button class="pant-op${activa ? " activa" : ""}" data-v="${esc(v)}"${deshabilitada ? " disabled" : ""}>` +
   `<span class="pant-op-t">${titulo}</span>${desc ? `<span class="pant-op-d">${desc}</span>` : ""}${extra}</button>`;
@@ -372,7 +376,7 @@ function contenido() {
     case "tacticas0": case "tacticas1": {      // tácticas de capítulo: primaria y luego secundaria (distintas)
       const s = +paso.slice(-1), c = comandoPorId(eleccion.comando[s]), t = eleccion.tacticas[s], F = T.tacticas;
       const segunda = !!t[0];
-      const html = c.tacticas.map(x => opcion("t:" + x.id, esc(x.nombre), esc(F.desc[x.id] || ""),
+      const html = c.tacticas.map(x => opcion("t:" + x.id, sprite(x.id, c.id) + esc(x.nombre), esc(F.desc[x.id] || ""),
         { activa: false, deshabilitada: segunda && x.id === t[0] })).join("");
       return { titulo: segunda ? F.tituloSecundaria : F.tituloPrimaria,
         sub: segunda ? F.subSecundaria(esc(c.tacticas.find(x => x.id === t[0]).nombre)) : F.subPrimaria, html };
@@ -482,14 +486,13 @@ function contenido() {
       const E = T.estrategia, lado = ladoTiroteo, mio = mayControl({ team: lado }) && !esDeLaIA(lado);
       const t = teamOf(lado), lista = (t && ARDIDES[t.id] && ARDIDES[t.id].tiroteo) || [];
       const usados = (tray.ardidesT && tray.ardidesT[lado]) || [];
-      const html = (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
+      const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardidesT");
-        return opcion("ardidT:" + n, esc(n), `${T.ardidDescDe(n, t.id) ? esc(T.ardidDescDe(n, t.id)) + "<br>" : ""}${usado ? E.ardidUsado : coste < base ? T.ardidesAM.heroicoCoste : E.ardidCoste}`,
-          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste)) });
-      }).join("")) + `<p class="pant-nota">${E.repeticionNota}</p>`;
-      const otro = control.ia === null ? `<button class="pant-secundario" id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
-      return { titulo: `${E.titulo(tray.tp)} · ${E.tiroteoTitulo}`, sub: E.tiroteoSub(esc(bando(lado)), tray.cp[lado]), html,
-        principal: `<button class="pant-jugar" id="pantmesa">${E.volverMesa}</button>${otro}` };
+        return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste) };
+      });
+      const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
+      return { propio: pantallaArdides({ titulo: E.tiroteoTitulo, equipo: `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}`, comando: t && t.id, pm: tray.cp[lado], cartas, elegida: cartaAr,
+        bloqueado: !mio, nota: T.pantallaArdides.notaTiroteo, botones: `<button id="pantmesa">${T.pantallaArdides.volver}</button>${otro}` }) };
     }
     case "ardidesA": case "ardidesB": {
       const E = T.estrategia, lado = ordenArdides[paso === "ardidesA" ? 0 : 1], mio = mayControl({ team: lado });
@@ -503,37 +506,31 @@ function contenido() {
         + (bandoConPlata(lado) ? opcion("plata", esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "")
         // ¡Al ataque! (Expoliagores Impíos): gambito del Cuernoférreo, Correr libre para un grupo de Expoliagores
         + (tieneAlAtaque(lado) ? opcion("fg:alataque", esc(T.fellgor.alAtaqueNombre), esc(T.fellgor.alAtaqueDesc), { activa: alAtaqueUsado(lado), deshabilitada: !mio || !puedeAlAtaque(lado) }) : "");
-      const html = gambito + (!lista.length ? `<p class="pant-nota">${E.sinArdides}</p>` : lista.map(n => {
+      const c = comandoPorId(t && t.id);
+      const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardides");
-        // qué hace (si lo sabemos) y, para El destino es mi arma, los dados que guardó
-        const desc = `${T.ardidDescDe(n, t.id) ? esc(T.ardidDescDe(n, t.id)) + "<br>" : ""}${usado ? E.ardidUsado : coste < base ? T.ardidesAM.heroicoCoste : E.ardidCoste}` +
-          (usado && n === ARDID.destino ? ` · ${T.destino.guardados(dadosGuardados(lado))}` : "");
-        const op = opcion("ardid:" + n, esc(n), desc,
-          { activa: usado, deshabilitada: !mio || (!usado && !puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, coste)) });
-        // Doctrina de combate: una vez usado, se elige la doctrina
+        const carta = { v: "ardid:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, coste) };
         if (usado && n === ARDID.destino) {   // los dos dados: se lanzan con un botón y se ven en pantalla
           const d = dadosGuardados(lado);
-          if (!d.length) return op + `<div class="pant-grupo">${opcion("destino:tirar", T.destino.lanzar, T.destino.lanzarDesc, { deshabilitada: !mio })}</div>`;
-          return op + `<div class="pant-dados"><span class="eq${lado}">${T.destino.titulo} <b>${d[0]}</b></span><span class="eq${lado}"><b>${d[1]}</b></span></div>` +
-            `<p class="pant-nota">${d[0] + d[1] < 9 ? T.destino.bajoNota : T.destino.altoNota}</p>`;
+          carta.extra = !d.length ? opcion("destino:tirar", T.destino.lanzar, T.destino.lanzarDesc, { deshabilitada: !mio })
+            : `<div class="pant-dados"><span class="eq${lado}">${T.destino.titulo} <b>${d[0]}</b></span><span class="eq${lado}"><b>${d[1]}</b></span></div><p class="ar-nota">${d[0] + d[1] < 9 ? T.destino.bajoNota : T.destino.altoNota}</p>`;
         }
-        if (usado && n === ARDID.flexibles) {
-          const c = comandoPorId(teamOf(lado) && teamOf(lado).id), prim = (tray.tacticas && tray.tacticas[lado] || [])[0];
-          const ahora = tacticasDeBando(lado)[1];
-          return op + (c && c.tacticas ? `<div class="pant-grupo"><h3>${T.tacticas.flexTitulo}</h3>` +
-            c.tacticas.filter(x => x.id !== prim).map(x => opcion("flex:" + x.id, esc(x.nombre), "", { activa: ahora === x.id, deshabilitada: !mio })).join("") + "</div>" : "");
+        if (usado && n === ARDID.flexibles && c && c.tacticas) {
+          const prim = (tray.tacticas && tray.tacticas[lado] || [])[0], ahora = tacticasDeBando(lado)[1];
+          carta.variantes = { titulo: T.tacticas.flexTitulo, lista: c.tacticas.filter(x => x.id !== prim).map(x => ({ v: "flex:" + x.id, id: x.id, nombre: x.nombre, activa: ahora === x.id })) };
         }
-        if (!(usado && n === ARDID.doctrina)) return op;
-        return op + `<div class="pant-grupo"><h3>${T.doctrinas.titulo}</h3>` +
-          DOCTRINAS.map(d => opcion("doc:" + d, esc(T.doctrinas[d]), "", { activa: doctrina(lado) === d, deshabilitada: !mio })).join("") + "</div>";
-      }).join(""));
+        // Doctrina de combate: una vez usado, se elige la doctrina
+        if (usado && n === ARDID.doctrina) carta.variantes = { titulo: T.doctrinas.titulo, lista: DOCTRINAS.map(d => ({ v: "doc:" + d, id: d, nombre: T.doctrinas[d], activa: doctrina(lado) === d })) };
+        return carta;
+      });
       const ultimo = paso === "ardidesB";
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
       const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
-      return { titulo: `${E.titulo(tray.tp)} · ${E.ardidesTitulo}`,
-        sub: mio ? E.ardidesSub(esc(bando(lado)), tray.cp[lado]) : E.esperaArdides(esc(TEAMNAME[lado])), html: notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + html,
-        principal: mio ? `<button class="pant-jugar" id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo ? E.aTiroteo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" };
+      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito;
+      return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, pm: tray.cp[lado], cartas, elegida: cartaAr,
+        gambitos, pestana: pestanaAr || (faltaMision ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
+        botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
     case "fin": {
       const F = T.fin, r = resultadoFinal();
@@ -574,7 +571,15 @@ function render() {
   el.classList.remove("inicio-nuevo");
   // armar el comando cuenta como el paso de su configuración, para los puntos de progreso
   const orden = flujo ? ORDEN_NUEVO : ORDEN;
-  const c = contenido(), i = orden.indexOf(/^(elegir|faccion|tacticas|saurios|equipo|granadas)/.test(paso) ? "plantilla" + paso.slice(-1) : paso);
+  if (paso !== pasoAr) { pasoAr = paso; cartaAr = pestanaAr = null; }
+  const c = contenido();
+  if (c.propio) {   // pantalla con marcado propio (pantalla-ardides.js); al redibujar conserva lo desplazado de su parte interior
+    const y = [".ar-det", ".ar-gambitos"].map(q => (el.querySelector(q) || {}).scrollTop || 0);
+    el.innerHTML = c.propio;
+    [".ar-det", ".ar-gambitos"].forEach((q, k) => { const x = el.querySelector(q); if (x) x.scrollTop = y[k]; });
+    return;
+  }
+  const i = orden.indexOf(/^(elegir|faccion|tacticas|saurios|equipo|granadas)/.test(paso) ? "plantilla" + paso.slice(-1) : paso);
   const puntos = i < 0 ? "" : orden.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
   el.innerHTML = `<div class="pant" data-paso="${paso}">
     <div class="pant-cab">
@@ -1078,6 +1083,8 @@ export function wireInicio() {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
     if (b.id === "pantatras") return atras();
+    if (b.dataset.ar) { cartaAr = b.dataset.ar; const d = el.querySelector(".ar-det"); if (d) d.scrollTop = 0; return render(); }
+    if (b.dataset.artab) { pestanaAr = b.dataset.artab; return render(); }
     if (flujo && PASOS_NUEVOS.test(paso)) return accionNuevo(b);
     if (b.id === "pantequipo") {
       const s = +paso.slice(-1);

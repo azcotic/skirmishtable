@@ -8,6 +8,7 @@
  * Aquí solo se construye el HTML y se aplican las acciones al borrador (src/game/formacion.js); inicio.js hace de
  * pegamento. Las acciones llegan como `data-a` de cada botón (o de cada desplegable, con su valor).
  */
+import { sprite } from './sprites.js';
 import { T, pulg, traducirRegla } from '../i18n/es.js';
 import { pesoAgente, puedeAnadir, recomendadosDe } from '../data/teams/index.js';
 import { equipoDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
@@ -289,7 +290,7 @@ const hechoFaccion = (b, id) => id === 'tacticas' ? !!(b.tacticas[0] && b.tactic
 function detalleTacticas(b, c) {
   const H = T.formacion.habilidades, Y = T.tacticas, t = b.tacticas;
   const fila = (orden, titulo) => `<h4 class="fm2-sec">${titulo}</h4><div class="fm2-ops col">${c.tacticas.map(x =>
-    `<button class="fm2-op${t[orden] === x.id ? ' activa' : ''}" data-a="tac:${orden}:${x.id}"${t[1 - orden] === x.id ? ' disabled' : ''} aria-pressed="${t[orden] === x.id}"><b>${esc(x.nombre)}</b><small>${esc(Y.desc[x.id] || '')}</small></button>`).join('')}</div>`;
+    `<button class="fm2-op${t[orden] === x.id ? ' activa' : ''}" data-a="tac:${orden}:${x.id}"${t[1 - orden] === x.id ? ' disabled' : ''} aria-pressed="${t[orden] === x.id}">${sprite(x.id, c.id)}<b>${esc(x.nombre)}</b><small>${esc(Y.desc[x.id] || '')}</small></button>`).join('')}</div>`;
   return `<h3>${H.tacticas}</h3><p class="fm2-nota">${H.tacticasSub}</p>${fila(0, H.primaria)}${fila(1, H.secundaria)}`;
 }
 function detallePlan(b, ctx) {

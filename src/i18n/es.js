@@ -639,6 +639,16 @@ export const T = {
     logTiroteo: equipo => `<b>Fase de tiroteo.</b> Empieza ${equipo}.`,
   },
 
+  // la pantalla de ardides (src/ui/pantalla-ardides.js)
+  glosarioPM: PM,
+  pantallaArdides: {
+    pm: n => `Tienes ${n} ${PM}`, coste: n => `Cuesta ${n} ${PM}`,
+    activo: 'En uso', usar: n => n ? `Usar · ${n} ${PM}` : 'Usar gratis', devolver: `Devolver`, sinPM: `Sin ${PM}`,
+    sinDesc: 'La app todavía no aplica este ardid: míralo en la hoja de tu comando.',
+    tabArdides: 'Ardides', tabGambitos: 'Gambitos', listo: 'Empezar tiroteo', volver: 'Volver a la mesa',
+    notaTiroteo: 'La app te los ofrece sola en el momento justo. Aquí puedes usarlos a mano.',
+  },
+
   // fin de la batalla (src/ui/inicio.js)
   fin: {
     titulo: 'Fin de la batalla',
@@ -1085,11 +1095,12 @@ export const T = {
   ventanaArdid: {
     titulo: 'Ardid de tiroteo disponible',
     pm: (equipo, pm, coste = 1) => `${equipo} tiene ${pm} ${PM}. Activarlo cuesta ${coste} ${PM}.`,
-    activar: coste => `Activar (−${coste} PM)`,
+    activar: (coste, pm) => `Usar · ${coste} de ${pm} ${PM}`,
+    deQuien: (equipo, i, n) => n > 1 ? `${equipo} · ardid ${i} de ${n}` : `${equipo} · ardid de tiroteo`,
     usar: 'Usar (sin coste)',
     pmEquipo: equipo => `${equipo}: regla de equipo de facción, no cuesta PM.`,
-    noActivar: 'No activar',
-    noAvisar: 'No avisar hasta el próximo punto de inflexión',
+    noActivar: 'Ahora no',
+    noAvisar: 'No volver a preguntar en este punto de inflexión',
     nota: 'Si no lo activas ahora, el ardid sigue disponible; el botón «Ardides» de la barra sirve de respaldo.',
     log: (equipo, n, coste = 1) => `<b>${equipo}</b> usa el ardid <b>${n}</b> (−${coste} ${PM}).`,
     logEquipo: (equipo, n) => `<b>${equipo}</b> usa <b>${n}</b> (equipo de facción).`,

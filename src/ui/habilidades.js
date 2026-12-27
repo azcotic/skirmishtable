@@ -7,6 +7,8 @@
 import { T } from '../i18n/es.js';
 import { state } from '../state.js';
 import { UNICAS } from '../game/unicas.js';
+import { sprite } from './sprites.js';
+import { teamOf } from '../view3d/units.js';
 
 const H = T.habilidadesHud;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -54,9 +56,9 @@ export function renderHabilidades() {
     const cs = lista.filter(c => c.sec === sec);
     return cs.map(c => {
       const pa = c.pa !== undefined ? `<span class="hb-pa" title="${esc(H.coste(c.pa))}" aria-label="${esc(H.coste(c.pa))}">${c.pa}</span>` : "";
-      const ico = c.arma ? "" : ICONO[sec];
-      return `<button class="hb-card${ico ? " con-ico" : ""}${c.sel || elegida === c.k ? " sel" : ""}${c.no ? " no" : ""}" data-k="${esc(c.k)}"${c.info ? " tabindex=-1" : ""}${c.no && !c.info ? ' aria-disabled="true"' : ""}>` +
-        `${ico ? `<i class="hb-ico" aria-hidden="true">${ico}</i>` : ""}<b>${esc(c.nombre)}</b>${pa}${c.desc ? `<small>${esc(c.desc)}</small>` : ""}${c.estado ? `<em>${esc(c.estado)}</em>` : ""}</button>`;
+      const ico = c.arma ? "" : ICONO[sec], dibujo = ico && sprite(c.k.slice(2), (teamOf(state.sel.team) || {}).id);
+      return `<button class="hb-card${ico ? " con-sprite" : ""}${c.sel || elegida === c.k ? " sel" : ""}${c.no ? " no" : ""}" data-k="${esc(c.k)}"${c.info ? " tabindex=-1" : ""}${c.no && !c.info ? ' aria-disabled="true"' : ""}>` +
+        `${dibujo || ""}<b>${esc(c.nombre)}</b>${pa}${c.desc ? `<small>${esc(c.desc)}</small>` : ""}${c.estado ? `<em>${esc(c.estado)}</em>` : ""}</button>`;
     }).join("");
   }).join("");
   const c = lista.find(x => x.k === elegida), puede = c && !c.no && c.accion && !c.arma;

@@ -8,6 +8,7 @@
  * la elección; Esc elige la opción por defecto. Dónde se coloca y a quién resalta lo decide anclaje.js
  * (tiradaHooks), así este módulo no importa nada de la partida y no crea ciclos de módulos.
  */
+import { sprite } from './sprites.js';
 import { T } from '../i18n/es.js';
 
 const dlg = () => document.getElementById("tirada");
@@ -87,18 +88,20 @@ export function ofrecerArdides({ lista, pm }) {
     const d = dlg();
     if (!d) { resolve({ activar: [], silenciar: [] }); return; }
     const fin = r => { cerrarTarjeta(d); resolve(r); };
-    const tarjeta = a => `<div class="tctx" data-id="${esc(a.id)}"><p><b>${esc(a.nombre)}</b> · ${esc(a.quien)}</p>
-      <p>${esc(a.desc)}</p><p>${esc(a.gratis ? V.pmEquipo(a.quien) : V.pm(a.quien, pm[a.bando], a.coste))}</p>
-      <div class="topciones">
-        <button class="topc" data-v='${JSON.stringify({ activar: [a.id], silenciar: [] })}'>${esc(a.gratis ? V.usar : V.activar(a.coste))}</button>
-        <button class="topc" data-v='${JSON.stringify({ activar: [], silenciar: [] })}'>${esc(V.noActivar)}</button>
-        <button class="topc" data-v='${JSON.stringify({ activar: [], silenciar: [a.id] })}'>${esc(V.noAvisar)}</button>
+    const dato = (activar, silenciar) => `data-v='${JSON.stringify({ activar, silenciar })}'`;
+    const tarjeta = a => `<div class="tar" data-id="${esc(a.id)}">${sprite(a.nombre, a.comando)}
+      <h2><span class="tar-quien">${esc(V.deQuien(a.quien, lista.length - pendientes.length + 1, lista.length))}</span>${esc(a.nombre)}</h2>
+      <p>${esc(a.desc)}</p>
+      <div class="tar-botones">
+        <button class="tar-si" ${dato([a.id], [])}>${esc(a.gratis ? V.usar : V.activar(a.coste, pm[a.bando]))}</button>
+        <button ${dato([], [])}>${esc(V.noActivar)}</button>
+        <button class="tar-callar" ${dato([], [a.id])}>${esc(V.noAvisar)}</button>
       </div></div>`;
     // varios ardides en la misma ventana: se responden uno por uno, sin cerrarla
     const pendientes = [...lista], acum = { activar: [], silenciar: [] };
     const pintar = () => {
       const a = pendientes[0];
-      d.innerHTML = `<h2>${esc(V.titulo)}</h2>${tarjeta(a)}<p class="tnota">${esc(V.nota)}</p>`;
+      d.innerHTML = tarjeta(a);
     };
     const elegir = ev => {
       const b = ev.target.closest && ev.target.closest("[data-v]");

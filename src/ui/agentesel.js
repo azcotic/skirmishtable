@@ -16,6 +16,7 @@ import { retrato, teamOf } from '../view3d/units.js';
 import { emblemaDe } from './facciones.js';
 import { activables } from './habilidades.js';
 import { ICONO } from './iconos.js';
+import { haySprite, sprite } from './sprites.js';
 
 const A = T.agenteSel;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -43,14 +44,16 @@ function tipoIcono(titulo, texto, porDefecto) {
 }
 
 function iconos(op, perfil) {
-  const fuera = [];
+  const fuera = [], cid = perfil.comando, dibujo = id => (haySprite(id, cid) ? sprite(id, cid) : null), D = T.fichaDatos;
+  if (perfil.astartes) fuera.push({ k: "astartes", dibujo: dibujo("Astartes"), ico: ICONO.calavera, cls: "regla", titulo: D.astartes,
+    texto: perfil.astartesBolter ? D.astartesBolterDesc : perfil.astartesPlasma ? D.astartesPlasmaDesc : D.astartesDesc });
   for (const c of activables()) {
     if (c.sec !== "unicas") continue;
-    fuera.push({ k: c.k, ico: tipoIcono(c.nombre, c.desc || "", "habilidad"), cls: c.no ? "no" : "", titulo: c.nombre + (c.pa !== undefined ? ` · ${c.pa} ${G.pa.abrev}` : ""), texto: c.desc || c.estado || "" });
+    fuera.push({ k: c.k, dibujo: dibujo(c.k.slice(2)), ico: tipoIcono(c.nombre, c.desc || "", "habilidad"), cls: c.no ? "no" : "", titulo: c.nombre + (c.pa !== undefined ? ` · ${c.pa} ${G.pa.abrev}` : ""), texto: c.desc || c.estado || "" });
   }
   for (const [i, r] of (T.fichaDatos.reglasAgente[perfil.comando + ":" + perfil.clave] || []).entries())
-    fuera.push({ k: "r" + i, ico: tipoIcono(r[0], r[1], "calavera"), cls: "regla", titulo: r[0], texto: r[1] + (r[2] ? " " + T.fichaDatos.noImplementada : "") });
-  return fuera;
+    fuera.push({ k: "r" + i, dibujo: dibujo(r[0]), ico: tipoIcono(r[0], r[1], "calavera"), cls: "regla", titulo: r[0], texto: r[1] + (r[2] ? " " + T.fichaDatos.noImplementada : "") });
+  return fuera.sort((a, b) => !!b.dibujo - !!a.dibujo);   // las que tienen sprite, primero
 }
 // caben MAX iconos (menos de pie); si hay más, los primeros MAX-1 y un «+N» que abre la ficha completa (ahí están todos)
 const DE_PIE = typeof matchMedia === "function" ? matchMedia("(orientation: portrait)") : { matches: true };
@@ -88,7 +91,7 @@ export function renderAgenteSel() {
       `<div class="as-f1 verficha" title="${esc(A.verFicha(op.name))}"><b class="as-nom">${esc(op.name)}</b>${perfil.lider ? `<span class="as-lider">${esc(T.fichaDatos.lider)}</span>` : ""}${orden}${estados}</div>` +
       `<div class="as-f2"><span class="as-pa verficha${op.ready ? "" : " usado"}" title="${esc(T.acciones.paTitulo(libres, op.apl))}" aria-label="${esc(T.acciones.paTitulo(libres, op.apl))}">${pipsPA(libres, total)}</span>` +
         `<span class="as-h verficha" aria-label="${esc(A.heridasAria(op.wounds, op.maxW))}"><span class="as-barra"><i class="${tramo(pct)}" style="width:${pct}%"></i></span><b>${op.wounds}/${op.maxW}</b></span>` +
-        (ics.length ? `<span class="as-ics">${ics.map(c => `<button class="as-ic ${c.cls}" data-tip="${esc(c.k)}" aria-label="${esc(c.titulo)}">${c.ico}<i class="as-ini" aria-hidden="true">${esc(iniciales(c.titulo))}</i></button>`).join("")}` +
+        (ics.length ? `<span class="as-ics">${ics.map(c => `<button class="as-ic ${c.cls}${c.dibujo ? " con-sprite" : ""}" data-tip="${esc(c.k)}" aria-label="${esc(c.titulo)}">${c.dibujo || `${c.ico}<i class="as-ini" aria-hidden="true">${esc(iniciales(c.titulo))}</i>`}</button>`).join("")}` +
           (resto ? `<button class="as-ic mas verficha" aria-label="${esc(A.masIconos(resto))}" title="${esc(A.masIconos(resto))}">+${resto}</button>` : "") + `</span>` : "") + `</div>` +
       `<div class="as-f3"><span class="as-st" title="${esc(G.movimiento.es)}">${ICONO.statMov}<b>${pulg(RULES.moves.primary.allow(op))}</b></span>` +
         `<span class="as-st" title="${esc(G.salvacion.es)}">${ICONO.statSalv}<b>${op.save}+</b></span>${arma}` +
@@ -106,7 +109,7 @@ function mostrarTip(b) {
   const t = document.getElementById("mtip"), c = tips[b.dataset.tip];
   if (!t || !c) return;
   if (!t.hidden && t.dataset.de === b.dataset.tip) { ocultarTip(); return; }
-  t.innerHTML = `<b>${esc(c.titulo)}</b>${c.texto ? `<span>${esc(c.texto)}</span>` : ""}`;
+  t.innerHTML = `${c.dibujo || ""}<b>${esc(c.titulo)}</b>${c.texto ? `<span>${esc(c.texto)}</span>` : ""}`;
   t.dataset.de = b.dataset.tip;
   t.hidden = false;
   const f = t.parentElement.getBoundingClientRect(), r = b.getBoundingClientRect();

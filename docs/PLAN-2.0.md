@@ -55,6 +55,13 @@ Cada versión sube el número en `package.json` (`npm version X.Y.Z --no-git-tag
 | **1.12** | Jugar cómodo: vista previa del disparo, alcance sombreado, turno de la computadora con velocidad, dados que se pueden saltar | Partida completa contra la computadora sin fallos |
 | **2.0** | Cierre: partida completa en el teléfono real, metas medidas, etiqueta `v2.0` | El usuario la da por buena |
 
+**Prioridades del usuario (27/12/2026), en este orden:**
+1. Sensación de juego: los agentes recorren su ruta, fogonazo, números de daño, vibración.
+2. Sonido: disparos, golpes, dados y ambiente.
+3. Ritmo: velocidad del turno de la computadora y escena de combate más corta.
+4. Mapa 2D con textura: foto cenital de la mesa 3D tomada en el navegador del jugador y guardada en su caché (nunca en el repo).
+5. Sprites de habilidades de las demás facciones (`scripts/ardides-sprites.mjs`): hechos los Ángeles de la Muerte y las compartidas de los Astartes.
+
 Para después de la 2.0: tutorial (2.5), los efectos que no quepan en la 1.12 (2.6), partir `panels.js` (2.7), reglas y comandos nuevos.
 
 ## Fase 0: medir (primero, antes de tocar nada)

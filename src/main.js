@@ -6,6 +6,7 @@ import { abrirEditorPuertas } from './ui/editorpuertas.js';
 import './styles.css';
 import './tema.css';
 import './diseno.css';             // decisiones junto al agente, avisos breves, teléfono de pie y escritorio
+import './ardides.css';
 import './portada.css';            // pantalla de inicio (src/ui/portada.js)
 import './hud.css';                // HUD único de la partida: franja, barra de mando, hojas (después de todo lo demás)
 import { vista } from './ui/vista.js';
