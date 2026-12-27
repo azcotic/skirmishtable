@@ -2112,6 +2112,8 @@ export const T = {
       objetivo: op => `${op} va a controlar un objetivo, con orden de ocultarse.`,
       cubrirse: op => `${op} se reposiciona a un lugar más seguro, con orden de ocultarse.`,
       avanzar: op => `${op} se reposiciona y corre hacia un objetivo, con orden de ocultarse.`,
+      sube: z => ` Sube a un piso a ${pulg(z)} de altura.`,
+      baja: z => z ? ` Baja a un piso a ${pulg(z)} de altura.` : ' Baja del piso al suelo.',
       hacia: ' Se acerca a un objetivo (cada uno controlado al final del PI da 1 PV).',
       esperar: op => `${op} no tiene nada útil que hacer: se queda oculto y termina su activación.`,
     },

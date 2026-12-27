@@ -47,6 +47,9 @@ export function explicar(plan) {
     case "avanzar": t = P.avanzar(op); break;
     default: t = P.esperar(op);
   }
+  const fin = plan.pasos.filter(p => p.x !== undefined).pop(), z0 = plan.op.z || 0;
+  if (fin && (fin.z || 0) > z0) t += P.sube(fin.z);
+  else if (fin && (fin.z || 0) < z0) t += P.baja(fin.z || 0);
   if (r.riesgo) t += T.ia.riesgo(r.riesgo.carga, r.riesgo.expuesto);
   const O = T.puntosObjetivos.ia, v = r.obj;
   if (v) {
@@ -186,7 +189,7 @@ export async function jugarTurnoIA() {
       if (paso.x !== undefined) {
         const ficha = mirando();
         mostrado = op;
-        const ok = moverA(op, paso.x, paso.y, paso.accion);
+        const ok = moverA(op, paso.x, paso.y, paso.accion, paso.capa || 0);
         if (ok && !ficha) seguir(op);           // con zoom, el mapa lo acompaña
         volverA(ficha);
         await asentado();

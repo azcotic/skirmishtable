@@ -326,11 +326,12 @@ function planDrag(x, y, hint, up) {
 
 // Mover un agente sin arrastrarlo (la IA): planifica la ruta a (x, y) como un arrastre y la
 // aplica igual (PA, registro, deshacer). tipo: reposition, dash o charge. true si se movió.
-export function moverA(op, x, y, tipo) {
+// capa: la planta de destino (0 = la mesa, l = LEVELS[l - 1]).
+export function moverA(op, x, y, tipo, capa = 0) {
   state.sel = op; state.moveType = tipo;
   state.drag = { op, directo: true, sx: op.x, sy: op.y, cx0: 0, cy0: 0, pid: -1, from3d: false,
                  goal: null, path: null, total: 0, valid: false, active: true };
-  planDrag(x, y, 0, false);
+  planDrag(x, y, capa, false);
   const d = state.drag;
   state.drag = null;
   if (!d || !d.valid || !d.path) { renderAll(); return false; }

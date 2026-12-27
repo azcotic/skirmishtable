@@ -11,13 +11,14 @@
  */
 import { BH, BW, OBJECTIVES, OPS } from '../engine/world.js';
 import { CTRL, WPN } from '../config.js';
-import { dist, opGap, opR } from '../engine/geometry.js';
+import { dist, opGap, opR, perimeterPts } from '../engine/geometry.js';
 import { controlDeTodos, enObjetivo, enRangoDe, objetivoControladoPor, objetivosControlados } from '../engine/objetivos.js';
 import { SHOT_KINDS, judgeShot } from '../engine/shots.js';
-import { NAVVER, clampPath, nearestFree, planRoute, useBase } from '../engine/movement.js';
-import { NAV_R } from '../engine/grid.js';
+import { LOFF, NAVVER, campoAlcance, clampPath, climbDown, climbUp, escaladaExcede, nearestFree, opLayer, planRoute, useBase } from '../engine/movement.js';
+import { GRES, LEVELS, NAV_R, layerAt, layerZ } from '../engine/grid.js';
+import { CABEZA, lineBlocked3D, sightAnalysis } from '../engine/sight.js';
 import { foesNear } from '../engine/engage.js';
-import { threatMapPasos, threatsAt } from '../engine/threat.js';
+import { threatAllow, threatMapPasos, threatsAt } from '../engine/threat.js';
 import { effMove, isInjured } from '../engine/dice.js';
 import { combate, disparo } from '../game/probabilidades.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
@@ -39,6 +40,7 @@ export const PESOS = {
   romper: 4,          // por objetivo que cambia de manos si incapacita a un enemigo que lo sostiene (x prob. de incapacitar)
   sostener: 4,        // por quedarse oculto dentro de un objetivo que ya controla
   cubierto: 1.5,      // terminar oculto a cubierto cuando no hay nada mejor
+  arriba: 1,          // lo que cuesta terminar en un piso sin disparar desde él: arriba no se controla ningún objetivo
   azar: 0.6,          // ruido para no ser idéntica cada partida
   // misión (ctx.mis, src/ui/misionjuego.js contextoIA; docs/IA.md «Misiones»)
   accionMision: 6,    // terminar controlando un objetivo donde puede hacer una acción de misión, con PA para hacerla
@@ -89,41 +91,41 @@ function metaDe(op, mis) {
 }
 // Lo que vale para la misión terminar en (x, y) con `pa` PA libres y la orden `orden`. vo: valorObjetivos ahí; rg: riesgo.
 // -> { puntos, motivo: 'accion' | 'recoger' | 'territorio' | 'rastrear' | null, tac }
-export function valorMision(op, x, y, vo, rg, pa, orden, mis) {
+export function valorMision(op, x, y, vo, rg, pa, orden, mis, z = op.z || 0) {
   const r = { puntos: 0, motivo: null, tac: false };
   if (!mis) return r;
   const pon = (p, motivo, tac) => { r.puntos += p; if (!r.motivo) { r.motivo = motivo; r.tac = tac; } };
   if (pa >= 1 && mis.tp >= 2) {
     const de = vo.obj && vo.sostiene ? mis.accionables[vo.obj.id] : null;
     if (de) pon(PESOS.accionMision, 'accion', de === 'tac');
-    else if (!mis.lleva.includes(op.id) && mis.recoger.some(k => dist(x, y, k.x, k.y) - opR(op) - 0.4 <= CTRL + 1e-9)) pon(PESOS.recoger, 'recoger', false);
+    else if (!z && !mis.lleva.includes(op.id) && mis.recoger.some(k => dist(x, y, k.x, k.y) - opR(op) - 0.4 <= CTRL + 1e-9)) pon(PESOS.recoger, 'recoger', false);
   }
   const t = mis.territorio;
   if (t && (!t.op || t.op === op.id) && enTerritorio(mis.geo, 1 - op.team, x, y, opR(op)) && (!t.borde || (pa >= 1 && aBordeNeutral(mis.geo, x, y) > 5.4)))
     pon(t.peso, 'territorio', true);
   if (mis.rastrear && orden === "conceal" && rg && rg.expuesto === 0) {
-    const yo = { ...op, x, y };
+    const yo = { ...op, x, y, z };
     if (OPS.some(e => e.alive && e.team !== op.team && e.deployed !== false && opGap(yo, e) <= 6 + 1e-9 && opGap(yo, e) > CTRL)) pon(PESOS.rastrear, 'rastrear', true);
   }
   if (rg && mis.lleva.includes(op.id)) r.puntos -= rg.puntos * PESOS.cargaRiesgo;
   return r;
 }
 
-// El mejor disparo de `op` desde (x, y): {blanco, arma, r, puntos} o null
-export function mejorDisparo(op, x, y, mis = null) {
+// El mejor disparo de `op` desde (x, y) a la altura z: {blanco, arma, r, puntos} o null
+export function mejorDisparo(op, x, y, mis = null, z = op.z || 0, memo = null) {
   let mejor = null;
-  const eye = { x, y, z: op.z || 0, team: op.team, op: { ...op, x, y, order: "engage" } };
-  if (foesNear(x, y, op.team, op.id, opR(op)).length) return null;          // trabado: no dispara
+  const eye = { x, y, z, team: op.team, op: { ...op, x, y, z, order: "engage" } };
+  if (foesNear(x, y, op.team, op.id, opR(op), z).length) return null;          // trabado: no dispara
   for (const e of OPS) {
     if (!e.alive || e.team === op.team) continue;
-    const sh = judgeShot(eye, e);
+    const sh = z && memo ? tiroDesdePiso(memo, eye, e) : judgeShot(eye, e);
     if (!SHOT_KINDS[sh.kind].valid) continue;
     for (const k of ARMAS_DIST(op)) {
       const w = WPN[k];
       if (sh.sight && sh.sight.gap > alcance(w)) continue;
       const r = disparo(w, { save: e.save, heridas: e.wounds },
         { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(op) });
-      const romper = valorRomper(op, e, x, y);
+      const romper = valorRomper(op, e, x, y, z);
       const puntos = PESOS.dano * r.esperado + PESOS.incapacitar * r.incapacitar + (isInjured(e) ? PESOS.rematar * r.incapacitar : 0)
         + PESOS.romper * romper * r.incapacitar + bonoBaja(op, x, y, e, mis) * r.incapacitar;
       if (!mejor || puntos > mejor.puntos) mejor = { blanco: e, arma: k, r, puntos, romper };
@@ -134,7 +136,7 @@ export function mejorDisparo(op, x, y, mis = null) {
 
 // Posiciones a las que `op` llega con un movimiento (rutas reales, con escalada si se puede). Generador: cada `yield` es un
 // punto en el que la interfaz puede respirar (decidirActivacionPoco)
-function* destinos(op, tipo, cache) {
+function* destinos(op, tipo, cache, memo) {
   const allow = tipo === "charge" ? effMove(op) + 2 : tipo === "dash" ? 3 : effMove(op);
   const hi = tipo === "dash" ? -1 : allow;   // correr no trepa
   const R = opR(op);
@@ -165,29 +167,129 @@ function* destinos(op, tipo, cache) {
     const c = clampPath(raw, allow);
     if (c.clamped || raw.partial) continue;
     if (tipo !== "charge" && foesNear(p[0], p[1], op.team, op.id, R).length) continue;
-    out.push({ x: p[0], y: p[1] });
+    if (escaladaExcede(op, c.path)) continue;
+    out.push({ x: p[0], y: p[1], z: 0, capa: 0 });
   }
+  if (hi >= 0) yield* destinosArriba(op, allow, tipo, out, memo);
   return out;
 }
 
-// Riesgo de terminar en (x, y): enemigos sin activar que podrían cargarle o dispararle sin cobertura
-function riesgo(mapa, x, y) {
+// Posiciones en los pisos superiores (subir a uno, o moverse por el que ya ocupa): unas pocas por piso, las primeras de
+// puntosDePiso a las que de verdad llega (el campo de rutas del motor).
+const POR_PISO = 5, PISOS = 2;
+function* destinosArriba(op, allow, tipo, out, memo) {
+  const R = opR(op), z0 = op.z || 0;
+  // lo mínimo que cuesta: ir hasta el borde del piso y subir. Si ni así llega, no hay nada que calcular
+  const lejos = L => Math.hypot(Math.max(L.i0 * GRES - op.x, 0, op.x - (L.i0 + L.w) * GRES), Math.max(L.j0 * GRES - op.y, 0, op.y - (L.j0 + L.h) * GRES))
+    + (L.z > z0 ? climbUp(L.z - z0) : 0);
+  const pisos = LEVELS.filter(L => lejos(L) <= allow).sort((a, b) => lejos(a) - lejos(b)).slice(0, PISOS);
+  if (!pisos.length) return;
+  useBase(R);
+  const F = campoAlcance(op, 0, allow, allow);
+  yield;
+  for (const L of pisos) {
+    let n = 0;
+    for (const c of puntosDePiso(L, op, memo)) {
+      if (n >= POR_PISO) break;
+      const k = LOFF[L.l] + c.k;
+      if (!F.closed[k] || F.g[k] > allow + 1e-9) continue;
+      yield;
+      const p = nearestFree(c.x, c.y, op.id, L.l, 0.6);
+      if (!p || foesNear(p[0], p[1], op.team, op.id, R, L.z).length) continue;
+      const raw = planRoute(op, p[0], p[1], 0, allow, allow, tipo === "charge", L.l);
+      if (!raw || raw.partial) continue;
+      const r = clampPath(raw, allow);
+      if (r.clamped || escaladaExcede(op, r.path)) continue;
+      out.push({ x: p[0], y: p[1], z: L.z, capa: L.l });
+      n++;
+    }
+  }
+}
+// Los sitios de un piso que mira la IA, repartidos por él: el primero, el más cercano a un enemigo; los demás, siempre el más
+// alejado de los ya elegidos. Son los mismos para todo el bando: lo que se ve desde ellos se calcula una sola vez (vistas).
+function puntosDePiso(L, op, memo) {
+  const clave = L.l + "|" + NAV_R;
+  if (memo.pisos.has(clave)) return memo.pisos.get(clave);
+  const foes = OPS.filter(e => e.alive && e.team !== op.team && e.deployed !== false), celdas = [], out = [], paso = 5;
+  for (let j = 0; j < L.h; j += paso) for (let i = 0; i < L.w; i += paso) {
+    const k = j * L.w + i, x = (L.i0 + i + 0.5) * GRES, y = (L.j0 + j + 0.5) * GRES;
+    if (L.free[k]) celdas.push({ k, x, y, d: foes.length ? -Math.min(...foes.map(e => dist(x, y, e.x, e.y))) : 0 });
+  }
+  while (out.length < 16 && celdas.length) {
+    const c = celdas.reduce((a, b) => (b.d > a.d ? b : a)), primero = !out.length;
+    if (!primero && c.d < 0.9) break;       // ya no queda sitio distinto en este piso
+    for (const o of celdas) o.d = Math.min(primero ? Infinity : o.d, dist(o.x, o.y, c.x, c.y));
+    out.push(c);
+  }
+  memo.pisos.set(clave, out);
+  return out;
+}
+// La memoria de una decisión (la mesa no cambia mientras se piensa): los sitios de cada piso y lo que se ve desde ellos. Mirar
+// con alturas es lo más caro de pensar, y varios agentes comparten los mismos sitios.
+const nuevaMemo = () => ({ pisos: new Map(), vistas: new Map() });
+function recordar(memo, clave, f) {
+  let v = memo.vistas.get(clave);
+  if (v === undefined) memo.vistas.set(clave, v = f());
+  return v;
+}
+const sitio = (op, x, y, z) => x.toFixed(3) + "," + y.toFixed(3) + "," + z + "," + opR(op);
+// el tiro de `op` desde un piso a `e` (judgeShot no depende de quién dispare, solo de dónde está y del tamaño de su peana)
+const tiroDesdePiso = (memo, eye, e) => recordar(memo, "a" + sitio(eye.op, eye.x, eye.y, eye.z) + e.id, () => asoma(eye, e) ? judgeShot(eye, e) : NO_SE_VE);
+// Un vistazo con unas pocas líneas de cabeza a cuerpo: probar que algo está del todo tapado cuesta más de mil. Lo que solo se ve por
+// una rendija se da por no visto (la IA pierde ese tiro, pero nunca propone uno que no exista).
+const NO_SE_VE = { kind: "hidden" };
+function asoma(eye, e) {
+  const desde = [[eye.x, eye.y], ...perimeterPts(eye.op, 10, opR(eye.op) - 0.07)], hasta = [[e.x, e.y], ...perimeterPts(e, 10, opR(e) - 0.07)];
+  return desde.some(([ax, ay]) => hasta.some(([bx, by]) => !lineBlocked3D(ax, ay, eye.z + CABEZA, bx, by, (e.z || 0) + CABEZA - 0.1)));
+}
+
+// Riesgo de terminar en (x, y) a la altura z: enemigos sin activar que podrían cargarle o dispararle sin cobertura
+function riesgo(op, mapa, memo, x, y, z = op.z || 0) {
   if (!mapa) return { puntos: 0, carga: 0, expuesto: 0 };
-  const t = threatsAt(mapa, x, y);
+  const l = z ? layerAt(x, y, z) : 0, t = l ? amenazasArriba(op, mapa, x, y, l, memo) : threatsAt(mapa, x, y);
   return { puntos: PESOS.riesgo * t.charge.length + PESOS.expuesto * t.close.length, carga: t.charge.length, expuesto: t.close.length };
 }
 
-// Valor de objetivos de poner a `op` en (x, y): cuántos objetivos más/menos controlaría cada bando
+// Las amenazas en un piso. El mapa de amenazas es plano (cuenta el suelo de debajo), así que arriba se mira el campo de rutas de
+// cada enemigo en ese piso: carga quien puede subir hasta su lado; le disparan sin cobertura quien sube y se le acerca a 2″ y,
+// como arriba se le ve por encima de los muros bajos, también quien ya lo tiene a tiro desde donde está.
+function amenazasArriba(op, mapa, x, y, l, memo) {
+  const L = LEVELS[l - 1], charge = [], close = [];
+  mapa.foes.forEach((e, n) => {
+    const F = mapa.fields && mapa.fields[n], a = threatAllow(e);
+    let carga = false, cerca = false;
+    if (F) {
+      const rc = a.charge > 0 ? mapa.r + opR(e) + a.chargeReach : 0, rd = a.closeOn ? mapa.r + opR(e) + a.closeReach : 0, r = Math.max(rc, rd);
+      const i0 = Math.max(0, Math.floor((x - r) / GRES) - L.i0), i1 = Math.min(L.w - 1, Math.floor((x + r) / GRES) - L.i0);
+      const j0 = Math.max(0, Math.floor((y - r) / GRES) - L.j0), j1 = Math.min(L.h - 1, Math.floor((y + r) / GRES) - L.j0);
+      for (let j = j0; j <= j1 && !(carga && cerca); j++) for (let i = i0; i <= i1; i++) {
+        const k = LOFF[l] + j * L.w + i;
+        if (!F.closed[k]) continue;
+        const d = dist(x, y, (L.i0 + i + 0.5) * GRES, (L.j0 + j + 0.5) * GRES);
+        if (d <= rc && F.g[k] <= a.charge + 1e-9) carga = true;
+        if (d <= rd && F.g[k] <= Math.max(a.close, 0.1) + 1e-9) cerca = true;
+      }
+    }
+    if (carga) charge.push(e);
+    // (si desde arriba no se le ve, tampoco lo ve él: así no se mira dos veces)
+    if (!cerca && ARMAS_DIST(e).length && tiroDesdePiso(memo, { x, y, z: L.z, team: op.team, op: { ...op, x, y, z: L.z } }, e).kind !== "hidden")
+      cerca = recordar(memo, "d" + sitio(op, x, y, L.z) + e.id, () => { const s = sightAnalysis(e, { ...op, x, y, z: L.z }); return s.visible && !s.coverBy; });
+    if (cerca) close.push(e);
+  });
+  return { charge, close };
+}
+
+// Valor de objetivos de poner a `op` en (x, y) a la altura z: cuántos objetivos más/menos controlaría cada bando
 // (src/engine/objetivos.js, parámetro `mover`). Devuelve { puntos, ganan, pierden, disputa, obj, sostiene }.
-export function valorObjetivos(op, x, y) {
+export function valorObjetivos(op, x, y, z = op.z || 0) {
   const cero = { puntos: 0, ganan: 0, pierden: 0, disputa: 0, obj: null, sostiene: false };
   if (!OBJECTIVES.length) return cero;
-  const mover = { id: op.id, x, y }, otro = 1 - op.team;
+  const mover = { id: op.id, x, y, z }, otro = 1 - op.team;
   const mios = objetivosControlados(op.team), suyos = objetivosControlados(otro);
   const des = controlDeTodos(OPS, OBJECTIVES, mover);
   const mios2 = des.filter(c => c.controla === op.team).length, suyos2 = des.filter(c => c.controla === otro).length;
   const ganan = Math.max(0, mios2 - mios), pierden = Math.max(0, mios - mios2), disputa = Math.max(0, suyos - suyos2);
-  const aqui = enObjetivo({ ...op, x, y });
+  const aqui = enObjetivo({ ...op, x, y, z });
   const c = aqui ? des.find(d => d.obj === aqui) : null;
   const sostiene = !!c && c.controla === op.team;
   const presencia = c && !sostiene ? 1 : 0;
@@ -208,16 +310,16 @@ export function objetivoMeta(op) {
   }
   return mejor;
 }
-// Puntos por acercarse a la meta terminando en (x, y)
-const valorAcercar = (op, meta, x, y) => meta ? Math.max(0, dist(op.x, op.y, meta.x, meta.y) - dist(x, y, meta.x, meta.y)) * PESOS.acercar : 0;
-// Desde (x, y), adónde llega corriendo (3″, sin trepar) hacia la meta: { x, y } o null
-function correrHacia(op, meta, x, y) {
+// Puntos por acercarse a la meta terminando en (x, y) a la altura z: desde un piso cuenta también lo que cuesta bajar
+const valorAcercar = (op, meta, x, y, z = 0) => meta ? Math.max(0, dist(op.x, op.y, meta.x, meta.y) + climbDown(op.z || 0) - dist(x, y, meta.x, meta.y) - climbDown(z)) * PESOS.acercar : 0;
+// Desde (x, y, z), adónde llega corriendo (3″, sin trepar; bajar de un piso sí puede) hacia la meta: { x, y } o null
+function correrHacia(op, meta, x, y, z = 0) {
   const d = dist(x, y, meta.x, meta.y);
   if (d < 0.5) return null;
   const paso = Math.min(3, d), R = opR(op);
   const p = nearestFree(Math.min(BW - R, Math.max(R, x + (meta.x - x) / d * paso)), Math.min(BH - R, Math.max(R, y + (meta.y - y) / d * paso)), op.id, 0);
   if (!p) return null;
-  const desde = { ...op, x, y };
+  const desde = { ...op, x, y, z };
   useBase(R);
   const raw = planRoute(desde, p[0], p[1], 0, -1, 3, false, 0);
   if (!raw || raw.partial || clampPath(raw, 3).clamped) return null;
@@ -225,9 +327,9 @@ function correrHacia(op, meta, x, y) {
   return { x: p[0], y: p[1] };
 }
 // Cuántos objetivos cambian de manos a favor de `op` si el enemigo `e` sale del juego (0 si no sostiene ninguno)
-export function valorRomper(op, e, x = op.x, y = op.y) {
+export function valorRomper(op, e, x = op.x, y = op.y, z = op.z || 0) {
   if (!OBJECTIVES.length || !enObjetivo(e)) return 0;
-  const mover = { id: op.id, x, y }, cuenta = (l, t) => l.filter(c => c.controla === t).length;
+  const mover = { id: op.id, x, y, z }, cuenta = (l, t) => l.filter(c => c.controla === t).length;
   const antes = controlDeTodos(OPS, OBJECTIVES, mover), despues = controlDeTodos(OPS.filter(o => o.id !== e.id), OBJECTIVES, mover);
   const neto = cuenta(despues, op.team) - cuenta(antes, op.team) + cuenta(antes, e.team) - cuenta(despues, e.team);
   return Math.max(0, neto);
@@ -241,7 +343,7 @@ export const planesDe = (op, rng = Math.random, ctx = {}) => deCorrido(planesPas
 function* planesPasos(op, rng, ctx) {
   const planes = [];
   if (!op.alive || !op.ready) return planes;
-  const corre = !!ctx.corredor, kA = corre ? 3 : 1, kR = corre ? 0.5 : 1, mis = ctx.mis || null;
+  const corre = !!ctx.corredor, kA = corre ? 3 : 1, kR = corre ? 0.5 : 1, mis = ctx.mis || null, memo = ctx.memo || nuevaMemo();
   const pa = op.ap ?? op.apl;   // PA que le quedan (al activarse, su LPA)
   let mapa = null;
   try { mapa = yield* threatMapPasos(op); } catch (e) { /* sin mapa de amenazas: no cuenta el riesgo */ }
@@ -265,40 +367,42 @@ function* planesPasos(op, rng, ctx) {
 
   // 2. disparar desde donde está
   if (!cerca.length && puede(comoTrabado, "shoot", OPS).ok) {
-    const d = mejorDisparo(op, op.x, op.y, mis);
+    const d = mejorDisparo(op, op.x, op.y, mis, op.z || 0, memo);
     if (d) planes.push({ op, tipo: "disparar", orden: "engage", pasos: [{ accion: "shoot", blanco: d.blanco, arma: d.arma }],
-      puntos: d.puntos * (corre ? 0.4 : 1) - riesgo(mapa, op.x, op.y).puntos * 0.5 + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r } });
+      puntos: d.puntos * (corre ? 0.4 : 1) - riesgo(op, mapa, memo, op.x, op.y).puntos * 0.5 + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r } });
   }
 
   // 3. moverse (y disparar si puede), ir a un objetivo o ponerse a cubierto
   if (!cerca.length && op.apl >= 1) {
     const vistos = new Set(), meta = metaDe(op, mis);
     let avance = null;   // el mejor "reposicionarse y correr hacia la meta" (uno por agente: correr cuesta pensarlo)
-    for (const p of yield* destinos(op, "reposition", vistos)) {
+    for (const p of yield* destinos(op, "reposition", vistos, memo)) {
       yield;
-      const rg0 = riesgo(mapa, p.x, p.y), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, p.x, p.y), obj = vo.obj, ac = valorAcercar(op, meta, p.x, p.y) * kA;
+      const rg0 = riesgo(op, mapa, memo, p.x, p.y, p.z), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, p.x, p.y, p.z), obj = vo.obj, ac = valorAcercar(op, meta, p.x, p.y, p.z) * kA;
+      if (p.z) yield;                         // mirar con alturas cuesta más: otro respiro
+      const mover = { accion: "reposition", x: p.x, y: p.y, z: p.z, capa: p.capa };
       if (meta && !obj && op.apl >= 2 && (!avance || ac > avance.ac)) avance = { p, ac };
-      const d = op.apl >= 2 ? mejorDisparo(op, p.x, p.y, mis) : null;
+      const d = op.apl >= 2 ? mejorDisparo(op, p.x, p.y, mis, p.z, memo) : null;
       if (d) {
-        const vm = valorMision(op, p.x, p.y, vo, rg, pa - 2, "engage", mis);
+        const vm = valorMision(op, p.x, p.y, vo, rg, pa - 2, "engage", mis, p.z);
         planes.push({ op, tipo: "moverYDisparar", orden: "engage",
-          pasos: [{ accion: "reposition", x: p.x, y: p.y }, { accion: "shoot", blanco: d.blanco, arma: d.arma }],
+          pasos: [mover, { accion: "shoot", blanco: d.blanco, arma: d.arma }],
           puntos: d.puntos - rg.puntos + vo.puntos + vm.puntos + ac * (corre ? 0.8 : 0.5) + ruido(), razon: { blanco: d.blanco, arma: d.arma, romper: d.romper, ...d.r, riesgo: rg, objetivo: obj, obj: vo, mision: vm } });
       }
-      const vm = valorMision(op, p.x, p.y, vo, rg, pa - 1, "conceal", mis);
-      if (obj) planes.push({ op, tipo: "objetivo", orden: "conceal", pasos: [{ accion: "reposition", x: p.x, y: p.y }],
+      const vm = valorMision(op, p.x, p.y, vo, rg, pa - 1, "conceal", mis, p.z);
+      if (obj) planes.push({ op, tipo: "objetivo", orden: "conceal", pasos: [mover],
         puntos: vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) + vm.puntos - rg.puntos + ruido(), razon: { objetivo: obj, riesgo: rg, obj: vo, mision: vm } });
-      planes.push({ op, tipo: "cubrirse", orden: "conceal", pasos: [{ accion: "reposition", x: p.x, y: p.y }],
-        puntos: PESOS.cubierto + vo.puntos + vm.puntos + ac - rg.puntos + ruido(), razon: { riesgo: rg, obj: vo, meta: ac > 0 ? meta : null, mision: vm } });
+      planes.push({ op, tipo: "cubrirse", orden: "conceal", pasos: [mover],
+        puntos: PESOS.cubierto - (p.z ? PESOS.arriba : 0) + vo.puntos + vm.puntos + ac - rg.puntos + ruido(), razon: { riesgo: rg, obj: vo, meta: ac > 0 ? meta : null, mision: vm } });
     }
     // avanzar: reposicionarse y correr hacia un objetivo lejano (2 PA)
     if (avance) {
       yield;
-      const q = correrHacia(op, meta, avance.p.x, avance.p.y);
+      const q = correrHacia(op, meta, avance.p.x, avance.p.y, avance.p.z);
       if (q) {
-        const rg0 = riesgo(mapa, q.x, q.y), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, q.x, q.y);
-        const vm = valorMision(op, q.x, q.y, vo, rg, pa - 2, "conceal", mis);
-        planes.push({ op, tipo: "avanzar", orden: "conceal", pasos: [{ accion: "reposition", x: avance.p.x, y: avance.p.y }, { accion: "dash", x: q.x, y: q.y }],
+        const rg0 = riesgo(op, mapa, memo, q.x, q.y, 0), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, q.x, q.y, 0);
+        const vm = valorMision(op, q.x, q.y, vo, rg, pa - 2, "conceal", mis, 0);
+        planes.push({ op, tipo: "avanzar", orden: "conceal", pasos: [{ accion: "reposition", ...avance.p }, { accion: "dash", x: q.x, y: q.y, z: 0, capa: 0 }],
           puntos: PESOS.cubierto * 0.5 + valorAcercar(op, meta, q.x, q.y) * kA + vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) + vm.puntos - rg.puntos + ruido(),
           razon: { riesgo: rg, obj: vo, meta, mision: vm } });
       }
@@ -313,15 +417,18 @@ function* planesPasos(op, rng, ctx) {
       if (!e.alive || e.team === op.team || dist(op.x, op.y, e.x, e.y) > allow + R + opR(e) + CTRL) continue;
       yield;
       const a = Math.atan2(op.y - e.y, op.x - e.x), g = R + opR(e) + 0.4;
-      const p = nearestFree(e.x + Math.cos(a) * g, e.y + Math.sin(a) * g, op.id, 0, 0.6);
-      if (!p || opGap({ ...op, x: p[0], y: p[1] }, e) > CTRL) continue;
-      const raw = planRoute(op, p[0], p[1], 0, allow, allow, true, 0);
-      if (!raw || raw.partial || clampPath(raw, allow).clamped) continue;
+      const capa = opLayer(e), z = layerZ(capa);      // a su misma altura: sube al piso (o baja) si hace falta
+      const p = nearestFree(e.x + Math.cos(a) * g, e.y + Math.sin(a) * g, op.id, capa, 0.6);
+      if (!p || opGap({ ...op, x: p[0], y: p[1], z }, e) > CTRL) continue;
+      const raw = planRoute(op, p[0], p[1], 0, allow, allow, true, capa);
+      if (!raw || raw.partial) continue;
+      const ruta = clampPath(raw, allow);
+      if (ruta.clamped || escaladaExcede(op, ruta.path)) continue;
       const wB = ARMAS_CC(e)[0];
       const r = combate(WPN[ARMAS_CC(op)[0]], wB ? WPN[wB] : null, { heridas: op.wounds }, { heridas: e.wounds },
         { atacanteLesionado: isInjured(op), blancoLesionado: isInjured(e) });
-      const vo = valorObjetivos(op, p[0], p[1]), romper = valorRomper(op, e, p[0], p[1]);
-      planes.push({ op, tipo: "cargar", orden: "engage", pasos: [{ accion: "charge", x: p[0], y: p[1], blanco: e }, { accion: "fight", blanco: e }],
+      const vo = valorObjetivos(op, p[0], p[1], z), romper = valorRomper(op, e, p[0], p[1], z);
+      planes.push({ op, tipo: "cargar", orden: "engage", pasos: [{ accion: "charge", x: p[0], y: p[1], z, capa, blanco: e }, { accion: "fight", blanco: e }],
         puntos: PESOS.dano * r.alBlanco.esperado + PESOS.incapacitar * r.alBlanco.incapacitar - PESOS.recibido * r.alAtacante.esperado
           + vo.puntos + (PESOS.romper * romper + bonoBaja(op, p[0], p[1], e, mis)) * r.alBlanco.incapacitar + ruido(),
         razon: { blanco: e, romper, obj: vo, esperado: r.alBlanco.esperado, incapacitar: r.alBlanco.incapacitar, recibido: r.alAtacante.esperado } });
@@ -331,7 +438,7 @@ function* planesPasos(op, rng, ctx) {
   // 5. no hacer nada útil: quedarse oculto donde está
   // (si ya sostiene un objetivo, quedarse oculto dentro de él vale más)
   // (y si desde donde está puede hacer una acción de misión, quedarse a hacerla)
-  const sostiene = !!objetivoControladoPor(op), rgAqui = riesgo(mapa, op.x, op.y);
+  const sostiene = !!objetivoControladoPor(op), rgAqui = riesgo(op, mapa, memo, op.x, op.y);
   const vmAqui = cerca.length ? { puntos: 0, motivo: null } : valorMision(op, op.x, op.y, mis ? valorObjetivos(op, op.x, op.y) : {}, rgAqui, pa, "conceal", mis);
   planes.push({ op, tipo: "esperar", orden: "conceal", pasos: [],
     puntos: PESOS.cubierto * 0.5 + (sostiene ? PESOS.sostener : 0) - (corre && !sostiene && !vmAqui.motivo ? 3 : 0) + vmAqui.puntos - rgAqui.puntos + ruido(), razon: { sostiene, mision: vmAqui } });
@@ -354,9 +461,9 @@ export function corredoresDe(team) {
 export const decidirActivacion = (team, rng = Math.random, excluir = [], mis = null) => deCorrido(decidirPasos(team, rng, excluir, mis));
 function* decidirPasos(team, rng, excluir, mis) {
   let mejor = null;
-  const corredores = corredoresDe(team);
+  const corredores = corredoresDe(team), memo = nuevaMemo();
   for (const op of OPS.filter(o => o.alive && o.team === team && o.ready && !excluir.includes(o.id)))
-    for (const p of yield* planesPasos(op, rng, { corredor: corredores.has(op.id), mis })) if (!mejor || p.puntos > mejor.puntos) mejor = p;
+    for (const p of yield* planesPasos(op, rng, { corredor: corredores.has(op.id), mis, memo })) if (!mejor || p.puntos > mejor.puntos) mejor = p;
   return mejor;
 }
 
