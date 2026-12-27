@@ -1,13 +1,17 @@
 /**
- * Iconos de las habilidades: una hoja por facción (public/iconos/<facción>.webp) y su índice (src/data/ardides-sprites.js). Van
- * aparte y no incrustadas en la página: solo se bajan las de los comandos que se ven, y el service worker las guarda por versión.
+ * Iconos de las habilidades, en dos capas que junta el navegador (src/ui/sprites.js):
+ * - la silueta: public/iconos/<facción>.webp, una hoja transparente por facción con lo suyo, y comunes.webp con lo que comparten
+ *   varias (Astartes, granadas...), que así se dibuja y se baja una sola vez;
+ * - el fondo: public/iconos/fondo-<facción>.webp, un único camuflaje por facción que se repite sin costuras; cada icono enseña un
+ *   trozo distinto. El canto de la ficha y el oscurecido de los bordes los pone src/ardides.css.
+ * El índice de todo está en src/data/ardides-sprites.js. Van aparte y no incrustadas en la página: solo se bajan las de los comandos
+ * que se ven, y el service worker las guarda por versión.
  *
  * Estilo: ficha de cartón serigrafiada. Una silueta blanca y plana, con los detalles recortados en negativo, sobre un camuflaje
  * de los colores vivos de la facción. Las siluetas son dibujos originales hechos con Stitch, en hojas de 3 x 3 en blanco sobre
- * negro (scripts/siluetas/*.webp); aquí se cortan por posición, se centran y se les pone el camuflaje por código. Por eso una
- * habilidad que comparten varias facciones (Astartes...) es el mismo dibujo con los colores de cada una.
+ * negro (scripts/siluetas/*.webp); aquí se cortan por posición, se centran y se les pone su sombra dura.
  *
- * Añadir habilidades: la hoja en scripts/siluetas/, sus 9 nombres en HOJAS y quién la tiene en REPARTO.
+ * Añadir habilidades: la hoja en scripts/siluetas/, sus 9 nombres en HOJAS.
  * Uso: node scripts/ardides-sprites.mjs   (compone en el Chromium de las pruebas)
  */
 import fs from 'node:fs';
@@ -17,7 +21,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.join(AQUI, '..');
-const N = 144, COLS = 6;
+const N = 144, COLS = 6;      // lado del icono y columnas de cada hoja
+const CELDAS = 4, C = 112;    // el camuflaje mide CELDAS x CELDAS iconos, de C px cada uno
 
 // camuflaje de cada facción: [fondo, mancha, mancha viva, cuánta viva (0 a 1)]
 const FACCIONES = {
@@ -30,41 +35,51 @@ const FACCIONES = {
   cg: ['#2c4570', '#5480b0', '#10b8e8', .34],   // Caballeros Grises
   el: ['#2a4254', '#4f7890', '#e88c10', .34],   // Exploradores Lobo
   ad: ['#053e5e', '#087ba6', '#e2a21c', .4],     // Aquelarre Disforme: azul de Marine Rúbrica y dorado
+  cc: ['#07140f', '#12382a', '#22e05a', .28],   // Círculo Canóptico: metal casi negro y verde vivo
 };
 // lo que hay en cada celda de cada hoja, de izquierda a derecha y de arriba abajo (null: dibujada, aún sin usar).
-// «fg:Nombre»: solo de esa facción; «a|b»: dos nombres para el mismo dibujo; sin prefijo, lo que diga REPARTO
+// «fg:Nombre»: de esa facción; «comunes:Nombre»: de todas las que tengan una regla con ese nombre; sin prefijo, de los Ángeles de
+// la Muerte; «a|b»: dos nombres para el mismo dibujo
 const HOJAS = {
-  'marines-1': ['Doctrina de combate', 'Y no conocerán el miedo', 'Tácticas flexibles', 'Indomitus', 'Ajustar doctrina', 'Fisiología transhumana', 'Asalto de choque', 'Ira de venganza', 'Astartes'],
+  'marines-1': ['Doctrina de combate', 'comunes:Y no conocerán el miedo', 'Tácticas flexibles', 'Indomitus', 'Ajustar doctrina', 'comunes:Fisiología transhumana', 'Asalto de choque', 'Ira de venganza', 'comunes:Astartes'],
   'marines-2': ['devastadora', 'tactica', 'asalto', 'agresivos', 'duelistas', 'resueltos', 'sigilosos', 'moviles', 'robustos'],
-  'marines-3': ['tiradores', 'asedios', 'Líder heroico', 'Aura de hierro', 'Guerra según las doctrinas', 'Veterano del Capítulo', 'Granadero', 'Capa de camuflaje', 'optica'],
+  'marines-3': ['tiradores', 'asedios', 'Líder heroico', 'Aura de hierro', 'Guerra según las doctrinas', 'Veterano del Capítulo', 'comunes:Granadero', 'Capa de camuflaje', 'optica|Óptica'],
   'expoliagores-1': ['fg:Temperamento violento', 'fg:Emboscada', 'fg:Disparos desgarradores', 'fg:Determinación temeraria', 'fg:Asalto despiadado', 'fg:Rabia salvaje', 'fg:Furia animal', 'fg:Impulso sangriento', 'fg:alataque|¡Al ataque!'],
-  'expoliagores-2': ['fg:tanidoGong', 'fg:golpeCircular', 'fg:incitarFuria', 'fg:rejuvenecimiento', 'fg:torbellinoCuchillas', 'fg:ataqueContundente', 'fg:capaOscuridad', 'fg:Furia asesina', 'fg:Gong de guerra'],
-  'expoliagores-3': ['fg:Portaicono', 'fg:Filos giratorios', 'fg:Astuto', 'fg:Campeón', 'fg:Cazacabezas', 'fg:A latigazos', 'fg:Cazador sensorial', 'fg:Berserker', 'fg:Salvaje'],
+  'expoliagores-2': ['fg:tanidoGong|Tañido de gong', 'fg:golpeCircular|Golpe circular', 'fg:incitarFuria|Incitar furia', 'fg:rejuvenecimiento|Rejuvenecimiento apoplético', 'fg:torbellinoCuchillas|Torbellino de cuchillas', 'fg:ataqueContundente|Ataque contundente', 'fg:capaOscuridad|Capa de oscuridad', 'fg:Furia asesina', 'fg:Gong de guerra'],
+  'expoliagores-3': ['fg:Portaicono', 'fg:Filos giratorios', null, 'fg:Campeón', 'fg:Cazacabezas', 'fg:A latigazos', 'fg:Cazador sensorial', 'fg:Berserker', 'fg:Salvaje'],
   'kommandos-1': ['ok:¡Dakka! ¡Dakka! ¡Dakka!', 'ok:¡Waaagh!', 'ok:Ezkondidoz', 'ok:¡Sssshhhh!', 'ok:¡Machakazloz!', 'ok:Zolo ez un razguño', 'ok:Aztutoz pero brutoz', 'ok:No te parez', 'ok:Degolladorez'],
-  'kommandos-2': ['ok:manozALaObra', 'ok:ezkuchadme', 'ok:dakkaATodaMecha', 'ok:abrirBrecha', 'ok:ganchoPaTrepar', 'ok:La hora de laz tortaz', 'ok:¡Bum!', 'ok:Eztúpido', 'ok:Prescindible'],
+  'kommandos-2': ['ok:manozALaObra|¡Manoz a la obra!', 'ok:ezkuchadme|Ezkuchadme', 'ok:dakkaATodaMecha|¡Dakka a toda mecha!', 'ok:abrirBrecha|Abrir brecha', "ok:ganchoPaTrepar|Gancho pa' trepar", 'ok:La hora de laz tortaz', 'ok:¡Bum!', 'ok:Eztúpido', 'ok:Prescindible'],
   'kommandos-3': ['ok:Kachivachez táktikoz', 'ok:Achicharrador', 'ok:Tengo un plan, chavalez', 'ok:Ezkurridizo', 'ok:Lanzakobetez', 'ok:¿Ez lo mejor ke zabez hazer?', 'ok:Posición oculta', 'ok:Explozivoz: Explosiva', null],
   'nemesis-1': ['gn:Venimos a por vosotros', 'gn:La caza negra', 'gn:Avistar la presa', 'gn:Volver a la oscuridad', 'gn:Vocogrito', 'gn:Muerte al falso emperador', 'gn:Predisposición homicida', 'gn:Luchador rastrero', 'gn:premonicion'],
-  'nemesis-2': ['gn:corazonada', 'gn:envenenarObjetivo', 'gn:imitacionDesconcertante', 'gn:Clarividencia', 'gn:Portento', 'gn:Terrotoxinas', 'gn:Veneno de terrotoxinas', 'gn:Aullador', 'gn:Apetito por la crueldad'],
+  'nemesis-2': ['gn:corazonada', 'gn:envenenarObjetivo', 'gn:imitacionDesconcertante', 'gn:Clarividencia', 'gn:Portento', 'gn:Terrotoxinas', 'gn:Veneno de terrotoxinas', null, 'gn:Apetito por la crueldad'],
   mixta: ['gn:Arrancadle la piel', 'gn:Tirano de los pozos de desollado', 'gn:Atormentador cruel', 'fg:Dones tóxicos', 'fg:Bomba de viruelas', 'fg:Golpes demoledores', null, 'gn:Portaicono', 'fg:Furia del guerrero'],
-  'saurios-1': ['sl:Emboscada en la jungla', 'sl:Furia predadora', 'sl:Escurridizos', 'sl:Colmillo en la brecha', 'sl:Señor del Espacio y el Tiempo', 'sl:luzChotec', 'sl:presagioCeleste', 'sl:veloCeleste', 'sl:Sangre fría'],
+  'saurios-1': ['sl:Emboscada en la jungla', 'sl:Furia predadora', 'sl:Escurridizos', 'sl:Colmillo en la brecha', 'sl:Señor del Espacio y el Tiempo', 'sl:luzChotec|Luz de Chotec', 'sl:presagioCeleste|Presagio celeste', 'sl:veloCeleste|Velo celeste', 'sl:Sangre fría'],
   'saurios-2': ['sl:Orden primordial', 'sl:Mordisco', 'sl:Ejemplo depredador', 'sl:Lector de estrellas', 'sl:Escudriñar las estrellas', 'sl:Escudo de escamas', 'sl:Cohortes ordenadas', 'sl:Semilla de renacimiento', 'sl:Guardián inquebrantable'],
-  'saurios-3': ['sl:Protectores abnegados', 'sl:Barrido del martillo', 'sl:Inmenso', 'sl:Ágil', 'sl:Emboscador', 'sl:Camuflaje cromático', 'sl:eterna', 'sl:garra', 'sl:acechadora'],
+  'saurios-3': ['sl:Protectores abnegados', 'sl:Barrido del martillo', 'sl:Inmenso', 'sl:Ágil', null, 'sl:Camuflaje cromático', 'sl:eterna', 'sl:garra', 'sl:acechadora'],
+  'plaga-1': ['mp:Contagio', 'mp:Lentos y mortíferos', 'mp:Nube de moscas', 'mp:Nurgletes', 'mp:Veneno virulento', 'mp:Final ponzoñoso', 'mp:Robustez enfermiza', 'mp:Maldición de la podredumbre', 'mp:mayalGiratorio|Mayal giratorio'],
+  'plaga-2': ['mp:Bendición del Abuelo', 'mp:Veneno', 'mp:Tóxica', null, 'mp:Icono del contagio', 'mp:miasmaVenenoso|Miasma venenoso', 'mp:vitalidadPutrida|Vitalidad pútrida', 'mp:Fortaleza repugnante', null],
+  'aquelarre-1': ['ad:Protección etérea', 'ad:El destino es mi arma', 'ad:Hermandad de hechiceros', 'ad:Rebaño salvaje', 'ad:Todo es polvo', 'ad:Plan caprichoso', 'ad:Cábala psíquica', 'ad:Rebaño mutante', null],
+  'aquelarre-2': ['ad:proteccionDestino', 'ad:saboteaDestino', 'ad:ritual', 'ad:prender', 'ad:cuerno', null, null, null, null],
+  'caballeros-1': ['cg:Marea de Sombras', 'cg:Marea de Unidad', 'cg:Marea de Celeridad', 'cg:Marea de Escalada', 'cg:Solo en la muerte termina el deber', 'cg:Hojas custodias', 'cg:resguardo', 'cg:manoMartillo', 'cg:resurgir'],
+  'caballeros-2': ['cg:tortura', 'cg:llamaPurificadora', 'cg:premonicionCG', 'cg:punteriaAstral', 'cg:pasoDisforme', 'cg:maestriaNemesis', 'cg:Canalizar psíquico colectivo', 'cg:plata', null],
+  'lobos-1': ['el:Mordisco de la tormenta', 'el:Luchadores salvajes', 'el:Ocultos en la tormenta', 'el:Ira tempestuosa', 'el:Tocado por Lokyar', 'el:Sentidos aguzados', 'el:Devolver el ataque', 'el:balsamosCurativos|Bálsamos curativos', 'el:sentidosCazador|Sentidos de cazador'],
+  'lobos-2': ['el:llamarTormenta|Llamar a la tormenta', 'el:colocarMina', 'el:recogerMina', 'el:Astucia lupina', 'el:Rudo veterano', 'el:Cirugía espiritual', 'el:Tormenta ejecutora', 'el:Furia de la tempestad', 'el:Mina de proximidad'],
+  'lobos-3': ['el:Mina de disrupción', 'el:Lanzar las runas', 'el:Temperamento fiero', 'el:Depredador instintivo', 'el:sinparar|Sin parar', 'el:tormenta', null, null, null],
+  'canoptico-1': ['cc:Hiperescudos', 'cc:Amplificación transdinámica', 'cc:Repulsión criptogravítica', 'cc:Drenaalmas', 'cc:Estallido de escudos', 'cc:Animar nodos de obeliscos', 'cc:Respuesta nodal', 'cc:Esclavo para el sacrificio', 'cc:perturbacionGeomantica'],
+  'canoptico-2': ['cc:controlCanoptico', 'cc:brechaMolecular', 'cc:manipuladorMatriz', null, 'cc:sobrecargaCraneal', 'cc:hazNanoescarabajos', 'cc:nodos|Matriz de nodos de obeliscos', 'cc:Control de nodo de obeliscos', 'cc:Centinela armado'],
+  'canoptico-3': ['cc:Firmeza', 'cc:Destierro dimensional', 'cc:Reanimar', 'cc:Defensa agresiva', 'cc:Constructo prescindible', 'cc:Escabullirse incesantemente', 'cc:sobrecarga', null, null],
+  'mixta-2': [null, 'gn:Aullador', null, 'fg:Astuto', null, 'sl:Emboscador', 'mp:Portador del icono', 'ad:flujoTemporal', null],
   // equipo universal: humo, aturdidora, mina, alambre, barricada, escalera, depósito, carga de demolición, comunicaciones
-  equipo: ['granadaHumo', 'granadaAturdidora', null, null, null, null, null, null, null],
+  equipo: ['comunes:granadaHumo', 'comunes:granadaAturdidora', null, null, null, null, null, null, null],
 };
-const TODAS = Object.keys(FACCIONES);
-// quién tiene cada una; lo que no está aquí es solo de los Ángeles de la Muerte
-const MARINES = TODAS.filter(f => !['fg', 'ok', 'sl'].includes(f));
-const REPARTO = { Astartes: MARINES, 'Fisiología transhumana': ['am', 'cg', 'el'], 'Y no conocerán el miedo': ['am', 'cg'], granadaHumo: TODAS, granadaAturdidora: TODAS };
 
-const lista = Object.entries(HOJAS).flatMap(([hoja, n]) => n.flatMap((x, celda) => { if (!x) return []; const m = /^([a-z]{2}):(.*)$/.exec(x), id = m ? m[2] : x; return (m ? [m[1]] : REPARTO[id] || ['am']).map(eq => ({ hoja, celda, id, eq })); }))
-;
+const lista = Object.entries(HOJAS).flatMap(([hoja, n]) => n.flatMap((x, celda) => { if (!x) return []; const m = /^([a-z]+):(.*)$/.exec(x); return { hoja, celda, id: m ? m[2] : x, eq: m ? m[1] : 'am' }; }));
 const indice = {}, cuantos = {};
 for (const x of lista) { x.i = cuantos[x.eq] = (cuantos[x.eq] ?? -1) + 1; for (const n of x.id.split('|')) (indice[x.eq] ??= {})[n] = x.i; }
 const imagenes = Object.fromEntries(Object.keys(HOJAS).map(h => [h, 'data:image/webp;base64,' + fs.readFileSync(path.join(AQUI, 'siluetas', h + '.webp')).toString('base64')]));
 
 const nav = await chromium.launch(), pag = await nav.newPage();
-const webps = await pag.evaluate(async ({ lista, imagenes, F, N, COLS }) => {
+const { siluetas, fondos } = await pag.evaluate(async ({ lista, imagenes, F, N, COLS, CELDAS, C }) => {
   const im = {}; for (const [k, u] of Object.entries(imagenes)) { im[k] = new Image(); im[k].src = u; await im[k].decode(); }
   const azar = s => () => { s = (s + 0x6d2b79f5) | 0; let q = Math.imul(s ^ s >>> 15, 1 | s); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
   const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
@@ -104,39 +119,60 @@ const webps = await pag.evaluate(async ({ lista, imagenes, F, N, COLS }) => {
     });
   })();
   const silueta = (hoja, celda) => partir(hoja)[celda];
-  const E = 4, G = N * E, hojasF = {};       // se compone a 4x y se reduce
-  for (const eq of new Set(lista.map(x => x.eq))) { hojasF[eq] = lienzo(COLS * N, Math.ceil(lista.filter(x => x.eq === eq).length / COLS) * N); hojasF[eq][1].imageSmoothingQuality = 'high'; }
+  // Cada hoja, solo con 16 tonos: cuánto hay de blanco (5 pasos) y cuánto de sombra debajo (3 pasos). Así el WebP sin pérdida ocupa
+  // la mitad que uno con pérdida, que guarda la transparencia entera. Se compone a 4x y se reduce.
+  const E = 4, G = N * E, BL = 4, SO = 2, hojasF = {};
+  for (const eq of new Set(lista.map(x => x.eq))) hojasF[eq] = lienzo(COLS * N, Math.ceil(lista.filter(x => x.eq === eq).length / COLS) * N);
+  const alfa = (hoja, celda, dx) => {          // la cobertura (0 a 1) del dibujo a su tamaño, movido dx px
+    const [c, g] = lienzo(G, G), [d, q] = lienzo(N, N), s = silueta(hoja, celda), hueco = G * .88, z = Math.min(hueco / s.w, hueco / s.h), w = s.w * z, h = s.h * z;
+    g.imageSmoothingQuality = q.imageSmoothingQuality = 'high'; g.drawImage(s.c, s.x0, s.y0, s.w, s.h, (G - w) / 2 + dx * E, (G - h) / 2 + dx * E, w, h);
+    q.drawImage(c, 0, 0, N, N); return q.getImageData(0, 0, N, N).data;
+  };
   lista.forEach(({ hoja, celda, eq, i }) => {
-    const T = hojasF[eq][1];
-    const [base, mancha, viva, cuanto] = F[eq], r = azar(i * 7919 + 41), [c, g] = lienzo(G, G);
-    g.fillStyle = base; g.fillRect(0, 0, G, G);
-    // manchas de lados rectos, como cinta recortada; las vivas, hacia los bordes para que la silueta no se pierda
-    const trozo = (color, x, y, k) => { g.fillStyle = color; g.beginPath(); const n = 5 + Math.floor(r() * 3), a0 = r() * 6.28; for (let j = 0; j < n; j++) { const a = a0 + j / n * 6.283, d = k * (.6 + r() * .75); g.lineTo(x + Math.cos(a) * d * 1.35, y + Math.sin(a) * d); } g.closePath(); g.fill(); };
-    for (let j = 0; j < 6; j++) trozo(mancha, r() * G, r() * G, G * .22);
-    for (let j = 0, n = 3 + Math.round(cuanto * 5); j < n; j++) { const a = (j + r() * .8) / n * 6.283, d = G * (.34 + r() * .24); trozo(viva, G / 2 + Math.cos(a) * d, G / 2 + Math.sin(a) * d, G * (.09 + cuanto * .2)); }
-    for (let j = 0; j < 240; j++) { g.fillStyle = r() < .55 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.09)'; const k = E * (.5 + r() * 1.8); g.fillRect(r() * G, r() * G, k * (1 + r() * 3), k); }   // tinta gastada
-    const v = g.createRadialGradient(G / 2, G / 2, G * .34, G / 2, G / 2, G * .74); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = v; g.fillRect(0, 0, G, G);
-    const s = silueta(hoja, celda), hueco = G * .88, z = Math.min(hueco / s.w, hueco / s.h), w = s.w * z, h = s.h * z;
-    g.imageSmoothingQuality = 'high'; g.shadowColor = 'rgba(2,6,14,.75)'; g.shadowOffsetX = g.shadowOffsetY = E * 2.4; g.shadowBlur = E * .6;
-    g.drawImage(s.c, s.x0, s.y0, s.w, s.h, (G - w) / 2, (G - h) / 2, w, h); g.shadowColor = 'transparent';
-    g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = E * 3; g.strokeRect(0, 0, G, G);                       // canto de la ficha
-    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = E; g.strokeRect(E * 2, E * 2, G - E * 4, G - E * 4);
-    T.drawImage(c, i % COLS * N, Math.floor(i / COLS) * N, N, N);
+    const blanco = alfa(hoja, celda, 0), sombra = alfa(hoja, celda, 2.4), d = new ImageData(N, N);
+    for (let k = 0; k < N * N * 4; k += 4) {
+      const w = Math.round(blanco[k + 3] / 255 * BL) / BL, o = Math.round(sombra[k + 3] / 255 * SO) / SO * .75 * (1 - w), t = w + o;
+      if (t) { d.data[k] = (248 * w + 2 * o) / t; d.data[k + 1] = (245 * w + 6 * o) / t; d.data[k + 2] = (235 * w + 14 * o) / t; d.data[k + 3] = t * 255; }
+    }
+    hojasF[eq][1].putImageData(d, i % COLS * N, Math.floor(i / COLS) * N);
   });
-  return Object.fromEntries(Object.entries(hojasF).map(([eq, [c]]) => [eq, c.toDataURL('image/webp', .84)]));
-}, { lista, imagenes, F: FACCIONES, N, COLS });
+  const L = CELDAS * C, camuflaje = ([base, mancha, viva, cuanto], semilla) => {
+    const r = azar(semilla), [c, g] = lienzo(L, L);
+    g.fillStyle = base; g.fillRect(0, 0, L, L);
+    // manchas de lados rectos, como cinta recortada; lo que se sale por un lado entra por el otro, para que no haya costura
+    const trozo = (color, x, y, k) => {
+      const n = 5 + Math.floor(r() * 3), a0 = r() * 6.28, pts = Array.from({ length: n }, (_, j) => { const a = a0 + j / n * 6.283, d = k * (.6 + r() * .75); return [x + Math.cos(a) * d * 1.35, y + Math.sin(a) * d]; });
+      g.fillStyle = color; for (const dx of [-L, 0, L]) for (const dy of [-L, 0, L]) { g.beginPath(); for (const [a, b] of pts) g.lineTo(a + dx, b + dy); g.closePath(); g.fill(); }
+    };
+    for (let y = 0; y < CELDAS; y++) for (let x = 0; x < CELDAS; x++) for (let j = 0; j < 5; j++) trozo(mancha, (x + r()) * C, (y + r()) * C, C * .22);
+    // las vivas, solo en las esquinas y los lados de cada celda: en el centro irá la silueta y no se puede perder
+    for (let y = 0; y < CELDAS; y++) for (let x = 0; x < CELDAS; x++) for (const [a, b] of [[0, 0], [.5, 0], [0, .5]])
+      if (r() < .45 + cuanto) trozo(viva, (x + a + (r() - .5) * .2) * C, (y + b + (r() - .5) * .2) * C, C * (.09 + cuanto * .2));
+    for (let j = 0; j < 200 * CELDAS * CELDAS; j++) { g.fillStyle = r() < .55 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.09)'; const k = C / N * (.5 + r() * 1.8); g.fillRect(r() * L, r() * L, k * (1 + r() * 3), k); }   // tinta gastada
+    return c;
+  };
+  return { siluetas: Object.fromEntries(Object.entries(hojasF).map(([eq, [c]]) => [eq, c.toDataURL('image/webp', 1)])),
+    fondos: Object.fromEntries(Object.entries(F).map(([eq, f], k) => [eq, camuflaje(f, k * 7919 + 41).toDataURL('image/webp', .6)])) };
+}, { lista, imagenes, F: FACCIONES, N, COLS, CELDAS, C });
 await nav.close();
 
-const DIR = path.join(RAIZ, 'public/iconos'), hojas = {};
-fs.mkdirSync(DIR, { recursive: true });
-for (const [eq, u] of Object.entries(webps)) {
-  const datos = Buffer.from(u.split(',')[1], 'base64'), filas = Math.ceil((cuantos[eq] + 1) / COLS);
-  fs.writeFileSync(path.join(DIR, eq + '.webp'), datos);
-  hojas[eq] = { url: `./iconos/${eq}.webp?v=${createHash('sha1').update(datos).digest('hex').slice(0, 10)}`, filas };
-  console.log(eq, cuantos[eq] + 1, 'iconos ·', Math.round(datos.length / 1024), 'KB');
+const DIR = path.join(RAIZ, 'public/iconos'), hojas = {}, urls = {};
+fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+const guarda = (nombre, u) => {
+  const datos = Buffer.from(u.split(',')[1], 'base64');
+  fs.writeFileSync(path.join(DIR, nombre + '.webp'), datos);
+  return [`./iconos/${nombre}.webp?v=${createHash('sha1').update(datos).digest('hex').slice(0, 10)}`, (datos.length / 1024).toFixed(1) + ' KB'];
+};
+for (const [eq, u] of Object.entries(siluetas)) {
+  const [url, peso] = guarda(eq, u); hojas[eq] = { url, filas: Math.ceil((cuantos[eq] + 1) / COLS) };
+  console.log(eq, cuantos[eq] + 1, 'siluetas ·', peso);
 }
-fs.writeFileSync(path.join(RAIZ, 'src/data/ardides-sprites.js'), `// Generado por scripts/ardides-sprites.mjs: la hoja de cada facción (public/iconos) y el lugar de cada icono (no editar a mano).
+for (const [eq, u] of Object.entries(fondos)) { const [url, peso] = guarda('fondo-' + eq, u); urls[eq] = url; console.log('fondo-' + eq, '·', peso); }
+fs.writeFileSync(path.join(RAIZ, 'src/data/ardides-sprites.js'), `// Generado por scripts/ardides-sprites.mjs: la hoja de siluetas y el fondo de cada facción (public/iconos) y el lugar de cada
+// icono en su hoja (no editar a mano). «comunes»: lo que comparten varias facciones.
 export const COLUMNAS = ${COLS};
+export const CELDAS = ${CELDAS};   // el fondo mide CELDAS x CELDAS iconos
 export const HOJAS = ${JSON.stringify(hojas, null, 1)};
+export const FONDOS = ${JSON.stringify(urls, null, 1)};
 export const SPRITES = ${JSON.stringify(indice, null, 1)};
 `);

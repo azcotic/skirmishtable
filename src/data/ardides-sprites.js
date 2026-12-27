@@ -1,124 +1,99 @@
-// Generado por scripts/ardides-sprites.mjs: la hoja de cada facción (public/iconos) y el lugar de cada icono (no editar a mano).
+// Generado por scripts/ardides-sprites.mjs: la hoja de siluetas y el fondo de cada facción (public/iconos) y el lugar de cada
+// icono en su hoja (no editar a mano). «comunes»: lo que comparten varias facciones.
 export const COLUMNAS = 6;
+export const CELDAS = 4;   // el fondo mide CELDAS x CELDAS iconos
 export const HOJAS = {
  "am": {
-  "url": "./iconos/am.webp?v=296b455fb4",
-  "filas": 5
+  "url": "./iconos/am.webp?v=e29bcbcb7a",
+  "filas": 4
  },
- "cg": {
-  "url": "./iconos/cg.webp?v=22733de3ae",
-  "filas": 1
- },
- "el": {
-  "url": "./iconos/el.webp?v=38f5b3bfbb",
-  "filas": 1
- },
- "gn": {
-  "url": "./iconos/gn.webp?v=dcdb89cb54",
-  "filas": 5
- },
- "mp": {
-  "url": "./iconos/mp.webp?v=2d87ede1aa",
-  "filas": 1
- },
- "ad": {
-  "url": "./iconos/ad.webp?v=148f3d4f14",
+ "comunes": {
+  "url": "./iconos/comunes.webp?v=946b0b1474",
   "filas": 1
  },
  "fg": {
-  "url": "./iconos/fg.webp?v=98420b9265",
+  "url": "./iconos/fg.webp?v=e31cc0fc1e",
   "filas": 6
  },
  "ok": {
-  "url": "./iconos/ok.webp?v=5c2fa70632",
+  "url": "./iconos/ok.webp?v=8554c870ff",
   "filas": 5
  },
+ "gn": {
+  "url": "./iconos/gn.webp?v=50bbd6e3e7",
+  "filas": 4
+ },
  "sl": {
-  "url": "./iconos/sl.webp?v=7046726975",
+  "url": "./iconos/sl.webp?v=e3d0d7c7f7",
   "filas": 5
+ },
+ "mp": {
+  "url": "./iconos/mp.webp?v=3b5682b079",
+  "filas": 3
+ },
+ "ad": {
+  "url": "./iconos/ad.webp?v=9308e5489d",
+  "filas": 3
+ },
+ "cg": {
+  "url": "./iconos/cg.webp?v=c8104ddcfe",
+  "filas": 3
+ },
+ "el": {
+  "url": "./iconos/el.webp?v=8ca36ea0bb",
+  "filas": 4
+ },
+ "cc": {
+  "url": "./iconos/cc.webp?v=aaa1c47a86",
+  "filas": 4
  }
+};
+export const FONDOS = {
+ "am": "./iconos/fondo-am.webp?v=0b2987342c",
+ "fg": "./iconos/fondo-fg.webp?v=60c3221646",
+ "ok": "./iconos/fondo-ok.webp?v=15532b76c5",
+ "sl": "./iconos/fondo-sl.webp?v=b1e65f4bbd",
+ "gn": "./iconos/fondo-gn.webp?v=081e0a1e59",
+ "mp": "./iconos/fondo-mp.webp?v=abb3f47b40",
+ "cg": "./iconos/fondo-cg.webp?v=a0d531165a",
+ "el": "./iconos/fondo-el.webp?v=b6e8ec86e5",
+ "ad": "./iconos/fondo-ad.webp?v=20b266e35a",
+ "cc": "./iconos/fondo-cc.webp?v=87605da2ba"
 };
 export const SPRITES = {
  "am": {
   "Doctrina de combate": 0,
-  "Y no conocerán el miedo": 1,
-  "Tácticas flexibles": 2,
-  "Indomitus": 3,
-  "Ajustar doctrina": 4,
-  "Fisiología transhumana": 5,
-  "Asalto de choque": 6,
-  "Ira de venganza": 7,
-  "Astartes": 8,
-  "devastadora": 9,
-  "tactica": 10,
-  "asalto": 11,
-  "agresivos": 12,
-  "duelistas": 13,
-  "resueltos": 14,
-  "sigilosos": 15,
-  "moviles": 16,
-  "robustos": 17,
-  "tiradores": 18,
-  "asedios": 19,
-  "Líder heroico": 20,
-  "Aura de hierro": 21,
-  "Guerra según las doctrinas": 22,
-  "Veterano del Capítulo": 23,
-  "Granadero": 24,
-  "Capa de camuflaje": 25,
-  "optica": 26,
-  "granadaHumo": 27,
-  "granadaAturdidora": 28
+  "Tácticas flexibles": 1,
+  "Indomitus": 2,
+  "Ajustar doctrina": 3,
+  "Asalto de choque": 4,
+  "Ira de venganza": 5,
+  "devastadora": 6,
+  "tactica": 7,
+  "asalto": 8,
+  "agresivos": 9,
+  "duelistas": 10,
+  "resueltos": 11,
+  "sigilosos": 12,
+  "moviles": 13,
+  "robustos": 14,
+  "tiradores": 15,
+  "asedios": 16,
+  "Líder heroico": 17,
+  "Aura de hierro": 18,
+  "Guerra según las doctrinas": 19,
+  "Veterano del Capítulo": 20,
+  "Capa de camuflaje": 21,
+  "optica": 22,
+  "Óptica": 22
  },
- "cg": {
+ "comunes": {
   "Y no conocerán el miedo": 0,
   "Fisiología transhumana": 1,
   "Astartes": 2,
-  "granadaHumo": 3,
-  "granadaAturdidora": 4
- },
- "el": {
-  "Fisiología transhumana": 0,
-  "Astartes": 1,
-  "granadaHumo": 2,
-  "granadaAturdidora": 3
- },
- "gn": {
-  "Astartes": 0,
-  "Venimos a por vosotros": 1,
-  "La caza negra": 2,
-  "Avistar la presa": 3,
-  "Volver a la oscuridad": 4,
-  "Vocogrito": 5,
-  "Muerte al falso emperador": 6,
-  "Predisposición homicida": 7,
-  "Luchador rastrero": 8,
-  "premonicion": 9,
-  "corazonada": 10,
-  "envenenarObjetivo": 11,
-  "imitacionDesconcertante": 12,
-  "Clarividencia": 13,
-  "Portento": 14,
-  "Terrotoxinas": 15,
-  "Veneno de terrotoxinas": 16,
-  "Aullador": 17,
-  "Apetito por la crueldad": 18,
-  "Arrancadle la piel": 19,
-  "Tirano de los pozos de desollado": 20,
-  "Atormentador cruel": 21,
-  "Portaicono": 22,
-  "granadaHumo": 23,
-  "granadaAturdidora": 24
- },
- "mp": {
-  "Astartes": 0,
-  "granadaHumo": 1,
-  "granadaAturdidora": 2
- },
- "ad": {
-  "Astartes": 0,
-  "granadaHumo": 1,
-  "granadaAturdidora": 2
+  "Granadero": 3,
+  "granadaHumo": 4,
+  "granadaAturdidora": 5
  },
  "fg": {
   "Temperamento violento": 0,
@@ -132,29 +107,34 @@ export const SPRITES = {
   "alataque": 8,
   "¡Al ataque!": 8,
   "tanidoGong": 9,
+  "Tañido de gong": 9,
   "golpeCircular": 10,
+  "Golpe circular": 10,
   "incitarFuria": 11,
+  "Incitar furia": 11,
   "rejuvenecimiento": 12,
+  "Rejuvenecimiento apoplético": 12,
   "torbellinoCuchillas": 13,
+  "Torbellino de cuchillas": 13,
   "ataqueContundente": 14,
+  "Ataque contundente": 14,
   "capaOscuridad": 15,
+  "Capa de oscuridad": 15,
   "Furia asesina": 16,
   "Gong de guerra": 17,
   "Portaicono": 18,
   "Filos giratorios": 19,
-  "Astuto": 20,
-  "Campeón": 21,
-  "Cazacabezas": 22,
-  "A latigazos": 23,
-  "Cazador sensorial": 24,
-  "Berserker": 25,
-  "Salvaje": 26,
-  "Dones tóxicos": 27,
-  "Bomba de viruelas": 28,
-  "Golpes demoledores": 29,
-  "Furia del guerrero": 30,
-  "granadaHumo": 31,
-  "granadaAturdidora": 32
+  "Campeón": 20,
+  "Cazacabezas": 21,
+  "A latigazos": 22,
+  "Cazador sensorial": 23,
+  "Berserker": 24,
+  "Salvaje": 25,
+  "Dones tóxicos": 26,
+  "Bomba de viruelas": 27,
+  "Golpes demoledores": 28,
+  "Furia del guerrero": 29,
+  "Astuto": 30
  },
  "ok": {
   "¡Dakka! ¡Dakka! ¡Dakka!": 0,
@@ -167,10 +147,15 @@ export const SPRITES = {
   "No te parez": 7,
   "Degolladorez": 8,
   "manozALaObra": 9,
+  "¡Manoz a la obra!": 9,
   "ezkuchadme": 10,
+  "Ezkuchadme": 10,
   "dakkaATodaMecha": 11,
+  "¡Dakka a toda mecha!": 11,
   "abrirBrecha": 12,
+  "Abrir brecha": 12,
   "ganchoPaTrepar": 13,
+  "Gancho pa' trepar": 13,
   "La hora de laz tortaz": 14,
   "¡Bum!": 15,
   "Eztúpido": 16,
@@ -182,9 +167,31 @@ export const SPRITES = {
   "Lanzakobetez": 22,
   "¿Ez lo mejor ke zabez hazer?": 23,
   "Posición oculta": 24,
-  "Explozivoz: Explosiva": 25,
-  "granadaHumo": 26,
-  "granadaAturdidora": 27
+  "Explozivoz: Explosiva": 25
+ },
+ "gn": {
+  "Venimos a por vosotros": 0,
+  "La caza negra": 1,
+  "Avistar la presa": 2,
+  "Volver a la oscuridad": 3,
+  "Vocogrito": 4,
+  "Muerte al falso emperador": 5,
+  "Predisposición homicida": 6,
+  "Luchador rastrero": 7,
+  "premonicion": 8,
+  "corazonada": 9,
+  "envenenarObjetivo": 10,
+  "imitacionDesconcertante": 11,
+  "Clarividencia": 12,
+  "Portento": 13,
+  "Terrotoxinas": 14,
+  "Veneno de terrotoxinas": 15,
+  "Apetito por la crueldad": 16,
+  "Arrancadle la piel": 17,
+  "Tirano de los pozos de desollado": 18,
+  "Atormentador cruel": 19,
+  "Portaicono": 20,
+  "Aullador": 21
  },
  "sl": {
   "Emboscada en la jungla": 0,
@@ -193,8 +200,11 @@ export const SPRITES = {
   "Colmillo en la brecha": 3,
   "Señor del Espacio y el Tiempo": 4,
   "luzChotec": 5,
+  "Luz de Chotec": 5,
   "presagioCeleste": 6,
+  "Presagio celeste": 6,
   "veloCeleste": 7,
+  "Velo celeste": 7,
   "Sangre fría": 8,
   "Orden primordial": 9,
   "Mordisco": 10,
@@ -209,12 +219,124 @@ export const SPRITES = {
   "Barrido del martillo": 19,
   "Inmenso": 20,
   "Ágil": 21,
-  "Emboscador": 22,
-  "Camuflaje cromático": 23,
-  "eterna": 24,
-  "garra": 25,
-  "acechadora": 26,
-  "granadaHumo": 27,
-  "granadaAturdidora": 28
+  "Camuflaje cromático": 22,
+  "eterna": 23,
+  "garra": 24,
+  "acechadora": 25,
+  "Emboscador": 26
+ },
+ "mp": {
+  "Contagio": 0,
+  "Lentos y mortíferos": 1,
+  "Nube de moscas": 2,
+  "Nurgletes": 3,
+  "Veneno virulento": 4,
+  "Final ponzoñoso": 5,
+  "Robustez enfermiza": 6,
+  "Maldición de la podredumbre": 7,
+  "mayalGiratorio": 8,
+  "Mayal giratorio": 8,
+  "Bendición del Abuelo": 9,
+  "Veneno": 10,
+  "Tóxica": 11,
+  "Icono del contagio": 12,
+  "miasmaVenenoso": 13,
+  "Miasma venenoso": 13,
+  "vitalidadPutrida": 14,
+  "Vitalidad pútrida": 14,
+  "Fortaleza repugnante": 15,
+  "Portador del icono": 16
+ },
+ "ad": {
+  "Protección etérea": 0,
+  "El destino es mi arma": 1,
+  "Hermandad de hechiceros": 2,
+  "Rebaño salvaje": 3,
+  "Todo es polvo": 4,
+  "Plan caprichoso": 5,
+  "Cábala psíquica": 6,
+  "Rebaño mutante": 7,
+  "proteccionDestino": 8,
+  "saboteaDestino": 9,
+  "ritual": 10,
+  "prender": 11,
+  "cuerno": 12,
+  "flujoTemporal": 13
+ },
+ "cg": {
+  "Marea de Sombras": 0,
+  "Marea de Unidad": 1,
+  "Marea de Celeridad": 2,
+  "Marea de Escalada": 3,
+  "Solo en la muerte termina el deber": 4,
+  "Hojas custodias": 5,
+  "resguardo": 6,
+  "manoMartillo": 7,
+  "resurgir": 8,
+  "tortura": 9,
+  "llamaPurificadora": 10,
+  "premonicionCG": 11,
+  "punteriaAstral": 12,
+  "pasoDisforme": 13,
+  "maestriaNemesis": 14,
+  "Canalizar psíquico colectivo": 15,
+  "plata": 16
+ },
+ "el": {
+  "Mordisco de la tormenta": 0,
+  "Luchadores salvajes": 1,
+  "Ocultos en la tormenta": 2,
+  "Ira tempestuosa": 3,
+  "Tocado por Lokyar": 4,
+  "Sentidos aguzados": 5,
+  "Devolver el ataque": 6,
+  "balsamosCurativos": 7,
+  "Bálsamos curativos": 7,
+  "sentidosCazador": 8,
+  "Sentidos de cazador": 8,
+  "llamarTormenta": 9,
+  "Llamar a la tormenta": 9,
+  "colocarMina": 10,
+  "recogerMina": 11,
+  "Astucia lupina": 12,
+  "Rudo veterano": 13,
+  "Cirugía espiritual": 14,
+  "Tormenta ejecutora": 15,
+  "Furia de la tempestad": 16,
+  "Mina de proximidad": 17,
+  "Mina de disrupción": 18,
+  "Lanzar las runas": 19,
+  "Temperamento fiero": 20,
+  "Depredador instintivo": 21,
+  "sinparar": 22,
+  "Sin parar": 22,
+  "tormenta": 23
+ },
+ "cc": {
+  "Hiperescudos": 0,
+  "Amplificación transdinámica": 1,
+  "Repulsión criptogravítica": 2,
+  "Drenaalmas": 3,
+  "Estallido de escudos": 4,
+  "Animar nodos de obeliscos": 5,
+  "Respuesta nodal": 6,
+  "Esclavo para el sacrificio": 7,
+  "perturbacionGeomantica": 8,
+  "controlCanoptico": 9,
+  "brechaMolecular": 10,
+  "manipuladorMatriz": 11,
+  "sobrecargaCraneal": 12,
+  "hazNanoescarabajos": 13,
+  "nodos": 14,
+  "Matriz de nodos de obeliscos": 14,
+  "Control de nodo de obeliscos": 15,
+  "Centinela armado": 16,
+  "Firmeza": 17,
+  "Destierro dimensional": 18,
+  "Reanimar": 19,
+  "Defensa agresiva": 20,
+  "Constructo prescindible": 21,
+  "Escabullirse incesantemente": 22,
+  "sobrecarga": 23
  }
 };
