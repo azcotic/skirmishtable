@@ -3,12 +3,13 @@
  *  - formacion: arriba los desplegables de equipos guardados y recomendados; a la izquierda la escena con los agentes de
  *    pie sobre pedestales (retrato de cuerpo entero sacado de su modelo 3D); a la derecha el panel del agente elegido
  *    (perfil, armas, habilidades y sus elecciones); abajo la línea del equipo y "Confirmar equipo".
- *  - equipo: lista + detalle para elegir hasta 4 objetos (de facción y universal).
- *  - reglas: lista + detalle con las reglas de la facción (y lo que se elige antes de jugar) y los ardides.
+ *  - equipo: las 4 ranuras arriba y la lista de objetos (de facción y universal) con su explicación a la vista; un toque lleva o quita.
+ *  - reglas: la misma lista con las reglas de la facción (y lo que se elige antes de jugar) y los ardides.
  * Aquí solo se construye el HTML y se aplican las acciones al borrador (src/game/formacion.js); inicio.js hace de
  * pegamento. Las acciones llegan como `data-a` de cada botón (o de cada desplegable, con su valor).
  */
-import { sprite } from './sprites.js';
+import { haySprite, sprite } from './sprites.js';
+import { ICONO } from './iconos.js';
 import { T, pulg, traducirRegla } from '../i18n/es.js';
 import { pesoAgente, puedeAnadir, recomendadosDe } from '../data/teams/index.js';
 import { equipoDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
@@ -22,7 +23,7 @@ const Q = () => T.fm2;
 
 // El estado de la interfaz de la formación (una por bando)
 export const nuevoEstadoUI = () => ({ vista: 'formacion', sel: 0, hoja: null, renombrando: null, nombreTmp: '', borrando: null, aviso: '',
-  eqTab: 'faccion', eqSel: null, rgTab: 'faccion', rgSel: null });
+  eqTab: 'faccion', rgTab: 'faccion' });
 
 /* ---------- miniaturas de cuerpo entero (una por agente distinto) ---------- */
 // clave "comando|agente" -> dataURL | null (no hay) | 'cargando'
@@ -77,6 +78,8 @@ const SILUETA = `<svg class="fm2-silueta" viewBox="0 0 40 80" aria-hidden="true"
 // Iconos de pixel art (src/assets/ui/ic-*.png)
 const ICONO_ARMA = { R: `<i class="ico ico-pistola"></i>`, M: `<i class="ico ico-espada"></i>` };
 const ICONO_HAB = `<i class="ico ico-habilidad"></i>`;
+const dibujoHab = (h, c) => (haySprite(h.nombre, c.id) ? sprite(h.nombre, c.id) : haySprite(h.id.replace(/^u:/, ''), c.id) ? sprite(h.id.replace(/^u:/, ''), c.id) : `<i class="fm2-ic hab">${ICONO_HAB}</i>`);
+const ICONO_OK = '<svg viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 6.6"/></svg>', ICONO_MAS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 
 const datosAgente = (c, k) => c.agentes[k];
 // Las habilidades de un agente: [{ id, tipo: 'pasiva'|'accion', nombre, desc, pendiente }]
@@ -104,11 +107,11 @@ function selectores(b, ui, ctx) {
   const recs = recomendadosDe(c.id);
   const esRec = recs.some(r => r.id === b.origen);
   const opsR = recs.map((r, n) => `<option value="${esc(r.id)}"${b.origen === r.id ? ' selected' : ''}>${esc(`${T.formacion.equipos.recomendado(n + 1)} · ${r.nombre}`)}</option>`).join('');
-  const acc = esGuardado ? `<button class="fm2-icono" data-a="ren:${esc(b.origen)}" aria-label="${M.renombrar}" title="${M.renombrar}">✎</button>
-    <button class="fm2-icono" data-a="del:${esc(b.origen)}" aria-label="${M.borrar}" title="${M.borrar}">🗑</button>` : '';
+  const acc = esGuardado ? `<button class="fm2-icono" data-a="ren:${esc(b.origen)}" aria-label="${M.renombrar}" title="${M.renombrar}"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/></svg></button>
+    <button class="fm2-icono" data-a="del:${esc(b.origen)}" aria-label="${M.borrar}" title="${M.borrar}"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M9 6V3.5h6V6M6.5 6.5l1 14h9l1-14M10 10.5v6M14 10.5v6"/></svg></button>` : '';
   return `<div class="fm2-sel marco">
-    <label class="fm2-campo"><span>${M.guardados}</span><select data-a="eq" ${guardados.length ? '' : 'disabled'}>
-      <option value="" ${esGuardado ? '' : 'selected'}>${guardados.length ? M.sinGuardar : M.sinGuardados}</option>${opsG}</select></label>${acc}
+    ${guardados.length ? `<label class="fm2-campo"><span>${M.guardados}</span><select data-a="eq">
+      <option value="" ${esGuardado ? '' : 'selected'}>${M.sinGuardar}</option>${opsG}</select></label>${acc}` : ''}
     <label class="fm2-campo"><span>${M.recomendados}</span><select data-a="eq">
       ${esRec ? '' : `<option value="" selected>${b.origen === 'propio' && !b.agentes.length ? M.propio : M.personalizado}</option>`}${opsR}
       <option value="propio">${M.propio}</option></select></label>
@@ -166,7 +169,7 @@ function panelAgente(b, ui) {
     const x = c.armas[w];
     return x ? `<button class="fm2-fila-det" data-a="hoja:arma:${w}"><i class="fm2-ic">${ICONO_ARMA[x.type] || ICONO_ARMA.R}</i><span><b>${esc(x.name)}</b><small>${x.type === 'M' ? M.combate : M.distancia}</small></span><u class="fm2-mini-st"><s><i>${M.arma.ataques}</i>${x.atk}</s><s><i>${M.arma.impactar}</i>${x.hit}+</s><s><i>${M.arma.dano}</i>${x.dmgN}/${x.dmgC}</s></u><em>›</em></button>` : '';
   }).join('');
-  const habs = habilidadesDe(c, k).map(h => `<button class="fm2-fila-det" data-a="hoja:hab:${h.id}"><i class="fm2-ic hab">${ICONO_HAB}</i><span><b>${esc(h.nombre)}</b><small>${h.tipo === 'accion' ? M.accion : M.pasiva}${h.pendiente ? ' · ' + M.aunNo : ''}</small></span><em>›</em></button>`).join('');
+  const habs = habilidadesDe(c, k).map(h => `<button class="fm2-fila-det" data-a="hoja:hab:${h.id}">${dibujoHab(h, c)}<span><b>${esc(h.nombre)}</b><small>${h.tipo === 'accion' ? M.accion : M.pasiva}${h.pendiente ? ' · ' + M.aunNo : ''}</small></span><em>›</em></button>`).join('');
   const FA = T.faccion;
   const elecc = eleccionesDelAgente(b, i).map(({ g, gi }) => {
     const elegido = F.elegidoGrupo(b, g), ya = F.agotadas(b, g.miembros[0]);
@@ -181,7 +184,7 @@ function panelAgente(b, ui) {
       <h4 class="fm2-sec">${M.armas}</h4>${armas}
       ${habs ? `<h4 class="fm2-sec">${M.habilidades}</h4>${habs}` : ''}
       ${elecc ? `<h4 class="fm2-sec">${M.elecciones}</h4>${elecc}` : ''}
-      <div class="fm2-acc"><button class="fm2-btn" data-a="vista:reglas">📖 ${M.reglasComando}</button><button class="fm2-btn peligro" data-a="quitar">${M.quitar}</button></div>
+      <div class="fm2-acc"><button class="fm2-btn" data-a="vista:reglas">${M.reglasComando}</button><button class="fm2-btn peligro" data-a="quitar">${M.quitar}</button></div>
     </div></section>`;
 }
 
@@ -199,13 +202,13 @@ function hoja(b, ui) {
   } else if (tipo === 'hab') {
     const h = habilidadesDe(c, b.agentes[ui.sel]).find(x => x.id === id);
     if (!h) return '';
-    cuerpo = `<h3><i class="fm2-ic hab">${ICONO_HAB}</i>${esc(h.nombre)}</h3><p class="fm2-nota">${h.tipo === 'accion' ? M.accion : M.pasiva}${h.pendiente ? ' · ' + M.aunNo : ''}</p><p class="fm2-texto">${esc(h.desc)}</p>`;
+    cuerpo = `<h3>${dibujoHab(h, c)}${esc(h.nombre)}</h3><p class="fm2-nota">${h.tipo === 'accion' ? M.accion : M.pasiva}${h.pendiente ? ' · ' + M.aunNo : ''}</p><p class="fm2-texto">${esc(h.desc)}</p>`;
   } else if (tipo === 'anadir') {
     const I = T.inicio;
     cuerpo = `<h3>${M.anadirTitulo}</h3><p class="fm2-nota">${I.cuenta(F.usadas(b), F.estado(b).agentes.max)}</p><div class="fm2-lista">${Object.entries(c.agentes).map(([k, a]) => {
       const p = puedeAnadir(c, b.agentes, k), veces = b.agentes.filter(x => x === k).length;
-      return `<button class="fm2-fila-det" data-a="add:${k}"${p.ok ? '' : ' disabled'}><span><b>${esc(a.nombre)}${veces ? ` <small>×${veces}</small>` : ''}</b>
-        <small>${I.statsCortas(a.move, a.apl, a.save, a.wounds)}${p.ok ? '' : ' · ' + (p.motivo === 'unico' ? I.soloUno : I.alMaximo(p.grupo ? (p.grupo.plural || p.grupo.nombre) : '', p.grupo ? p.grupo.max : ''))}</small></span><em>＋</em></button>`;
+      return `<button class="fm2-fila-det" data-a="add:${k}"${p.ok ? '' : ' disabled'}><i class="fm2-ic retrato" data-cuerpo="${claveCuerpo(c, k)}"${urlCuerpo(c, k) ? ` style="background-image:url('${urlCuerpo(c, k)}')"` : ''}></i><span><b>${esc(a.nombre)}${veces ? ` <small>×${veces}</small>` : ''}</b>
+        <small>${I.statsCortas(a.move, a.apl, a.save, a.wounds)}${p.ok ? '' : ' · ' + (p.motivo === 'unico' ? I.soloUno : I.alMaximo(p.grupo ? (p.grupo.plural || p.grupo.nombre) : '', p.grupo ? p.grupo.max : ''))}</small></span><span class="fc-marca" aria-hidden="true">${ICONO_MAS}</span></button>`;
     }).join('')}</div>`;
   } else if (tipo === 'ren') {
     cuerpo = `<h3>${M.renombrar}</h3><label class="fm2-nota" for="fmnombre">${M.nombreEt}</label><input class="fm-input" id="fmnombre" maxlength="40" value="${esc(ui.nombreTmp)}">
@@ -214,7 +217,7 @@ function hoja(b, ui) {
     const eq = leerEquipos().find(e => e.id === id);
     cuerpo = `<h3>${esc(M.confirmarBorrar(eq ? eq.nombre : ''))}</h3><div class="fm2-acc"><button class="fm2-btn peligro" data-a="del-si">${M.siBorrar}</button><button class="fm2-btn" data-a="cerrar-hoja">${M.cancelar}</button></div>`;
   }
-  return `<div class="fm2-hoja marco" role="dialog"><button class="fm2-x" data-a="cerrar-hoja" aria-label="${M.cerrar}">×</button>${cuerpo}${ui.aviso ? `<p class="fm-error">${esc(ui.aviso)}</p>` : ''}</div>`;
+  return `<div class="fm2-hoja marco" role="dialog"><button class="fm2-x" data-a="cerrar-hoja" aria-label="${M.cerrar}">${ICONO.cerrar}</button>${cuerpo}${ui.aviso ? `<p class="fm-error">${esc(ui.aviso)}</p>` : ''}</div>`;
 }
 
 function pieFormacion(b, ctx) {
@@ -222,69 +225,68 @@ function pieFormacion(b, ctx) {
   const nombres = b.equipo.map(id => T.equipo.nombre[id] || id);
   const motivo = st.ok ? '' : !st.agentes.ok ? M.motivoAgentes : (F.porElegir(b).some(x => !F.elegidoDe(b, x)) ? M.motivoElecciones : M.motivoTacticas);
   return `<div class="fm2-pie marco">
-    <button class="fm2-eqlinea" data-a="vista:equipo"><b>${M.equipoLinea(b.equipo.length, MAX_EQUIPO)}</b><span>${nombres.length ? esc(nombres.join(' · ')) : M.sinEquipo}</span><em>${M.elegirEquipo} ›</em></button>
+    <button class="fm2-eqlinea" data-a="vista:equipo" aria-label="${esc(M.elegirEquipo + ': ' + (nombres.join(', ') || M.sinEquipo))}"><b>${M.equipoLinea(b.equipo.length, MAX_EQUIPO)}</b>${ranuras(b, c, false)}<em>${M.elegirEquipo}</em></button>
     <span class="fm2-cuenta${st.agentes.ok ? ' ok' : ''}">${T.inicio.cuenta(st.agentes.usadas, st.agentes.max)}${st.agentes.ok ? ' ✓' : ''}${motivo ? `<small>${motivo}</small>` : ''}</span>
     <button class="tel-principal fm2-confirmar" data-a="listo"${st.ok ? '' : ' disabled'}>${M.confirmar}</button></div>`;
 }
 
-/* ---------- vista: equipo (lista + detalle) ---------- */
+/* ---------- vista: equipo ---------- */
+// Una fila que se lee entera sin abrir nada: dibujo, nombre, explicación y a la derecha su estado
+const filaCarta = ({ accion, dibujo, nombre, desc, nota = '', marca = '', cls = '', extra = '', off = false, pulsado = null }) =>
+  `<div class="fc ${cls}"><${accion ? 'button' : 'div'} class="fc-cuerpo"${accion ? ` data-a="${esc(accion)}"` : ''}${off ? ' disabled' : ''}${pulsado === null ? '' : ` aria-pressed="${pulsado}"`}>${dibujo}<span class="fc-txt"><b>${esc(nombre)}</b>${nota ? `<em>${esc(nota)}</em>` : ''}<small>${esc(desc)}</small></span>${marca ? `<span class="fc-marca" aria-hidden="true">${marca}</span>` : ''}</${accion ? 'button' : 'div'}>${extra}</div>`;
+// Las ranuras del equipo: las llenas se tocan para vaciarlas (o, en la formación, para ir a elegir)
+function ranuras(b, c, quitar) {
+  const M = Q().equipo, E = T.equipo;
+  return `<div class="ranuras">${Array.from({ length: MAX_EQUIPO }, (_, i) => {
+    const id = b.equipo[i];
+    if (!id) return `<span class="ranura vacia">${ICONO.calavera}${quitar ? `<small>${M.libre}</small>` : ''}</span>`;
+    const n = E.nombre[id] || id;
+    return quitar ? `<button class="ranura" data-a="equipo:${id}" aria-label="${esc(M.quitarEste(n))}" title="${esc(M.quitarEste(n))}">${sprite(id, c.id)}<i class="ranura-x">${ICONO.cerrar}</i><small>${esc(n)}</small></button>` : `<span class="ranura">${sprite(id, c.id)}</span>`;
+  }).join('')}</div>`;
+}
 function vistaEquipo(b, ui) {
   const c = F.comandoDe(b), M = Q().equipo, E = T.equipo, n = b.equipo.length;
   const fac = equipoDeFaccion(c), uni = todoElEquipo(c).filter(e => !e.faccion);
   if (!fac.length && ui.eqTab === 'faccion') ui.eqTab = 'universal';
-  const lista = ui.eqTab === 'faccion' ? fac : uni;
-  const tarjetas = lista.map(e => {
+  const lista = ui.eqTab === 'faccion' ? fac : uni, lleno = n >= MAX_EQUIPO;
+  const fila = e => {
     const on = b.equipo.includes(e.id);
-    // lo llevado lleva su propio botón × (quitar de un toque, sin abrir el detalle ni bajar hasta «Quitar»)
-    return `<div class="fm2-tw"><button class="fm2-tarjeta${on ? ' llevado' : ''}${ui.eqSel === e.id ? ' sel' : ''}" data-a="eqsel:${e.id}" aria-pressed="${ui.eqSel === e.id}">
-      <i class="fm2-ic grande"><i class="ico ico-${e.id.startsWith('granadas') ? 'granada' : fac.includes(e) ? 'faccion' : 'caja'}"></i></i><b>${esc(E.nombre[e.id] || e.id)}</b>${on ? '<em>✓</em>' : ''}</button>${on ? `<button class="fm2-quitar" data-a="equipo:${e.id}" aria-label="${M.quitar}: ${esc(E.nombre[e.id] || e.id)}" title="${M.quitar}">×</button>` : ''}</div>`;
-  }).join('');
-  const sel = ui.eqSel && [...fac, ...uni].find(e => e.id === ui.eqSel);
-  let det = `<p class="fm2-nota">${M.toca}</p>`;
-  if (sel) {
-    const on = b.equipo.includes(sel.id), lleno = !on && n >= MAX_EQUIPO;
-    const fam = sel.id === 'granadasEspeciales' ? ['esp', E.granadas.especiales] : sel.id === 'granadasExplosivas' ? ['exp', E.granadas.explosivas] : null;
-    const reparto = fam && on ? `<h4 class="fm2-sec">${M.reparto}</h4><div class="fm2-ops">${[2, 1, 0].map(m =>
-      `<button class="fm2-op${b.granadas[fam[0]] === m ? ' activa' : ''}" data-a="gran:${fam[0]}:${m}">${esc(fam[1].opcion(m))}</button>`).join('')}</div>` : '';
-    det = `<h3>${esc(E.nombre[sel.id] || sel.id)}</h3><p class="fm2-nota">${fac.includes(sel) ? M.deFaccion : M.deUniversal}${sel.pendiente ? ' · ' + Q().aunNo : ''}</p>
-      <button class="fm2-btn ${on ? 'peligro' : 'oro'} ancho" data-a="equipo:${sel.id}"${lleno ? ' disabled' : ''}>${on ? M.quitar : M.llevar}</button>${lleno ? `<p class="fm2-nota">${M.tope}</p>` : ''}
-      <p class="fm2-texto">${esc(E.desc[sel.id] || '')}</p>${reparto}`;
-  }
-  const pest = [['faccion', M.faccion, fac.length], ['universal', M.universal, uni.length]].filter(x => x[2])
-    .map(([t, nom]) => `<button role="tab" class="fm2-tab${ui.eqTab === t ? ' activa' : ''}" data-a="eqtab:${t}" aria-selected="${ui.eqTab === t}">${nom}</button>`).join('');
-  return { cuerpo: `<div class="fm2-ld"><section class="fm2-lista-sec marco"><div class="fm2-tabs" role="tablist">${pest}<span class="fm2-llevas">${M.llevas(n, MAX_EQUIPO)}</span></div>
-      <div class="fm2-cuadricula">${tarjetas || `<p class="fm2-nota">${M.nada}</p>`}</div></section><section class="fm2-det marco">${det}</section></div>`,
-    pie: `<div class="fm2-pie marco"><span class="fm2-eqlinea solo"><b>${Q().equipoLinea(n, MAX_EQUIPO)}</b><span>${n ? esc(b.equipo.map(id => E.nombre[id] || id).join(' · ')) : Q().sinEquipo}</span></span>
-      <button class="tel-principal" data-a="vista:formacion">${M.listo} ›</button></div>` };
+    const fam = e.id === 'granadasEspeciales' ? ['esp', E.granadas.especiales] : e.id === 'granadasExplosivas' ? ['exp', E.granadas.explosivas] : null;
+    const reparto = fam && on ? `<div class="fc-ops" role="group" aria-label="${M.reparto}">${[2, 1, 0].map(m =>
+      `<button class="fc-op${b.granadas[fam[0]] === m ? ' activa' : ''}" data-a="gran:${fam[0]}:${m}" aria-pressed="${b.granadas[fam[0]] === m}">${esc(fam[1].opcion(m))}</button>`).join('')}</div>` : '';
+    return filaCarta({ accion: `equipo:${e.id}`, dibujo: sprite(e.id, c.id), nombre: E.nombre[e.id] || e.id, desc: E.desc[e.id] || '', nota: e.pendiente ? Q().aunNo : '',
+      marca: on ? ICONO_OK : ICONO_MAS, cls: (on ? 'on' : '') + (e.pendiente ? ' pend' : ''), extra: reparto, off: !on && lleno, pulsado: on });
+  };
+  // primero lo que ya funciona en la partida
+  const filas = [...lista].sort((x, y) => !!x.pendiente - !!y.pendiente).map(fila).join('');
+  const cuantos = l => l.filter(e => b.equipo.includes(e.id)).length;
+  const pest = [['faccion', M.faccion, fac], ['universal', M.universal, uni]].filter(x => x[2].length)
+    .map(([t, nom, l]) => `<button role="tab" class="fm2-tab${ui.eqTab === t ? ' activa' : ''}" data-a="eqtab:${t}" aria-selected="${ui.eqTab === t}">${nom}${cuantos(l) ? ` <i class="fc-num">${cuantos(l)}</i>` : ''}</button>`).join('');
+  return { cuerpo: `<div class="fcv eq"><section class="fcv-arriba marco"><p class="fcv-cuenta${lleno ? ' lleno' : ''}"><b>${M.llevas(n, MAX_EQUIPO)}</b><span>${lleno ? M.tope : M.toca}</span></p>${ranuras(b, c, true)}</section>
+      <section class="fcv-lista marco"><div class="fm2-tabs" role="tablist">${pest}</div><div class="fc-lista">${filas || `<p class="fm2-nota">${M.nada}</p>`}</div></section></div>`,
+    pie: `<div class="fm2-pie marco"><button class="tel-principal" data-a="vista:formacion">${M.listo}</button></div>` };
 }
 
 /* ---------- vista: reglas del comando ---------- */
 function vistaReglas(b, ui, ctx) {
   const c = F.comandoDe(b), R = Q().reglas, ard = c.ardides || {};   // los ardides, en el archivo de cada comando
   const S = F.seccionesHabilidades(c);
-  let lista = '', det = `<p class="fm2-nota">${R.toca}</p>`;
+  let lista = '';
   if (ui.rgTab === 'faccion') {
-    const items = (c.reglasFaccion || []).filter(id => T.reglasFaccion[id]).map(id => ({ id: `rf-${id}`, nombre: T.reglasFaccion[id][0], desc: T.reglasFaccion[id][1] }));
+    const items = (c.reglasFaccion || []).filter(id => T.reglasFaccion[id]).map(id => ({ id, nombre: T.reglasFaccion[id][0], desc: T.reglasFaccion[id][1] }));
     if (Object.values(c.agentes).some(a => a.astartes) && !(c.reglasFaccion || []).some(id => id.startsWith('astartes'))) items.push({ id: 'astartes', nombre: T.fichaDatos.astartes, desc: c.astartesBolter ? T.fichaDatos.astartesBolterDesc : T.fichaDatos.astartesDesc });
-    if (S.tacticas) items.push({ id: 'tacticas', nombre: T.formacion.habilidades.tacticas, elegir: true });
-    if (S.plan) items.push({ id: 'plan', nombre: T.formacion.habilidades.plan, elegir: true });
-    lista = items.map(x => `<button class="fm2-fila-det${ui.rgSel === x.id ? ' sel' : ''}" data-a="rgsel:${x.id}"><span><b>${x.elegir && !hechoFaccion(b, x.id) ? '◆ ' : ''}${esc(x.nombre)}</b></span><em>›</em></button>`).join('') || `<p class="fm2-nota">${R.sinFaccion}</p>`;
-    const x = items.find(y => y.id === ui.rgSel);
-    if (x && x.id === 'tacticas') det = detalleTacticas(b, c);
-    else if (x && x.id === 'plan') det = detallePlan(b, ctx);
-    else if (x) det = `<h3>${esc(x.nombre)}</h3><p class="fm2-texto">${esc(x.desc)}</p>`;
+    // lo que se elige antes de jugar va lo primero, abierto en la misma lista
+    const elegir = (S.tacticas ? detalleTacticas(b, c) : '') + (S.plan ? detallePlan(b, ctx) : '');
+    lista = (elegir ? `<div class="fc-elegir">${elegir}</div>` : '') + items.map(x => filaCarta({ dibujo: sprite(x.nombre, c.id), nombre: x.nombre, desc: x.desc })).join('') || `<p class="fm2-nota">${R.sinFaccion}</p>`;
   } else {
     const nombres = ard[ui.rgTab] || [];
-    lista = nombres.length ? `<p class="fm2-nota">${R.seUsan}</p>` + nombres.map(n => `<button class="fm2-fila-det${ui.rgSel === n ? ' sel' : ''}" data-a="rgsel:${esc(n)}"><span><b>${esc(n)}</b><small>${R.coste(COSTE_ARDID)}</small></span><em>›</em></button>`).join('')
+    lista = nombres.length ? `<p class="fm2-nota">${R.seUsan}</p>` + nombres.map(n => filaCarta({ dibujo: sprite(n, c.id), nombre: n, desc: T.ardidDescDe(n, c.id) || R.sinDesc, marca: R.coste(COSTE_ARDID) })).join('')
       : `<p class="fm2-nota">${R.sinArdides}</p>`;
-    if (nombres.includes(ui.rgSel)) det = `<h3>${esc(ui.rgSel)}</h3><p class="fm2-nota">${ui.rgTab === 'estrategia' ? R.estrategia : R.tiroteo} · ${R.coste(COSTE_ARDID)}</p>
-      <p class="fm2-texto">${esc(T.ardidDescDe(ui.rgSel, c.id) || R.sinDesc)}</p>`;
   }
   const pest = [['faccion', R.faccion], ['estrategia', R.estrategia], ['tiroteo', R.tiroteo]]
-    .map(([t, nom]) => `<button role="tab" class="fm2-tab${ui.rgTab === t ? ' activa' : ''}" data-a="rgtab:${t}" aria-selected="${ui.rgTab === t}">${nom}</button>`).join('');
-  return { cuerpo: `<div class="fm2-ld"><section class="fm2-lista-sec marco"><div class="fm2-tabs" role="tablist">${pest}</div><div class="fm2-lista">${lista}</div></section>
-      <section class="fm2-det marco">${det}</section></div>`,
-    pie: `<div class="fm2-pie marco"><span class="fm2-eqlinea solo"><b>${esc(c.nombre)}</b></span><button class="tel-principal" data-a="vista:formacion">${Q().equipo.listo} ›</button></div>` };
+    .map(([t, nom]) => `<button role="tab" class="fm2-tab${ui.rgTab === t ? ' activa' : ''}" data-a="rgtab:${t}" aria-selected="${ui.rgTab === t}">${t === 'faccion' && ((S.tacticas && !hechoFaccion(b, 'tacticas')) || (S.plan && !hechoFaccion(b, 'plan'))) ? '◆ ' : ''}${nom}</button>`).join('');
+  return { cuerpo: `<div class="fcv"><section class="fcv-lista marco"><div class="fm2-tabs" role="tablist">${pest}</div><div class="fc-lista">${lista}</div></section></div>`,
+    pie: `<div class="fm2-pie marco"><button class="tel-principal" data-a="vista:formacion">${Q().equipo.listo}</button></div>` };
 }
 const hechoFaccion = (b, id) => id === 'tacticas' ? !!(b.tacticas[0] && b.tacticas[1]) : !!(b.saurios[0] && b.saurios[1]);
 function detalleTacticas(b, c) {
@@ -365,12 +367,10 @@ export function accionFormacion(a, b, ui, lado, ctx) {
     case 'op': return F.elegirOpcion(b, F.gruposDeElecciones(b)[+x], y) || true;
     case 'tac': return F.elegirTactica(b, +x, y) || true;
     case 'plan': return F.elegirPlan(b, +x, y, ctx.saurios) || true;
-    case 'eqtab': ui.eqTab = x; ui.eqSel = null; return true;
-    case 'eqsel': ui.eqSel = x; return true;
+    case 'eqtab': ui.eqTab = x; return true;
     case 'equipo': F.alternarEquipoB(b, x); return true;
     case 'gran': return F.repartirB(b, x, +y) || true;
-    case 'rgtab': ui.rgTab = x; ui.rgSel = null; return true;
-    case 'rgsel': ui.rgSel = a.slice(6); return true;
+    case 'rgtab': ui.rgTab = x; return true;
   }
   return false;
 }

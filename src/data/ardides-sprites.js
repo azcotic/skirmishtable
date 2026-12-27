@@ -4,48 +4,48 @@ export const COLUMNAS = 6;
 export const CELDAS = 4;   // el fondo mide CELDAS x CELDAS iconos
 export const HOJAS = {
  "am": {
-  "url": "./iconos/am.webp?v=e29bcbcb7a",
-  "filas": 4
+  "url": "./iconos/am.webp?v=f1c28eee0e",
+  "filas": 5
  },
  "comunes": {
-  "url": "./iconos/comunes.webp?v=946b0b1474",
-  "filas": 1
+  "url": "./iconos/comunes.webp?v=3b28dd94d3",
+  "filas": 3
  },
  "fg": {
-  "url": "./iconos/fg.webp?v=e31cc0fc1e",
+  "url": "./iconos/fg.webp?v=48715a7e15",
   "filas": 6
  },
  "ok": {
-  "url": "./iconos/ok.webp?v=8554c870ff",
+  "url": "./iconos/ok.webp?v=9ccf95f782",
   "filas": 5
  },
  "gn": {
-  "url": "./iconos/gn.webp?v=50bbd6e3e7",
-  "filas": 4
- },
- "sl": {
-  "url": "./iconos/sl.webp?v=e3d0d7c7f7",
+  "url": "./iconos/gn.webp?v=18f009cb86",
   "filas": 5
  },
+ "sl": {
+  "url": "./iconos/sl.webp?v=7f4a654b33",
+  "filas": 6
+ },
  "mp": {
-  "url": "./iconos/mp.webp?v=3b5682b079",
-  "filas": 3
+  "url": "./iconos/mp.webp?v=6669d195ad",
+  "filas": 4
  },
  "ad": {
-  "url": "./iconos/ad.webp?v=9308e5489d",
+  "url": "./iconos/ad.webp?v=6110e5c84c",
   "filas": 3
  },
  "cg": {
-  "url": "./iconos/cg.webp?v=c8104ddcfe",
-  "filas": 3
+  "url": "./iconos/cg.webp?v=5cdf969ba5",
+  "filas": 4
  },
  "el": {
-  "url": "./iconos/el.webp?v=8ca36ea0bb",
-  "filas": 4
+  "url": "./iconos/el.webp?v=21a815b091",
+  "filas": 5
  },
  "cc": {
-  "url": "./iconos/cc.webp?v=aaa1c47a86",
-  "filas": 4
+  "url": "./iconos/cc.webp?v=97b66441e8",
+  "filas": 5
  }
 };
 export const FONDOS = {
@@ -85,7 +85,10 @@ export const SPRITES = {
   "Veterano del Capítulo": 20,
   "Capa de camuflaje": 21,
   "optica": 22,
-  "Óptica": 22
+  "Óptica": 22,
+  "relicarios": 23,
+  "escudos": 24,
+  "auspex": 25
  },
  "comunes": {
   "Y no conocerán el miedo": 0,
@@ -93,7 +96,19 @@ export const SPRITES = {
   "Astartes": 2,
   "Granadero": 3,
   "granadaHumo": 4,
-  "granadaAturdidora": 5
+  "granadasEspeciales": 4,
+  "granadaAturdidora": 5,
+  "minas": 6,
+  "alambre": 7,
+  "barricadaPesada": 8,
+  "escaleras": 9,
+  "deposito": 10,
+  "cargaDemolicion": 11,
+  "comunicaciones": 12,
+  "sellos": 13,
+  "barricadasLigeras": 14,
+  "barricadaPortatil": 15,
+  "granadasExplosivas": 16
  },
  "fg": {
   "Temperamento violento": 0,
@@ -134,7 +149,11 @@ export const SPRITES = {
   "Bomba de viruelas": 27,
   "Golpes demoledores": 28,
   "Furia del guerrero": 29,
-  "Astuto": 30
+  "Astuto": 30,
+  "adornos": 31,
+  "marcas": 32,
+  "selloCaos": 33,
+  "pintura": 34
  },
  "ok": {
   "¡Dakka! ¡Dakka! ¡Dakka!": 0,
@@ -167,7 +186,11 @@ export const SPRITES = {
   "Lanzakobetez": 22,
   "¿Ez lo mejor ke zabez hazer?": 23,
   "Posición oculta": 24,
-  "Explozivoz: Explosiva": 25
+  "Explozivoz: Explosiva": 25,
+  "rebanadoraz": 26,
+  "dinamita": 27,
+  "arpon": 28,
+  "culata": 29
  },
  "gn": {
   "Venimos a por vosotros": 0,
@@ -191,7 +214,11 @@ export const SPRITES = {
   "Tirano de los pozos de desollado": 18,
   "Atormentador cruel": 19,
   "Portaicono": 20,
-  "Aullador": 21
+  "Aullador": 21,
+  "pielDesollada": 22,
+  "cepoCadena": 23,
+  "trofeoAtroz": 24,
+  "inhibidores": 25
  },
  "sl": {
   "Emboscada en la jungla": 0,
@@ -223,7 +250,12 @@ export const SPRITES = {
   "eterna": 23,
   "garra": 24,
   "acechadora": 25,
-  "Emboscador": 26
+  "Emboscador": 26,
+  "puntas": 27,
+  "escudosEstegadon": 28,
+  "plumas": 29,
+  "idolo": 30,
+  "tambores": 31
  },
  "mp": {
   "Contagio": 0,
@@ -245,7 +277,11 @@ export const SPRITES = {
   "vitalidadPutrida": 14,
   "Vitalidad pútrida": 14,
   "Fortaleza repugnante": 15,
-  "Portador del icono": 16
+  "Portador del icono": 16,
+  "campanas": 17,
+  "granadasPlaga": 18,
+  "municionPlaga": 19,
+  "ventilacion": 20
  },
  "ad": {
   "Protección etérea": 0,
@@ -261,7 +297,11 @@ export const SPRITES = {
   "ritual": 10,
   "prender": 11,
   "cuerno": 12,
-  "flujoTemporal": 13
+  "flujoTemporal": 13,
+  "balas": 14,
+  "faucesdaemonicas": 15,
+  "tunicas": 16,
+  "pergaminos": 17
  },
  "cg": {
   "Marea de Sombras": 0,
@@ -280,7 +320,10 @@ export const SPRITES = {
   "pasoDisforme": 13,
   "maestriaNemesis": 14,
   "Canalizar psíquico colectivo": 15,
-  "plata": 16
+  "plata": 16,
+  "donEmperador": 17,
+  "bendicionSanctica": 18,
+  "plataVerdadera": 19
  },
  "el": {
   "Mordisco de la tormenta": 0,
@@ -310,7 +353,11 @@ export const SPRITES = {
   "Depredador instintivo": 21,
   "sinparar": 22,
   "Sin parar": 22,
-  "tormenta": 23
+  "tormenta": 23,
+  "armasGelidas": 24,
+  "colgantes": 25,
+  "collares": 26,
+  "trofeos": 27
  },
  "cc": {
   "Hiperescudos": 0,
@@ -337,6 +384,10 @@ export const SPRITES = {
   "Defensa agresiva": 20,
   "Constructo prescindible": 21,
   "Escabullirse incesantemente": 22,
-  "sobrecarga": 23
+  "sobrecarga": 23,
+  "ataud": 24,
+  "cambiafases": 25,
+  "manipulador": 26,
+  "nodosDespiertos": 27
  }
 };

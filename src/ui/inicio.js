@@ -191,7 +191,7 @@ function renderNuevo(el) {
   const i = ORDEN_NUEVO.indexOf(paso.replace(/^taviso/, "tformacion"));
   const puntos = ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
   // al repintar se conserva el desplazamiento de las zonas con scroll (panel del agente, listas de equipo y reglas)
-  const ZONAS = [".fm2-panel-cont", ".fm2-lista", ".fm2-cuadricula", ".fm2-det", ".fm2-hoja"];
+  const ZONAS = [".fm2-panel-cont", ".fm2-lista", ".fm2-cuadricula", ".fm2-det", ".fc-lista", ".fm2-hoja"];
   const scr = ZONAS.map(z => { const e = el.querySelector(z); return e ? e.scrollTop : 0; });
   el.classList.add("inicio-nuevo");
   el.innerHTML = `<div class="tel" data-paso="${paso}">

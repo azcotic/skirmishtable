@@ -70,7 +70,13 @@ const HOJAS = {
   'canoptico-3': ['cc:Firmeza', 'cc:Destierro dimensional', 'cc:Reanimar', 'cc:Defensa agresiva', 'cc:Constructo prescindible', 'cc:Escabullirse incesantemente', 'cc:sobrecarga', null, null],
   'mixta-2': [null, 'gn:Aullador', null, 'fg:Astuto', null, 'sl:Emboscador', 'mp:Portador del icono', 'ad:flujoTemporal', null],
   // equipo universal: humo, aturdidora, mina, alambre, barricada, escalera, depósito, carga de demolición, comunicaciones
-  equipo: ['comunes:granadaHumo', 'comunes:granadaAturdidora', null, null, null, null, null, null, null],
+  equipo: ['comunes:granadaHumo|granadasEspeciales', 'comunes:granadaAturdidora', 'comunes:minas', 'comunes:alambre', 'comunes:barricadaPesada', 'comunes:escaleras', 'comunes:deposito', 'comunes:cargaDemolicion', 'comunes:comunicaciones'],
+  // equipo de facción
+  'objetos-1': ['ad:balas', 'ad:faucesdaemonicas', 'ad:tunicas', 'ad:pergaminos', 'sl:puntas', 'sl:escudosEstegadon', 'sl:plumas', 'sl:idolo', 'sl:tambores'],
+  'objetos-2': ['mp:campanas', 'mp:granadasPlaga', 'mp:municionPlaga', 'mp:ventilacion', 'ok:rebanadoraz', 'ok:dinamita', 'ok:arpon', 'ok:culata', 'fg:adornos'],
+  'objetos-3': ['el:armasGelidas', 'el:colgantes', 'el:collares', 'el:trofeos', 'fg:marcas', 'fg:selloCaos', 'fg:pintura', 'gn:pielDesollada', 'gn:cepoCadena'],
+  'objetos-4': ['gn:trofeoAtroz', 'gn:inhibidores', 'cg:donEmperador', 'cg:bendicionSanctica', 'cg:plataVerdadera', 'comunes:sellos', 'am:relicarios', 'am:escudos', 'am:auspex'],
+  'objetos-5': ['cc:ataud', 'cc:cambiafases', 'cc:manipulador', 'cc:nodosDespiertos', 'comunes:barricadasLigeras', 'comunes:barricadaPortatil', 'comunes:granadasExplosivas', null, null],
 };
 
 const lista = Object.entries(HOJAS).flatMap(([hoja, n]) => n.flatMap((x, celda) => { if (!x) return []; const m = /^([a-z]+):(.*)$/.exec(x); return { hoja, celda, id: m ? m[2] : x, eq: m ? m[1] : 'am' }; }));

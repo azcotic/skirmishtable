@@ -771,10 +771,10 @@ export const T = {
     arma: { ataques: 'A', impactar: 'IMP', dano: 'DAÑO', reglas: 'Reglas', sinReglas: 'Sin reglas especiales' },
     accion: 'Acción', pasiva: 'Habilidad', aunNo: 'Aún no hace nada en la partida',
     equipo: { titulo: n => `Equipo · ${n}`, faccion: 'De facción', universal: 'Universal', llevas: (n, max) => `Llevas ${n} de ${max}`,
-      llevar: 'Llevar', quitar: 'Quitar', tope: 'Quita uno para llevar este', listo: 'Listo', toca: 'Toca un objeto para ver qué hace.',
-      reparto: 'Reparto', deFaccion: 'Equipo de facción', deUniversal: 'Equipo universal', nada: 'Este comando no tiene equipo de facción.' },
+      tope: 'Toca uno de estos para quitarlo y cambiarlo.', listo: 'Listo', toca: 'Toca un objeto para llevarlo o quitarlo.', libre: 'Libre', quitarEste: n => `Quitar ${n}`,
+      reparto: 'Reparto de las granadas', nada: 'Este comando no tiene equipo de facción.' },
     reglas: { titulo: n => `Reglas · ${n}`, faccion: 'Facción', estrategia: 'Estrategia', tiroteo: 'Tiroteo',
-      seUsan: 'Se usan durante la partida, gastando PM.', sinArdides: 'Aún no tenemos estos ardides.', toca: 'Toca una regla para leerla.',
+      seUsan: 'Se usan durante la partida, gastando PM.', sinArdides: 'Aún no tenemos estos ardides.',
       sinDesc: 'Aún no tenemos la explicación de este ardid.', coste: n => `${n} PM`, sinFaccion: 'Este comando no tiene reglas de facción que elegir.' },
   },
   // Reglas de facción (pestaña Facción de Reglas del comando), con nuestras palabras: id -> [nombre, explicación].
