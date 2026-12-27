@@ -42,12 +42,11 @@ export function zoomPaso(f) { vista.s = Math.min(ZOOM_MAX, Math.max(1, vista.s *
 export function reiniciarVista() { vista.s = 1; vista.cx = vista.cy = null; aplicarVista(); }
 
 // ¿Vertical u horizontal?
-//  · Escritorio ancho (con las columnas de columnas.js): siempre horizontal.
 //  · Teléfono de pie (pantalla estrecha y más alta que ancha): siempre vertical, aunque las barras del
 //    navegador le dejen poco alto al tablero.
 //  · Lo demás (tablet, ventana mediana, teléfono acostado): por la forma de la caja del tablero.
 export function deseaVertical(caja) {
-  if (document.body.classList.contains("ancho") || document.body.classList.contains("apaisado")) return false;
+  if (document.body.classList.contains("apaisado")) return false;
   if (options.orientacion === "vertical" && Math.min(innerWidth, innerHeight) < 500) return true;   // el jugador lo pidió, en teléfono
   if (innerWidth < 700 && innerHeight > innerWidth) return true;
   return caja.height > caja.width * 1.05;

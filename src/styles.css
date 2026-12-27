@@ -251,40 +251,11 @@ button.restricted { opacity: .5; }
 .oprow { flex-wrap: wrap; }
 
 
-/* ---------- board overlay (src/ui/hud.js): operative ribbon on top, score bug below ---------- */
+/* hoja de puntuación (hud.js): se abre al tocar el marcador */
 .stage { position: relative; }
-.hud { position: absolute; left: 0; right: 0; z-index: 5; pointer-events: none; font-size: 11px; color: #9a9184; }
-.hud > * { pointer-events: auto; }
-.hudtop { top: 0; height: 32px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  background: rgba(20, 17, 14, .68); border-radius: 6px 6px 0 0; }
-.hside { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.hside.s1 { flex-direction: row-reverse; }
-.hname { font-family: "Big Shoulders", sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .04em; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
-.hsqs { display: flex; gap: 5px; }
-.hside.s1 .hsqs { flex-direction: row-reverse; }
-.hleft, .hmid { white-space: nowrap; }
-/* --hp: the share of wounds left, drawn as a pie from 12 o'clock */
-button.hsq { position: relative; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid var(--tc); --fill: var(--tc);
-  background: conic-gradient(var(--fill) 0 calc(var(--hp) * 360deg), #2a2520 0); cursor: pointer; }
-button.hsq:hover { border-color: #fff; }
-button.hsq.active { border-color: #fff; animation: hsqpulse 1.2s ease-in-out infinite; }
-button.hsq.spent { border-color: #6b6357; --fill: #8a8174; }
-button.hsq.dead { border-color: #4a3f36; background: #231e19; }
-button.hsq.sel { outline: 2px solid #fff; outline-offset: 2px; }
-.hsq .hx { position: absolute; inset: 1px; fill: none; stroke: rgba(224, 120, 98, .8); stroke-width: 1.4; stroke-linecap: round; }
-@keyframes hsqpulse { 50% { box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); } }
-.hudbot { bottom: 10px; display: flex; justify-content: center; }
-button.hbug { display: flex; align-items: center; gap: 10px; background: rgba(20, 17, 14, .72); border: 1px solid transparent;
-  border-radius: 6px; padding: 3px 12px; color: #e8e2d8; }
-button.hbug:hover, button.hbug[aria-expanded=true] { border-color: #e0672f; color: #e8e2d8; }
-.hbug .hcp, .hbug .htp { font-size: 11px; color: #9a9184; }
-.hbug .htp { border-left: 1px solid #2c4248; padding-left: 10px; }
-.hbug .hvp { font-family: "Big Shoulders", sans-serif; font-size: 20px; font-weight: 700; display: flex; gap: 6px; }
-.hbug .hvp i { color: #6b6357; font-style: normal; }
 .hudsheet { position: absolute; z-index: 6; bottom: 46px; left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 16px));
   background: #0f1e25; border: 1px solid #2c4248; border-radius: 8px; padding: 8px 10px; }
-.hudsheet[hidden], .hudtip[hidden] { display: none; }
+.hudsheet[hidden] { display: none; }
 .hsheethead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
   font-family: "Big Shoulders", sans-serif; text-transform: uppercase; letter-spacing: .1em; font-size: 13px; color: #c9bfae; }
 .hcprow { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -297,20 +268,6 @@ table.hscore tr.now th { color: #e8e2d8; }
 table.hscore input { width: 34px; background: #0d1a20; color: #e8e2d8; border: 1px solid #2c4248; border-radius: 4px; text-align: center;
   font-family: inherit; font-size: 12px; }
 table.hscore tfoot td { font-size: 14px; padding-top: 3px; }
-.hudtip { position: absolute; z-index: 7; width: 250px; pointer-events: none; background: #0a1418; border: 1px solid #2c4248;
-  border-radius: 6px; padding: 7px 9px; font-size: 11px; color: #c9bfae; line-height: 1.4; }
-.hudtip .tn { font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: 16px; text-transform: uppercase; letter-spacing: .03em; }
-.hudtip .tk { color: #9a9184; margin-bottom: 4px; }
-.hudtip .tk b { font-weight: 600; } .hudtip .tk .ready { color: #6faf82; } .hudtip .tk .active { color: #fff; }
-.hudtip .tk .dead { color: #e0302a; }
-.hudtip .ts { display: flex; gap: 10px; margin-bottom: 4px; } .hudtip .ts b { color: #e8e2d8; font-size: 13px; }
-.hudtip .tw { display: flex; justify-content: space-between; gap: 8px; } .hudtip .tw span:last-child { color: #9a9184; white-space: nowrap; }
-.hudtip .tnote { margin-top: 4px; color: #b8ad9e; border-top: 1px solid #2c4248; padding-top: 4px; }
-@media (max-width: 760px) {
-  .hname, .hmid, .hleft { display: none; }
-  .hudtop { justify-content: space-around; }
-  .hsqs { gap: 4px; } button.hsq { width: 15px; height: 15px; }
-}
 /* status cards (src/ui/statuscards.js): each side's notes on its own edge of the table, between
    the operative ribbon and the dice box; a chip per card, or one drawer tab per side */
 .scards { position: absolute; top: 40px; bottom: 62px; z-index: 5; display: flex; flex-direction: column; gap: 5px;
@@ -389,117 +346,18 @@ table.hscore tfoot td { font-size: 14px; padding-top: 3px; }
 .panel.avanzado .avbloque h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a89a80; }
 .panel.avanzado .ringpick { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 
-/* ======================================================================================
-   Fase 2: layout a pantalla completa, mobile-first (index.html, src/ui/sidepanel.js).
-   Filas: barra superior · nota 3D · barra de grabación · tablero (todo lo que sobra) · zona
-   del pulgar (pista, acciones, pestañas). La página nunca se desplaza: solo la hoja.
-   ====================================================================================== */
+/* la página nunca se desplaza (solo las hojas); el reparto de la pantalla de la partida está en hud.css */
 html, body { height: 100%; }
 body { overflow: hidden; overscroll-behavior: none; }
-.app {
-  /* áreas con nombre: la nota 3D y la barra de grabación se ocultan a veces, y sin nombres el
-     tablero caería en una fila de alto automático (0 px) */
-  display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-  grid-template-areas: "top" "nota" "rep" "mesa" "abajo";
-  grid-template-columns: minmax(0, 1fr);   /* nada puede ensanchar la página más que la pantalla */
-  height: 100vh; height: 100dvh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
-}
-.hint { color: #9a9184; font-size: 12px; }
-
-/* barra superior compacta */
-.topbar { grid-area: top; }
-.viewbar { grid-area: nota; }
-#replaybar { grid-area: rep; }
-.main { grid-area: mesa; }
-.abajo { grid-area: abajo; }
-.topbar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 52px;
-  padding: 4px 10px; background: #0d171a; border-bottom: 1px solid #2c4248;
-}
-.topbar h1 { font-size: 18px; white-space: nowrap; margin: 0 auto 0 0; }
-.topbar .vistas { display: flex; gap: 4px; }
-.topbar button { min-height: 44px; white-space: nowrap; }
-.topbar .icono { width: 44px; padding: 0; font-size: 18px; line-height: 1; }
-#panelbtn { display: none; }                 /* solo en escritorio */
-@media (max-width: 420px) { .topbar h1 { display: none; } .topbar .vistas { margin-right: auto; } }
-
-/* nota de la vista 3D: dos líneas como mucho; desaparece cuando está vacía */
-.viewbar { padding: 2px 10px; margin: 0; }
-.viewbar .hint { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-  font-size: 11px; line-height: 1.35; }
-/* ya no es una tira fija: su texto sale como aviso breve que se va solo (src/ui/notavista.js) */
-.viewbar { display: none !important; }
-
-/* el tablero llena su caja; el SVG se centra manteniendo la proporción de la mesa */
-.main { position: relative; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.boardwrap { position: relative; min-height: 0; min-width: 0; }
-.stage { position: absolute; inset: 0; }
-.stage svg#board, .stage #board3d { width: 100%; height: 100%; }
-
-/* zona del pulgar: pista, acciones y pestañas */
-.abajo {
-  display: flex; flex-direction: column; gap: 4px;
-  padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
-  background: #0d171a; border-top: 1px solid #2c4248;
-}
-/* alto fijo: la pista cambia mientras arrastras y el tablero no debe moverse bajo el dedo */
-/* altos fijos en la zona del pulgar: al seleccionar un agente (también al empezar a arrastrarlo)
-   la barra cambia de botones, y el tablero no debe moverse ni encogerse bajo el dedo */
-.filapista { display: flex; align-items: center; gap: 6px; min-height: 36px; }
-.filapista .hint { flex: 1 1 auto; min-width: 0; }
-/* PA libres del agente seleccionado: círculos llenos = libres */
-.pasel { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; min-height: 36px;
-  border: 1px solid #5a4a36; border-radius: 6px; background: #1b1610; font-family: "JetBrains Mono", monospace; font-size: 12px; }
-.pasel[hidden] { display: none; }
-.pasel .pasel-t { color: #a97844; font-weight: 700; margin-right: 2px; }
-.pasel i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #e8722e; box-sizing: border-box; }
-.pasel i.on { background: #e8722e; }
-.pasel b { margin-left: 3px; color: #f5e9d8; }
-.pasel.cero { border-color: #c0392b; } .pasel.cero i { border-color: #c0392b; } .pasel.cero b { color: #ff9a8a; }
-.pasel.usado { opacity: .5; }
-#quitarsel, #fichasel, #volarsel { flex: none; width: 40px; min-height: 36px; font-size: 16px; }
-#volarsel.activo { background: #6b5a8c; border-color: #b9a6e0; }
-.abajo .hint { height: calc(2 * 1.35em); line-height: 1.35; overflow: hidden;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-/* 4 columnas en teléfono; letra condensada para que "Reposicionarse 6″" quepa */
-.acciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 4px;
-  grid-auto-rows: 44px; align-content: start; min-height: calc(2 * 44px + 4px); }
-.acciones .accion { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }   /* pulsación larga: sin menú ni selección */
-.acciones .accion { min-height: 44px; padding: 2px 4px; line-height: 1.1; white-space: normal;
-  font-family: "Big Shoulders", "Arial Narrow", sans-serif; font-weight: 700; font-size: 14px; }
-.acciones .accion.fuerte { border-color: #e0672f; }
-.acciones .accion.active { background: #e0672f; border-color: #e0672f; color: #14110e; }
-.acciones .accion.used { opacity: .6; }
-.acciones .accion.restricted { opacity: .45; }
-.acciones .accion:disabled, .acciones .accion[aria-disabled="true"] { opacity: .35; }
-.acciones .accion.ia { border-color: #8d5fa8; color: #d9bff0; }
-.acciones .accion.ficha { border-style: dashed; }
-/* con un agente seleccionado: siempre 4 columnas × 2 filas, cada botón en su sitio
-   (arriba: Reposicionarse, Correr o Retroceder, Cargar y orden; abajo: Apuntar, Disparar,
-   Combatir y Terminar). Nada se parte ni se sale de su celda, ni en teléfono ni en tablet. */
-.acciones.con-agente { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 44px 44px; grid-auto-rows: 44px; }
-.acciones.con-agente .accion { min-width: 0; overflow: hidden; padding: 2px 3px; font-size: 13px; line-height: 1.05;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow-wrap: anywhere; }
-.acciones.con-agente .accion.orden { flex-direction: column; flex-wrap: nowrap; gap: 0; }
-.acciones.con-agente .accion.orden .oico { font-size: 15px; line-height: 1; }
-.acciones.con-agente .accion.orden b { font-size: 12px; }
-.acciones.con-agente .accion.orden small { display: none; }   /* "orden fijada": ya lo dice el botón atenuado y su título */
-/* la orden: muestra la actual (💀 trabarse en rojo, 🕵️ ocultarse en azul grisáceo) y qué hará */
-#ordbtn.orden, .acciones .accion.orden { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
-#ordbtn.orden .oico, .acciones .accion.orden .oico { font-size: 16px; line-height: 1; }
-#ordbtn.orden small, .acciones .accion.orden small { font-family: "JetBrains Mono", monospace; font-weight: 400; font-size: 9px; opacity: .85; }
-#ordbtn.orden.engage, .acciones .accion.orden.engage { border-color: #c0392b; background: #3a1714; color: #ffd8d2; }
-#ordbtn.orden.conceal, .acciones .accion.orden.conceal { border-color: #5b7f99; background: #18242e; color: #d6e6f2; }
-#ordbtn.orden.fijada, .acciones .accion.orden.fijada { opacity: .75; }
-/* oculto y sin haber actuado: elige la orden antes de moverte */
-#ordbtn.orden.elegir, .acciones .accion.orden.elegir { animation: elegirOrden 1.4s ease-in-out infinite; }
+/* el botón de orden de la ficha del agente (hoja «Agente», panels.js) */
+#ordbtn.orden { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+#ordbtn.orden .oico { font-size: 16px; line-height: 1; }
+#ordbtn.orden small { font-family: "JetBrains Mono", monospace; font-weight: 400; font-size: 9px; opacity: .85; }
+#ordbtn.orden.engage { border-color: #c0392b; background: #3a1714; color: #ffd8d2; }
+#ordbtn.orden.conceal { border-color: #5b7f99; background: #18242e; color: #d6e6f2; }
+#ordbtn.orden.fijada { opacity: .75; }
+#ordbtn.orden.elegir { animation: elegirOrden 1.4s ease-in-out infinite; }
 @keyframes elegirOrden { 50% { box-shadow: 0 0 0 3px rgba(91, 127, 153, .6); } }
-@media (prefers-reduced-motion: reduce) { #ordbtn.orden.elegir, .acciones .accion.orden.elegir { animation: none; } }
-.acciones .accion.orden { flex-direction: row; gap: 4px; flex-wrap: wrap; }
-.acciones .accion.orden b { display: inline; }
-.acciones .accion.orden small { flex-basis: 100%; }
-
 /* decisiones en mitad de una tirada (src/ui/tirada.js) */
 dialog.tirada { width: min(420px, calc(100vw - 24px)); padding: 16px; border: 1px solid #e0672f; border-radius: 14px;
   background: #0f1e25; color: #e8e2d8; }
@@ -540,68 +398,7 @@ dialog.tirada .tnota { font-size: 10px; color: #8b8072; }
 .acciones .accion.sugerido, #endact.sugerido, #endtp.sugerido { border-color: #6faf82; background: #24402c; color: #d8f0dc; animation: sugerido 1.2s ease-in-out infinite; }
 @keyframes sugerido { 50% { box-shadow: 0 0 0 3px rgba(111, 175, 130, .45); } }
 @media (prefers-reduced-motion: reduce) { .acciones .accion.sugerido, #endact.sugerido, #endtp.sugerido { animation: none; } }
-/* activaciones alternas: el bando en turno en el marcador flotante, y el aviso en la ficha */
-.hside.enturno .hname::before { content: "▶ "; }
-.hside.enturno { text-shadow: 0 0 8px rgba(255, 255, 255, .25); }
 .turnoaviso { margin-bottom: 8px; padding: 6px 8px; border-radius: 6px; background: #2a2118; border: 1px solid #5a4630; color: #e8c9a0; font-size: 12px; }
-/* modo propio (despliegue): dos filas que se desplazan de lado, botones anchos con dos líneas */
-.abajo, .acciones { min-width: 0; }      /* la barra que se desplaza de lado no estira la página */
-.acciones.especial { grid-auto-flow: column; grid-template-columns: none; grid-template-rows: 44px 44px;
-  grid-auto-columns: minmax(168px, 1fr); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.acciones .accion b, .acciones .accion small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.acciones .accion small { font-family: "JetBrains Mono", monospace; font-weight: 400; font-size: 10px; opacity: .8; }
-/* el color del bando que actúa (Ash naranja, Slate azul) */
-.acciones .accion.eq0 { --eq: var(--eq0); } .acciones .accion.eq1 { --eq: var(--eq1); }
-.acciones .accion.eq0, .acciones .accion.eq1 { border-color: var(--eq); }
-.acciones .accion.eq0.active, .acciones .accion.eq1.active { background: var(--eq); border-color: var(--eq); color: #14110e; }
-
-.hojatabs { display: flex; gap: 2px; }
-.hojatabs button { flex: 1; min-height: 40px; padding: 0 2px; font-size: 12px; background: transparent; border-color: transparent; }
-.hojatabs button[aria-selected=true] { background: #2a2416; border-color: #e0672f; color: #f0a276; }
-
-/* hoja inferior (teléfono/tablet): sobre el tablero, con los paneles de la pestaña abierta */
-.hoja {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 62%;
-  display: flex; flex-direction: column; background: #0a1418;
-  border-top: 1px solid #2c4248; border-radius: 12px 12px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .5);
-}
-.main:not(.hoja-abierta) .hoja { display: none; }
-/* con la hoja abierta en el teléfono, el tablero se encoge y el marcador de PV subía sobre los botones de arriba: se oculta
-   (la hoja «Misión» ya muestra los PV de cada bando) */
-@media (max-width: 1023px) { .main.hoja-abierta .hudbot, .main.hoja-abierta .diceicon { visibility: hidden; } }
-/* la agarradera: arrastrarla agranda o cierra la hoja (sidepanel.js) */
-.hojaasa { position: relative; display: flex; justify-content: flex-end; padding: 4px 6px 0; min-height: 32px;
-  touch-action: none; cursor: grab; }
-.hojaasa::before { content: ""; position: absolute; left: 50%; top: 10px; width: 44px; height: 5px; border-radius: 3px;
-  background: #4a4238; transform: translateX(-50%); }
-.hoja.alta { max-height: 92%; }
-.hojacuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  display: flex; flex-direction: column; gap: 10px; padding: 4px 10px 12px; }
-.hoja .panel[data-tab] { display: none; }
-.hoja[data-tab=agente] .panel[data-tab=agente], .hoja[data-tab=partida] .panel[data-tab=partida],
-.hoja[data-tab=mision] .panel[data-tab=mision], .hoja[data-tab=registro] .panel[data-tab=registro],
-.hoja[data-tab=mas] .panel[data-tab=mas] { display: block; }
-.hoja .panel[hidden] { display: none !important; }
-
-/* escritorio (≥ 1024 px): la hoja es un panel lateral con todo a la vista; sin pestañas */
-@media (min-width: 1024px) {
-  .topbar h1 { font-size: 22px; }
-  #panelbtn { display: inline-block; }
-  .main { grid-template-columns: minmax(0, 1fr) 360px; }
-  .main.folded { grid-template-columns: minmax(0, 1fr); }
-  .hoja { position: static; max-height: none; min-height: 0; z-index: auto; border-radius: 0;
-    border-top: 0; border-left: 1px solid #2c4248; box-shadow: none; }
-  .main:not(.hoja-abierta) .hoja { display: flex; }
-  .main.folded .hoja { display: none !important; }
-  .hoja .panel[data-tab] { display: block; }
-  .hojaasa, .hojatabs { display: none; }
-  .acciones { grid-template-columns: repeat(auto-fit, minmax(96px, 150px)); justify-content: center; min-height: 44px; }
-  .acciones.con-agente { grid-template-columns: repeat(4, minmax(0, 150px)); }
-}
-
-/* despliegue: los agentes que aún no están en la mesa, en el marcador flotante */
-button.hsq.reserva { border-style: dashed; background: transparent; opacity: .75; }
-
 /* ======================================================================================
    Pantallas de inicio (src/ui/inicio.js): una decisión por pantalla, botones grandes.
    ====================================================================================== */
@@ -749,114 +546,12 @@ dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
 #options .optpartida .mini { min-height: 44px; flex: 1 1 160px; }
 #options .optpartida [hidden] { display: none; }
 
-/* ======================================================================================
-   Escritorio ancho (≥ 1100 px, src/ui/columnas.js): izquierda info del agente, centro el
-   tablero, derecha acciones y menú. Se activa con la clase .ancho que pone columnas.js.
-   ====================================================================================== */
-.main.ancho, .main.ancho.folded { grid-template-columns: 310px minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); }
-.main.ancho > .boardwrap { grid-column: 2; grid-row: 1; }
-.main.ancho > .colinfo { grid-column: 1; grid-row: 1; }
-.main.ancho > .hoja { grid-column: 3; grid-row: 1; }
-body.ancho .abajo { display: none; }
-body.ancho #panelbtn { display: none; }
-
-/* izquierda: lo que estás haciendo y el agente */
-.colinfo { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: 10px; background: #0d171a; border-right: 1px solid #2c4248; }
-.colinfo .filapista { flex-wrap: wrap; align-items: flex-start; min-height: 0; }
-.colinfo .filapista .pasel { order: 1; }
-.colinfo .filapista #volarsel, .colinfo .filapista #fichasel, .colinfo .filapista #quitarsel { order: 2; }
-.colinfo .filapista .hint { order: 3; flex: 1 0 100%; height: auto; display: block; -webkit-line-clamp: unset; overflow: visible;
-  font-size: 13px; line-height: 1.45; color: #cfc4b0; }
-.colinfo > * { flex: none; }   /* nada se encoge: si no cabe, la columna se desplaza */
-.colinfo .panel { padding: 0; margin: 0; }
-/* la tarjeta del agente: su retrato a la izquierda del nombre; los botones de acción ya están a la derecha */
 .opcabeza { display: flex; align-items: center; gap: 10px; }
 .opcabeza .opname { flex: 1 1 auto; min-width: 0; }
 .opretrato { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 3px solid #e8722e; background: #26301f; object-fit: cover; }
-.main.ancho #opcard .btnrow:not(.woundbtns) { display: none; }
-
-/* derecha: acciones del agente y el menú con pestañas */
-.main.ancho > .hoja { display: flex !important; flex-direction: column; overflow: hidden; }
-.main.ancho .hoja .acciones { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 48px;
-  min-height: 0; justify-content: stretch; padding: 10px; border-bottom: 1px solid #2c4248; }
-.main.ancho .hoja .acciones.con-agente { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 48px; }
-.main.ancho .hoja .acciones .accion.unica { grid-column: 1 / -1; }   /* acciones únicas: a lo ancho, su nombre es largo */
-.main.ancho .hoja .hojatabs { display: flex; flex: none; padding: 6px 8px 0; }
-.main.ancho .hoja .hojatabs [data-tab="agente"] { display: none; }
-.main.ancho .hoja .hojacuerpo { flex: 1 1 auto; }
-.main.ancho .hoja .panel[data-tab] { display: none; }
-.main.ancho .hoja[data-tab=mision] .panel[data-tab=mision], .main.ancho .hoja[data-tab=registro] .panel[data-tab=registro],
-.main.ancho .hoja[data-tab=mas] .panel[data-tab=mas] { display: block; }
-/* el menú empieza cerrado y abajo: solo las pestañas; al abrir una, ocupa como mucho media columna */
-.main.ancho .hoja[data-tab=""] .hojacuerpo { display: none; }
-.main.ancho .hoja .hojatabs { border-top: 1px solid #2c4248; padding: 6px 8px; }
-.main.ancho .hoja .hojacuerpo { flex: 0 1 46%; border-top: 1px solid #2c4248; }
-.main.ancho .hoja .panel[hidden] { display: none !important; }
-
-/* la lista de unidades de la columna derecha: retrato, nombre, heridas y estado */
-.lista { display: none; }
-.main.ancho .lista { display: flex; flex-direction: column; flex: 1 1 0; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px; gap: 6px; }
-.main.ancho .lista[hidden] { display: none; }
-.lista .lu-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
-.lista .lu-cab .mini { min-height: 36px; min-width: 44px; }
-.lista .lu-filas { display: flex; flex-direction: column; gap: 4px; }
-.lista .lu { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px; text-align: left; border: 1px solid #2c4248; border-radius: 8px; background: #1b1610; color: inherit; }
-.lista .lu.sel { border-color: #e8722e; background: #3a2a18; }
-.lista .lu.blanco { border-color: #c0392b; }
-.lista .lu.usado { opacity: .6; }
-.lista .lu.muerto { opacity: .35; }
-.lista .lu-cara { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #e8722e; background: #26301f; object-fit: cover; }
-.lista .lu-letra { display: inline-flex; align-items: center; justify-content: center; color: #14110e; font: 800 13px "Big Shoulders", sans-serif; }
-.lista .lu-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
-.lista .lu-txt b { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lista .lu-txt small { font-size: 11px; color: #9a9184; }
-.lista .lu-barra { display: block; height: 4px; border-radius: 2px; background: #2a2416; overflow: hidden; }
-.lista .lu-barra i { display: block; height: 100%; background: #6faf82; }
-.lista .lu-barra i.herido { background: #d3a04a; }
-
-/* la lista de agentes por desplegar (y la barra de acciones especial): una fila por agente, con su retrato */
 .acc-cara { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #e8722e; background: #26301f; object-fit: cover; }
 .acc-letra { display: inline-flex; align-items: center; justify-content: center; color: #14110e; font: 800 12px "Big Shoulders", sans-serif; }
 .acciones .accion .acc-txt { display: flex; flex-direction: column; min-width: 0; text-align: left; }
-.acciones.especial .accion:has(.acc-cara) { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; padding: 2px 8px; text-align: left; }
-.acciones.especial .accion .acc-txt b, .acciones.especial .accion .acc-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.main.ancho .hoja .acciones.especial { grid-template-columns: minmax(0, 1fr); max-height: 46vh; overflow-y: auto; }
-/* despliegue en el escritorio ancho: los agentes por colocar, una fila cada uno con su retrato */
-.main.ancho .hoja .acciones.especial { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: 54px;
-  overflow-x: hidden; overflow-y: auto; max-height: none; flex: 1 1 auto; align-content: start; }
-.main.ancho .hoja .acciones.especial .accion { min-width: 0; }
-
-/* ======================================================================================
-   Teléfono y tablet (< 1024 px): la zona de abajo en dos mitades, como en el escritorio:
-   a la izquierda lo que estás haciendo (el agente: retrato, PA, pista); a la derecha las acciones
-   (o la lista de agentes por desplegar). Las pestañas quedan en una tira debajo.
-   ====================================================================================== */
-.minicard { display: none; }
-@media (max-width: 1023px) {
-  .abajo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "info acc" "tabs tabs"; gap: 4px 8px; align-items: start; }
-  .abajo .filapista { grid-area: info; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 4px; min-height: 0; max-height: 188px; overflow: hidden; }
-  .abajo .acciones { grid-area: acc; min-width: 0; }
-  .abajo .hojatabs { grid-area: tabs; }
-  .abajo .filapista .pasel { order: 1; flex: 1 1 auto; min-width: 0; }
-  .abajo .filapista #volarsel, .abajo .filapista #fichasel, .abajo .filapista #quitarsel { order: 1; width: 36px; }
-  .abajo .filapista .minicard { order: 2; flex: 1 0 100%; }
-  .abajo .filapista .hint { order: 3; flex: 1 0 100%; height: auto; font-size: 12px; line-height: 1.35; -webkit-line-clamp: 5; }
-  .minicard:not([hidden]) { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid #2c4248; border-radius: 8px; background: #1b1610; }
-  .mc-cara { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #e8722e; background: #26301f; object-fit: cover; }
-  .mc-letra { display: inline-flex; align-items: center; justify-content: center; color: #14110e; font: 800 13px "Big Shoulders", sans-serif; }
-  .mc-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
-  .mc-txt b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mc-txt small { font-size: 11px; color: #9a9184; }
-  .mc-barra { display: block; height: 4px; border-radius: 2px; background: #2a2416; overflow: hidden; }
-  .mc-barra i { display: block; height: 100%; background: #6faf82; }
-  /* acciones: dos columnas, cuatro filas (arriba movimientos y orden; abajo apuntar, disparar, combatir y terminar) */
-  .abajo .acciones.con-agente, .abajo .acciones { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 44px; min-height: 0; justify-content: stretch; }
-  /* despliegue: los agentes por colocar, en filas que se desplazan */
-  .abajo .acciones.especial { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: 48px;
-    max-height: 188px; overflow-x: hidden; overflow-y: auto; }
-}
-
 /* el frente de la miniatura en el editor de encuadres */
 #encuadres .enc-frente { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 560px; }
 #encuadres .enc-frente input[type=range] { flex: 1 1 180px; min-height: 44px; }
@@ -879,188 +574,8 @@ body.ancho #panelbtn { display: none; }
 #encuadresbtn { opacity: .4; font-size: 14px; }
 #encuadresbtn:hover, #encuadresbtn:focus-visible { opacity: 1; }
 
-#undoflot { display: none; }
 
-/* ======================================================================================
-   Teléfono acostado (src/ui/apaisado.js, body.apaisado): el tablero ocupa toda la pantalla y lo demás flota
-   encima, con fondo semitransparente, respetando las muescas (env(safe-area-inset-*)). Zonas (docs/DISENO-UI.md):
-     · arriba al centro: el marcador (PM, PV, PI);
-     · arriba a la derecha: UN solo menú ☰ (src/ui/menuunico.js) con pestañas, vistas, zoom, deshacer, descarga, dados y opciones;
-     · a la derecha: el panel de habilidades (habilidades.js), semitransparente;
-     · abajo al centro: la pista y la barra de comandos del agente (acciones.js), con el botón de Orden propio;
-     · abajo a la izquierda: nada.
-   Se reusan los bloques de index.html (#acciones, .hojatabs, .topbar...): los controles originales quedan ocultos y el
-   menú los pulsa por detrás.
-   ====================================================================================== */
-body.apaisado { --seg-i: env(safe-area-inset-left); --seg-d: env(safe-area-inset-right); --seg-b: env(safe-area-inset-bottom); --seg-t: env(safe-area-inset-top); }
-body.apaisado .app { display: block; position: relative; padding: 0; }
-body.apaisado .main { position: absolute; top: var(--seg-t); bottom: var(--seg-b); left: var(--seg-i); right: var(--seg-d); }
-body.apaisado .boardwrap { position: absolute; inset: 0; }
-/* los controles sueltos de antes (barra superior, pestañas, iconos de dados) ya no se ven: están en el menú ☰ */
-body.apaisado .topbar, body.apaisado .hojatabs, body.apaisado .diceicon, body.apaisado #encuadresbtn { display: none !important; }
-/* el menú ☰ */
-.menuhud { display: none; }
-:is(body.apaisado, body.vertical) .menuhud { display: block; position: fixed; z-index: 30; top: calc(var(--seg-t) + 6px); right: calc(var(--seg-d) + 8px); pointer-events: none; }
-:is(body.apaisado, body.vertical) .menubtn { position: absolute; top: 0; right: 0; pointer-events: auto; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1;
-  display: inline-flex; align-items: center; justify-content: center; background: rgba(29, 25, 20, .88); border: 2px solid #4a4238; color: #e8e2d8; }
-:is(body.apaisado, body.vertical) .menubtn[aria-expanded=true] { border-color: #e0672f; color: #f0a276; }
-:is(body.apaisado, body.vertical) .menupanel { position: absolute; top: 54px; right: 0; width: min(300px, calc(100vw - 24px)); max-height: calc(100dvh - var(--seg-t) - var(--seg-b) - 66px);
-  display: flex; flex-direction: column; pointer-events: auto; background: rgba(20, 17, 14, .94); border: 1px solid #2c4248; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
-:is(body.apaisado, body.vertical) .menupanel[hidden] { display: none; }
-.mu-cab { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 12px; flex: none; font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: 15px;
-  text-transform: uppercase; letter-spacing: .06em; color: #c9bfae; }
-.mu-x { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: none; border: 0; color: #e8e2d8; font-size: 18px; }
-.mu-cuerpo { overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
-.mu-cab { min-height: 38px; } .mu-x { width: 38px; height: 38px; min-height: 38px; }
-.mu-cuerpo h3 { margin: 0 2px 3px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #9a9184; font-weight: 600; }
-.mu-fila { display: flex; flex-wrap: wrap; gap: 6px; }
-.mu-btn { flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 10px; background: #0f1e25; border: 1px solid #2c4248; color: #e8e2d8; font-size: 12px; cursor: pointer; }
-.mu-btn.activo, .mu-btn[aria-selected=true] { border-color: #e0672f; background: #2a1d14; color: #f0a276; }
-.mu-btn:disabled { opacity: .4; }
-.mu-tab { flex: 1 1 0; padding: 0 2px; font-size: 11px; }
-.mu-dado { flex: 1 1 100%; text-align: left; }
-/* la nota de la vista 3D: una tira pequeña arriba, al centro */
-body.apaisado .viewbar { position: fixed; z-index: 6; top: calc(var(--seg-t) + 34px); left: 50%; transform: translateX(-50%); max-width: 56vw;
-  background: rgba(20, 17, 14, .75); border-radius: 8px; pointer-events: none; }
-body.apaisado #replaybar { position: fixed; z-index: 6; top: calc(var(--seg-t) + 62px); right: calc(var(--seg-d) + 8px); }
-/* la zona del pulgar se deshace en piezas flotantes */
-body.apaisado .abajo { position: fixed; inset: 0; z-index: 7; display: block; padding: 0; background: none; border: 0; pointer-events: none; }
-body.apaisado .abajo > * { pointer-events: auto; position: fixed; }
-/* barra de comandos: abajo al centro, en una fila de botones redondos (glifo + una palabra) */
-body.apaisado .acciones, body.apaisado .acciones.con-agente { left: 50%; transform: translateX(-50%); right: auto; bottom: calc(var(--seg-b) + 6px); width: auto; max-width: calc(100% - 16px - var(--seg-i) - var(--seg-d));
-  max-height: none; display: flex; flex-direction: row; flex-wrap: nowrap; gap: 5px; justify-content: safe center; align-items: center; min-height: 0; overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: none; direction: ltr; padding: 3px 5px; background: rgba(20, 17, 14, .55); border-radius: 36px; }
-body.apaisado .acciones:empty { display: none; }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion { flex: none; width: 54px; height: 54px; min-height: 0; padding: 0; border-radius: 50%; font-size: 0; gap: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
-  background: rgba(29, 25, 20, .9); border: 2px solid #4a4238; }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion > * { display: none; }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion::before { content: attr(data-ico); font-size: 20px; line-height: 1; font-family: system-ui, sans-serif; }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion::after { content: attr(data-corto); font-size: 9px; line-height: 1.1; margin-top: 2px; font-family: "Big Shoulders", "Arial Narrow", sans-serif; font-weight: 700; }
-/* naranja y azul quedan reservados a las órdenes: los botones principales y el activo usan tonos neutros */
-:is(body.apaisado, body.vertical) .acciones .accion.fuerte { border-color: #c9bfae; }
-:is(body.apaisado, body.vertical) .acciones .accion[aria-disabled=true] { opacity: .45; }
-:is(body.apaisado, body.vertical) .acciones .accion.active { background: #e8e2d8; color: #14110e; }
-/* el botón de Orden: propio, más ancho y con el color de la orden vigente (naranja = trabarse, azul = ocultarse) */
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden { width: 76px; border-radius: 27px; border-width: 3px; color: #fff; }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.engage { border-color: var(--ord-trabarse); background: rgba(245, 146, 42, .3); }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.conceal { border-color: var(--ord-ocultarse); background: rgba(47, 127, 224, .32); }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.elegir { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55); }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.fijada { opacity: .75; }
-/* mientras se despliega, la lista de agentes por colocar ocupa la derecha (despliegue.js): compacta (miniatura pequeña, solo el nombre corto) y plegable con un asa */
-body.apaisado .acciones.especial { left: auto; transform: none; right: calc(var(--seg-d) + 8px); bottom: calc(var(--seg-b) + 8px); width: 136px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overflow-x: hidden;
-  max-height: calc(100dvh - 64px - var(--seg-b) - 8px); background: rgba(20, 17, 14, .8); border-radius: 12px; padding: 4px; justify-content: flex-start; max-width: none; }
-body.apaisado .acciones.especial .accion { flex: none; min-height: 44px; }
-body.apaisado .acciones.especial .accion:has(.acc-cara) { gap: 6px; padding: 2px 6px; }
-body.apaisado .acciones.especial .acc-cara { width: 28px; height: 28px; border-width: 2px; }
-body.apaisado .acciones.especial .acc-txt small { display: none; }
-body.apaisado .acciones.especial .acc-txt b { font-size: 11px; }
-#plegardesp { display: none; }
-body.apaisado:has(.acciones.especial) #plegardesp { display: flex; align-items: center; justify-content: center; position: fixed; z-index: 8; width: 28px; height: 56px; min-height: 0; padding: 0;
-  right: calc(var(--seg-d) + 148px); bottom: calc(var(--seg-b) + 8px); border-radius: 12px 0 0 12px; background: rgba(20, 17, 14, .8); pointer-events: auto; }
-body.apaisado #plegardesp::before { content: "▸"; font-size: 16px; }
-body.apaisado.desp-plegada:has(.acciones.especial) #plegardesp { right: calc(var(--seg-d) + 8px); }
-body.apaisado.desp-plegada #plegardesp::before { content: "◂"; }
-body.apaisado.desp-plegada .acciones.especial { display: none; }
-/* pista: PA libres, ficha, quitar y la ayuda, en una tira sobre la barra de comandos */
-body.apaisado .filapista { left: 50%; transform: translateX(-50%); bottom: calc(var(--seg-b) + 64px); width: auto; max-width: min(520px, calc(100% - 120px)); display: flex; flex-wrap: nowrap; align-items: center; gap: 4px;
-  min-height: 0; overflow: hidden; background: rgba(20, 17, 14, .6); border-radius: 22px; padding: 2px 4px; }
-body.apaisado .filapista .minicard { display: none; }
-body.apaisado .filapista .pasel { flex: none; min-height: 40px; }
-body.apaisado .filapista #volarsel, body.apaisado .filapista #fichasel, body.apaisado .filapista #quitarsel { flex: none; width: 44px; height: 44px; min-height: 44px; border-radius: 50%; }
-body.apaisado .filapista .hint { flex: 0 1 240px; min-width: 0; height: auto; font-size: 10px; line-height: 1.25; -webkit-line-clamp: 2; }
-body.apaisado:has(.acciones.especial) .filapista { left: calc(var(--seg-i) + 8px); transform: none; width: calc(100% - var(--seg-i) - var(--seg-d) - 200px); bottom: calc(var(--seg-b) + 8px); }
-/* la hoja de pestañas: un panel flotante sobre el lado derecho; un toque fuera lo cierra (apaisado.js) */
-body.apaisado .hoja { top: 0; bottom: 0; left: auto; right: 0; width: min(420px, 62%); max-height: none; z-index: 20;
-  border-radius: 12px 0 0 12px; border-top: 0; border-left: 1px solid #2c4248; box-shadow: -8px 0 24px rgba(0, 0, 0, .5); background: rgba(20, 17, 14, .94); }
-body.apaisado .hojaasa { min-height: 44px; }
-body.apaisado .hojaasa::before { display: none; }
-body.apaisado .hojaasa .mini { min-height: 44px; min-width: 44px; }
-/* arriba: el marcador (PM, PV, PI) al centro; la fila de agentes de arriba ya no existe */
-body.apaisado .hudtop { display: none; }
-body.apaisado .scards { top: 70px; bottom: 190px; }
-/* las cajas de dados: solo se ven con la bandeja abierta (se abre desde el menú ☰), abajo al centro sobre la barra */
-body.apaisado .dicedock, body.apaisado .dicedock.s0, body.apaisado .dicedock.s1 { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--seg-b) + 66px); width: min(440px, calc(100% - 24px)); align-items: center; }
-body.apaisado dialog { max-height: calc(100dvh - 16px); overflow-y: auto; }
-body.apaisado .hudsheet { max-height: calc(100% - 60px); overflow-y: auto; bottom: auto; top: 40px; }
-body.apaisado .hudbot { bottom: auto; top: calc(var(--seg-t) + 2px); justify-content: center; }
-body.apaisado .hudbot button.hbug { padding: 1px 12px; }
-
-/* panel de habilidades (src/ui/habilidades.js): superpuesto a la derecha del mapa, a la izquierda de los botones redondos */
-.habpanel { display: none; }
-body.apaisado .habpanel:not([hidden]) { display: flex; flex-direction: column; position: absolute; z-index: 9; top: 62px; bottom: calc(66px + var(--seg-b) * 0); right: 8px;
-  width: min(35%, 300px); background: rgba(20, 17, 14, .82); border: 1px solid #2c4248; border-radius: 12px; overflow: hidden; }
-.hb-cab { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 2px 12px; font-family: "Big Shoulders", sans-serif;
-  font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: #c9bfae; flex: none; }
-.hb-cab .mini { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
-.hb-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 6px; display: flex; flex-direction: column; gap: 5px; }
-.hb-cuerpo h3 { margin: 6px 2px 0; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #9a9184; font-weight: 600; }
-.hb-card { position: relative; display: block; text-align: left; width: 100%; min-height: 44px; padding: 5px 40px 5px 9px; border-radius: 8px;
-  background: #0f1e25; border: 1px solid #2c4248; color: #e8e2d8; cursor: pointer; }
-.hb-card b { display: block; font-size: 13px; font-weight: 700; }
-.hb-card small { display: block; font-size: 10.5px; line-height: 1.3; color: #b8ad9e; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.hb-card em { display: block; font-style: normal; font-size: 10px; color: #d3a04a; margin-top: 2px; }
-.hb-card .hb-pa { position: absolute; top: 6px; right: 8px; min-width: 24px; height: 24px; border-radius: 50%; border: 2px solid #e8722e; color: #f5e9d8;
-  display: inline-flex; align-items: center; justify-content: center; font: 700 12px "JetBrains Mono", monospace; }
-.hb-tabs { display: flex; gap: 4px; padding: 0 8px 4px; flex: none; }
-.hb-tab { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; border-radius: 8px; background: #0f1e25; border: 1px solid #2c4248; color: #c9bfae; font-size: 10.5px; }
-.hb-tab[aria-selected=true] { border-color: #e0672f; background: #2a1d14; color: #f0a276; }
-.hb-ico { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 16px; line-height: 1; font-style: normal; opacity: .85; }
-.hb-card.con-ico { padding-left: 32px; }
-.hb-card.sel { border-color: #e0672f; background: #2a1d14; }
-.hb-card.no { opacity: .55; }
-.hb-pie { flex: none; padding: 4px 8px 8px; }
-.hb-pie .mini { width: 100%; min-height: 44px; }
-
-/* vista previa del duelo (src/ui/duelo.js): atacante arriba a la izquierda, defensor arriba a la derecha, resumen a la izquierda */
-.duelo { display: none; }
-body.apaisado .duelo:not([hidden]) { display: block; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
-body.duelo-activo .hudbot { display: none !important; }
-.du-card { position: absolute; top: 6px; display: flex; align-items: center; gap: 6px; max-width: 42%; padding: 4px 8px 4px 4px; border-radius: 28px;
-  background: rgba(20, 17, 14, .78); border: 1px solid #2c4248; color: #e8e2d8; }
-.du-card.atq { left: 6px; } .du-card.def { right: 6px; flex-direction: row-reverse; padding: 4px 4px 4px 8px; }
-.du-card.def .du-txt { text-align: right; }
-.du-cara { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #e8722e; background: #26301f; object-fit: cover; box-sizing: border-box; }
-.du-letra { display: inline-flex; align-items: center; justify-content: center; color: #14110e; font: 800 13px "Big Shoulders", sans-serif; }
-.du-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.du-txt b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.du-txt small { font-size: 10px; color: #b8ad9e; }
-.du-barra { display: block; height: 5px; border-radius: 3px; background: #2a2416; overflow: hidden; min-width: 70px; }
-.du-barra i { display: block; height: 100%; background: #6faf82; } .du-barra i.herido { background: #d3a04a; }
-.du-ico { font-size: 11px; margin-left: 2px; }
-.du-etq { position: absolute; left: 6px; top: 64px; display: flex; align-items: center; gap: 6px; max-width: 46%; padding: 5px 6px 5px 10px; border-radius: 12px;
-  background: rgba(20, 17, 14, .82); border: 1px solid #e0672f; color: #f3ece2; pointer-events: auto; }
-.du-lineas { display: flex; flex-direction: column; gap: 1px; font-size: 11px; line-height: 1.25; }
-.du-lineas .du-l0 { color: #f0a276; font-weight: 600; }
-.du-botones { display: flex; flex-direction: column; gap: 4px; }
-.du-ok { min-width: 70px; min-height: 44px; padding: 0 10px; border-radius: 22px; background: #e0672f; border: 0; color: #14110e; font: 800 13px "Big Shoulders", sans-serif; text-transform: uppercase; }
-.du-ok:disabled { opacity: .45; }
-.du-x { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: rgba(29, 25, 20, .9); border: 1px solid #4a4238; color: #e8e2d8; align-self: center; }
-.duelo .du-card { pointer-events: none; }
-.du-botones button { pointer-events: auto; }
-
-/* el HUD nunca tapa un token: el fondo deja pasar los toques (pointer-events: none) y solo los botones los reciben */
-body.apaisado .abajo > *, body.apaisado .filapista { pointer-events: none; }
-body.apaisado .abajo button, body.apaisado #plegardesp { pointer-events: auto; }
-body.apaisado .abajo > * { transition: opacity .15s; }
-/* mientras arrastras o haces zoom en el mapa, el HUD se desvanece y no recibe toques */
-/* (la confirmación del duelo .du-etq no se apaga nunca: es una decisión pendiente) */
-body.apaisado.hud-quieto .abajo > *, body.apaisado.hud-quieto #plegardesp, body.apaisado.hud-quieto .menubtn { opacity: .4; }
-body.apaisado.hud-quieto .abajo button, body.apaisado.hud-quieto #plegardesp, body.apaisado.hud-quieto .menubtn { pointer-events: none !important; }
-/* durante el despliegue la lista de agentes por colocar ocupa la derecha: la caja de dados se aparta */
-body.apaisado:has(.acciones.especial) .dicedock.s1 { left: calc(50% - 90px); width: min(440px, calc(100% - 240px)); }
-body.apaisado.desp-plegada:has(.acciones.especial) .dicedock.s1 { left: calc(50% - 20px); width: min(440px, calc(100% - 100px)); }
-/* duelo: botones en fila (menos alto) y sin chips de tarjetas de estado debajo */
-body.duelo-activo .scards { display: none; }
-body.apaisado .du-botones { flex-direction: row; align-items: center; }
-body.apaisado .du-etq { top: 62px; }
-
-/* colores de bando: aliado = verde y círculo, enemigo = rojo y rombo (los colores salen de config.js / bandos.js) */
 .rol-bando { display: inline-block; margin-right: 3px; font-style: normal; }
-
-/* ---------- estilo del HUD horizontal (inspirado en el sistema "HUD Táctico Móvil" de Stitch; solo valores de diseño, escritos de nuevo) ----------
-   Paneles de vidrio oscuro azulado con borde claro tenue, acento dorado, botones redondos «orbe» con degradado vertical y brillo interior,
-   letra de contorno oscuro. Verde/rojo (bandos) y naranja/azul (órdenes) mandan sobre esta paleta: el dorado y el cian no se usan para ellos. */
 :root {
   --hud-panel: rgba(8, 14, 24, .72); --hud-panel-fuerte: rgba(8, 14, 24, .9); --hud-borde: rgba(180, 210, 255, .28);
   --hud-oro: #ffd15c; --hud-oro-tenue: #997327; --hud-cian: #38e1ff; --hud-radio: 12px; --hud-radio-chip: 999px;
@@ -1068,121 +583,6 @@ body.apaisado .du-etq { top: 62px; }
   --hud-texto-sombra: 1px 1px 0 #020617, 0 0 4px rgba(0, 0, 0, .9);
   --hud-blur: blur(6px);
 }
-:is(body.apaisado, body.vertical) .menubtn, :is(body.apaisado, body.vertical) .acciones:not(.especial) .accion { background: linear-gradient(#2c3c52, #0b121c); border: 2px solid var(--hud-borde); box-shadow: var(--hud-orbe); text-shadow: var(--hud-texto-sombra); }
-:is(body.apaisado, body.vertical) .menubtn[aria-expanded=true] { border-color: var(--hud-oro); color: var(--hud-oro); }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.fuerte { border-color: var(--hud-oro-tenue); background: linear-gradient(#5a4a22, #1a1408); }
-:is(body.apaisado, body.vertical) .acciones .accion.active { background: linear-gradient(#ffe08a, #b8892a); color: #1a1408; border-color: var(--hud-oro); text-shadow: none; }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.engage { background: linear-gradient(#f5922a, #6b3a08); border-color: #ffd9a6; }
-:is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.orden.conceal { background: linear-gradient(#4b94ee, #0f2f63); border-color: #b9d6ff; }
-body.apaisado .acciones, body.apaisado .filapista, :is(body.apaisado, body.vertical) .menupanel, body.apaisado .habpanel:not([hidden]), body.apaisado .hudbot button.hbug {
-  background: var(--hud-panel); border-color: var(--hud-borde); -webkit-backdrop-filter: var(--hud-blur); backdrop-filter: var(--hud-blur); }
-:is(body.apaisado, body.vertical) .menupanel, body.apaisado .habpanel:not([hidden]) { background: var(--hud-panel-fuerte); border-radius: var(--hud-radio); }
-body.apaisado .acciones.especial { background: var(--hud-panel-fuerte); }
-.mu-btn, .hb-card, .hb-tab { background: rgba(20, 32, 48, .8); border-color: var(--hud-borde); }
-.mu-btn.activo, .mu-btn[aria-selected=true], .hb-tab[aria-selected=true], .hb-card.sel { border-color: var(--hud-oro); background: rgba(80, 62, 20, .55); color: var(--hud-oro); }
-.hb-card .hb-pa { border-color: var(--hud-oro); }
-.hb-card em { color: var(--hud-oro); }
-.mu-cab, .hb-cab { color: var(--hud-oro); text-shadow: var(--hud-texto-sombra); }
-:is(body.apaisado, body.vertical) .menubtn { color: var(--hud-oro); }
-
-/* ---------- ajustes de la auditoría de UI (solo teléfono; ver docs/DISENO-UI.md) ---------- */
-/* el tablero 2D/3D ocupa TODA la pantalla: nada reserva espacio para el HUD, todo flota encima */
-/* la pista: una línea (el motivo corto; el texto completo está en su título y en la ficha) */
-body.apaisado .hudbot button.hbug, body.apaisado .scadd { min-height: 44px; }
-/* diálogos con muesca (cámaras, esquinas redondeadas) */
-dialog.tirada, dialog.ficha { max-width: calc(100vw - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right) + 16px)); max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px)); }
-/* teléfono (de pie o acostado): zonas de toque de 44 px aunque el dibujo sea más chico, y palabras enteras */
-@media (max-width: 719px), (max-height: 500px) and (orientation: landscape) {
-  button.hsq::after, .scadd::after { content: ""; position: absolute; inset: -14px; }
-  .scadd { position: relative; }
-  .hojatabs button, #fichasel, #quitarsel, #volarsel { min-height: 44px; }
-  #fichasel, #quitarsel, #volarsel { min-width: 44px; }
-  .diceicon { width: 44px; height: 44px; }
-  .acciones .accion { overflow-wrap: normal; word-break: normal; hyphens: manual; font-size: 11px; -webkit-line-clamp: 2; }
-}
-@media (prefers-reduced-motion: reduce) { body.apaisado * { transition: none !important; animation: none !important; } }
-
-/* ======================================================================================
-   Abanico de acciones (acciones.js + relevancia.js): abajo a la derecha, botones circulares en arco alrededor del
-   principal, y «Fin» en la esquina. Superpuesto y semitransparente sobre el mapa a pantalla completa: ni bandas ni
-   tiras de texto fijas. Cada botón lleva sus coordenadas en --dx/--dy/--w (px desde el centro de «Fin»).
-   ====================================================================================== */
-:is(body.apaisado, body.vertical) .acciones.abanico { position: fixed; left: auto; top: auto; transform: none; right: calc(var(--seg-d) + 8px + 28px); bottom: calc(var(--seg-b) + 8px + 28px);
-  width: 0; height: 0; min-height: 0; max-width: none; padding: 0; overflow: visible; display: block; background: none; border: 0; border-radius: 0;
-  -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion, :is(body.apaisado, body.vertical) .acciones.abanico .accion.orden { position: absolute; pointer-events: auto; right: calc(var(--dx) * 1px - var(--w) * .5px); bottom: calc(var(--dy) * 1px - var(--w) * .5px);
-  width: calc(var(--w) * 1px); height: calc(var(--w) * 1px); border-radius: 50%; border-width: 2px; opacity: .92; animation: abrir .16s ease-out; }
-@keyframes abrir { from { opacity: 0; transform: scale(.6); } }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion::before { font-size: calc(var(--w) * .38px); }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion::after { font-size: 9px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion.principal::after { font-size: 11px; }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion.principal { opacity: 1; border-color: var(--hud-oro); box-shadow: var(--hud-orbe), 0 0 14px rgba(255, 209, 92, .45); }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion.fin { background: linear-gradient(#ffd15c, #a8741a); border-color: #ffe9b0; color: #1a1408; text-shadow: none; opacity: 1; }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion.fin.sugerido { box-shadow: var(--hud-orbe), 0 0 0 3px rgba(255, 255, 255, .6); }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion.volver { background: linear-gradient(#3a4658, #121a26); }
-:is(body.apaisado, body.vertical) .acciones.abanico .accion[aria-disabled=true] { opacity: .4; }
-:is(body.apaisado, body.vertical):has(.habpanel:not([hidden])) .acciones.abanico { display: none; }
-:is(body.apaisado, body.vertical) .acciones.abanico:empty { display: none; }
-/* nada de texto fijo sobre el mapa: la ayuda, la nota de la vista 3D y los botones de «+ tarjeta» no se muestran */
-body.apaisado .filapista .hint, body.apaisado .viewbar, body.apaisado .scadd { display: none !important; }
-/* la pista breve (dom.js, pistaBreve): una línea unos segundos, o el motivo de un botón atenuado junto al abanico */
-.pistabreve { position: fixed; z-index: 40; left: 50%; top: calc(env(safe-area-inset-top) + 42px); transform: translateX(-50%); max-width: min(70vw, 480px);
-  padding: 5px 12px; border-radius: 999px; background: var(--hud-panel-fuerte); border: 1px solid var(--hud-borde); color: #e8e2d8; font-size: 12px; line-height: 1.3;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; text-shadow: var(--hud-texto-sombra); }
-.pistabreve[hidden] { display: none; }
-.pistabreve.cerca { top: auto; left: auto; transform: none; right: calc(env(safe-area-inset-right) + 200px); bottom: calc(env(safe-area-inset-bottom) + 26px); max-width: 44vw; }
-/* abajo a la izquierda: dados (un solo botón), PA, ficha y quitar la selección */
-#dadoflot { display: none; }
-body.apaisado #dadoflot { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 8px; border-radius: 50%;
-  background: linear-gradient(#2c3c52, #0b121c); border: 2px solid var(--side, var(--eq0)); box-shadow: var(--hud-orbe); }
-body.apaisado #dadoflot svg { width: 100%; height: 100%; }
-body.apaisado #dadoflot svg rect { fill: var(--side, var(--eq0)); } body.apaisado #dadoflot svg circle { fill: #0b121c; }
-body.apaisado .filapista, body.apaisado:has(.acciones.especial) .filapista { left: calc(var(--seg-i) + 8px); right: auto; transform: none; bottom: calc(var(--seg-b) + 8px); width: auto; max-width: calc(100% - 330px);
-  background: none; border: 0; padding: 0; gap: 6px; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }
-body.apaisado .filapista .pasel { background: var(--hud-panel); border-radius: 22px; }
-/* una sola caja de dados, a la izquierda, con el color del bando que tira (--side) */
-body.apaisado .dicedock, body.apaisado .dicedock.s0, body.apaisado .dicedock.s1,
-body.apaisado:has(.acciones.especial) .dicedock.s1, body.apaisado.desp-plegada:has(.acciones.especial) .dicedock.s1 {
-  left: calc(var(--seg-i) + 8px); right: auto; transform: none; bottom: 60px; width: min(380px, calc(100% - 300px)); align-items: flex-start; }
-/* panel de habilidades: de alto casi completo, a la derecha (el abanico se esconde mientras está abierto) */
-body.apaisado .habpanel:not([hidden]) { top: 62px; bottom: 8px; right: 8px; width: min(42%, 320px); }
-/* marcador de arriba: pequeño, con los puntos de victoria de cada bando (los PM quedan dentro de la hoja de puntuación) */
-body.apaisado .hudbot { top: calc(var(--seg-t) + 4px); }
-body.apaisado .hudbot button.hbug { min-height: 30px; padding: 0 10px; gap: 8px; }
-body.apaisado .hbug .hcp { display: none; }
-body.apaisado .hbug .hvp { font-size: 17px; line-height: 1; }
-body.apaisado .hbug .htp { font-size: 10px; padding-left: 8px; }
-/* duelo: una etiqueta compacta arriba al centro; las tarjetas, solo retrato y nombre */
-body.apaisado .du-etq { left: 50%; transform: translateX(-50%); top: calc(var(--seg-t) + 4px); max-width: 50%; padding: 2px 4px 2px 12px; border-radius: 999px; gap: 6px; }
-body.apaisado .du-lineas { flex-direction: row; gap: 10px; white-space: nowrap; overflow: hidden; }
-body.apaisado .du-lineas span:nth-child(n+3) { display: none; }
-body.apaisado .du-card { max-width: 30%; }
-body.apaisado .du-card .du-barra, body.apaisado .du-card small { display: none; }
-body.apaisado .du-card.def { right: 66px; }
-/* la caja de dados, compacta (los dados miden 22 px: no necesita más) y con los dados en el color del bando que tira */
-body.apaisado .dicemat { padding: 3px 6px 5px; }
-body.apaisado .dmbar { margin-bottom: 3px; gap: 3px; }
-body.apaisado .dmbar .mini { min-height: 30px; padding: 0 6px; }
-body.apaisado .dmplay { height: 76px; }
-body.apaisado .dmslots { height: 38px; margin-top: 4px; }
-body.apaisado .dmsum { margin-top: 3px; font-size: 11px; min-height: 0; }
-body.apaisado .dmfelt::after { display: none; }
-body.apaisado .mdie:not(.crit):not(.hit):not(.miss) { background: var(--side); }
-body.apaisado .mdie:not(.crit):not(.hit):not(.miss) i { background: #0b121c; }
-body.apaisado .dicedock { bottom: 60px; }
-.pistabreve:not(.cerca) { top: calc(env(safe-area-inset-top) + 60px); }
-body.apaisado .dmbar .dmsound, body.apaisado .dmbar .dmtitle { display: none; }
-body.apaisado .dmbar .mini { min-width: 28px; font-size: 12px; }
-body.apaisado .dmbar .dmend { margin-left: 0; }
-body.apaisado .dmsum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.apaisado .dmsum .hint { display: inline; }
-body.apaisado .dmbar { flex-wrap: nowrap; }
-body.apaisado .dmbar .mini { padding: 0 3px; min-width: 26px; }
-body.apaisado .dmbar .dmthrow { padding: 0 8px; }
-/* ataca el oponente o la computadora: una etiqueta informativa, sin botones, y el marcador se aparta un momento */
-body.duelo-info .hudbot { display: none !important; }
-body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events: none; border-color: var(--hud-borde); }
-
 /* ======================================================================================
    Flujo de inicio nuevo (src/ui/inicio.js: modo + mapa, facción, formación, aviso). Todos los dispositivos:
    teléfono vertical (una columna), teléfono horizontal, tablet y escritorio (usan el ancho). Estilo --hud-*, verde = aliado, rojo = enemigo.

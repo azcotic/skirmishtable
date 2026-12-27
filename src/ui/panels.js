@@ -48,7 +48,7 @@ import { SHOT_KINDS, cannotShoot, judgeShot, shotsFrom } from '../engine/shots.j
 import { KINDS, OPS } from '../engine/world.js';
 import { danarAgente, ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
   veneno } from '../engine/efectos.js';
-import { SHOT_COL, renderAll } from './board.js';
+import { SHOT_COL, renderAll, renderOverlay } from './board.js';
 import { HINT0, aviso, fmtDice, hint, logLine } from './dom.js';
 import { vista } from './vista.js';
 import { RULES, fmtIn, moveSpec } from '../rules/index.js';
@@ -851,7 +851,7 @@ export function renderCard() {
         hint(T.reglas.noPuede(label, T.reglas.motivo[r.motivo] || r.motivo));
       else
         hint(T.mover.elegido(label, state.sel && state.sel.name, allowance()));
-      renderCard();
+      renderCard(); renderOverlay();   // el sombreado de alcance cambia con el movimiento elegido
     };
   }
   c.querySelector("#tgtbtn").onclick = () => { state.mode = state.mode === "target" ? null : "target";

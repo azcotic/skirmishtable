@@ -20,9 +20,10 @@
 </head>
 <body>
 <!-- Los textos visibles salen de src/i18n/es.js (data-t, data-t-title, data-t-aria; ver src/i18n/aplicar.js).
-     Layout (src/styles.css, src/ui/sidepanel.js): barra superior · tablero a pantalla completa · zona inferior
-     con la pista, la barra de acciones (src/ui/acciones.js) y las pestañas. En teléfono y tablet cada pestaña
-     abre una hoja inferior sobre el tablero; desde 1024 px de ancho la hoja es un panel lateral. -->
+     HUD único de la partida (src/hud.css): arriba la franja (agente seleccionado o marcador, y el menú ☰), el tablero en
+     medio y la barra de mando con las acciones y FIN (de pie abajo; acostado y en escritorio a la derecha). El tablero
+     ocupa solo la caja que le dejan la franja y la barra: nada del HUD queda encima de las unidades.
+     La barra superior (.topbar) ya no se ve: sus botones siguen ahí y el menú ☰ los pulsa (menuunico.js). -->
 
 <!-- pantallas de inicio de partida, una decisión por pantalla (src/ui/inicio.js) -->
 <section id="inicio" class="inicio" hidden aria-live="polite"></section>
@@ -40,15 +41,17 @@
   <button id="misionhud" class="mini misionhud" aria-controls="sidepanel" data-t-title="mision.hudTitulo" data-t-aria="mision.hudTitulo"><span aria-hidden="true">◎</span> <span data-t="mision.hudBoton"></span></button>
   <button id="undoflot" class="mini icono" data-t-title="bandeja.deshacerTitulo" data-t-aria="bandeja.deshacerTitulo">↶</button>
   <button id="optionsbtn" class="mini icono" data-t-title="app.opcionesTitulo" data-t-aria="app.opciones">⚙</button>
-  <button id="panelbtn" class="mini" aria-controls="sidepanel" aria-expanded="false" data-t="app.mostrarPanel" data-t-title="app.panelTitulo"></button>
 </header>
 
-<!-- menú único ☰ del teléfono (src/ui/menuunico.js): arriba a la derecha; solo se ve con body.apaisado o body.vertical -->
-<!-- datos del agente seleccionado, arriba a la izquierda del modo horizontal (src/ui/acciones.js) -->
-<div class="fichahud" id="fichahud" hidden></div>
-<div class="menuhud" id="menuhud">
-  <button id="menubtn" class="menubtn" aria-expanded="false" aria-controls="menupanel" data-t-title="menuUnico.abrir" data-t-aria="menuUnico.abrir">☰</button>
-  <div class="menupanel" id="menupanel" hidden role="dialog" data-t-aria="menuUnico.abrir"></div>
+<!-- franja de arriba: el agente seleccionado (src/ui/agentesel.js) o el marcador (src/ui/hud.js), y el menú único ☰ (src/ui/menuunico.js) -->
+<div class="franja" id="franja">
+  <div class="agentesel" id="agentesel" hidden></div>
+  <div class="hudtop" id="hudtop"></div>
+  <div class="menuhud" id="menuhud">
+    <button id="menubtn" class="menubtn" aria-expanded="false" aria-controls="menupanel" data-t-title="menuUnico.abrir" data-t-aria="menuUnico.abrir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+    <div class="menupanel" id="menupanel" hidden role="dialog" data-t-aria="menuUnico.abrir"></div>
+  </div>
+  <div class="mtip" id="mtip" role="tooltip" hidden></div>
 </div>
 
 <!-- decisiones en mitad de una tirada: Repetición de mando, golpear o bloquear (src/ui/tirada.js) -->
@@ -80,13 +83,10 @@
     <div class="stage">
       <svg id="board" viewBox="0 0 960 704" data-t-aria="mesa.tablero"></svg>
       <div id="board3d"></div>
-      <div class="hud hudtop" id="hudtop" data-t-aria="mesa.agentes"></div>
-      <div class="hud hudbot" id="hudbot"></div>
       <!-- panel de habilidades (modo horizontal; src/ui/habilidades.js) y vista previa del duelo (src/ui/duelo.js) -->
       <aside class="habpanel" id="habpanel" hidden data-t-aria="habilidadesHud.titulo"></aside>
       <div class="duelo" id="duelo" hidden></div>
       <div class="hudsheet" id="hudsheet" hidden></div>
-      <div class="hudtip" id="hudtip" role="tooltip" hidden></div>
       <!-- each side's status cards on its own edge of the table (src/ui/statuscards.js) -->
       <div class="scards s0" id="scards0" data-t-equipo="0" data-t-aria="mesa.tarjetas"></div>
       <div class="scards s1" id="scards1" data-t-equipo="1" data-t-aria="mesa.tarjetas"></div>
@@ -103,8 +103,6 @@
   <!-- hoja inferior (teléfono/tablet) o panel lateral (≥1024 px); data-tab = pestaña de cada panel -->
   <aside id="sidepanel" class="hoja">
     <div class="hojaasa"><button class="mini icono" id="hojacerrar" data-t-aria="hoja.cerrar" data-t-title="hoja.cerrar">✕</button></div>
-    <!-- las unidades del bando, con su retrato (escritorio ancho; src/ui/lista.js) -->
-    <div id="listaunidades" class="lista" hidden></div>
     <div class="hojacuerpo">
       <div class="panel" id="oppanel" data-tab="agente">
         <h2 data-t="paneles.agente"></h2>
@@ -210,25 +208,23 @@
   </aside>
 </div>
 
-<!-- zona del pulgar: pista, acciones del agente seleccionado (o de la partida) y pestañas -->
-<footer class="abajo">
-  <button id="plegardesp" class="mini icono" aria-expanded="true" data-t-title="apaisadoHud.plegarDesp" data-t-aria="apaisadoHud.plegarDesp"></button>
-  <div class="filapista">
-    <button class="mini icono" id="dadoflot" data-t-title="acciones.abanico.dadoTitulo" data-t-aria="acciones.abanico.dadoTitulo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="8" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/></svg></button>
-    <div class="pasel" id="pasel" hidden></div>
-    <div class="minicard" id="minicard" hidden></div>
-    <div class="hint" id="hint" data-t="ayuda.inicio" aria-live="polite"></div>
-    <button class="mini icono" id="volarsel" hidden data-t-title="mover.volarTitulo" data-t-aria="mover.volarTitulo">🪽</button>
-    <button class="mini icono verficha" id="fichasel" hidden data-t-title="fichaDatos.ver" data-t-aria="fichaDatos.ver">📋</button>
-    <button class="mini icono" id="quitarsel" hidden data-t-title="acciones.deseleccionarTitulo" data-t-aria="acciones.deseleccionarTitulo">✕</button>
-  </div>
+<!-- barra de mando (src/ui/acciones.js): las acciones del agente seleccionado con su costo en PA y FIN; sin selección, solo
+     lo mínimo (Fin del punto de inflexión). Lo demás no se ve: la pista (#hint) sale como aviso breve (dom.js), las pestañas
+     y los dados están en el menú ☰, y Volar y Quitar la selección se pulsan desde la barra y la franja. -->
+<footer class="abajo mando">
   <div class="acciones" id="acciones" role="toolbar" data-t-aria="acciones.titulo"></div>
+  <div class="hud-oculto">
+    <button class="mini icono" id="dadoflot" data-t-title="acciones.abanico.dadoTitulo" data-t-aria="acciones.abanico.dadoTitulo"></button>
+    <div class="hint" id="hint" data-t="ayuda.inicio" aria-live="polite"></div>
+    <button class="mini icono" id="volarsel" hidden data-t-title="mover.volarTitulo" data-t-aria="mover.volarTitulo"></button>
+    <button class="mini icono" id="quitarsel" hidden data-t-title="acciones.deseleccionarTitulo" data-t-aria="acciones.deseleccionarTitulo"></button>
   <nav class="hojatabs" role="tablist" data-t-aria="hoja.titulo">
     <button role="tab" data-tab="agente" data-t="hoja.agente"></button>
     <button role="tab" data-tab="registro" data-t="hoja.registro"></button>
     <button role="tab" data-tab="mision" data-t="hoja.mision"></button>
     <button role="tab" data-tab="mas" data-t="hoja.mas"></button>
   </nav>
+  </div>
 </footer>
 
 </div>

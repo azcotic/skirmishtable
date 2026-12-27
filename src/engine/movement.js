@@ -844,3 +844,15 @@ export function frontSteps(steps, r) {
     return f;
   });
 }
+
+// Alcance de un movimiento normal (Reposicionarse, Correr, Retroceder): el campo de rutas desde donde está `op`, con las
+// zonas de control enemigas rodeadas igual que en planRoute (la que ya ocupa queda abierta), hasta `cap` pulgadas.
+// Lo usa la interfaz para sombrear a dónde llega (src/ui/alcance.js); el que manda al soltar sigue siendo planRoute.
+export function campoAlcance(op, lo, hi, cap, sinZonas = false) {
+  const sx = op.x, sy = op.y, sl = opLayer(op);
+  if (!RULES.moves.charge || sinZonas) return withZones(null, () => buildField(sx, sy, lo, hi, cap, sl));
+  const R = NAV_R, foes = OPS.filter(o => o.alive && o.team !== op.team && o.id !== op.id && o.deployed !== false);
+  const dentro = o => opLayer(o) === sl && dist(sx, sy, o.x, o.y) <= R + opR(o) + CTRL + 1e-9;
+  const out = foes.filter(o => !dentro(o)).map(o => ({x: o.x, y: o.y, r: opR(o) + CTRL, l: opLayer(o)}));
+  return withZones({out, inside: null, key: zoneKey(out)}, () => buildField(sx, sy, lo, hi, cap, sl));
+}

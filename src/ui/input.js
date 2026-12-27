@@ -33,6 +33,7 @@ import { guardianTrasCarga } from './saurios-combate.js';
 import { alReiniciarGestos } from './gestos.js';
 import { pagarPaso, puedePaso } from './caballeros.js';
 import { decisionAbierta } from './tirada.js';   // con una decisión de tirada a la espera, la mesa solo se mira
+import { alcanceHooks } from './alcance.js';
 
 /* ---------- Recolocación libre (Formaciones Eterna y Acechadora de los Saurios de Lustria) ----------
  * state.recolocar = { id, max, lejos }: el agente se arrastra hasta max pulgadas, sin gastar PA ni contar como
@@ -239,6 +240,8 @@ function plansFor(op, type = state.moveType) {
   if (type === "dash") return primAvail ? [plan(sec, prim)] : [plan(sec, null)];
   return secAvail ? [plan(prim, sec), plan(sec, prim)] : [plan(prim, null)];
 }
+
+alcanceHooks.planes = plansFor;   // el alcance sombreado (alcance.js) usa la misma cuenta
 
 // A Charge can't share an activation with another move (and isn't repeated).
 const mayCharge = op => !!RULES.moves.charge && (!!op.gratisCargar || !["reposition", "dash", "charge"].some(t => op.used.includes(t)));

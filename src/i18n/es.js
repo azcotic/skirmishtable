@@ -141,9 +141,6 @@ const FURIA_ASESINA = ['Furia asesina', 'Si un Expoliagor sin ficha iba a quedar
 
 export const T = {
   app: {
-    mostrarPanel: 'Mostrar panel',
-    ocultarPanel: 'Ocultar panel',
-    panelTitulo: 'Pliega el panel lateral para que el tablero ocupe toda la pantalla (se recuerda en este navegador)',
     opciones: 'Opciones',
     opcionesTitulo: 'Ajustes, guardados en este navegador',
     hecho: 'Hecho',
@@ -158,31 +155,39 @@ export const T = {
     registro: 'Registro',
     mas: 'Más',
     cerrar: 'Cerrar',
-    info: 'Información del agente',
   },
   acciones: {
     titulo: 'Acciones',
     deseleccionarTitulo: 'Quitar la selección',
-    paEtiqueta: 'PA',
-    // botones redondos del modo horizontal del teléfono (apaisado): [glifo, una palabra]
+    costo: n => `cuesta ${n} ${G.pa.abrev}`,
+    // botones de la barra de mando (acciones.js): [glifo antiguo, una palabra]; el icono es propio (iconos.js)
     corto: {
       'mv-reposition': ['➜', 'Mover'], 'mv-dash': ['⇥', 'Correr'], 'mv-charge': ['⚡', 'Cargar'], 'mv-fallBack': ['↩', 'Retroceder'],
       ordbtn: ['◐', 'Orden'], tgtbtn: ['◎', 'Apuntar'], shootbtn: ['✹', 'Disparar'], fightbtn: ['⚔', 'Combatir'], endact: ['✓', 'Terminar'],
       endtp: ['⏭', 'Fin PI'], undo: ['↶', 'Deshacer'], rulerbtn: ['📏', 'Regla'], ardidestiroteo: ['♟', 'Ardides'],
       iasugerir: ['💡', 'Sugerir'], iajugar: ['▶', 'Jugar'],
     },
-    // abanico de acciones del teléfono horizontal (acciones.js, relevancia.js)
+    // barra de mando (acciones.js, relevancia.js)
     abanico: {
-      mover: ['➜', 'Mover'], arma: ['⌖', 'Arma'], volver: ['✕', 'Volver'], fin: 'Fin',
+      mover: ['➜', 'Mover'], arma: ['⌖', 'Arma'], volver: ['✕', 'Volver'], fin: 'Fin', finPI: 'Fin PI',
       moverTitulo: 'Mover: elige cómo moverte', armaTitulo: 'Cambiar de arma', volverTitulo: 'Volver a las acciones',
       revertir: ['⬅︎', 'Revertir'], revertirTitulo: n => `Revertir el movimiento (${n}): el agente vuelve a donde estaba y recupera sus PA`,
-      armaActual: 'En mano', dado: ['🎲', 'Dados'], dadoTitulo: 'Dados: abre o cierra la caja de dados del bando en juego',
+      dadoTitulo: 'Dados: abre o cierra la caja de dados del bando en juego',
     },
     fichaHud: { envenenado: 'Envenenado', aturdido: 'Aturdido', activado: 'Activado', lesionado: 'Lesionado' },
     paTitulo: (libres, lpa) => `Puntos de acción libres en esta activación: ${libres} de ${lpa}. Cada acción gasta 1 (algunas, más).`,
   },
 
-  // menú único ☰ del modo horizontal del teléfono (src/ui/menuunico.js)
+  // el agente seleccionado en la franja de arriba (src/ui/agentesel.js)
+  agenteSel: {
+    verFicha: nombre => `Ver la ficha completa de ${nombre}`,
+    heridasAria: (h, max) => `${h} de ${max} heridas`,
+    armaAria: nombre => `Arma en mano: ${nombre}. Toca para ver sus reglas`,
+    ataques: 'A',
+    masIconos: n => `${n} habilidades más: toca para verlas en la ficha completa`,
+  },
+
+  // menú único ☰ (src/ui/menuunico.js)
   menuUnico: {
     abrir: 'Menú', cerrar: 'Cerrar el menú',
     secciones: 'Secciones', vista: 'Vista', zoom: 'Zoom', partida: 'Partida', dados: 'Dados',
@@ -201,11 +206,6 @@ export const T = {
   ordenColor: {
     engage: 'Orden de trabarse (naranja)', conceal: 'Orden de ocultarse (azul)',
     engageCorto: 'Trabarse', concealCorto: 'Ocultarse',
-  },
-
-  // asa de la lista de despliegue del modo horizontal del teléfono (src/ui/apaisado.js)
-  apaisadoHud: {
-    plegarDesp: 'Plegar o desplegar la lista de agentes por colocar',
   },
 
   // panel de habilidades del modo horizontal del teléfono (src/ui/habilidades.js)
@@ -373,6 +373,7 @@ export const T = {
   // movimiento: botones, etiqueta del arrastre, pistas y registro
   mover: {
     nombre: { reposition: G.reposicionarse.es, dash: G.correr.es, charge: G.cargar.es, fallBack: G.retroceder.es },
+    volarCorto: 'Volar',
     volarTitulo: `Volar (Vuelo inmaterial): el próximo ${G.reposicionarse.es.toLowerCase()} o ${G.cargar.es.toLowerCase()} va en línea recta, sin importar el terreno. Una vez por punto de inflexión.`,
     vueloPista: m => `Vuelo inmaterial: arrastra al agente; vuela en línea recta hasta ${pulg(m)}, sin importar el terreno. Toca 🪽 otra vez para cancelar.`,
     vueloCancelado: 'Vuelo cancelado: se mueve caminando.',
@@ -1708,14 +1709,6 @@ export const T = {
       no: 'No, guardarla para después',
     },
   },
-  // lista de unidades de la columna derecha (src/ui/lista.js)
-  lista: {
-    titulo: n => `Unidades de ${n}`,
-    cambiarTitulo: 'Ver las unidades del otro bando',
-    tocar: n => `Seleccionar a ${n}`,
-    usado: 'usado',
-    fuera: 'fuera de combate',
-  },
   // la partida guardada, Reiniciar y Salir (src/ui/guardado.js, menú ⚙)
   guardado: {
     reiniciar: '↻ Reiniciar partida',
@@ -2407,13 +2400,8 @@ export const T = {
 
   // marcador flotante sobre la mesa y hoja de puntuación (hud.js)
   hud: {
-    aria: (id, n, estado, h, max) => `${id} ${n}, ${estado}${h != null ? `, ${h}/${max} heridas` : ''}`,
-    quedan: n => `${n} por activar`,
-    stat: { lpa: G.lpa.abrev, mov: 'Mov.', salv: 'Salv.', heridas: G.heridas.es },
-    notaOcultarse: `🕵️ Ocultarse: no puede ${G.disparar.es} ni ${G.cargar.es}; a salvo a cubierto`,
-    notaTrabarse: `💀 Trabarse: puede ${G.disparar.es}, ${G.cargar.es} y combatir`,
-    notaLesionado: mov => `Lesionado (menos de la mitad de sus heridas): mueve ${pulg(mov)} y empeora su Impactar`,
-    hizo: acciones => `Ya hizo: ${acciones.map(a => T.mover.nombre[a] || ({ shoot: G.disparar.es, fight: G.combatir.es })[a] || a).join(', ')}`,
+    marcadorAria: (a, pva, b, pvb) => `${a} ${pva} ${PV}, ${b} ${pvb} ${PV}. Abre la hoja de puntuación`,
+    stat: { heridas: G.heridas.es },
     hojaTitulo: `Hoja de puntuación: ${PV} de operaciones crítica, táctica y de asesinato por punto de inflexión, y ${PM}`,
     pm: n => `${n} ${PM}`,
     pi: n => `${PI} ${n}`,
@@ -2902,15 +2890,5 @@ export const T = {
       'Reglas: Kill Team (2024).',
       'Prueba: arrastra un agente en la mesa 3D; trepa los muros y entra en los rincones donde cabe. Arrastra la mesa vacía para girarla; Cenital la mira desde arriba.',
     ],
-  },
-  // ---------- diseño de la interfaz (bloque propio): acciones agrupadas del escritorio y tarjeta del agente del teléfono ----------
-  disenoUI: {
-    grupos: { mover: 'Mover', atacar: 'Atacar', habilidades: 'Habilidades', orden: 'Orden' },
-  },
-
-  // ---------- zonas del HUD (bloque propio): la pista de una línea del escritorio (columnas.js) ----------
-  hudZonas: {
-    pistaCerrar: 'Ocultar la pista (vuelve con la próxima)',
-    pistaVer: 'Haz clic para ver la pista completa',
   },
 };

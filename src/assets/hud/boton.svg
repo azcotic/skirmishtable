@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- botón de mando: bronce oscuro con bisel (luz arriba, sombra abajo) y esquinas achaflanadas (arte propio; border-image, corte 10) -->
+  <defs>
+    <linearGradient id="canto" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9a25a"/><stop offset=".5" stop-color="#6e5126"/><stop offset="1" stop-color="#2e2110"/>
+    </linearGradient>
+    <linearGradient id="cara" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b3020"/><stop offset=".55" stop-color="#231b10"/><stop offset="1" stop-color="#16110a"/>
+    </linearGradient>
+  </defs>
+  <path d="M5 .8H31L35.2 5V31L31 35.2H5L.8 31V5Z" fill="url(#canto)" stroke="#0a0703" stroke-width="1.2"/>
+  <path d="M6.4 3.6H29.6L32.4 6.4V29.6L29.6 32.4H6.4L3.6 29.6V6.4Z" fill="url(#cara)"/>
+  <path d="M6.6 4.4H29.4" stroke="#ffe3a0" stroke-opacity=".35" stroke-width=".9"/>
+  <path d="M6.6 31.6H29.4" stroke="#000" stroke-opacity=".55" stroke-width="1"/>
+</svg>

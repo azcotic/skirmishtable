@@ -1,8 +1,7 @@
 /**
- * Dónde va la tarjeta de una decisión (tirada.js): junto al agente que decide, con una línea hacia él, del
- * lado que deje libres a los implicados (el que decide, el agente seleccionado y su blanco); sin ancla, abajo.
- * Mientras está abierta, un aro marca en la mesa a cada implicado. La posición se recalcula en cada cuadro,
- * así la tarjeta sigue al agente si giras la cámara o mueves el mapa.
+ * La tarjeta de una decisión (tirada.js) va acoplada en el sitio de la barra de mando (hud.css), con una línea hacia
+ * el agente que decide; un aro marca en la mesa a cada implicado (el que decide, el seleccionado y su blanco).
+ * Los aros y la línea se recalculan en cada cuadro: siguen al agente si giras la cámara o mueves el mapa.
  * La proyección a pantalla es la de siempre: boardToScreen en la mesa 3D (table3d.js, la usan los toques y
  * las pruebas) y la matriz del grupo raíz del SVG en el mapa 2D (la misma que usa input.js, con giro y zoom).
  */
@@ -15,8 +14,7 @@ import { lienzo, svg } from './dom.js';
 import { tiradaHooks } from './tirada.js';
 
 const NS = "http://www.w3.org/2000/svg";
-const MARGEN = 8, HUECO = 14;
-let raf = 0, capa = null, lado = null;
+let raf = 0, capa = null;
 
 // el agente que decide (por nombre o id) y los demás implicados: el seleccionado y su blanco
 function implicados(quien) {
@@ -48,53 +46,18 @@ function aPantalla(op) {
   return { x: c.x, y: c.y, r: Math.max(16, Math.min(60, Math.hypot(e.x - c.x, e.y - c.y) + 6)) };
 }
 
-const solape = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-
-// la pantalla menos las muescas (env(safe-area-inset-*), leídas de un elemento de prueba) y la barra superior
-// (en el teléfono de pie, la franja de iniciativa y el marcador que cuelga de ella)
-let sonda = null;
-function limites() {
-  if (!sonda) {
-    sonda = document.createElement("div");
-    sonda.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
-    document.body.appendChild(sonda);
-  }
-  const cs = getComputedStyle(sonda), px = k => parseFloat(cs[k]) || 0;
-  const abajoDe = sel => { const e = document.querySelector(sel); return e && e.offsetParent ? e.getBoundingClientRect().bottom : 0; };
-  const bb = Math.max(abajoDe(".topbar"), document.body.classList.contains("vertical") ? Math.max(abajoDe("#hudtop"), abajoDe("#hudbug")) : 0);
-  return { l: MARGEN + px("paddingLeft"), t: Math.max(MARGEN + px("paddingTop"), bb + 4), r: innerWidth - MARGEN - px("paddingRight"), b: innerHeight - MARGEN - px("paddingBottom") };
-}
-
-// elige el lado (derecha, izquierda, abajo, arriba) que menos tape a los implicados
+// La tarjeta va acoplada en el sitio de la barra de mando (hud.css: abajo de pie, en la columna derecha acostado), así
+// nunca tapa a los implicados: la barra toma el tamaño de la tarjeta (--alto-decision) y la mesa se reencuadra encima
+// (apaisado.js). Aquí solo se mide la tarjeta y se dibujan los aros y la línea hacia el que decide.
+let medida = "";
 function colocar(d, imp) {
-  const w = d.offsetWidth, h = d.offsetHeight, L = limites();
+  const r = d.getBoundingClientRect();
+  const m = Math.round(r.height) + "px";
+  if (m !== medida) { medida = m; document.documentElement.style.setProperty("--alto-decision", m); }
   const ancla = imp.decide && aPantalla(imp.decide);
   const otros = imp.otros.map(aPantalla).filter(Boolean);
-  const encaja = p => ({ x: Math.max(L.l, Math.min(L.r - w, p.x)), y: Math.max(L.t, Math.min(L.b - h, p.y)), w, h });
-  let pos;
-  if (!ancla) {
-    lado = null;
-    pos = encaja({ x: (innerWidth - w) / 2, y: L.b - h });
-  } else {
-    const g = ancla.r + HUECO;
-    const cand = {
-      der: { x: ancla.x + g, y: ancla.y - h / 2 }, izq: { x: ancla.x - g - w, y: ancla.y - h / 2 },
-      aba: { x: ancla.x - w / 2, y: ancla.y + g }, arr: { x: ancla.x - w / 2, y: ancla.y - g - h },
-    };
-    const zonas = [ancla, ...otros].map(p => ({ x: p.x - p.r - 4, y: p.y - p.r - 4, w: 2 * p.r + 8, h: 2 * p.r + 8 }));
-    const nota = {};
-    for (const [k, p] of Object.entries(cand)) {
-      const q = encaja(p);
-      nota[k] = { q, n: zonas.reduce((s, z, i) => s + solape(q, z) * (i === 0 ? 3 : 2), 0) + Math.hypot(q.x - p.x, q.y - p.y) * 2 };
-    }
-    let mejor = Object.keys(nota).sort((a, b) => nota[a].n - nota[b].n)[0];
-    if (lado && nota[lado] && nota[lado].n <= nota[mejor].n + 400) mejor = lado;   // no salta de lado por un píxel
-    lado = mejor;
-    pos = nota[mejor].q;
-  }
-  d.style.left = Math.round(pos.x) + "px"; d.style.top = Math.round(pos.y) + "px"; d.style.bottom = "auto";
-  d.dataset.lado = lado || "abajo";
-  pintarCapa(pos, ancla, otros);
+  d.dataset.lado = "acoplada";
+  pintarCapa({ x: r.left, y: r.top, w: r.width, h: r.height }, ancla, otros);
 }
 
 // aros en los implicados y la línea de la tarjeta al que decide
@@ -121,13 +84,13 @@ function pintarCapa(pos, ancla, otros) {
 
 function seguir(d, quien) {
   cancelAnimationFrame(raf);
-  lado = null;
   const imp = implicados(quien);
   const paso = () => { if (!d.open) return soltar(); colocar(d, imp); raf = requestAnimationFrame(paso); };
   paso();
 }
 function soltar() {
-  cancelAnimationFrame(raf); raf = 0; lado = null;
+  cancelAnimationFrame(raf); raf = 0; medida = "";
+  document.documentElement.style.removeProperty("--alto-decision");
   if (capa) { capa.innerHTML = ""; capa.style.display = "none"; }
 }
 

@@ -66,7 +66,7 @@ export function renderDuelo() {
   const box = document.getElementById("duelo");
   if (!box) return;
   const a = state.sel, b = state.target;
-  const apaisado = document.body.classList.contains("apaisado") && a && b && a.alive && b.alive && a.team !== b.team;
+  const apaisado = !!(a && b && a.alive && b.alive && a.team !== b.team);
   // ataca el oponente o la computadora: quien defiende no decide nada. Solo una indicación breve, sin cálculo ni botones.
   const ajeno = apaisado && !controlaElAtaque(a);
   document.body.classList.toggle("duelo-info", !!(ajeno && mayControl(b)));
@@ -79,7 +79,8 @@ export function renderDuelo() {
     if (html !== ultimo) { box.innerHTML = html; ultimo = html; }
     return;
   }
-  const activo = apaisado;
+  // solo mientras eliges blanco (modo «target»): después del ataque la franja vuelve a mostrar al agente
+  const activo = apaisado && state.mode === "target";
   let res = null;
   if (activo) { try { res = resumen(a, b); } catch (e) { res = null; } }
   document.body.classList.toggle("duelo-activo", !!(activo && res));

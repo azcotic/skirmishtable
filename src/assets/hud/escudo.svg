@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="64" viewBox="0 0 56 64">
+  <!-- marco de escudo para el retrato del agente: canto de latón con remaches y punta abajo (arte propio; va encima de la imagen) -->
+  <defs>
+    <linearGradient id="laton" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1d48c"/><stop offset=".4" stop-color="#a47c3a"/><stop offset=".8" stop-color="#5e4218"/><stop offset="1" stop-color="#3a280e"/>
+    </linearGradient>
+    <radialGradient id="remache" cx=".38" cy=".34" r=".7">
+      <stop offset="0" stop-color="#fbe6b0"/><stop offset=".45" stop-color="#a7823f"/><stop offset="1" stop-color="#2b1f0c"/>
+    </radialGradient>
+  </defs>
+  <path fill-rule="evenodd" fill="url(#laton)" stroke="#0d0904" stroke-width="1.2"
+    d="M6 1H50L55 6V36C55 49 43 58 28 63C13 58 1 49 1 36V6Z M8.6 5.4H47.4L50.6 8.6V35.6C50.6 46.6 40.4 54.2 28 58.4C15.6 54.2 5.4 46.6 5.4 35.6V8.6Z"/>
+  <path d="M8.6 5.4H47.4L50.6 8.6V35.6C50.6 46.6 40.4 54.2 28 58.4C15.6 54.2 5.4 46.6 5.4 35.6V8.6Z" fill="none" stroke="#120c05" stroke-width="1.4"/>
+  <path d="M6.4 2.2H49.6" stroke="#fff0c4" stroke-opacity=".6" stroke-width=".9"/>
+  <g stroke="#0d0904" stroke-width=".6"><circle cx="6.2" cy="6.2" r="2" fill="url(#remache)"/><circle cx="49.8" cy="6.2" r="2" fill="url(#remache)"/><circle cx="28" cy="60" r="1.7" fill="url(#remache)"/></g>
+</svg>

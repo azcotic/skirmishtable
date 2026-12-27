@@ -27,7 +27,7 @@ export function bandoAliado() {
 
 let ultimo = "";
 export function actualizarBandos() {
-  const a = bandoAliado(), tel = document.body.classList.contains("apaisado");
+  const a = bandoAliado(), tel = true;   // un solo HUD: verde/rojo en todos los tamaños
   asignarBandos(a, tel);
   const clave = a + (tel ? "t" : "c");
   if (clave === ultimo) return false;

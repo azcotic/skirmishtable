@@ -5,7 +5,6 @@ import { state } from '../state.js';
 import { CTRL, ENGAGE_COL, OBJ_R, COLOR_ALIADO, COLOR_ENEMIGO, ORDEN_COL, TEAMCOL, esquemaTelefono, TEAMCOL_LT, TEAMGREY, TEAMNAME, esAliado } from '../config.js';
 import { actualizarBandos } from './bandos.js';
 import { renderHud } from './hud.js';
-import { renderLista } from './lista.js';
 import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
 import { isInjured } from '../engine/dice.js';
 import { blobPoints, dist, opR, px, wallSegments } from '../engine/geometry.js';
@@ -32,6 +31,7 @@ import { THREAT_COL, dragThreat, threatImageURL, threatLabel, threatLevel } from
 export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across)
 import { sync3DOps, sync3DOverlay, three, view3D } from '../view3d/table3d.js';
 import { retrato } from '../view3d/units.js';
+import { alcanceActual } from './alcance.js';
 
 let gStatic, gObj, gOps, gOverlay, gTags, gMis;
 // how climbing this terrain is priced under the current ruleset
@@ -427,12 +427,20 @@ function renderOps() {
         "stroke-width":3, "paint-order":"stroke", "font-family":"'JetBrains Mono',monospace", "font-size":10, "font-weight":700,
         "pointer-events":"none"}, g).textContent = `▲${fmtIn(op.z)}″`;
     }
-    // wound counter under the token
-    const wt = el("text", {x:px(op.x), y:px(op.y + R) + 12, "text-anchor":"middle",
-      fill: op.wounds <= op.maxW / 4 ? "#e0573f" : isInjured(op) ? "#d3a04a" : "#9fd3a8",
-      stroke:"#14110e", "stroke-width":3, "paint-order":"stroke", "font-size":11, "font-weight":700,
-      "font-family":"'Big Shoulders',sans-serif", "pointer-events":"none"}, g);
-    wt.textContent = `${op.wounds}/${op.maxW}`;
+    // bajo la ficha: barra de heridas (verde, ámbar herido, rojo crítico) y, si aún no actuó, sus PA en rombos dorados.
+    // Va en un grupo que se endereza con el mapa girado (derecho), así siempre queda debajo en la pantalla.
+    const cx = px(op.x), cy = px(op.y), rp = px(R), bw = Math.max(26, rp * 1.7), pct = Math.max(0, Math.min(1, op.wounds / op.maxW));
+    const hp = derecho(el("g", {"pointer-events":"none", "data-heridas":op.id}, g), cx, cy);
+    el("rect", {x:(cx - bw / 2 - 1).toFixed(1), y:(cy + rp + 2).toFixed(1), width:(bw + 2).toFixed(1), height:6, fill:"#14110e", stroke:"#6e5126", "stroke-width":.8}, hp);
+    el("rect", {x:(cx - bw / 2).toFixed(1), y:(cy + rp + 3).toFixed(1), width:(bw * pct).toFixed(1), height:4,
+      fill: op.wounds <= op.maxW / 4 ? "#e0573f" : isInjured(op) ? "#d3a04a" : "#7fd08e"}, hp);
+    if (op.ready && op.apl > 0) {
+      const n = Math.max(op.apl, op.ap), paso = 7.5, x0 = cx - (n - 1) * paso / 2, y0 = cy + rp + 12.5;
+      for (let i = 0; i < n; i++) {
+        const x = x0 + i * paso;
+        el("path", {d:`M ${x.toFixed(1)} ${(y0 - 3.2).toFixed(1)} l 3.2 3.2 l -3.2 3.2 l -3.2 -3.2 z`, fill: i < op.ap ? "#f0c060" : "#2a1d0c", stroke:"#14110e", "stroke-width":1}, hp);
+      }
+    }
   }
 }
 // Where the valid-shots view looks from: the landing spot while dragging (nothing while
@@ -486,9 +494,11 @@ function renderShadows(eye) {
       el("circle", {cx:px(o.x), cy:px(o.y), r:px(oR)+8, fill:"none", stroke:col, "stroke-width":5, opacity:0.25}, gOverlay);
     el("circle", {cx:px(o.x), cy:px(o.y), r:px(oR)+4, fill:"none", stroke:col,
       "stroke-width": k.valid ? 2.5 : 1.5, "stroke-dasharray": k.valid ? "none" : "4 3", opacity: k.valid ? 1 : 0.8}, gOverlay);
-    el("text", {x:px(o.x), y:px(o.y + oR)+16, "text-anchor":"middle", fill:col, stroke:"#f5efe2", "stroke-width":3,
+    // la etiqueta va encima de la ficha en pantalla (debajo están sus heridas y PA): un grupo que se endereza con el mapa girado
+    const et = derecho(el("g", {"pointer-events":"none"}, gTags), px(o.x), px(o.y));
+    el("text", {x:px(o.x), y:px(o.y - oR)-7, "text-anchor":"middle", fill:col, stroke:"#f5efe2", "stroke-width":3, transform:"rotate(0)",
       "paint-order":"stroke", "font-family":"'JetBrains Mono',monospace", "font-size":9.5, "font-weight":600,
-      "data-shot": sh.kind}, gTags).textContent = T.disparo.etiqueta[sh.kind] || k.tag;
+      "data-shot": sh.kind}, et).textContent = T.disparo.etiqueta[sh.kind] || k.tag;
   }
 }
 // The move label: "Reposition 5" / 6"", or both actions when the move chains into the second.
@@ -567,6 +577,9 @@ export function renderOverlay(cursor) {
   const dzA = zonaActiva();
   if (dzA) el("rect", {x:px(dzA.x)+2, y:px(dzA.y)+2, width:px(dzA.w)-4, height:px(dzA.h)-4, fill:TEAMCOL[dzA.team],
     "fill-opacity":0.14, stroke:TEAMCOL[dzA.team], "stroke-width":3, "stroke-dasharray":"10 6", "data-despliegue":dzA.team}, gOverlay);
+  // alcance de movimiento del agente seleccionado: azul translúcido donde puede acabar su peana (alcance.js)
+  const alc = alcanceActual();
+  if (alc) el("path", {d: alc, fill: "#3d7fe0", "fill-opacity": 0.2, stroke: "none", "shape-rendering": "crispEdges", "pointer-events": "none", "data-alcance": state.sel.id}, gOverlay);
   // visibility and valid shots: from the drag ghost while moving, else from the selected operative
   if (eye) renderShadows(eye);
   // where the ready enemies could charge the moving base, or shoot it from inside the cover void
@@ -718,7 +731,7 @@ export function renderAll(cursor) {
   sincronizarObjetivos();
   sincronizarBrechas(tray.marcadores);   // Abrir brecha (Orkomandos): terreno accesible junto a cada marcador de Brecha
   refreshSight();               // the chosen target's call, as things stand after this change
-  renderObjectives(); renderOps(); renderOverlay(cursor); renderTray(); renderCard(); renderVerdict(); renderHud(); renderLista();
+  renderObjectives(); renderOps(); renderOverlay(cursor); renderTray(); renderCard(); renderVerdict(); renderHud();
   if (view3D && three) sync3DOps();
   pump();                       // online: send the game if this render follows a change
 }

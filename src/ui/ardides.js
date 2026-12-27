@@ -496,7 +496,7 @@ registrarDisparador({
   id: 'auspex', ardid: 'Auspex', momento: 'elegirBlanco', gratis: true,
   quien: ctx => ctx.a.team,
   condicion: ctx => angeles(ctx.a) && equipo(ctx.a.team, 'auspex') && !(tray.auspex && tray.auspex[ctx.a.team] === tray.tp)
-    && !!ctx.shot.obscured && opGap(ctx.a, ctx.b) <= 8 + 1e-9,
+    && !!(ctx.shot && ctx.shot.obscured) && opGap(ctx.a, ctx.b) <= 8 + 1e-9,   // al Combatir no hay disparo
   efecto: ctx => {
     tray.auspex = tray.auspex || [null, null]; tray.auspex[ctx.a.team] = tray.tp;
     ctx.a.auspexTP = tray.tp; ctx.a.auspexAct = ctx.a.activaciones || 0;
