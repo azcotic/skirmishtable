@@ -130,7 +130,7 @@ async function conOrientacion(page, w, h, orientacion) {
     localStorage.setItem('skirmishtable.options', JSON.stringify(base));
   }, orientacion);
   await page.reload();
-  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP && skirmishtable.table3d.three);
+  await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP);   // de pie abre en el mapa 2D: la mesa 3D no se crea todavía
 }
 // en el teléfono (acostado y de pie) las vistas están dentro del menú ☰ (src/ui/menuunico.js)
 async function vista2d(page) {
@@ -150,8 +150,8 @@ test('por defecto el teléfono acostado usa el diseño acostado; con Orientació
   expect(await kz(page, () => JSON.parse(localStorage.getItem('skirmishtable.options')).orientacion)).toBeUndefined();
   await conOrientacion(page, 844, 390, 'vertical');
   expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(false);
-  // la zona del pulgar sigue debajo del tablero
-  const tab = await page.locator('.hojatabs').boundingBox(), stage = await page.locator('.stage').boundingBox();
+  // la barra de mando (zona del pulgar) sigue debajo del tablero
+  const tab = await page.locator('.mando').boundingBox(), stage = await page.locator('.stage').boundingBox();
   expect(tab.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
 });
 
@@ -167,16 +167,16 @@ test('fuera del modo horizontal (teléfono de pie) los colores siguen como siemp
   expect(await kz(page, () => { const t = document.getElementById('hudtop'); return t.scrollWidth <= t.clientWidth + 1; })).toBe(true);
 });
 
-test('con Orientación = Horizontal el tablero ocupa toda la pantalla y los botones flotan en las esquinas', async ({ page }) => {
+test('con Orientación = Horizontal la barra de mando va en columna a la derecha, sin tapar el tablero, y el ☰ lo tiene todo', async ({ page }) => {
   await conOrientacion(page, 844, 390, 'horizontal');
   expect(await kz(page, () => document.body.classList.contains('apaisado'))).toBe(true);
   await vista2d(page);
   await seleccionaUno(page);
   await page.waitForTimeout(300);
-  const stage = await page.locator('.stage').boundingBox();
-  expect(stage.width * stage.height / (844 * 390)).toBeGreaterThan(0.9);
+  const stage = await page.locator('.stage').boundingBox(), mando = await page.locator('.mando').boundingBox();
+  expect(stage.x + stage.width).toBeLessThanOrEqual(mando.x + 1);   // la columna de mando no tapa el tablero
   expect(await kz(page, () => document.getElementById('raiz').getAttribute('transform'))).toBeFalsy();   // el mapa 2D no gira
-  // abanico de acciones: círculos de al menos 44 px, abajo a la derecha y a la vista
+  // botones de acción: cuadrados de al menos 44 px, a la derecha y a la vista, con icono y una palabra
   const acciones = page.locator('.acciones .accion');
   expect(await acciones.count()).toBeGreaterThan(3);
   for (const b of await acciones.all()) {
@@ -184,7 +184,7 @@ test('con Orientación = Horizontal el tablero ocupa toda la pantalla y los boto
     expect(box.width).toBeGreaterThanOrEqual(43.5); expect(box.height).toBeGreaterThanOrEqual(43.5);
     expect(box.x).toBeGreaterThan(844 / 2); expect(box.x + box.width).toBeLessThanOrEqual(844);
     expect(box.y).toBeGreaterThan(390 / 4); expect(box.y + box.height).toBeLessThanOrEqual(390);
-    expect(await b.getAttribute('data-corto')).toBeTruthy();   // glifo y una palabra
+    expect((await b.locator('.ac-txt').innerText()).trim()).toBeTruthy();
   }
   // los controles de abajo a la izquierda ya no están a la vista: pestañas, vistas, deshacer, opciones y dados van en el menú ☰
   for (const sel of ['.hojatabs', '.topbar', '#undoflot', '#optionsbtn', '#view2d', '.diceicon']) await expect(page.locator(sel).first()).toBeHidden();
@@ -246,8 +246,8 @@ test('el botón de Orden es propio: naranja = trabarse, azul = ocultarse, tambi�
   });
   const orden = page.locator('.acciones .accion.orden');
   await expect(orden).toBeVisible();
-  expect(await orden.getAttribute('data-corto')).toBe('Trabarse');
-  expect(await orden.evaluate(e => getComputedStyle(e).borderTopColor)).toBe('rgb(255, 217, 166)');
+  await expect(orden.locator('.ac-txt')).toHaveText(/Trabarse/i);
+  expect(await orden.locator('.ac-ico').evaluate(e => getComputedStyle(e).color)).toBe('rgb(245, 146, 42)');
   // en el mapa 2D: aro interior y chapa en el color de la orden
   expect(await kz(page, () => [...document.querySelectorAll('#board [data-orden=engage]')].length)).toBeGreaterThan(0);
   expect(await kz(page, () => document.querySelector('#board [data-chip-orden=conceal]').getAttribute('fill'))).toBe('#2f7fe0');
@@ -255,8 +255,8 @@ test('el botón de Orden es propio: naranja = trabarse, azul = ocultarse, tambi�
   // tocarlo la cambia a ocultarse (azul)
   await orden.tap();
   expect(await kz(page, () => skirmishtable.state.sel.order)).toBe('conceal');
-  await expect(page.locator('.acciones .accion.orden')).toHaveAttribute('data-corto', 'Ocultarse');
-  expect(await page.locator('.acciones .accion.orden').evaluate(e => getComputedStyle(e).borderTopColor)).toBe('rgb(185, 214, 255)');
+  await expect(page.locator('.acciones .accion.orden .ac-txt')).toHaveText(/Ocultarse/i);
+  expect(await page.locator('.acciones .accion.orden .ac-ico').evaluate(e => getComputedStyle(e).color)).toBe('rgb(47, 127, 224)');
   // un agente sin acciones activables no tiene botón Habilidad (y la Orden nunca va en su panel)
   await expect(page.locator('.acciones [data-habilidades]')).toHaveCount(0);
   await expect(page.locator('#habpanel .orden, #habpanel [data-press=ordbtn]')).toHaveCount(0);
@@ -283,24 +283,6 @@ test('verde = aliado y rojo = enemigo, con forma distinta', async ({ page }) => 
     skirmishtable.renderAll();
   });
   expect(await kz(page, () => getComputedStyle(document.documentElement).getPropertyValue('--eq0').trim())).toBe('#4fd46f');
-});
-
-test('el HUD horizontal no estorba a los toques y se desvanece al arrastrar', async ({ page }) => {
-  await conOrientacion(page, 844, 390, 'horizontal');
-  await vista2d(page);
-  await seleccionaUno(page);
-  // fondos sin captura de toques; solo los botones los reciben
-  const pe = sel => kz(page, sel => getComputedStyle(document.querySelector(sel)).pointerEvents, sel);
-  expect(await pe('.filapista')).toBe('none');
-  expect(await pe('.menuhud')).toBe('none');
-  expect(await pe('#menubtn')).toBe('auto');
-  expect(await pe('.acciones .accion')).toBe('auto');
-  // al tocar el mapa el HUD se desvanece y no recibe toques
-  await kz(page, () => document.querySelector('.stage').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-  expect(await kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(true);
-  expect(await pe('.acciones .accion')).toBe('none');
-  await kz(page, () => window.dispatchEvent(new PointerEvent('pointerup')));
-  await expect.poll(() => kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(false);
 });
 
 test('Horizontal con el teléfono de pie avisa y no cambia el diseño', async ({ page }) => {
@@ -374,26 +356,17 @@ test('oculto: sin Apuntar, Disparar, Combatir ni Cargar; Mover despliega solo Mo
   await expect(page.locator('.acciones [data-sub=mover]')).toBeVisible();
 });
 
-test('la disposición sigue el diseño: mapa a pantalla completa, abanico abajo a la derecha con Fin, sin texto fijo y un solo botón de dados', async ({ page }) => {
+test('la disposición sigue el diseño: FIN abajo a la derecha, la placa del agente arriba y sin texto fijo', async ({ page }) => {
   await conOrientacion(page, 844, 390, 'horizontal');
   await vista2d(page);
   await seleccionaUno(page);
   await page.waitForTimeout(300);
-  const mapa = await page.locator('#board').boundingBox();
-  expect(mapa.y).toBeLessThanOrEqual(1); expect(mapa.y + mapa.height).toBeGreaterThanOrEqual(389);   // sin banda arriba ni abajo
-  const fondo = await kz(page, () => getComputedStyle(document.querySelector('.acciones')).backgroundColor);
-  expect(fondo).toBe('rgba(0, 0, 0, 0)');
   const fin = await page.locator('.acciones .accion.fin').boundingBox();
-  expect(fin.x).toBeGreaterThan(844 - 90); expect(fin.y).toBeGreaterThan(390 - 90);
-  const principal = await page.locator('.acciones .accion.principal').boundingBox();
-  expect(principal.width).toBeGreaterThan(fin.width); expect(principal.x).toBeGreaterThan(844 / 2); expect(principal.y).toBeGreaterThan(390 / 2);
+  expect(fin.x + fin.width).toBeGreaterThan(844 - 20); expect(fin.y + fin.height).toBeGreaterThan(390 - 20);
+  const placa = await page.locator('#agentesel').boundingBox(), mapa = await page.locator('#board').boundingBox();
+  expect(placa.y + placa.height).toBeLessThanOrEqual(mapa.y + 1);   // la placa va en la franja, no sobre el tablero
   // ninguna tira de texto fija: ni la ayuda ni la nota de la vista 3D
   for (const sel of ['#hint', '.viewbar']) expect(await page.locator(sel).first().isVisible()).toBe(false);
-  // un solo botón de dados
-  await expect(page.locator('#dadoflot')).toBeVisible();
-  await expect(page.locator('.diceicon:visible')).toHaveCount(0);
-  await page.locator('#dadoflot').tap();
-  await expect(page.locator('.dicemat:visible')).toHaveCount(1);
 });
 
 test('al elegir blanco sale la vista previa del duelo y se puede cancelar', async ({ page }) => {
@@ -403,14 +376,14 @@ test('al elegir blanco sale la vista previa del duelo y se puede cancelar', asyn
     const O = skirmishtable.world.OPS;
     const a = O.find(o => o.team === 0 && o.alive), b = O.find(o => o.team === 1 && o.alive);
     b.x = a.x + 6; b.y = a.y;   // a la vista y a tiro
-    skirmishtable.state.sel = a; skirmishtable.state.target = b;
+    skirmishtable.state.sel = a; skirmishtable.state.target = b; skirmishtable.state.mode = 'target';
     skirmishtable.renderAll();
   });
+  // el duelo ocupa el sitio de la placa del agente, en la franja de arriba: no tapa el tablero
   const duelo = page.locator('#duelo');
   await expect(duelo).toBeVisible();
-  const atq = await page.locator('#duelo .du-card.atq').boundingBox(), def = await page.locator('#duelo .du-card.def').boundingBox();
-  expect(atq.x).toBeLessThan(844 / 3); expect(def.x + def.width).toBeGreaterThan(844 * 2 / 3);
-  expect(atq.y).toBeLessThan(60); expect(def.y).toBeLessThan(60);
+  const def = await page.locator('#duelo .du-card.def').boundingBox(), mapa = await page.locator('#board').boundingBox();
+  expect(def.y + def.height).toBeLessThanOrEqual(mapa.y + 1);
   const etq = await page.locator('#duelo .du-etq').innerText();
   expect(etq).toMatch(/Impactar|Sin|visible|válido/i);
   for (const sel of ['#dux', '#duok']) {
@@ -423,21 +396,15 @@ test('al elegir blanco sale la vista previa del duelo y se puede cancelar', asyn
 });
 
 
-test('al perder el foco se sueltan los gestos, el mapa ocupa toda la pantalla y las etiquetas de tiro van en español', async ({ page }) => {
+test('las etiquetas de tiro van en español y el alcance de movimiento se sombrea', async ({ page }) => {
   await conOrientacion(page, 844, 390, 'horizontal');
   await vista2d(page);
   await seleccionaUno(page);
-  // el mapa 2D no reserva espacio para el HUD: los botones flotan encima
-  const mapa = await page.locator('#board').boundingBox();
-  expect(mapa.y).toBeLessThanOrEqual(1); expect(mapa.y + mapa.height).toBeGreaterThanOrEqual(389);
-  // perder el foco con el HUD desvanecido: vuelve solo
-  await kz(page, () => document.querySelector('.stage').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-  expect(await kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(true);
-  await kz(page, () => window.dispatchEvent(new Event('blur')));
-  expect(await kz(page, () => document.body.classList.contains('hud-quieto'))).toBe(false);
+  await kz(page, () => { const o = skirmishtable.state.sel; o.ready = true; o.ap = o.apl; o.used = []; skirmishtable.renderAll(); });
+  await expect(page.locator('#board [data-alcance]')).toHaveCount(1);
   // etiquetas de tiro en español sobre el mapa
   await kz(page, () => skirmishtable.renderAll());
-  const etiquetas = await kz(page, () => [...document.querySelectorAll('#board text[data-shot]')].map(t => t.textContent));
+  const etiquetas = await kz(page, () => [...document.querySelectorAll('#board [data-shot]')].map(t => t.textContent));
   for (const e of etiquetas) expect(e).not.toMatch(/CLEAR|COVER|OBSCURED|CONCEALED|ENGAGED|NO LOS/);
 });
 
@@ -451,6 +418,7 @@ for (const [nombre, w, h, orient] of [['horizontal', 844, 390, 'horizontal'], ['
       skirmishtable.table3d.setView(true);
       skirmishtable.renderAll();
     });
+    await page.waitForFunction(() => skirmishtable.table3d.three);
     await page.waitForTimeout(400);
     const antes = await kz(page, () => skirmishtable.world.OPS.filter(o => o.team === 0 && o.deployed === false).length);
     expect(antes).toBeGreaterThan(0);
@@ -468,7 +436,7 @@ for (const [nombre, w, h, orient] of [['horizontal', 844, 390, 'horizontal'], ['
   });
 }
 
-test('la lista de despliegue en horizontal es compacta y se pliega con su asa', async ({ page }) => {
+test('la lista de despliegue en horizontal va en la columna de mando, sin tapar el tablero ni el ☰', async ({ page }) => {
   await conOrientacion(page, 844, 390, 'horizontal');
   await kz(page, () => {
     for (const o of skirmishtable.world.OPS) { o.alive = false; o.deployed = false; }
@@ -476,19 +444,11 @@ test('la lista de despliegue en horizontal es compacta y se pliega con su asa', 
   });
   const lista = page.locator('.acciones.especial');
   await expect(lista).toBeVisible();
-  const box = await lista.boundingBox();
-  expect(box.width).toBeLessThanOrEqual(150);
+  const box = await lista.boundingBox(), stage = await page.locator('.stage').boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(stage.x + stage.width - 1);
   expect(box.x + box.width).toBeLessThanOrEqual(844);
-  expect(await page.locator('.acciones.especial .acc-txt small').first().isVisible()).toBe(false);
-  // convive con el menú ☰ de arriba a la derecha: la lista no lo tapa
   const menu = await page.locator('.menubtn').boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(menu.y + menu.height);
-  await page.locator('#plegardesp').tap();
-  await expect(page.locator('#plegardesp')).toHaveAttribute('aria-expanded', 'false');
-  expect(await kz(page, () => JSON.parse(localStorage.getItem('skirmishtable.hudplegado')).desp)).toBe(true);
-  await expect(lista).toBeHidden();
-  await page.locator('#plegardesp').tap();
-  await expect(lista).toBeVisible();
 });
 
 /* ---------- PWA ---------- */

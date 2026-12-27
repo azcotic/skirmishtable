@@ -17,13 +17,19 @@ async function place(page, id, x, y) {
     skirmishtable.renderAll();
   }, [id, x, y]);
 }
-const to2D = page => page.locator('#view2d').click();
-// Escritorio ancho (1440 px): las acciones del agente están en la barra #acciones del panel derecho
-// (reflejan los botones de la ficha, que ahí quedan ocultos) y el resto en la pestaña «Más» (cerrada al inicio).
+// la barra de arriba está oculta: las vistas, deshacer y las pestañas se piden desde el menú único ☰ (menuunico.js)
+async function menu(page, sel) {
+  if (await page.locator('#menupanel').isHidden()) await page.locator('#menubtn').click();
+  await page.locator('#menupanel ' + sel).click();
+  if (await page.locator('#menupanel').isVisible()) await page.locator('#menucerrar').click();
+}
+const to2D = page => menu(page, '[data-orig=view2d]');
+// Escritorio ancho (1440 px): las acciones del agente están en la barra de mando #acciones (reflejan los botones
+// de la ficha, que ahí quedan ocultos) y el resto en la pestaña «Más» de la hoja (cerrada al inicio).
 const accion = (page, id) => page.locator(`#acciones [data-press="${id}"]`);
 async function abrirMas(page) {
   const tab = page.locator('.hojatabs [data-tab="mas"]');
-  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+  if ((await tab.getAttribute('aria-selected')) !== 'true') await menu(page, '[data-tab=mas]');
 }
 // board inches -> screen pixels on the 3D table (z = height above the table)
 const toScreen3D = (page, x, y, z = 0) => page.evaluate(([x, y, z]) => skirmishtable.table3d.boardToScreen(x, y, z), [x, y, z]);
@@ -289,7 +295,7 @@ test('switches maps from the picker and undoes a move', async ({ page }) => {
   expect(await kz(page, () => skirmishtable.world.MAP.name)).toBe("Volkus '25 AO 3");
   const start = await kz(page, () => { const o = skirmishtable.world.OPS.find(o => o.id === 'A1'); return [o.x, o.y]; });
   await drag(page, start, [start[0] + 2, start[1]]);
-  await page.locator('#undo').click();
+  await menu(page, '[data-orig=undo]');
   expect(await kz(page, () => { const o = skirmishtable.world.OPS.find(o => o.id === 'A1'); return [o.x, o.y]; })).toEqual(start);
 });
 
@@ -325,12 +331,12 @@ test('the 3D table draws only when something changes, and redraws reuse their GP
 });
 
 test('switches between the 3D table, top-down and the 2D map', async ({ page }) => {
-  await page.locator('#view3dtop').click();
+  await menu(page, '[data-orig=view3dtop]');
   await expect(page.locator('#view3dtop')).toHaveClass(/active/);
   await to2D(page);
   await expect(page.locator('#board')).toBeVisible();
   await expect(page.locator('#view3dtop')).toBeHidden();
-  await page.locator('#view3d').click();
+  await menu(page, '[data-orig=view3d]');
   await expect(page.locator('#board3d canvas')).toBeVisible();
 });
 
@@ -369,7 +375,7 @@ test('the Miniatures panel adds and removes operatives, and undo brings one back
   await page.locator('#minis .minirm[data-op="A2"]').click();
   expect(await ids()).toEqual(['A1', 'A3', 'A4', 'A5', 'A6', 'A7']);
   expect(await tokens()).toBe(12);
-  await page.locator('#undo').click();
+  await menu(page, '[data-orig=undo]');
   expect(await ids()).toEqual(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
   await expect(page.locator('#minis .minirm[data-op="A2"]')).toHaveCount(1);
   // a team: its models by name, duplicates counted; adding one names it after the model
