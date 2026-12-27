@@ -506,7 +506,7 @@ function contenido() {
         // Armadura de plata verdadera (Caballeros Grises): gambito, elegir el agente que la lleva
         + (bandoConPlata(lado) ? opcion("plata", esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "")
         // ¡Al ataque! (Expoliagores Impíos): gambito del Cuernoférreo, Correr libre para un grupo de Expoliagores
-        + (tieneAlAtaque(lado) ? opcion("fg:alataque", esc(T.fellgor.alAtaqueNombre), esc(T.fellgor.alAtaqueDesc), { activa: alAtaqueUsado(lado), deshabilitada: !mio || !puedeAlAtaque(lado) }) : "");
+        + (tieneAlAtaque(lado) ? opcion("fg:alataque", sprite("alataque", t.id) + esc(T.fellgor.alAtaqueNombre), esc(T.fellgor.alAtaqueDesc), { activa: alAtaqueUsado(lado), deshabilitada: !mio || !puedeAlAtaque(lado) }) : "");
       const c = comandoPorId(t && t.id);
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardides");

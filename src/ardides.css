@@ -3,7 +3,7 @@
  * (tirada.js), el panel de habilidades (habilidades.js) y los sprites (sprites.js, scripts/ardides-sprites.mjs).
  * Mismo metal y latón que la HUD (hud.css). Se carga la última.
  * ===================================================================================================== */
-.sprite { display: inline-block; flex: none; width: 48px; height: 48px; background-image: url("./assets/ui/ardides.webp"); background-repeat: no-repeat;
+.sprite { display: inline-block; flex: none; width: 48px; height: 48px; background-color: #16242a; background-repeat: no-repeat;   /* la hoja la pone sprites.js; mientras baja, un cuadro oscuro */
   image-rendering: auto !important; }   /* 96 px por sprite: a su tamaño o menos, sin escalones */
 /* sin dibujo propio todavía: el emblema del comando en el mismo marco */
 .sprite.sin { background: radial-gradient(circle at 50% 42%, #22343e, #0a1216 75%); border: 2px solid var(--h-laton-osc, #6e5126); box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #000; box-sizing: border-box; }

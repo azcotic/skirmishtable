@@ -16,7 +16,7 @@ import { retrato, teamOf } from '../view3d/units.js';
 import { emblemaDe } from './facciones.js';
 import { activables } from './habilidades.js';
 import { ICONO } from './iconos.js';
-import { haySprite, sprite } from './sprites.js';
+import { haySprite, nombreBase, sprite } from './sprites.js';
 
 const A = T.agenteSel;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -51,8 +51,9 @@ function iconos(op, perfil) {
     if (c.sec !== "unicas") continue;
     fuera.push({ k: c.k, dibujo: dibujo(c.k.slice(2)), ico: tipoIcono(c.nombre, c.desc || "", "habilidad"), cls: c.no ? "no" : "", titulo: c.nombre + (c.pa !== undefined ? ` · ${c.pa} ${G.pa.abrev}` : ""), texto: c.desc || c.estado || "" });
   }
+  const yaEsta = new Set(fuera.map(c => nombreBase(c.titulo.split(" · ")[0]).toLowerCase()));   // su acción única ya sale arriba, con su botón
   for (const [i, r] of (T.fichaDatos.reglasAgente[perfil.comando + ":" + perfil.clave] || []).entries())
-    fuera.push({ k: "r" + i, dibujo: dibujo(r[0]), ico: tipoIcono(r[0], r[1], "calavera"), cls: "regla", titulo: r[0], texto: r[1] + (r[2] ? " " + T.fichaDatos.noImplementada : "") });
+    if (!yaEsta.has(nombreBase(r[0]).toLowerCase())) fuera.push({ k: "r" + i, dibujo: dibujo(r[0]), ico: tipoIcono(r[0], r[1], "calavera"), cls: "regla", titulo: r[0], texto: r[1] + (r[2] ? " " + T.fichaDatos.noImplementada : "") });
   return fuera.sort((a, b) => !!b.dibujo - !!a.dibujo);   // las que tienen sprite, primero
 }
 // caben MAX iconos (menos de pie); si hay más, los primeros MAX-1 y un «+N» que abre la ficha completa (ahí están todos)

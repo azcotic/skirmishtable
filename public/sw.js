@@ -13,6 +13,16 @@ self.addEventListener('activate', ev => {
 });
 self.addEventListener('fetch', ev => {
   const req = ev.request, url = new URL(req.url);
+  // los iconos de habilidades (dibujo propio): su dirección lleva la versión, así que la guardada nunca queda vieja
+  if (req.method === 'GET' && url.origin === self.location.origin && /\/iconos\/[a-z]+\.webp$/.test(url.pathname)) {
+    ev.respondWith(caches.open(CACHE).then(async k => {
+      const g = await k.match(req); if (g) return g;
+      const r = await fetch(req);
+      if (r.ok) { for (const q of await k.keys()) if (new URL(q.url).pathname === url.pathname) await k.delete(q); await k.put(req, r.clone()); }
+      return r;
+    }));
+    return;
+  }
   if (req.method !== 'GET' || url.origin !== self.location.origin || PROHIBIDO.test(url.pathname)) return;   // el navegador lo resuelve solo
   if (req.mode === 'navigate') {
     // la página: primero la red (así una versión nueva se ve al instante); sin red, la guardada
