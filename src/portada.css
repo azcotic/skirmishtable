@@ -1,0 +1,100 @@
+/* ===================== Pantalla de inicio (src/ui/portada.js, docs/PLAN-2.0.md §2.1) =====================
+ * Acción primaria arriba (Jugar, con lo que se va a jugar a la vista) y las secundarias debajo (teléfono de pie) o al
+ * lado (teléfono acostado, tablet y escritorio). Mismo tema que el resto: marcos de pixel art, emblema alado, calaveras,
+ * títulos dorados (tema.css). Se carga después de tema.css y diseno.css. */
+.inicio .tel.tel-portada { display: block; overflow-y: auto; overscroll-behavior: contain; }
+.pt { min-height: 100%; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 18px; padding: 4px 0 12px; }
+
+/* cabecera: emblema alado, marca y subtítulo */
+.pt-cab { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.pt-emblema { width: 238px; height: 56px; background: url("./assets/ui/emblema.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .55)); }
+.pt-marca { margin: 0; font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: 36px; line-height: 1; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--kt-oro); text-shadow: 0 2px 0 #2a1a08, 0 0 14px rgba(233, 181, 74, .25); }
+.pt-marca b { color: #e0672f; }
+.pt-sub { margin: 0; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--kt-texto2); }
+
+/* acción primaria: el duelo (emblemas de los dos comandos) y la franja dorada «Jugar …» forman un solo botón */
+.pt-jugar { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 4px; }
+.pt-origen { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--kt-oro); }
+.pt-origen::before, .pt-origen::after { content: ""; width: 16px; height: 16px; flex: none; background: url("./assets/ui/calavera-s.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 1px 0 #000); }
+.inicio .pt-boton { position: relative; display: flex; flex-direction: column; gap: 12px; width: 100%; margin: 0; padding: 14px 10px 10px; cursor: pointer; text-align: center;
+  border: 4px solid transparent; border-image: url("./assets/ui/boton-oro.png") 4 round; border-radius: 0; background: var(--kt-panel) padding-box; color: var(--kt-texto);
+  image-rendering: pixelated; box-shadow: 0 0 16px rgba(95, 224, 138, .22); transition: box-shadow .15s, transform .08s; }
+.pt-boton * { image-rendering: auto; }
+.pt-duelo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
+.pt-bando { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.pt-emb { display: block; width: 64px; height: 64px; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated !important; filter: drop-shadow(0 3px 0 #000); }
+.pt-bando b { font-family: "Big Shoulders", sans-serif; font-weight: 700; font-size: 19px; line-height: 1.05; color: #f3e3b6; text-shadow: 0 1px 0 #000; overflow-wrap: anywhere; }
+.pt-bando small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--kt-texto2); }
+.pt-vs { font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: 15px; text-transform: uppercase; color: #e0672f; text-shadow: 0 1px 0 #000; }
+.pt-accion { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 4px 12px; border: 2px solid #ffd77a; border-radius: 4px;
+  background: linear-gradient(#ffe08a, #b8892a); color: #1a1408; text-shadow: none; box-shadow: var(--hud-orbe);
+  font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: 22px; line-height: 1.05; letter-spacing: .02em; text-transform: uppercase; }
+.inicio .pt-boton:hover { box-shadow: 0 0 22px rgba(95, 224, 138, .4); color: var(--kt-texto); }
+.pt-boton:hover .pt-accion { background: linear-gradient(#ffe99f, #c99a38); }
+.pt-boton:active { transform: translateY(1px); }
+.pt-boton:active .pt-accion { background: linear-gradient(#c99a38, #9a7424); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .45); }
+.inicio .pt-boton:focus-visible { outline: 2px solid var(--kt-verde); outline-offset: 2px; }
+.pt-detalle { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 12px; color: var(--kt-texto2); }
+.pt-detalle > span { min-width: 0; }
+.inicio .pt-cambiar { flex: none; min-height: 44px; min-width: 44px; padding: 0 14px; font-family: "Big Shoulders", sans-serif; font-weight: 700; font-size: 17px; text-transform: uppercase;
+  border: 4px solid transparent; border-image: url("./assets/ui/boton.png") 4 round; border-radius: 0; background: var(--kt-metal-btn) padding-box; color: #ecc98a; image-rendering: pixelated; }
+.inicio .pt-cambiar:hover { color: #ffe0a0; border-image-source: url("./assets/ui/boton-oro.png"); }
+.inicio .pt-cambiar:active { transform: translateY(1px); }
+
+/* acciones secundarias: filas con icono, nombre y una línea de ayuda */
+.pt-lista { display: flex; flex-direction: column; gap: 8px; }
+.inicio .pt-sec { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin: 0; padding: 6px 12px; text-align: left; cursor: pointer;
+  border: 4px solid transparent; border-image: url("./assets/ui/boton.png") 4 round; border-radius: 0; background: var(--kt-panel) padding-box; color: var(--kt-texto); image-rendering: pixelated; }
+.pt-sec * { image-rendering: auto; }
+.inicio .pt-sec[data-continuar] { border-image-source: url("./assets/ui/boton-oro.png"); }
+.inicio .pt-sec:hover { background: linear-gradient(180deg, rgba(36, 62, 70, .97), rgba(16, 32, 37, .97)) padding-box; color: var(--kt-texto); }
+.inicio .pt-sec:active { transform: translateY(1px); background: rgba(8, 18, 22, .97) padding-box; }
+.inicio .pt-sec:disabled { cursor: default; opacity: .5; transform: none; background: var(--kt-panel) padding-box; }
+.pt-ico { flex: none; width: 24px; height: 24px; background: center / 100% 100% no-repeat; image-rendering: pixelated !important; filter: drop-shadow(0 1px 0 #000); }
+.pt-ic-mov { background-image: url("./assets/ui/ic-mov.png"); } .pt-ic-espada { background-image: url("./assets/ui/ic-espada.png"); }
+.pt-ic-faccion { background-image: url("./assets/ui/ic-faccion.png"); } .pt-ic-libro { background-image: url("./assets/ui/ic-libro.png"); }
+.pt-sec-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pt-sec-t b { font-family: "Big Shoulders", sans-serif; font-weight: 700; font-size: 20px; line-height: 1.05; color: #ecc98a; text-shadow: 0 1px 0 #000; }
+.pt-sec-t span { font-size: 12px; line-height: 1.3; color: var(--kt-texto2); }
+.pt-pronto { margin-left: auto; flex: none; font-style: normal; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px; border-radius: 3px; background: #352b1b; color: #ecc98a; }
+
+/* teléfono acostado: cabecera en una línea; el botón Jugar a la izquierda y las secundarias a la derecha */
+@media (orientation: landscape) and (max-height: 500px) {
+  .pt { max-width: 860px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: 14px; row-gap: 8px; padding: 0; }
+  .pt-cab { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 10px; }
+  .pt-emblema { width: 119px; height: 28px; }
+  .pt-marca { font-size: 24px; }
+  .pt-jugar { padding: 6px 8px 0; gap: 4px; }
+  .inicio .pt-boton { padding: 8px 8px 8px; gap: 8px; }
+  .pt-emb { width: 48px; height: 48px; }
+  .pt-bando b { font-size: 17px; }
+  .pt-accion { min-height: 48px; font-size: 20px; }
+  .pt-lista { gap: 6px; }
+  .inicio .pt-sec { min-height: 52px; padding: 4px 10px; }
+  .pt-sec-t b { font-size: 18px; }
+  .pt-sec-t span { font-size: 11px; }
+}
+/* tablet y escritorio: dos columnas y pixel art a x2 */
+@media (min-width: 900px) and (min-height: 600px) {
+  .pt { max-width: 1040px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; column-gap: 28px; row-gap: 24px; }
+  .pt-cab { grid-column: 1 / -1; }
+  .pt-emblema { width: 476px; height: 112px; }
+  .pt-marca { font-size: 48px; }
+  .pt-sub { font-size: 13px; }
+  .pt-jugar { padding: 16px 16px 8px; gap: 12px; }
+  .inicio .pt-boton, .inicio .pt-sec, .inicio .pt-cambiar { border-width: 8px; border-image-width: 8px; }
+  .inicio .pt-boton { padding: 24px 16px 16px; gap: 20px; }
+  .pt-emb { width: 128px; height: 128px; }
+  .pt-bando b { font-size: 26px; }
+  .pt-bando small { font-size: 12px; }
+  .pt-vs { font-size: 20px; }
+  .pt-accion { min-height: 64px; font-size: 28px; }
+  .pt-detalle { font-size: 13px; }
+  .pt-lista { gap: 12px; padding-top: 34px; }
+  .inicio .pt-sec { min-height: 76px; padding: 8px 16px; gap: 16px; }
+  .pt-ico { width: 36px; height: 36px; }
+  .pt-sec-t b { font-size: 24px; }
+  .pt-sec-t span { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .inicio .pt-boton { transition: none; } }

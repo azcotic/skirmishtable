@@ -65,6 +65,7 @@ import { cargarRetrato, facciones, pantallaFaccion, precargarVecinas } from './f
 import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
 import * as FM from '../game/formacion.js';
 import { guardarEquipo } from '../game/equiposGuardados.js';
+import { RAPIDA, guardarUltima, leerUltima, pantallaPortada } from './portada.js';
 
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
@@ -137,7 +138,7 @@ function trasConfig(s) {
 const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antiguo/.test(location.search));
 let flujo = false;
 const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "mision", "resumen"];
-const PASOS_NUEVOS = /^t(modo|faccion|formacion|aviso|carga)\d?$/;
+const PASOS_NUEVOS = /^t(portada|modo|faccion|formacion|aviso|carga)\d?$/;
 const tmodo = { modo: "ia", mapa: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
 const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
 const avisoUI = [{ guardar: false, nombre: "", error: "" }, { guardar: false, nombre: "", error: "" }];
@@ -183,6 +184,12 @@ function contenidoNuevo() {
   return { titulo: "", cuerpo: "", pie: "" };
 }
 function renderNuevo(el) {
+  if (paso === "tportada") {   // pantalla de inicio (src/ui/portada.js): su propia composición, sin cabecera de pasos
+    const u = leerUltima(), e = u || eleccionRecomendada();
+    el.classList.add("inicio-nuevo");
+    el.innerHTML = `<div class="tel tel-portada" data-paso="tportada">${pantallaPortada({ ...e, mapa: e.mapa || mapaRecordado() }, { propia: !!u, hayPartida: partidaIniciada }).cuerpo}</div>`;
+    return;
+  }
   const c = contenidoNuevo();
   const i = ORDEN_NUEVO.indexOf(paso.replace(/^taviso/, "tformacion"));
   const puntos = ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
@@ -221,6 +228,12 @@ function pasarFaccion(t, idx) {
 function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
   switch (paso) {
+    case "tportada":
+      if (a === "jugar") return jugarRapido();
+      if (a === "continuar-partida") return continuarPartida();
+      if (a === "amigo") { prepararPersonalizar(); tmodo.modo = "linea"; return ir("tmodo"); }
+      if (a === "personalizar") { prepararPersonalizar(); return ir("tmodo"); }
+      return;
     case "tcarga":
       if (a === "carga-ya") { esperandoCarga = false; empezarYa(); }
       return;
@@ -872,9 +885,9 @@ export function precargarPartida() {
   const m = MAPS[eleccion.mapa || tmodo.mapa];
   if (m) precargarMapa(m);
   for (const s of [0, 1]) {
-    const b = borrador[s], c = b && comandoPorId(b.comando);
-    if (!c) continue;
-    for (const k of new Set(b.agentes)) { const mo = modeloDeAgente(c.id, k); if (mo) precargar(urlsDeModelo(mo)); }
+    const b = borrador[s], c = comandoPorId(b ? b.comando : eleccion.comando[s]), agentes = b ? b.agentes : eleccion.plantilla[s];
+    if (!c || !agentes) continue;
+    for (const k of new Set(agentes)) { const mo = modeloDeAgente(c.id, k); if (mo) precargar(urlsDeModelo(mo)); }
   }
 }
 // "¡A jugar!": si lo de la partida aún se está bajando, pantalla de carga con barra; al terminar, empieza sola.
@@ -897,6 +910,8 @@ precarga.alCambiar = p => {
 function empezarYa() {
   pausarRetratos2D(false); renderOps();   // ya se pueden bajar las cartas y fichas del panel de operaciones
   ultimaEleccion = JSON.parse(JSON.stringify(eleccion)); partidaIniciada = true;   // para Reiniciar y para guardar
+  pantallaPendiente = null;
+  if (flujo) guardarUltima(ultimaEleccion);   // lo que repetirá «Jugar» en la pantalla de inicio
   control.ia = eleccion.modo === "ia" ? 1 : null;   // contra la computadora: la IA lleva el comando rival
   setOption("despliegue", eleccion.despliegue);
   setTeam(0, eleccion.comando[0] || null);
@@ -933,21 +948,56 @@ function empezarYa() {
   else cerrar();
 }
 
-export function abrirInicio() {
+const eleccionVacia = () => ({ modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } });
+// La partida de «Jugar» la primera vez: contra la computadora, con un equipo recomendado de cada comando (src/data/teams)
+function eleccionRecomendada() {
+  const e = { ...eleccionVacia(), modo: "ia", mapa: mapaRecordado(), despliegue: "turnos" };
+  [FM.borradorInicial(RAPIDA.tuyo), FM.recomendadoAlAzar(RAPIDA.rival)].forEach((b, s) => FM.aplicarAEleccion(b, e, s, b.nombre));
+  return e;
+}
+// «Jugar»: repite la última partida empezada en este navegador (o la recomendada) y arranca sin más pantallas
+function jugarRapido() {
+  const u = leerUltima();
+  Object.assign(eleccion, eleccionVacia(), u ? JSON.parse(JSON.stringify(u)) : eleccionRecomendada());
+  if (!eleccion.mapa || !MAPS[eleccion.mapa]) eleccion.mapa = mapaRecordado();
+  if (!eleccion.despliegue) eleccion.despliegue = "turnos";
+  borrador[0] = borrador[1] = null;
+  finMostrado = false; sinAgentesAvisado = false;
+  empezar();
+}
+// «Personalizar» (y «Jugar con un amigo»): el flujo completo de siempre, partiendo de lo último que se jugó
+function prepararPersonalizar() {
+  const u = leerUltima(), lista = facciones();
+  Object.assign(eleccion, eleccionVacia());
+  Object.assign(tmodo, { modo: (u && u.modo) || "ia", mapa: (u && u.mapa && MAPS[u.mapa] && u.mapa) || mapaRecordado() });
+  [0, 1].forEach(s => { const k = u ? lista.indexOf(u.comando[s]) : -1; tfac[s].idx = k >= 0 ? k : s; tfac[s].reglas = null; });
+  borrador[0] = borrador[1] = null;
+  uiForm[0] = nuevoEstadoUI(); uiForm[1] = nuevoEstadoUI();
+}
+// «Continuar partida»: vuelve a la mesa (o a la pantalla de la fase de estrategia en la que estaba)
+let pantallaPendiente = null;
+function continuarPartida() {
+  const p = pantallaPendiente; pantallaPendiente = null;
+  pausarRetratos2D(false);
+  if (p) return restaurarPantalla(p);
+  cerrar();
+}
+// La pantalla de inicio. conservar: la partida en curso sigue viva y se ofrece «Continuar partida» (botón «Nueva
+// partida» y al abrir la app con una partida guardada); sin conservar, la partida anterior se abandona (Salir, fin).
+export function abrirInicio({ conservar = false } = {}) {
   const el = pantalla();
   if (!el) return;
-  finMostrado = false; sinAgentesAvisado = false;
-  pausarRetratos2D(true);   // las fichas de la partida de fondo no bajan nada mientras se elige
-  partidaIniciada = false; ultimaEleccion = null;   // el menú principal: la partida anterior se abandona
-  try { localStorage.removeItem(KEY_PARTIDA); } catch (e) {}
-  Object.assign(eleccion, { modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } });
-  flujo = nuevoFlujo();
-  paso = flujo ? "tmodo" : "modo"; pila.length = 0;
-  if (flujo) {
-    Object.assign(tmodo, { modo: "ia", mapa: mapaRecordado() });
-    tfac[0].idx = 0; tfac[1].idx = 1; borrador[0] = borrador[1] = null;
-    uiForm[0] = nuevoEstadoUI(); uiForm[1] = nuevoEstadoUI();
+  pantallaPendiente = conservar && partidaIniciada ? pantallaGuardable() : null;
+  if (!conservar || !partidaIniciada) {
+    finMostrado = false; sinAgentesAvisado = false;
+    partidaIniciada = false; ultimaEleccion = null;   // el menú principal: la partida anterior se abandona
+    try { localStorage.removeItem(KEY_PARTIDA); } catch (e) {}
   }
+  pausarRetratos2D(true);   // las fichas de la partida de fondo no bajan nada mientras se elige
+  Object.assign(eleccion, eleccionVacia());
+  flujo = nuevoFlujo();
+  paso = flujo ? "tportada" : "modo"; pila.length = 0;
+  if (flujo) prepararPersonalizar();
   el.hidden = false;
   render();
 }
@@ -1027,13 +1077,13 @@ export function reiniciarPartida() {
 }
 // Salir: al menú principal, olvidando la partida
 export function salirAlMenu() { abrirInicio(); }
+const direccionConPartida = () => typeof location !== "undefined" && (/#(room|host|game|replay)=/.test(location.hash) || /[?&](deploy|editor)=/.test(location.search));
+const inicioOmitido = () => { try { return localStorage.getItem(KEY) === "omitir"; } catch (e) { return false; } };
 
 // ¿Se muestra al abrir la app?
 export function inicioAlAbrir() {
   try { if (localStorage.getItem(KEY_PARTIDA)) return false; } catch (e) {}   // hay una partida guardada: main.js la restaura
-  if (typeof location !== "undefined" && (/#(room|host|game|replay)=/.test(location.hash) || /[?&](deploy|editor)=/.test(location.search))) return false;
-  try { if (localStorage.getItem(KEY) === "omitir") return false; } catch (e) {}
-  return true;
+  return !direccionConPartida() && !inicioOmitido();
 }
 
 export function wireInicio() {
@@ -1135,6 +1185,8 @@ export function wireInicio() {
   const at = document.getElementById("ardidestiroteo");
   if (at) at.onclick = abrirArdidesTiroteo;
   const nueva = document.getElementById("nuevapartida");
-  if (nueva) nueva.onclick = abrirInicio;
+  if (nueva) nueva.onclick = () => abrirInicio({ conservar: true });
   if (inicioAlAbrir()) abrirInicio();
+  // partida guardada ya restaurada (main.js): la pantalla de inicio con «Continuar partida»
+  else if (partidaIniciada && nuevoFlujo() && !direccionConPartida() && !inicioOmitido()) abrirInicio({ conservar: true });
 }

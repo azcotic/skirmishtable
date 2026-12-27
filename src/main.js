@@ -6,6 +6,7 @@ import { abrirEditorPuertas } from './ui/editorpuertas.js';
 import './styles.css';
 import './tema.css';
 import './diseno.css';             // decisiones junto al agente, avisos breves, teléfono de pie y escritorio
+import './portada.css';            // pantalla de inicio (src/ui/portada.js)
 import { vista } from './ui/vista.js';
 import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)
 import * as world from './engine/world.js';
