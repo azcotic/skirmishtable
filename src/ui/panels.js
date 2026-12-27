@@ -55,6 +55,9 @@ import { RULES, fmtIn, moveSpec } from '../rules/index.js';
 import { mayControl, online } from '../net/sync.js';
 import { showRoll } from './dicetray.js';
 import { escenaCombate, nombreColor } from './combate.js';
+import { options } from './options.js';
+import { abrirPelea } from './pelea.js';
+import { escenaAbierta, registrarAtaque } from './animar.js';
 import { sonar } from './sonido.js';
 import { fairNote, rollFor } from '../net/roll.js';
 import { renderMinis } from './minis.js';
@@ -573,7 +576,7 @@ export function doFight(opts = {}) {
       renderAll(); terminar(); return;
     }
     snapshot();
-    let r;
+    let r, pelea = null;
     if (n != null || online()) r = fightRoll(what, a, b, die);   // en línea: decisiones automáticas
     else {
       // fuera de línea: Repetición de mando y, en cada turno, golpear o bloquear (la IA decide sola)
@@ -608,13 +611,20 @@ export function doFight(opts = {}) {
       const quedan = k => est.pools[k].crit + est.pools[k].norm > 0;
       est.fin = !quedan(0) && !quedan(1);
       if (!est.fin && !quedan(0)) est.turno = 1;
+      // el duelo en pantalla, si la escena de combate está encendida; si falla al dibujar, quedan las tarjetas de siempre
+      const sinPelea = e => { console.warn("SkirmishTable: escena de cuerpo a cuerpo:", e); pelea = null; document.getElementById("pelea")?.remove(); document.body.classList.remove("en-pelea"); escenaAbierta(false); };
+      const enPelea = async f => { if (!pelea) return null; try { return await f(pelea); } catch (e) { sinPelea(e); return null; } };
+      if (options.escenaCombate !== "no") { try { pelea = abrirPelea({ est, ops: [a, b] }); } catch (e) { sinPelea(e); } }
+      await enPelea(p => p.entrada());
       let guard = 0;
       while (!est.fin && guard++ < 60) {
         const ops = opcionesCombate(est);
         if (!ops.length) { est.turno = 1 - est.turno; if (!opcionesCombate(est).length) break; continue; }
         const lado = est.turno === 0 ? a : b;
-        let op = esDeLaIA(lado.team) ? decisionCombate(est)
-          : await elegirCombate(est, { nombres: [a.name, b.name], opciones: ops });
+        const turno = est.turno, hechos = est.pasos.length;
+        let op = esDeLaIA(lado.team) ? decisionCombate(est) : null;
+        const jugada = await enPelea(p => op ? p.rival(turno, op) : p.elegir(turno, ops));
+        op = op || (jugada && jugada.op) || await elegirCombate(est, { nombres: [a.name, b.name], opciones: ops });
         // Aura de hierro: si este golpe normal va a hacerle daño al otro, su jugador decide si lo ignora
         const [riv, ri] = est.turno === 0 ? [b, 1] : [a, 0];
         if (op.tipo === "golpe" && op.con === "norm" && est.pools[est.turno].w.dmgN > 0 && est.rasgos[ri].aura
@@ -638,6 +648,7 @@ export function doFight(opts = {}) {
           if (c.r.dmg > dC) op = { ...op, mas: c.r.dmg - dC };       // Furia animal
         }
         aplicarCombate(est, op);
+        await enPelea(p => p.mostrar(est.pasos.slice(hechos), jugada));
       }
       cerrarCombate(est, die);     // lo que ocurre al terminar de luchar (Mordisco)
       r = { wa: est.wa, wb: est.wb, hitA: est.hitA, hitB: est.hitB, ra: est.ra, rb: est.rb, a: est.vida[0], b: est.vida[1], pasos: est.pasos };
@@ -668,10 +679,12 @@ export function doFight(opts = {}) {
     line += trasCombateCC(a, b, die);           // Defensa agresiva (Círculo Canóptico)
     sincronizarFuria(a); sincronizarFuria(b);
     a.danoHecho = (a.danoHecho || 0) + Math.max(0, vidaAntes[1] - b.wounds); b.danoHecho = (b.danoHecho || 0) + Math.max(0, vidaAntes[0] - a.wounds);
-    const escena = escenaCombate({ tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
+    const datos = { tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
       reglas: [...new Set([...sellos([r.ra.usoRegla, ...(r.ra.notes || [])].filter(Boolean), r.wa, WPN[what.wa], r.ra.dice), ...sellos([r.rb.usoRegla, ...(r.rb.notes || [])].filter(Boolean), r.wb, WPN[what.wb], r.rb.dice), (r.pasos || []).some(p => p.choque) ? T.sellos.choque : "", aturdidos.length ? T.sellos.aturde : "", envenenados.length ? T.sellos.envenena : ""].filter(Boolean))].slice(0, 6),
       veneno: [envenenados.includes(a), envenenados.includes(b)],
-      resumen: T.escenaCombate.combate(nombreColor(a), nombreColor(b), a.wounds, b.wounds) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : "") + (!a.alive ? T.escenaCombate.incapacitado(nombreColor(a)) : "") });
+      resumen: T.escenaCombate.combate(nombreColor(a), nombreColor(b), a.wounds, b.wounds) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : "") + (!a.alive ? T.escenaCombate.incapacitado(nombreColor(a)) : "") };
+    if (pelea) { registrarAtaque({ ...datos, conEscena: true }); pelea.final(datos); }
+    const escena = !!pelea || escenaCombate(datos);
     logLine(line + fairNote(n), true, !escena);
     rolled(n, done);
     if (!b.alive) alIncapacitar(a, b);

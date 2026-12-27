@@ -258,3 +258,45 @@ body.decidiendo.duelo-activo .agentesel { visibility: hidden; }   /* la vista pr
   .ec-seguir { grid-row: 4; margin-top: 10px; min-height: 54px; min-width: 220px; padding: 0 24px; border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton-oro.svg") 10 fill / 10px stretch; background: none; font-size: 19px; color: #1a1004; text-shadow: none; }
 }
 @media (orientation: portrait) and (max-width: 719px) and (max-height: 700px) { .ec-dados .mdie { width: 31px; height: 31px; padding: 4px; } .ec-dados .mdie i { width: 5px; height: 5px; } .ec-dano { font-size: 66px; } .ec-baja { font-size: 34px; } .ec-seguir { min-height: 46px; margin-top: 7px; } .ec-res { font-size: 17px; } }
+
+/* ---------- el cuerpo a cuerpo que se juega (src/ui/pelea.js) ---------- */
+.fx-lienzo { position: absolute; inset: 0; z-index: 8; width: 100%; height: 100%; pointer-events: none; }
+.pelea { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto; overflow: hidden; padding: env(safe-area-inset-top) 0 0; background: #070d0e; color: #efe6d2; font-family: "Big Shoulders", sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
+.pl-mitad { position: relative; min-height: 0; min-width: 0; }
+.pl-mitad.ene { background: linear-gradient(200deg, #7a1d17, #2a0d0c 58%, #120708); } .pl-mitad.ali { background: linear-gradient(20deg, #1c6236, #0d2a1a 58%, #06120c); }
+.pl-mitad::before { content: ""; position: absolute; inset: 0; background: url("./assets/ui/suelo.png") 0 0 / 96px 48px; image-rendering: pixelated; opacity: .18; }
+.pl-mitad header { position: absolute; z-index: 5; left: 0; right: 0; display: flex; align-items: center; gap: 12px; min-height: 58px; box-sizing: border-box; padding: 7px 14px; background: rgba(4, 9, 10, .72); }
+.pl-mitad.ene header { top: 0; } .pl-mitad.ali header { bottom: 0; }
+.pl-mitad header div { flex: 1 1 auto; min-width: 0; } .pl-mitad header b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 20px/1 "Big Shoulders", sans-serif; text-transform: uppercase; color: #ffd77a; }
+.pl-mitad header span { display: block; height: 11px; margin-top: 6px; background: #000; border: 1px solid #2c4248; } .pl-mitad header i { display: block; height: 100%; background: #5fe08a; transition: width .45s cubic-bezier(.2, .7, .2, 1); } .pl-mitad header i.dano { background: #d3a04a; } .pl-mitad header i.crit { background: #cf4f37; }
+.pl-mitad header strong { font: 800 38px/1 "Big Shoulders", sans-serif; font-variant-numeric: tabular-nums; }
+.pl-fig { position: absolute; z-index: 2; width: 52%; top: 62px; bottom: 6px; } .pl-mitad.ene .pl-fig { right: 0; } .pl-mitad.ali .pl-fig { left: 0; top: 6px; bottom: 60px; }
+.pl-fig img { position: absolute; left: 4%; bottom: 16%; width: 92%; height: 84%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 7px 6px rgba(0, 0, 0, .7)); } .pl-mitad.ene .pl-fig img { transform: scaleX(-1); }
+.pl-fig em { position: absolute; inset: 20% 24%; display: grid; place-items: center; border-radius: 50%; font: 800 40px "Big Shoulders", sans-serif; font-style: normal; color: #14110e; background: #cfc4aa; }
+.pl-ped { position: absolute; left: 50%; bottom: 0; width: 142px; height: 98px; margin-left: -71px; background: url("./assets/ui/pedestal.png") center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 11px #4fd46f); } .pl-mitad.ene .pl-ped { filter: drop-shadow(0 0 11px #cf3a33); }
+.pl-fig.blanco { cursor: pointer; } .pl-fig.blanco .pl-ped { filter: drop-shadow(0 0 9px #ffd77a) drop-shadow(0 0 20px #ff6a4a); } .pl-fig.encima img { filter: drop-shadow(0 0 5px #fff3c4) drop-shadow(0 0 18px #ff6a4a) brightness(1.25); }
+.pl-mano { position: absolute; z-index: 6; width: 45%; display: flex; flex-direction: column; gap: 9px; } .pl-mitad.ene .pl-mano { left: 14px; top: 76px; } .pl-mitad.ali .pl-mano { right: 8px; bottom: 78px; }
+.pl-mano small { font: 700 16px/1.1 "Big Shoulders", sans-serif; color: #e4d9be; text-shadow: 0 1px 0 #000; }
+.pl-dados { display: flex; flex-wrap: wrap; gap: 9px; min-height: 52px; }
+.pelea .pl-dado { position: relative; flex: none; width: 50px; height: 50px; min-height: 0; padding: 8px; margin: 0; border: 0; animation: none; cursor: default; touch-action: none; } .pelea .pl-dado i { width: 9px; height: 9px; }
+.pl-mitad.ene .pl-dado.hit { background: linear-gradient(#ff9b80, #c4452c); box-shadow: 0 4px 0 #6e1c10, 0 6px 12px rgba(0, 0, 0, .6); }
+.pl-dado.puede { cursor: grab; } .pl-dado.sel { z-index: 9; outline: 3px solid #fff3c4; outline-offset: 2px; } .pelea.arrastrando .pl-dado.sel { cursor: grabbing; pointer-events: none; }
+.pl-dado.blanco { outline: 3px solid #8ff0a4; outline-offset: 2px; cursor: pointer; } .pl-dado.encima { outline-color: #fff; scale: 1.18; }
+.pl-banda { position: relative; z-index: 4; min-height: 62px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 9px 14px; text-align: center; background: linear-gradient(180deg, #2b2114, #171009); box-shadow: inset 0 3px 0 var(--h-laton), inset 0 -3px 0 var(--h-laton-osc), 0 0 22px #000; }
+.pl-banda > b { font: 800 23px/1 "Big Shoulders", sans-serif; text-transform: uppercase; color: #fff3d6; } .pl-banda.mio > b { color: #8ff0a4; } .pl-banda.suyo > b { color: #ff9b80; }
+.pl-banda > span { font: 600 16px/1.15 "Big Shoulders", sans-serif; color: #d8cdb4; min-height: 18px; } .pl-banda p { margin: 0; font: 600 19px/1.2 "Big Shoulders", sans-serif; }
+.pl-banda .ec-reglas em { padding: 4px 9px; font: 700 15px/1.15 "Big Shoulders", sans-serif; font-style: normal; color: #1a1004; background: linear-gradient(#ffe08a, #c8942f); border: 1px solid #3a2606; animation: td-cae .3s calc(var(--n) * .18s) cubic-bezier(.2, 1.5, .4, 1) both; }
+.pl-pie { position: relative; z-index: 7; display: flex; gap: 8px; min-height: 60px; padding: 8px 12px calc(env(safe-area-inset-bottom) + 9px); background: #070d0e; } .pl-pie.oculto > * { visibility: hidden; }
+.pl-b { flex: 1 1 0; min-height: 60px; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; font: 800 21px/1 "Big Shoulders", sans-serif; text-transform: uppercase; color: #ecc98a; cursor: pointer; }
+.pl-b small { font: 600 14.5px/1 "Big Shoulders", sans-serif; text-transform: none; } .pl-b.oro { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; } .pl-b:disabled { filter: grayscale(.8) brightness(.6); cursor: default; } .pl-b:active:not(:disabled) { transform: translateY(2px); }
+.pl-fig .ec-baja { bottom: 26%; font-size: 40px; }
+@media (orientation: portrait) and (max-height: 700px) { .pelea .pl-dado { width: 42px; height: 42px; padding: 6px; } .pelea .pl-dado i { width: 7px; height: 7px; } .pl-mano { gap: 5px; } .pl-dados { gap: 7px; } .pl-b { min-height: 52px; } .pl-banda { min-height: 54px; } }
+/* acostado y escritorio: tú a la izquierda, él a la derecha y la banda debajo de los dos */
+@media (orientation: landscape) {
+  .pelea { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; }
+  .pl-mitad.ali { grid-area: 1 / 1; } .pl-mitad.ene { grid-area: 1 / 2; } .pl-banda { grid-area: 2 / 1 / 3 / 3; min-height: 46px; padding: 6px 14px; } .pl-pie { grid-area: 3 / 1 / 4 / 3; justify-content: center; } .pl-b { max-width: 300px; min-height: 48px; }
+  .pl-mitad.ali header { bottom: auto; top: 0; } .pl-mitad.ali .pl-fig, .pl-mitad.ene .pl-fig { top: 60px; bottom: 4px; } .pl-mitad.ali .pl-fig { left: auto; right: 0; } .pl-mitad.ene .pl-fig { right: auto; left: 0; }
+  .pl-mitad.ali .pl-mano { bottom: auto; top: 74px; right: auto; left: 14px; } .pl-mitad.ene .pl-mano { left: auto; right: 12px; } .pl-mitad.ene .pl-dados { justify-content: flex-end; } .pl-mitad.ene .pl-mano small { text-align: right; }
+}

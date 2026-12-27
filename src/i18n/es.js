@@ -1032,6 +1032,15 @@ export const T = {
     dadoAria: (v, ok) => `${v}${ok ? ', éxito' : ', fallo: repetir'}`,
     log: (equipo, antes, despues) => `<b>${equipo}</b> usa Repetición de mando (−1 ${PM}): repite un ${antes} y saca un ${despues}.`,
   },
+  // el cuerpo a cuerpo que se juega (src/ui/pelea.js)
+  pelea: {
+    titulo: 'Combate', versus: (a, b) => `${a} contra ${b}`, tuTurno: 'Tu turno', turnoDe: n => `Turno de ${n}`,
+    pista: 'Arrastra un dado a él para golpear, o a su dado para bloquear',
+    golpear: 'Golpear', bloquear: 'Bloquear', dano: d => `${d} de daño`, anula: d => `evita ${d} de daño`, nadaQueBloquear: 'nada que bloquear',
+    golpea: (d, q) => `Golpe de ${d}: lo deja en ${q}`, remata: d => `Golpe de ${d}: ¡lo remata!`, evita: (d, n) => n > 1 ? `Bloqueas ${n} dados: evitas ${d} de daño` : `Bloqueas su dado: evitas ${d} de daño`,
+    vaAGolpear: 'Va a golpear', vaABloquear: 'Va a bloquear', bloqueado: '¡Bloqueado!', choque: 'Choque: pierde un éxito', ignorado: 'Ignorado', sinDano: 'Sin daño', resiste: '¡Resiste!',
+    dado: (v, t) => `${v}, ${t === 'crit' ? 'crítico' : t === 'norm' ? 'éxito' : 'fallo'}`,
+  },
   combateInt: {
     titulo: 'Combate',
     turno: n => `Turno de ${n}: elige qué hacer con uno de tus éxitos.`,

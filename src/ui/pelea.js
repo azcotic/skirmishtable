@@ -1,0 +1,280 @@
+/**
+ * El cuerpo a cuerpo como un duelo que se juega (src/ui/panels.js, doFight): los dos frente a frente, cada éxito es un dado y en
+ * tu turno lo arrastras (o lo tocas) hacia el enemigo para golpear, o hacia uno de sus dados para bloquearlo. Cada dado se ve, suena
+ * y vibra según el arma; el que cae grita y se deshace. Al final se queda el resultado hasta que el jugador lo cierra.
+ *
+ * Aquí no se decide ninguna regla: panels.js da las opciones (opcionesCombate), aplica el dado (aplicarCombate) y pasa los pasos
+ * que ocurrieron. Si algo falla al dibujar, panels.js sigue con la tarjeta de siempre (tirada.js, elegirCombate).
+ */
+import { T } from '../i18n/es.js';
+import { esAliado } from '../config.js';
+import { KINDS } from '../engine/world.js';
+import { retrato } from '../view3d/units.js';
+import { emblemaDe } from './facciones.js';
+import { escenaAbierta } from './animar.js';
+import { cargarFx, crearFx, cuerpoDe, efectoDeArma } from './fx-canvas.js';
+import { sonar } from './sonido.js';
+import { vibrar } from './tacto.js';
+
+const esc = s => String(s).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+const reducido = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mover = (el, cuadros, op) => el.animate(cuadros, { easing: "cubic-bezier(.2,.8,.3,1)", ...op, duration: reducido() ? 1 : op.duration }).finished.catch(() => {});
+function nuevoDado(v, tipo, k) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = `mdie pl-dado ${tipo === "crit" ? "crit" : tipo === "norm" ? "hit" : "miss"}`;
+  b.dataset.f = v; b.dataset.tipo = tipo; b.dataset.k = k; b.innerHTML = "<i></i>".repeat(9);
+  b.setAttribute("aria-label", T.pelea.dado(v, tipo));
+  return b;
+}
+
+// est: el combate ya empezado (empezarCombate); ops: [quien ataca, quien contraataca]
+export function abrirPelea({ est, ops }) {
+  const P = T.pelea, raiz = document.createElement("div"), w = est.pools.map(p => p.w);
+  // el aliado abajo (o a la izquierda); si ninguno lo es, quien ataca
+  const abajo = esAliado(ops[0].team) || !esAliado(ops[1].team) ? 0 : 1;
+  const arma = w.map(x => efectoDeArma(x.name, "fight")), cuerpo = ops.map(o => cuerpoDe(emblemaDe((KINDS[o.kind] || {}).comando), o.name));
+  raiz.id = "pelea"; raiz.className = "pelea"; raiz.setAttribute("role", "dialog"); raiz.setAttribute("aria-label", P.titulo);
+  const mitad = k => {
+    const o = ops[k], r = retrato(o);
+    return `<section class="pl-mitad ${k === abajo ? "ali" : "ene"}" data-k="${k}"><header><div><b>${esc(o.name)}</b><span><i></i></span></div><strong></strong></header>` +
+      `<div class="pl-fig"><span class="pl-ped"></span>${r ? `<img src="${esc(r)}" alt="" draggable="false">` : `<em>${esc(o.id)}</em>`}</div>` +
+      `<div class="pl-mano"><small>${esc(w[k].name)}</small><div class="pl-dados"></div></div></section>`;
+  };
+  raiz.innerHTML = `${mitad(1 - abajo)}<div class="pl-banda" aria-live="polite"><b></b><span></span></div>${mitad(abajo)}` +
+    `<footer class="pl-pie oculto"><button class="pl-b oro" data-b="golpe"></button><button class="pl-b" data-b="bloqueo"></button></footer>`;
+  document.body.appendChild(raiz); document.body.classList.add("en-pelea"); escenaAbierta(true);
+  const q = s => raiz.querySelector(s), M = [0, 1].map(k => q(`.pl-mitad[data-k="${k}"]`)), fig = M.map(m => m.querySelector(".pl-fig")), img = M.map(m => m.querySelector("img"));
+  const caja = M.map(m => m.querySelector(".pl-dados")), pie = q(".pl-pie"), bot = { golpe: q('[data-b="golpe"]'), bloqueo: q('[data-b="bloqueo"]') };
+  const fx = crearFx(raiz);
+  cargarFx([...arma.map(a => a.fx), ...cuerpo.map(c => c.sangre), ...cuerpo.map(c => c.extra).filter(Boolean), "chispas", "humo", "rayos"]);
+
+  const decir = (t, s = "", cls = "") => { const b = q(".pl-banda"); b.className = "pl-banda " + cls; b.firstChild.textContent = t; b.lastChild.textContent = s; };
+  const vida = k => {
+    const h = Math.max(0, est.vida[k].wounds), p = 100 * h / ops[k].maxW, i = M[k].querySelector("header i");
+    i.style.width = p + "%"; i.className = p <= 33 ? "crit" : p <= 66 ? "dano" : ""; M[k].querySelector("strong").textContent = h;
+  };
+  vida(0); vida(1);
+  const vivos = (k, tipo) => [...caja[k].children].filter(d => !d.dataset.ido && (!tipo || d.dataset.tipo === tipo));
+  const temblar = f => { if (!reducido()) raiz.animate([{ transform: "none" }, { transform: `translate(${f}px,${-f * .6}px)` }, { transform: `translate(${-f * .8}px,${f * .5}px)` }, { transform: `translate(${f * .4}px,${f * .3}px)` }, { transform: "none" }], { duration: 230 }); };
+
+  /* ---------- la entrada: chocan miradas y caen los dados; los fallos se van ---------- */
+  function caras(k) {   // los éxitos que quedaron tras las reglas, con los valores de la tirada
+    const dados = [...(k ? est.rb : est.ra).dice].sort((x, y) => y - x), p = est.pools[k], usados = dados.splice(0, p.crit + p.norm);
+    while (usados.length < p.crit + p.norm) usados.push(p.crit ? 5 : 6);
+    return { ok: usados.map((v, i) => [Math.max(v, 2), i < p.crit ? "crit" : "norm"]), no: dados };
+  }
+  async function entrada() {
+    decir(P.titulo, P.versus(w[0].name, w[1].name));
+    await Promise.race([Promise.all(img.filter(Boolean).map(i => i.decode ? i.decode().catch(() => {}) : 0)), dormir(500)]);
+    for (const k of [0, 1]) mover(fig[k], [{ transform: `translateX(${k === abajo ? -130 : 130}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, fill: "backwards" });
+    await dormir(330); sonar("dados"); vibrar(15);
+    const fallos = [];
+    for (const k of [0, 1]) {
+      const c = caras(k);
+      [...c.ok, ...c.no.map(v => [v, "miss"])].forEach(([v, t], i) => {
+        const d = nuevoDado(v, t, k); caja[k].appendChild(d); if (t === "miss") fallos.push(d);
+        mover(d, [{ transform: `translate(${(Math.random() - .5) * 90}px,-120px) rotate(${(Math.random() - .5) * 500}deg)`, opacity: 0 }, { transform: "translateY(8px) rotate(0)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }], { duration: 480, delay: i * 65, fill: "backwards" });
+      });
+    }
+    await dormir(950);
+    await Promise.all(fallos.map(d => mover(d, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.4)" }], { duration: 260 }).then(() => d.remove())));
+  }
+
+  /* ---------- tu turno ---------- */
+  function elegir(k, opciones) {
+    return new Promise(resolve => {
+      const r = 1 - k, dano = c => c === "crit" ? w[k].dmgC : w[k].dmgN, suyo = c => c === "crit" ? w[r].dmgC : w[r].dmgN;
+      const golpe = con => opciones.find(o => o.tipo === "golpe" && o.con === con);
+      const evita = o => [].concat(o.contra).reduce((s, c) => s + suyo(c), 0);
+      // el bloqueo de ese dado contra ese otro; si un escudo anula dos, el que más daño evita
+      const bloqueo = (con, contra) => opciones.filter(o => o.tipo === "bloqueo" && o.con === con && (!contra || [].concat(o.contra).includes(contra))).sort((x, y) => evita(y) - evita(x))[0];
+      let sel = null, arr = null;
+      raiz.classList.add("tu-turno"); pie.classList.remove("oculto");
+      const nota = o => o.tipo === "golpe" ? (dano(o.con) >= est.vida[r].wounds ? P.remata(dano(o.con)) : P.golpea(dano(o.con), est.vida[r].wounds - dano(o.con))) : P.evita(evita(o), [].concat(o.contra).length);
+      const pista = t => { q(".pl-banda").lastChild.textContent = t; };
+      const pintar = () => {
+        const con = sel && sel.dataset.tipo, g = con && golpe(con), b = con && bloqueo(con);
+        for (const d of vivos(k)) { d.classList.toggle("sel", d === sel); d.classList.toggle("puede", !!(golpe(d.dataset.tipo) || bloqueo(d.dataset.tipo))); }
+        for (const d of vivos(r)) d.classList.toggle("blanco", !!(con && bloqueo(con, d.dataset.tipo)));
+        fig[r].classList.toggle("blanco", !!g);
+        bot.golpe.disabled = !g; bot.bloqueo.disabled = !b;
+        bot.golpe.innerHTML = `${P.golpear}<small>${g ? esc(P.dano(dano(con))) : "—"}</small>`;
+        bot.bloqueo.innerHTML = `${P.bloquear}<small>${esc(b ? P.anula(evita(b)) : P.nadaQueBloquear)}</small>`;
+        decir(P.tuTurno, P.pista, "mio");
+      };
+      const fin = o => {
+        for (const [t, f] of oyentes) raiz.removeEventListener(t, f);
+        raiz.classList.remove("tu-turno", "arrastrando"); pie.classList.add("oculto"); fig[r].classList.remove("blanco", "encima");
+        for (const d of raiz.querySelectorAll(".pl-dado")) d.classList.remove("puede", "blanco", "sel", "encima");
+        resolve({ op: o.op, dado: sel, contra: o.contra });
+      };
+      // qué hay debajo del dedo: uno de sus dados o, en cualquier otro punto de su mitad, él
+      const debajo = (x, y) => {
+        for (const e of document.elementsFromPoint(x, y)) { const d = e.closest && e.closest(".pl-dado.blanco"); if (d) return d; }
+        const f = M[r].getBoundingClientRect();
+        return x > f.left && x < f.right && y > f.top && y < f.bottom && golpe(sel.dataset.tipo) ? fig[r] : null;
+      };
+      const jugada = e => !e ? null : e === fig[r] ? { op: golpe(sel.dataset.tipo) } : { op: bloqueo(sel.dataset.tipo, e.dataset.tipo), contra: e };
+      const marcar = e => {
+        for (const x of raiz.querySelectorAll(".encima")) if (x !== e) x.classList.remove("encima");
+        if (e && !e.classList.contains("encima")) { e.classList.add("encima"); vibrar(8); }
+        const j = jugada(e); pista(j ? nota(j.op) : P.pista);
+      };
+      const oyentes = [
+        ["pointerdown", ev => {
+          const d = ev.target.closest(".pl-dado.puede");
+          if (!d) return;
+          ev.preventDefault(); if (sel !== d) sonar("boton");
+          sel = d; arr = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, va: false }; pintar();
+          try { raiz.setPointerCapture(ev.pointerId); } catch (e) { /* el dedo ya no está */ }
+        }],
+        ["pointermove", ev => {
+          if (!arr || ev.pointerId !== arr.id) return;
+          const dx = ev.clientX - arr.x, dy = ev.clientY - arr.y;
+          if (!arr.va && Math.hypot(dx, dy) < 8) return;
+          arr.va = true; raiz.classList.add("arrastrando"); sel.style.transform = `translate(${dx}px,${dy}px) scale(1.18)`;
+          marcar(debajo(ev.clientX, ev.clientY));
+        }],
+        ["pointerup", ev => {
+          if (!arr || ev.pointerId !== arr.id) return;
+          const va = arr.va; arr = null; raiz.classList.remove("arrastrando");
+          if (!va) return;
+          const j = jugada(debajo(ev.clientX, ev.clientY));
+          if (j && j.op) return fin(j);
+          mover(sel, [{ transform: sel.style.transform }, { transform: "none" }], { duration: 180 }); sel.style.transform = ""; marcar(null);
+        }],
+        ["pointercancel", () => { if (!arr) return; arr = null; raiz.classList.remove("arrastrando"); sel.style.transform = ""; marcar(null); }],
+        ["click", ev => {   // también tocando: los botones, un dado suyo o su figura
+          if (!sel) return;
+          const b = ev.target.closest(".pl-b"), d = ev.target.closest(".pl-dado.blanco");
+          if (b && !b.disabled) {
+            const op = b.dataset.b === "golpe" ? golpe(sel.dataset.tipo) : bloqueo(sel.dataset.tipo);
+            if (op) fin({ op, contra: op.tipo === "bloqueo" ? vivos(r, [].concat(op.contra)[0])[0] : null });
+          } else if (d) fin({ op: bloqueo(sel.dataset.tipo, d.dataset.tipo), contra: d });
+          else if (ev.target.closest(".pl-fig.blanco")) fin({ op: golpe(sel.dataset.tipo) });
+        }],
+      ];
+      for (const [t, f] of oyentes) raiz.addEventListener(t, f);
+      sel = vivos(k).find(d => golpe(d.dataset.tipo) || bloqueo(d.dataset.tipo)) || null;
+      pintar(); vibrar(20);
+    });
+  }
+
+  /* ---------- lo que pasa con cada dado ---------- */
+  const gastar = d => { if (d) { d.dataset.ido = 1; d.style.visibility = "hidden"; } };
+  const color = d => d.dataset.tipo === "crit" ? "#e9b54a" : +d.dataset.k === abajo ? "#6fc48b" : "#d9573c";
+  async function volar(d, a) {
+    const x0 = d.style.transform || "none", ini = fx.centro(d);
+    d.style.transform = ""; for (const an of d.getAnimations()) an.cancel();
+    const base = fx.centro(d);
+    await mover(d, [{ transform: x0, zIndex: 9 }, { transform: `translate(${a.x - base.x}px,${a.y - base.y}px) scale(1.25)`, zIndex: 9 }],
+      { duration: Math.max(110, Math.min(280, Math.hypot(a.x - ini.x, a.y - ini.y) * .7)), easing: "cubic-bezier(.5,0,.9,.5)", fill: "forwards" });
+  }
+
+  async function golpear(k, paso, dado) {
+    const r = 1 - k, c = fx.centro(fig[r]), yo = fx.centro(fig[k]), hacia = k === abajo ? 1 : -1, crit = paso.con === "crit", A = arma[k];
+    if (dado) {   // embiste: toma impulso, se le echa encima y vuelve
+      const dx = c.x - yo.x, dy = c.y - yo.y;
+      mover(fig[k], [{ transform: "none" }, { transform: `translate(${dx * -.07}px,${dy * -.07}px)`, offset: .3 }, { transform: `translate(${dx * .42}px,${dy * .42}px) scale(1.06)`, offset: .58 }, { transform: "none" }], { duration: 600 });
+      await volar(dado, c); gastar(dado);
+    }
+    const muere = (est.vida[r].wounds <= 0 || est.vida[r].alive === false) && !fig[r].dataset.fuera, tam = Math.max(c.w, c.h) * (crit ? 1.75 : 1.4);
+    fx.sprite(A.fx, { x: c.x, y: c.y, tam, espejo: hacia < 0, giro: (Math.random() - .5) * .5, ms: A.fx === "sierra" ? 820 : 560 });
+    sonar(A.son);
+    if (paso.dmg > 0) {
+      fx.sprite(cuerpo[r].sangre, { x: c.x + hacia * 12, y: c.y, tam: tam * .95, espejo: hacia < 0, ms: 760, demora: 50 });
+      sonar("sangre", { vol: .7, demora: .07 });
+      if (crit) {   // el crítico: un segundo tajo cruzado y chispas
+        fx.sprite(A.fx, { x: c.x, y: c.y, tam: tam * .9, espejo: hacia > 0, giro: 2.2, demora: 110, ms: 520 });
+        fx.sprite("chispas", { x: c.x, y: c.y, tam: tam * .8, demora: 60 });
+      }
+      fx.texto("−" + paso.dmg, { x: c.x, y: c.y - c.h * .16, tam: crit ? 104 : 78, demora: 60, ms: muere ? 1500 : 1000 });
+      if (img[r]) mover(img[r], [{ filter: "brightness(3.2) saturate(0)" }, { filter: "brightness(1)" }], { duration: 200 });
+      mover(fig[r], [{ transform: "none" }, { transform: `translate(${hacia * 16}px,-5px) rotate(${hacia * 3}deg)`, offset: .25 }, { transform: "none" }], { duration: 330 });
+      temblar(crit ? 13 : 7); vibrar(crit ? [55, 35, 80] : 45);
+      if (!muere) fx.frenar(.05, crit ? 110 : 65);
+      vida(r);
+    } else {
+      fx.sprite("chispas", { x: c.x, y: c.y, tam: tam * .6 });
+      fx.texto(paso.aura ? P.ignorado : P.sinDano, { x: c.x, y: c.y, tam: 36, color: "#cfc4aa" });
+    }
+    if (paso.semilla || paso.furia === "gana") fx.texto(P.resiste, { x: c.x, y: c.y + c.h * .25, tam: 40, color: "#ffd77a", demora: 260, ms: 1300 });
+    if (muere) return morir(r, hacia, c, tam);
+    await dormir(crit ? 620 : 500);
+    if (paso.choque) {   // Choque: se lleva también un éxito del rival
+      const d = vivos(r, "norm")[0] || vivos(r)[0];
+      if (d) {
+        decir(P.choque, "", k === abajo ? "mio" : "suyo");
+        const x = fx.centro(d);
+        fx.sprite("rayos", { x: x.x, y: x.y, tam: 150, ms: 420 }); fx.romper(x.x, x.y, color(d)); sonar("acero"); vibrar(30); gastar(d);
+        await dormir(420);
+      }
+    }
+  }
+  async function morir(r, hacia, c, tam) {   // cámara lenta, el grito y la figura que se deshace
+    const Q = cuerpo[r];
+    fig[r].dataset.fuera = 1; fx.frenar(.28, 950);
+    sonar(Q.grito); sonar("baja", { demora: .55, vol: .8 }); vibrar([90, 60, 140, 60, 260]);
+    for (const [i, dx, dy, e] of [[0, 0, -.12, 1.15], [1, .2, .1, .85], [2, -.18, .16, .8]]) fx.sprite(Q.sangre, { x: c.x + dx * c.w, y: c.y + dy * c.h, tam: tam * e, giro: i * 1.9, demora: 40 + i * 70, ms: 900, espejo: i % 2 === 1 });
+    if (Q.extra) fx.sprite(Q.extra, { x: c.x, y: c.y, tam: tam * 1.2, demora: 90, ms: 900 });
+    if (img[r]) { fx.deshacer(img[r], { empuje: hacia * 170, espejo: r !== abajo, ceniza: Q.ceniza }); img[r].style.visibility = "hidden"; }
+    fx.sprite("humo", { x: c.x, y: c.y + c.h * .2, tam: tam * 1.3, demora: 260, ms: 1500, vy: -26, alfa: .8 });
+    temblar(16);
+    await dormir(1500);
+    const s = document.createElement("b"); s.className = "ec-baja"; s.textContent = T.escenaCombate.baja; fig[r].appendChild(s);
+    sonar("golpe"); vibrar(40);
+    await dormir(420);
+  }
+  async function bloquear(k, paso, dado, contra) {
+    const r = 1 - k, caen = [];
+    for (const [i, t] of [].concat(paso.contra).entries()) { const d = i === 0 && contra && !contra.dataset.ido ? contra : vivos(r, t).find(x => !caen.includes(x)); if (d) caen.push(d); }
+    const a = fx.centro(caen[0] || caja[r]);
+    if (dado) await volar(dado, a);
+    sonar("acero"); vibrar([25, 20, 45]); temblar(5); fx.frenar(.05, 70);
+    fx.sprite("chispas", { x: a.x, y: a.y, tam: 250, ms: 520 });
+    if (dado) { fx.romper(a.x, a.y, color(dado)); gastar(dado); }
+    for (const d of caen) { const x = fx.centro(d); fx.romper(x.x, x.y, color(d)); gastar(d); }
+    fx.texto(P.bloqueado, { x: raiz.clientWidth / 2, y: a.y + (r === abajo ? -62 : 62), tam: 44, color: k === abajo ? "#8ff0a4" : "#ffb199", ms: 950 });
+    await dormir(620);
+  }
+
+  const escena = {
+    entrada, elegir,
+    // la computadora levanta el dado que va a usar, para que se vea venir
+    async rival(k, op) {
+      const d = vivos(k, op.con)[0];
+      decir(P.turnoDe(ops[k].name), op.tipo === "golpe" ? P.vaAGolpear : P.vaABloquear, "suyo");
+      if (d) { d.classList.add("sel"); await mover(d, [{ transform: "none" }, { transform: "translateY(-10px) scale(1.15)" }], { duration: 260, fill: "forwards" }); }
+      await dormir(430);
+      if (d) d.classList.remove("sel");
+      return { op, dado: d };
+    },
+    // pasos: lo que apuntó aplicarCombate con este dado (puede encadenar otro golpe)
+    async mostrar(pasos, eleccion) {
+      let e = eleccion || {};
+      for (const p of pasos) {
+        const d = e.dado && !e.dado.dataset.ido ? e.dado : vivos(p.quien, p.con)[0];
+        if (p.tipo === "golpe") await golpear(p.quien, p, d); else if (p.tipo === "bloqueo") await bloquear(p.quien, p, d, e.contra);
+        e = {};
+      }
+      // si una regla cambió los éxitos por su cuenta, los dados que sobran se van
+      for (const k of [0, 1]) for (const t of ["crit", "norm"]) for (const d of vivos(k, t).slice(Math.max(0, est.pools[k][t]))) gastar(d);
+    },
+    // el resultado; se queda hasta que el jugador toca Continuar
+    final({ resumen, reglas = [] }) {
+      for (const k of [0, 1]) { const h = ops[k].alive ? ops[k].wounds : 0; if (h !== est.vida[k].wounds) { est.vida[k].wounds = h; vida(k); } for (const d of vivos(k)) d.style.opacity = .35; }
+      const b = q(".pl-banda"); b.className = "pl-banda fin";
+      b.innerHTML = `${reglas.length ? `<div class="ec-reglas">${reglas.map((r, i) => `<em style="--n:${i}">${esc(r)}</em>`).join("")}</div>` : ""}<p>${resumen}</p>`;
+      pie.innerHTML = `<button class="pl-b oro" data-b="seguir">${T.escenaCombate.continuar}</button>`; pie.classList.remove("oculto");
+      pie.firstChild.onclick = escena.cerrar;
+    },
+    cerrar() {
+      if (!document.body.classList.contains("en-pelea")) return;
+      document.body.classList.remove("en-pelea"); fx.quitar(); raiz.style.pointerEvents = "none";
+      mover(raiz, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).then(() => raiz.remove());
+      escenaAbierta(false);
+    },
+  };
+  return escena;
+}
