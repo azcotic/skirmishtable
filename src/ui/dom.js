@@ -76,9 +76,9 @@ export function aviso(html, golpe = false, opt = {}) {
   if (!caja) return;
   const main = document.querySelector(".main");
   if (!opt.siempre && ANCHO.matches && main && !main.classList.contains("folded")) return;
-  // teléfono de pie: justo debajo de la fila de iniciativa (la barra de arriba cambia de alto)
+  // teléfono de pie: justo debajo de la franja de arriba y del marcador que cuelga de ella
   const stage = document.body.classList.contains("vertical") && document.querySelector(".stage");
-  caja.style.top = stage ? Math.round(stage.getBoundingClientRect().top + 52) + "px" : "";
+  caja.style.top = stage ? Math.round(stage.getBoundingClientRect().top + 80) + "px" : "";
   if (opt.clave) for (const v of caja.querySelectorAll(`.aviso[data-clave="${opt.clave}"]`)) v.remove();
   const a = document.createElement("div");
   a.className = "aviso" + (golpe ? " golpe" : "") + (opt.clase ? " " + opt.clase : opt.siempre ? " explica" : "");
