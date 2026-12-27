@@ -42,6 +42,20 @@ Se miden en un teléfono de gama media simulado (Playwright, 390×844, CPU ×4 m
 
 ---
 
+## Versiones (orden de entrega, decidido el 26/12/2026)
+
+Una versión no empieza a publicarse hasta que la anterior está en `main`. Como mucho dos agentes a la vez: uno en la interfaz y otro en rendimiento.
+
+| Versión | Qué trae | Sale cuando |
+|---|---|---|
+| **1.9.1** | Los botones del teléfono de pie responden (`fix/toques-hud`) | El usuario da el visto bueno |
+| **1.10** | HUD única: nada tapa a los agentes; vertical, horizontal y escritorio con las mismas piezas | Cada botón probado con toques en los tres tamaños y el usuario la aprueba en su teléfono |
+| **1.11** | Rendimiento: la mesa 3D carga entera en el teléfono, arranque más corto, la IA no congela la pantalla | El banco de rendimiento lo confirma |
+| **1.12** | Jugar cómodo: vista previa del disparo, alcance sombreado, turno de la computadora con velocidad, dados que se pueden saltar | Partida completa contra la computadora sin fallos |
+| **2.0** | Cierre: partida completa en el teléfono real, metas medidas, etiqueta `v2.0` | El usuario la da por buena |
+
+Para después de la 2.0: tutorial (2.5), los efectos que no quepan en la 1.12 (2.6), partir `panels.js` (2.7), reglas y comandos nuevos.
+
 ## Fase 0: medir (primero, antes de tocar nada)
 
 - [x] Banco de rendimiento `scripts/rendimiento.mjs` (Playwright): perfil de teléfono (390×844, táctil, CPU ×4, 4G) y de
