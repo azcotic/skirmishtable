@@ -155,6 +155,8 @@ const ready = {}, loading = new Set();   // template key -> group, once loaded
 const clones = {};                       // operative id -> its miniature
 const modelOf = op => { const team = teamOf(op.team); return team && team.models.length ? team.models[modelIndex(op, team.models.length)] : null; };
 const keyOf = model => JSON.stringify([model.base, model.parts]);
+// cuántas miniaturas se están descargando o preparando (solo lectura, para el banco de rendimiento)
+export const miniaturasPendientes = () => loading.size;
 function load(model) {
   // one redraw per model when it lands (redraws call back in here: never pile up waiters)
   const key = keyOf(model);

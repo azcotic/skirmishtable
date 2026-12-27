@@ -79,13 +79,13 @@ header h1::before { content: ""; width: 26px; height: 26px; flex: none; backgrou
 .dmfelt, .dmslot { border-radius: 3px; }
 
 /* ---------- partida: HUD acostado (teléfono) con el mismo metal ---------- */
-body.apaisado .menubtn, :is(body.apaisado, body.vertical) .acciones:not(.especial) .accion { background: linear-gradient(#3a2f1e, #17120a); border: 2px solid #8a7048; }
-body.apaisado .menubtn[aria-expanded=true] { border-color: var(--kt-oro); color: var(--kt-oro); }
+:is(body.apaisado, body.vertical) .menubtn, :is(body.apaisado, body.vertical) .acciones:not(.especial) .accion { background: linear-gradient(#3a2f1e, #17120a); border: 2px solid #8a7048; }
+:is(body.apaisado, body.vertical) .menubtn[aria-expanded=true] { border-color: var(--kt-oro); color: var(--kt-oro); }
 :is(body.apaisado, body.vertical) .acciones:not(.especial) .accion.fuerte { background: linear-gradient(#5a4a22, #1a1408); border-color: var(--kt-oro); }
 :is(body.apaisado, body.vertical) .acciones .accion.active { background: linear-gradient(#ffe08a, #b8892a); color: #1a1408; border-color: #ffd77a; }
-body.apaisado .acciones, body.apaisado .filapista, body.apaisado .menupanel, body.apaisado .habpanel:not([hidden]) { border-color: #7d5733; }
-body.apaisado .menupanel, body.apaisado .habpanel:not([hidden]) { border-width: 8px; border-style: solid; border-color: transparent; background: var(--hud-panel-fuerte) padding-box; }
-body.apaisado .menupanel *, body.apaisado .habpanel * { image-rendering: auto; }
+body.apaisado .acciones, body.apaisado .filapista, :is(body.apaisado, body.vertical) .menupanel, body.apaisado .habpanel:not([hidden]) { border-color: #7d5733; }
+:is(body.apaisado, body.vertical) .menupanel, body.apaisado .habpanel:not([hidden]) { border-width: 8px; border-style: solid; border-color: transparent; background: var(--hud-panel-fuerte) padding-box; }
+:is(body.apaisado, body.vertical) .menupanel *, body.apaisado .habpanel * { image-rendering: auto; }
 .mu-btn, .hb-card, .hb-tab { background: #0f1e25; border-color: #2c4248; border-radius: 4px; }
 .mu-btn.activo, .mu-btn[aria-selected=true], .hb-tab[aria-selected=true], .hb-card.sel { border-color: #c9a050; background: linear-gradient(90deg, #3d3520, #2a2416); color: #f3e3b6; }
 .hb-card .hb-pa { border-color: var(--kt-oro); }

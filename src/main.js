@@ -45,6 +45,7 @@ import { inicioAlAbrir, wireInicio } from "./ui/inicio.js";
 import { wireApaisado } from './ui/apaisado.js';
 import { wireAgenteSel } from './ui/agentesel.js';
 import { wireMenuUnico } from './ui/menuunico.js';
+import { wireNotaVista } from './ui/notavista.js';
 import { programarGuardado, restaurarPartida, wireMenuPartida } from './ui/guardado.js';
 import { wireFicha } from './ui/ficha.js';
 import { wireIA } from './ui/ia.js';
@@ -54,7 +55,8 @@ registrarComandos();              // perfiles reales de Garra Némesis y Aquelar
 import { cancelMode } from './ui/panels.js';
 import * as table3d from './view3d/table3d.js';
 import * as rules from './rules/index.js';
-import { minis, onMinisChange, pausarRetratos2D, prepararMesaDeFondo } from './view3d/units.js';
+import { minis, miniaturasPendientes, onMinisChange, pausarRetratos2D, prepararMesaDeFondo } from './view3d/units.js';
+import { progress as progresoModelos } from './view3d/models.js';
 import { onRetrato } from './view3d/retratos.js';
 import { TTS_TEAMS } from './data/tts-teams.js';
 import { aplicarTextos } from './i18n/aplicar.js';
@@ -78,6 +80,7 @@ table3d.wireViewToggle();
 vista.aMapa2D = () => { if (table3d.view3D) table3d.setView(false); };   // enlace para panels.js y plaga.js (src/ui/vista.js)
 wireThreatPicker(() => renderAll());
 wireMenuUnico();                  // menú único ☰ de la franja de arriba
+wireNotaVista();                  // la nota de la vista 3D como aviso que se va solo; punto en el ☰ si falta la descarga
 wireApaisado();                   // teléfono acostado (opción Orientación = Horizontal): antes del mapa, que revisa su giro
 wireVista2D();                    // mapa 2D: en vertical si la pantalla está de pie; zoom con dos dedos o la rueda
 wireOptions();
@@ -146,4 +149,6 @@ if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 // Debug/test handle: live views of the engine modules and UI state, for the browser
 // console and the Playwright tests (e.g. skirmishtable.movement.findPath(...)).
 revisarRuta();                  // si la dirección es #/encuadres (solo desarrollo)
-window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState };
+window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState,
+  // solo lectura, para el banco de rendimiento (scripts/rendimiento.mjs): bytes de la mesa 3D y miniaturas pendientes
+  rendimiento: { modelos: progresoModelos, miniaturasPendientes } };

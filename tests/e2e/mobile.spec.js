@@ -92,7 +92,7 @@ test('a finger on empty table orbits instead of moving anything', async ({ page 
 });
 
 test('con el dedo se toca el destino y se confirma con un segundo toque (mapa 2D)', async ({ page }) => {
-  await page.locator('#view2d').tap();
+  await vista2d(page);
   await place(page, 'A2', 10, 12);
   await page.locator('#board').scrollIntoViewIfNeeded();
   const pt = (x, y) => kz(page, ([x, y]) => {
@@ -106,17 +106,17 @@ test('con el dedo se toca el destino y se confirma con un segundo toque (mapa 2D
   await expectNear(page, 'A2', 14, 12);
 });
 
-// The 3D toolbar wraps on a phone: Load from Steam (the only way to get the models on the
-// public site) and its note stay on screen, and the page never scrolls sideways.
+// Teléfono de pie: «Descargar de Steam» (la única forma de tener los modelos en el sitio público) está dentro
+// del menú ☰, que lleva un punto mientras falte; la nota sale como aviso y la página nunca se desplaza de lado.
 test('Load from Steam is on screen on a phone', async ({ page }) => {
-  const btn = page.locator('#loadtts');
+  await expect(page.locator('#menubtn')).toHaveClass(/pendiente/);
+  await page.locator('#menubtn').tap();
+  const btn = page.locator('#menupanel [data-orig=loadtts]');
   await expect(btn).toBeVisible();
   const box = await btn.boundingBox(), w = page.viewportSize().width;   // the screen, not innerWidth (an overflowing page widens that)
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(w);
-  const note = await page.locator('#v3dnote').boundingBox();
-  expect(note.width).toBeGreaterThan(200);
-  expect(note.x + note.width).toBeLessThanOrEqual(w);
+  await expect(page.locator('.aviso[data-clave=nota3d]')).toBeVisible();
   expect(await kz(page, () => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
 });
 
@@ -132,7 +132,7 @@ async function conOrientacion(page, w, h, orientacion) {
   await page.reload();
   await page.waitForFunction(() => window.skirmishtable && skirmishtable.world.MAP && skirmishtable.table3d.three);
 }
-// en el modo horizontal las vistas están dentro del menú ☰ (src/ui/menuunico.js)
+// en el teléfono (acostado y de pie) las vistas están dentro del menú ☰ (src/ui/menuunico.js)
 async function vista2d(page) {
   await page.locator('#menubtn').tap();
   await page.locator('#menupanel [data-orig=view2d]').tap();
@@ -155,14 +155,16 @@ test('por defecto el teléfono acostado usa el diseño acostado; con Orientació
   expect(tab.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
 });
 
-test('fuera del modo horizontal (teléfono de pie) los colores y controles siguen como siempre', async ({ page }) => {
+test('fuera del modo horizontal (teléfono de pie) los colores siguen como siempre y arriba hay una sola franja con el ☰', async ({ page }) => {
   await conOrientacion(page, 390, 844, '');
-  await page.locator('#view2d').tap();
+  await vista2d(page);
   await kz(page, () => skirmishtable.renderAll());
   expect(await kz(page, () => document.querySelectorAll('#board [data-bando], #board [data-orden]').length)).toBe(0);
   expect(await kz(page, () => skirmishtable.world.OPS.length && getComputedStyle(document.documentElement).getPropertyValue('--eq0').trim())).toBe('#e0672f');
-  await expect(page.locator('#menubtn')).toBeHidden();
-  await expect(page.locator('.hojatabs')).toBeVisible();
+  await expect(page.locator('#menubtn')).toBeVisible();
+  for (const sel of ['.hojatabs', '.topbar']) await expect(page.locator(sel)).toBeHidden();
+  // la fila de iniciativa cabe entera, sin desplazarse
+  expect(await kz(page, () => { const t = document.getElementById('hudtop'); return t.scrollWidth <= t.clientWidth + 1; })).toBe(true);
 });
 
 test('con Orientación = Horizontal el tablero ocupa toda la pantalla y los botones flotan en las esquinas', async ({ page }) => {
@@ -311,7 +313,7 @@ test('Horizontal con el teléfono de pie avisa y no cambia el diseño', async ({
 
 test('con el mapa 2D girado, los iconos de las fichas se ven derechos', async ({ page }) => {
   await conOrientacion(page, 390, 844, '');
-  await page.locator('#view2d').tap();
+  await vista2d(page);
   await kz(page, () => { for (const o of skirmishtable.world.OPS) o.order = 'conceal'; skirmishtable.renderAll(); });
   expect(await kz(page, () => document.getElementById('raiz').getAttribute('transform'))).toContain('rotate(-90)');
   // el icono de orden «ocultarse» (una cúpula) no debe quedar girado: su matriz en pantalla es la identidad
@@ -506,7 +508,8 @@ test('la app es instalable: manifiesto, iconos y service worker del shell (sin t
   expect(claves.length).toBeGreaterThan(0);
   for (const u of claves) expect(new URL(u).origin).toBe(new URL(page.url()).origin);
   // Opciones: el botón de pantalla completa existe y no hay avisos sueltos en inglés
-  await page.locator('#optionsbtn').tap();
+  await page.locator('#menubtn').tap();   // de pie, Opciones está dentro del menú ☰
+  await page.locator('#menupanel [data-orig=optionsbtn]').tap();
   await expect(page.locator('#pantallacompleta')).toBeVisible();
   await expect(page.locator('#pantallacompleta')).toHaveText('Pantalla completa');
 });
