@@ -43,6 +43,7 @@ import { inicioAlAbrir, wireInicio } from "./ui/inicio.js";
 import { wireColumnas } from './ui/columnas.js';
 import { wireApaisado } from './ui/apaisado.js';
 import { wireMenuUnico } from './ui/menuunico.js';
+import { wireNotaVista } from './ui/notavista.js';
 import { wireLista } from './ui/lista.js';
 import { programarGuardado, restaurarPartida, wireMenuPartida } from './ui/guardado.js';
 import { wireFicha } from './ui/ficha.js';
@@ -76,7 +77,8 @@ wireControls();
 table3d.wireViewToggle();
 vista.aMapa2D = () => { if (table3d.view3D) table3d.setView(false); };   // enlace para panels.js y plaga.js (src/ui/vista.js)
 wireThreatPicker(() => renderAll());
-wireMenuUnico();                  // menú único ☰ (modo horizontal)
+wireMenuUnico();                  // menú único ☰ (teléfono acostado y de pie)
+wireNotaVista();                  // la nota de la vista 3D como aviso que se va solo; punto en el ☰ si falta la descarga
 wireApaisado();                   // teléfono acostado (opción Orientación = Horizontal): antes del mapa, que revisa su giro
 wireVista2D();                    // mapa 2D: en vertical si la pantalla está de pie; zoom con dos dedos o la rueda
 wireOptions();
