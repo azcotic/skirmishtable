@@ -6,6 +6,7 @@
 //   npm run rendimiento -- --tope 120            tope en segundos para que cargue la mesa 3D (por defecto 180)
 //   npm run rendimiento -- --build               fuerza el build (si no, solo compila si algo cambió, como e2e.mjs)
 //   npm run rendimiento -- --software            WebGL por software (SwiftShader) en lugar de la GPU del equipo
+//   npm run rendimiento -- --sin-red --sin-cpu   diagnóstico: el teléfono sin limitar la red o la CPU
 //   RENDIMIENTO_PORT=4321 npm run rendimiento    fija el puerto
 //
 // Qué mide (cada visita: primero con un perfil de navegador vacío y luego reabriéndolo, con todo ya guardado):
@@ -141,8 +142,8 @@ async function visita(dir, perfil, tipo, software) {
     const page = ctx.pages()[0] || await ctx.newPage();
     page.on('pageerror', e => errores.push(e.message.slice(0, 160)));
     const cdp = await ctx.newCDPSession(page);
-    if (P.cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: P.cpu });
-    if (P.red) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', P.red); }
+    if (P.cpu > 1 && !args.includes('--sin-cpu')) await cdp.send('Emulation.setCPUThrottlingRate', { rate: P.cpu });
+    if (P.red && !args.includes('--sin-red')) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', P.red); }
     const ev = (fn, a) => page.evaluate(fn, a);
     const largas = () => ev(() => window.__largas.slice());
 
@@ -240,7 +241,10 @@ async function visita(dir, perfil, tipo, software) {
           if (btn && btn.style.display !== 'none' && btn.getClientRects().length && !window.__pidioSteam) {
             window.__pidioSteam = btn.textContent.trim(); btn.click();
           }
-          const st = window.skirmishtable, m = st.rendimiento.modelos;
+          const st = window.skirmishtable, m = st.rendimiento.modelos, ahora = performance.now();
+          window.__avance = window.__avance || [];   // MB cargados cada 15 s: si se alcanza el tope, dice si iba lento o se atascó
+          const ult = window.__avance[window.__avance.length - 1];
+          if (!ult || ahora - ult.t > 15000) window.__avance.push({ t: ahora, mb: Math.round(m.loaded / 1e5) / 10 });
           const listo = st.table3d.three && st.table3d.view3D && m.total > 0 && (m.loaded >= m.total || m.failed > 0) && st.rendimiento.miniaturasPendientes() === 0;
           if (!listo) { window.__listoDesde = null; return null; }
           window.__listoDesde = window.__listoDesde || performance.now();
@@ -251,7 +255,8 @@ async function visita(dir, perfil, tipo, software) {
       const info = await ev(() => {
         const st = skirmishtable, m = st.rendimiento.modelos, r = st.table3d.three && st.table3d.three.renderer;
         return { mb: Math.round(m.total / 1e5) / 10, cargadoMb: Math.round(m.loaded / 1e5) / 10, fallidos: m.failed, miniaturasPendientes: st.rendimiento.miniaturasPendientes(),
-          pidioSteam: window.__pidioSteam || null, gpu: r ? { geometrias: r.info.memory.geometries, texturas: r.info.memory.textures } : null };
+          pidioSteam: window.__pidioSteam || null,
+          avanceMb: (window.__avance || []).map(a => a.mb), gpu: r ? { geometrias: r.info.memory.geometries, texturas: r.info.memory.textures } : null };
       });
       return { s: seg(t1 - t0), topeAlcanzado: tope, ...info, largas: largasEntre(await largas(), t0, t1) };
     });

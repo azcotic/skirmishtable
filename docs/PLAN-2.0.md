@@ -44,11 +44,11 @@ Se miden en un teléfono de gama media simulado (Playwright, 390×844, CPU ×4 m
 
 ## Fase 0: medir (primero, antes de tocar nada)
 
-- [ ] Banco de rendimiento `scripts/rendimiento.mjs` (Playwright): perfil de teléfono (390×844, táctil, CPU ×4, 4G) y de
+- [x] Banco de rendimiento `scripts/rendimiento.mjs` (Playwright): perfil de teléfono (390×844, táctil, CPU ×4, 4G) y de
   escritorio. Mide arranque, entrada a partida en 2D y en 3D (con caché fría y caliente), fps al girar la cámara, fps con la
   mesa quieta, tareas largas (PerformanceObserver `longtask`), memoria (`performance.memory`) y tiempo de pensar de la IA.
   Escribe un JSON y una tabla en `cache/rendimiento/` (carpeta ignorada).
-- [ ] Línea base con el `main` actual, anotada al final de este documento. Cada fase se compara contra ella.
+- [x] Línea base con el `main` actual, anotada al final de este documento. Cada fase se compara contra ella.
 
 ## Fase 1: rendimiento
 
@@ -150,4 +150,63 @@ Base ya hecha (15/12): fila de iniciativa, tarjeta del agente, anillo de accione
 
 ## Línea base y resultados
 
-(Se completa en la fase 0 y después de cada fase.)
+### Línea base (26/12/2026, `main` en 6f17973)
+
+Medida con `npm run rendimiento` (`scripts/rendimiento.mjs`), una sola pasada, en el equipo del usuario: Chromium sin ventana
+con la GPU real (Intel UHD 630, Direct3D 11). «Fría» = perfil de navegador vacío; «caliente» = el mismo perfil reabierto, con
+la caché, la Cache API y el service worker ya llenos. Los resultados completos (JSON) quedan en `cache/rendimiento/`.
+
+**Teléfono** (390×844, táctil, densidad 3, CPU ×4 más lenta, 4G de 9 Mbps y 150 ms)
+
+| Métrica | Caché fría | Caché caliente | Meta 2.0 |
+|---|---|---|---|
+| 1. Arranque hasta «Continuar» | 4,42 s | 4,63 s | < 3 s / < 1,5 s |
+|    primer pintado (FCP) | 1,68 s | — | |
+|    tareas largas en el arranque | 5 · máx 2752 ms | 5 · máx 3153 ms | ninguna > 100 ms |
+| 2. «¡A jugar!» → mapa 2D con agentes | 0,91 s | 0,83 s | < 2 s |
+|    tareas largas | 1 · máx 925 ms | 1 · máx 958 ms | ninguna > 100 ms |
+| 3. Mesa 3D con modelos | no terminó (tope de 180 s; 28 de 62 MB) | no terminó (tope; 32 de 62 MB) | < 3 s (caliente) |
+|    tareas largas al cargar la mesa | 177 · máx 1920 ms | 41 · máx 1087 ms | ninguna > 100 ms |
+| 4. Dibujos/s con la mesa quieta | 50,6 | 48 | 0 |
+|    Dibujos/s girando la cámara | 44 (p95 33 ms) | 51,9 (p95 33 ms) | ≥ 30 |
+| 5. Activación de la computadora | 5,73 s | 11,18 s | |
+|    tareas largas durante la IA | 5 · máx 2153 ms | 19 · máx 2145 ms | ninguna > 100 ms |
+| 6. Memoria JS con la mesa 3D | 106 MB | 105 MB | < 350 MB |
+
+**Escritorio** (1440×900, sin limitar CPU ni red)
+
+| Métrica | Caché fría | Caché caliente | Meta 2.0 |
+|---|---|---|---|
+| 1. Arranque hasta «Continuar» | 1,27 s | 0,76 s | < 3 s / < 1,5 s |
+|    tareas largas en el arranque | 2 · máx 380 ms | 2 · máx 418 ms | ninguna > 100 ms |
+| 2. «¡A jugar!» → mapa 2D con agentes | 0,16 s | 0,16 s | < 2 s |
+|    tareas largas | 1 · máx 160 ms | 1 · máx 166 ms | ninguna > 100 ms |
+| 3. Mesa 3D con modelos | 13,31 s · 62 MB | 4,94 s · 62 MB | < 3 s (caliente) |
+|    tareas largas al cargar la mesa | 37 · máx 2315 ms | 9 · máx 1468 ms | ninguna > 100 ms |
+| 4. Dibujos/s con la mesa quieta | 60,1 | 60,1 | 0 |
+|    Dibujos/s girando la cámara | 60,1 (p95 17 ms) | 60,1 (p95 17 ms) | ≥ 55 |
+| 5. Activación de la computadora | 4,04 s | 2,97 s | |
+|    tareas largas durante la IA | 7 · máx 751 ms | 5 · máx 181 ms | ninguna > 100 ms |
+| 6. Memoria JS con la mesa 3D | 98 MB | 101 MB | < 350 MB |
+
+Qué significa cada número:
+
+1. **Arranque:** desde la navegación hasta que el botón «Continuar» de la primera pantalla está visible y habilitado.
+2. **Mapa 2D:** desde tocar «¡A jugar!» (pulsando «Empezar sin esperar» si sale) hasta tener el mapa 2D con una ficha por agente vivo.
+3. **Mesa 3D:** desde tocar «Mesa 3D» (y «Descargar de Steam» si sale) hasta que el terreno del mapa está cargado entero
+   (bytes de `progress`) y no queda ninguna miniatura pendiente, estable 1 s. Tope: 180 s.
+4. **Dibujos/s:** llamadas reales a `renderer.render` por segundo, 5 s con la mesa quieta y 5 s girando la cámara alrededor del
+   centro (desde la página, una vuelta cada ~6 s). p95 = duración del cuadro en el percentil 95.
+5. **IA:** primera activación de la computadora (se le da la iniciativa); incluye sus pausas de 900 ms entre pasos. Las ventanas de
+   decisión del humano (p. ej. Vocogrito) se rechazan solas. Las tareas largas son las del `PerformanceObserver('longtask')`.
+6. **Memoria:** `performance.memory.usedJSHeapSize` con la mesa 3D cargada (no incluye la memoria de la GPU).
+
+Lo que salta a la vista:
+
+- **En el perfil de teléfono la mesa 3D no termina de cargar nunca**, ni con caché caliente: el avance se queda quieto (en una
+  prueba sin limitar red ni CPU, pero con el contexto de teléfono, se paró en 11,8 de 62 MB). En escritorio carga entera en 13 s.
+  No es la red ni la CPU: algo propio del modo táctil/móvil (¿la cola de prioridades de `priorizar` en `models.js`, los retratos?) detiene las descargas. Hay que investigarlo primero en la fase 1.2.
+- **El arranque en el teléfono tiene una tarea de 2,7–3,2 s** (evaluar el `index.html` de 1,5 MB con todo incrustado) y la IA
+  bloquea la pantalla hasta **2,1 s** seguidos. Con la mesa quieta se dibujan ~50–60 cuadros por segundo (la respiración de las miniaturas).
+- La visita caliente del teléfono no es más rápida que la fría: el documento llega por el service worker (que la emulación de 4G
+  no limita) y lo que cuesta es la CPU. En una prueba de escritorio la IA falló una vez («Cannot read properties of null (reading 'id')») tras rechazar el Vocogrito.
