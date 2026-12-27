@@ -240,7 +240,7 @@ to the target's model.
    From each point every cover line (blocked ones included) is walked through every cell:
    - **Obscured:** a crossed wall or heavy cell more than `obscure.fromShooter` from the
      attacker's base edge *and* more than `obscure.fromTarget` from the target's (Kill Team:
-     1" and 2"). Light never obscures. Infinity has no obscuring (`obscure: null`).
+     1" and 1"). Light never obscures. Infinity has no obscuring (`obscure: null`).
    - **Cover:** a crossed wall, heavy or light cell within `cover.range` of the target's base
      edge (Kill Team: 1"). `hardCover` says whether any of it is a wall or heavy terrain.
    Other operatives' bases don't count for any of this.

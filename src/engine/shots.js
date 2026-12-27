@@ -77,6 +77,13 @@ export const validoEnCoberturaLigera = [];
 export function judgeShot(eye, target) {
   const shooter = eye.op || eye;
   const s = sightAnalysis(eye, target);
+  // Un mismo elemento de terreno no da cobertura y ofusca a la vez: el defensor elige. La app elige por él lo que más lo protege: oculto,
+  // la cobertura (así no es blanco válido); trabado, la ofuscación, salvo contra un arma que la ignora.
+  if (s.mismo && RULES.obscure && RULES.obscure.notSameAsCover) {
+    const w = WPN[shooter.weapon];
+    if ((RULES.orders && target.order === "conceal") || (w && w.sinOfuscar)) s.obscBy = null;
+    else { s.coverBy = null; s.hardCover = false; }
+  }
   // the friend in melee with the target: one of the shooter's side within the target's
   // engagement range (never the shooter itself: it is at the eye point)
   const engagedBy = eye.team === undefined ? null

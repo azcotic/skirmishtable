@@ -178,7 +178,9 @@ export function sightAnalysis(a, b) {
             at: be.at, line};
   };
   // hardCover: some of the cover is heavy terrain or a wall, not just light terrain
-  return {visible: true, gap, coverBy: pick(cov), obscBy: pick(obs), hardCover: best.hard, from: za ? [best.ax, best.ay, za] : [best.ax, best.ay], clearLine};
+  // mismo: lo único que le da cobertura es también lo único que lo ofusca (judgeShot: el defensor se queda con una de las dos)
+  const mismo = cov.size === 1 && obs.size === 1 && cov.has([...obs.keys()][0]);
+  return {visible: true, gap, mismo, coverBy: pick(cov), obscBy: pick(obs), hardCover: best.hard, from: za ? [best.ax, best.ay, za] : [best.ax, best.ay], clearLine};
 }
 // The sight cone from one attacker point (ax, ay) to the whole of b's base, for drawing:
 // n + 1 rays fanned between the two tangents to b's base. Each ray has its direction

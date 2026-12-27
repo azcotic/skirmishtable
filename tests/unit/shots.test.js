@@ -111,7 +111,7 @@ describe('Kill Team (2024) shots', () => {
   });
 });
 
-describe('Kill Team (2024): obscured more than 1" from the shooter and 2" from the target', () => {
+describe('Kill Team (2024): obscured more than 1" from both operatives', () => {
   // the same heavy piece across the lower half of the lines, moved towards the target
   const piece = x => ({kind: 'heavy', x, y: 5.9, w: 0.3, h: 3.1});
 
@@ -123,13 +123,19 @@ describe('Kill Team (2024): obscured more than 1" from the shooter and 2" from t
     expect([j.obscured, j.save]).toEqual([true, false]);
   });
 
-  it('between 1" and 2" from the target it neither obscures nor gives cover', () => {
-    use('killteam'); board(piece(9.7));                    // about 1.5" from the target's base
-    const s = sight.sightAnalysis(A, B);
-    expect(s.obscBy).toBeNull();
-    expect(s.coverBy).toBeNull();
-    expect(kind(A, B)).toBe('clear');
+  it('between 1" and 2" from the target it obscures too, without giving cover', () => {
+    use('killteam'); board(piece(9.6));
+    const j = shots.judgeShot(A, B);
+    expect([j.kind, j.obscured, j.save]).toEqual(['obscured', true, false]);
   });
+
+  // one long heavy wall, near the target and far from it: cover or obscured, never both
+  it.each([['engage', 'obscured', false], ['conceal', 'concealed', true]])('the same terrain feature never does both (%s)', (order, kindOf, save) => {
+    use('killteam'); board({kind: 'heavy', x: 7, y: 6.1, w: 4.3, h: 2.9});
+    const j = shots.judgeShot(A, op(12, 6, order));
+    expect([j.kind, j.save]).toEqual([kindOf, save]);
+  });
+
 
   it('an obscured target out of cover is a valid one on Conceal too', () => {
     use('killteam'); board(heavyPart);
@@ -160,7 +166,7 @@ describe('Kill Team (2024): obscured more than 1" from the shooter and 2" from t
   });
 
   it('the ruleset holds the two distances', () => {
-    expect(rules.RULESETS.killteam.obscure).toEqual({fromShooter: 1, fromTarget: 2});
+    expect(rules.RULESETS.killteam.obscure).toEqual({fromShooter: 1, fromTarget: 1, notSameAsCover: true});
   });
 });
 
