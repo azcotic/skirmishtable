@@ -307,6 +307,11 @@ export function prepararMesa(minis, map) {
 }
 // Lo que ocupa la mesa guardada: { procesada (IndexedDB: modelos y texturas), fichas, steam (Cache API) } en bytes
 export async function espacioMesa() {
+  // rápido: el desglose del navegador (Chrome) sin leer lo guardado; si no lo da, se mide recorriendo todo (lento)
+  try {
+    const d = navigator.storage && navigator.storage.estimate && (await navigator.storage.estimate()).usageDetails;
+    if (d && (d.indexedDB !== undefined || d.caches !== undefined)) return { procesada: d.indexedDB || 0, fichas: 0, steam: d.caches || 0 };
+  } catch (e) { /* abajo */ }
   const t = await tamanoMesa();
   let steam = 0;
   try {
