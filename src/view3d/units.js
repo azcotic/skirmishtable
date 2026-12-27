@@ -9,10 +9,10 @@
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { snapBase } from '../config.js';
 import { opR } from '../engine/geometry.js';
-import { BH, BW, KINDS, OPS } from '../engine/world.js';
-import { noteFailure, olvidarTextura, steamMaterial, steamParts } from './models.js';
+import { BH, BW, KINDS, MAP, OPS } from '../engine/world.js';
+import { noteFailure, olvidarTextura, prepararMesa, steamMaterial, steamParts } from './models.js';
 import { idleClone, idleFields, idleGeometry, idlePhase } from './idle.js';
-import { claveFigura, frenteDe, retratoDe } from './retratos.js';
+import { claveFigura, fichaGuardada, frenteDe, retratoDe } from './retratos.js';
 import { state } from '../state.js';
 
 const PREF = "skirmishtable.minis";
@@ -120,6 +120,7 @@ function template(model) {
     }
     // TTS units are inches: the base's diameter in mm, snapped to a real base size
     const mm = base ? snapBase(base.w * 25.4) : null;
+    recordarPeana(key, mm);
     root.userData = { diameter: base ? base.w : null, mm, centre: foot.getCenter(new THREE.Vector3()), bottom: all.min.y };
     return root;
   });
@@ -134,6 +135,20 @@ function caraAfuera(g) {
   invertidas.set(g, c);
   return c;
 }
+
+// La peana medida de cada modelo, recordada en este navegador: el mapa 2D la usa sin volver a cargar el modelo 3D
+// (clave corta del modelo -> mm, o 0 si no tiene peana reconocible)
+const PEANAS = "skirmishtable.peanas";
+let peanas = {};
+try { peanas = JSON.parse(localStorage.getItem(PEANAS)) || {}; if (typeof peanas !== "object" || Array.isArray(peanas)) peanas = {}; } catch (e) { peanas = {}; }
+const claveCorta = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + s.length; };
+function recordarPeana(key, mm) {
+  const k = claveCorta(key), v = mm || 0;
+  if (peanas[k] === v) return;
+  peanas[k] = v;
+  try { localStorage.setItem(PEANAS, JSON.stringify(peanas)); } catch (e) { /* ventana privada: se vuelve a medir */ }
+}
+const peanaRecordada = key => peanas[claveCorta(key)];
 
 let renderer = null;
 const ready = {}, loading = new Set();   // template key -> group, once loaded
@@ -157,8 +172,11 @@ export function syncBases() {
     let mm;
     if (model) {
       const key = keyOf(model);
-      if (!(key in ready)) { if (!retratos2DPausados) load(model); continue; }   // keep the base it has until this one is measured
-      mm = (ready[key] && ready[key].userData.mm) || undefined;
+      if (!(key in ready)) {
+        const recordada = peanaRecordada(key);
+        if (recordada === undefined) { if (!retratos2DPausados) load(model); continue; }   // keep the base it has until this one is measured
+        mm = recordada || undefined;   // ya medida antes: sin cargar el modelo (la mesa 3D lo carga cuando lo dibuja)
+      } else mm = (ready[key] && ready[key].userData.mm) || undefined;
     }
     const fija = KINDS[op.kind] && KINDS[op.kind].peana;   // la peana que da la ficha del agente (comandos caseros): manda sobre la medida
     if (fija) mm = fija;
@@ -204,15 +222,31 @@ export function soltarModeloSolo(model) {
 
 export function pausarRetratos2D(si) { retratos2DPausados = !!si; if (!si) notify(); }
 export const descargasEnPausa = () => retratos2DPausados;
+// Orden: la ficha generada desde el modelo 3D y guardada (fase 1.3: no necesita el modelo); si aún no existe, la imagen
+// del agente en battlekit (src/data/teams) y, sin ella, null (la ficha muestra su letra). El modelo se carga para
+// generarla solo cuando ya se sabe que no está guardada.
 export function retrato(op) {
-  // si el agente tiene imagen propia (battlekit, src/data/teams), esa: ni modelo que bajar ni encuadre que ajustar
-  const perfil = KINDS[op.kind];
-  if (perfil && perfil.imagen) return perfil.imagen;
+  const perfil = KINDS[op.kind], propia = (perfil && perfil.imagen) || null;
   const model = modelOf(op);
-  if (!model) return null;
-  const key = keyOf(model);
-  if (!(key in ready)) { if (!retratos2DPausados) load(model); return null; }
-  return ready[key] ? retratoDe(key, ready[key], { comando: minis.sides[op.team].team, nombre: claveFigura(teamOf(op.team), model) }) : null;
+  if (!model) return propia;
+  const key = keyOf(model), donde = { comando: minis.sides[op.team].team, nombre: claveFigura(teamOf(op.team), model) };
+  const guardada = fichaGuardada(key, donde);
+  if (guardada) return guardada;
+  if (guardada === null) {
+    if (ready[key]) return retratoDe(key, ready[key], donde) || propia;
+    if (!(key in ready) && !retratos2DPausados) load(model);
+  }
+  return propia;
+}
+// Deja lista de fondo la mesa 3D de la partida (models.js, prepararMesa): primero las miniaturas de los dos comandos,
+// luego la escenografía del mapa. No crea nada en pantalla ni hace esperar a la partida.
+export function prepararMesaDeFondo() {
+  const entradas = new Map();
+  for (const op of OPS) {
+    const model = modelOf(op);
+    if (model) for (const e of [model.base, ...model.parts]) if (e && (e.obj || e.bundle)) entradas.set(e.obj || e.bundle, e);
+  }
+  return prepararMesa([...entradas.values()], MAP);
 }
 // The miniature for an operative, or null while it loads / when its side has no team.
 // Expended operatives' miniatures lose most of their colour. Every part gets its own material

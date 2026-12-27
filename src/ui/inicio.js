@@ -53,8 +53,8 @@ import { d6 } from '../engine/dice.js';
 import { showRoll } from './dicetray.js';
 import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
 import { elegirTacticaSecreta, faltanGambitos, gambitosIA, gambitosMisionHTML, revelarCritica, tacticaIA, usarGambitoMision } from './misiones.js';
-import { pausarRetratos2D, setPick } from '../view3d/units.js';
-import { precarga, precargar, precargarMapa } from '../view3d/models.js';
+import { pausarRetratos2D, prepararMesaDeFondo, setPick } from '../view3d/units.js';
+import { precargar, precargarMapa } from '../view3d/models.js';
 import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
 import { bandoEnTurno, enActivacion, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
@@ -172,13 +172,6 @@ function contenidoNuevo() {
         ${u.error ? `<p class="fm-error">${esc(u.error)}</p>` : ""}</div>`,
         pie: `<button class="tel-principal" data-a="entrar">${A.entrar}</button>` };
     }
-    case "tcarga": {
-      const C = T.carga, p = precarga, pc = Math.round(100 * (p.hecho + p.fallos) / Math.max(1, p.total));
-      return { titulo: C.titulo, cuerpo: `<div class="carga"><p class="carga-sub">${C.sub}</p>
-        <div class="carga-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div>
-        <p class="carga-txt">${C.progreso(p.hecho + p.fallos, p.total)}</p></div>`,
-        pie: `<button class="tel-sec-btn" data-a="carga-ya">${C.sinEsperar}</button>` };
-    }
   }
   return { titulo: "", cuerpo: "", pie: "" };
 }
@@ -221,9 +214,6 @@ function pasarFaccion(t, idx) {
 function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
   switch (paso) {
-    case "tcarga":
-      if (a === "carga-ya") { esperandoCarga = false; empezarYa(); }
-      return;
     case "tmodo":
       if (a.startsWith("modo:")) { tmodo.modo = a.slice(5); return render(); }
       if (a.startsWith("mapa:")) { tmodo.mapa = a.slice(5); return render(); }
@@ -588,7 +578,6 @@ function render() {
 
 function ir(siguiente) { pila.push(paso); paso = siguiente; render(); }
 function atras() {
-  esperandoCarga = false;
   if (flujo && /^tformacion/.test(paso) && atrasFormacion(uiForm[+paso.slice(-1)])) return render();   // de Equipo o Reglas a la formación
   if (flujo && /^tfaccion/.test(paso) && tfac[+paso.slice(-1)].reglas) { tfac[+paso.slice(-1)].reglas = null; return render(); }
   if (pila.length) { paso = pila.pop(); render(); }
@@ -868,31 +857,23 @@ async function aTiroteo() {
 
 // Lo que la partida va a bajar (mapa elegido y miniaturas de los agentes elegidos), de fondo y a la caché del navegador.
 // Empieza en la formación, cuando ya llegaron sus retratos; al empezar se completa con lo del rival.
+// Primero las miniaturas de los dos comandos y después la escenografía del mapa.
 export function precargarPartida() {
-  const m = MAPS[eleccion.mapa || tmodo.mapa];
-  if (m) precargarMapa(m);
   for (const s of [0, 1]) {
     const b = borrador[s], c = b && comandoPorId(b.comando);
     if (!c) continue;
     for (const k of new Set(b.agentes)) { const mo = modeloDeAgente(c.id, k); if (mo) precargar(urlsDeModelo(mo)); }
   }
+  const m = MAPS[eleccion.mapa || tmodo.mapa];
+  if (m) precargarMapa(m);
 }
-// "¡A jugar!": si lo de la partida aún se está bajando, pantalla de carga con barra; al terminar, empieza sola.
-let esperandoCarga = false;
+// "¡A jugar!": la partida no espera al 3D (docs/PLAN-2.0.md, 1.2). Lo que falte se sigue bajando de fondo y la mesa 3D se
+// deja procesada y guardada (primero las miniaturas, luego la escenografía); mientras, las fichas usan battlekit o la letra.
 function empezar() {
-  if (!flujo) return empezarYa();
-  precargarPartida();
-  if (precarga.listo) return empezarYa();
-  esperandoCarga = true;
-  ir("tcarga");
+  if (flujo) precargarPartida();
+  empezarYa();
+  if (window.THREE) setTimeout(prepararMesaDeFondo, 1500);
 }
-precarga.alCambiar = p => {
-  if (!esperandoCarga) return;
-  if (p.listo) { esperandoCarga = false; return empezarYa(); }
-  const barra = document.querySelector(".carga-barra i"), txt = document.querySelector(".carga-txt");
-  if (barra) barra.style.width = `${Math.round(100 * (p.hecho + p.fallos) / Math.max(1, p.total))}%`;
-  if (txt) txt.textContent = T.carga.progreso(p.hecho + p.fallos, p.total);
-};
 // Arma la partida con lo elegido y cierra las pantallas (en línea: antes, la de invitar).
 function empezarYa() {
   pausarRetratos2D(false); renderOps();   // ya se pueden bajar las cartas y fichas del panel de operaciones

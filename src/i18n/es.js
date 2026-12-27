@@ -746,13 +746,6 @@ export const T = {
     tagClarividencia: n => `Clarividencia ${n}`,
     inhibido: t => `${t} no puede aumentar su LPA: está a 3″ o menos de unos Inhibidores de comunicaciones.`,
   },
-  // pantalla de carga al empezar la partida (si el mapa y las miniaturas aún se están bajando)
-  carga: {
-    titulo: 'Preparando la zona de aniquilación',
-    sub: 'Bajando el mapa y las miniaturas. Solo pasa la primera vez: después quedan en tu dispositivo.',
-    progreso: (n, total) => `${n} de ${total} archivos`,
-    sinEsperar: 'Empezar sin esperar',
-  },
   herramientas: { retratos: 'Retratos', retratosTitulo: 'Herramienta de encuadres de retratos', puertas: 'Puertas', puertasTitulo: 'Editor de puertas del mapa' },
   facciones: {
     titulo: 'Elige tu facción', tituloRival: 'Elige la facción rival',
@@ -2451,6 +2444,16 @@ export const T = {
   },
 
   opciones: {
+    mesaGuardada: {
+      titulo: 'Mesa 3D guardada',
+      ayuda: 'Los modelos y texturas de Steam, ya preparados para tu dispositivo, se guardan en este navegador para que la mesa 3D abra rápido la próxima vez. Liberar espacio los borra; se vuelven a descargar cuando abras la mesa 3D.',
+      calculando: 'Calculando cuánto ocupa…',
+      ocupa: (mb, mbSteam) => `Ocupa ${mb} MB preparados y ${mbSteam} MB de descargas de Steam.`,
+      vacia: 'No hay nada guardado.',
+      liberar: 'Liberar espacio',
+      liberando: 'Liberando…',
+      liberado: 'Listo: se liberó el espacio.',
+    },
     orientacion: { label: 'Orientación del teléfono', help: 'Automático: con el teléfono de pie, el mapa va vertical; con el teléfono acostado, el tablero ocupa toda la pantalla y las acciones flotan en las esquinas. Vertical: nunca usa el diseño acostado. Horizontal: igual que Automático con el teléfono acostado, y si está de pie te avisa que lo gires.',
       auto: 'Automático', vertical: 'Vertical', horizontal: 'Horizontal',
       avisoGirar: 'Elegiste el modo horizontal: gira el teléfono para usarlo. Mientras tanto, el juego sigue con el diseño de siempre.' },

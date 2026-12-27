@@ -20,8 +20,10 @@ import { comandoPorId } from '../data/teams/index.js';
 // inofensivo; una importación dinámica (import()) no funciona en el build de un solo archivo (queda sin sustituir __VITE_PRELOAD__)
 import { cargarModeloSolo, soltarModeloSolo } from './units.js';
 import { priorizar } from './models.js';
+import { guardarMesa, leerMesa } from './mesa-guardada.js';
 
 export const TAM = 192;                // px del retrato (se recorta en círculo al dibujarlo)
+export const TAM_FICHA = 128;          // px de la ficha 2D guardada (WebP)
 export const TAM_CUERPO = { w: 256, h: 384 };   // px del retrato de cuerpo entero (carrusel de facciones)
 export const FOV = 20;                 // grados; el mismo en el editor, para que se vea igual
 const BD = "skirmishtable.retratos3", TABLA = "retratos";
@@ -227,6 +229,11 @@ export function encuadreDeCamara(cam, objetivo, esc) {
 /* ---------- el render ---------- */
 // enc: encuadre { p, t } o una función (escena) => encuadre; tam: { w, h } en px (por defecto el cuadrado del busto)
 export function renderizar(plantilla, enc, tam) {
+  return pintar(plantilla, enc, tam, cv => cv.toDataURL("image/png"));
+}
+// Pinta la miniatura en un lienzo fuera de pantalla y devuelve lo que saque `sacar(lienzo)` antes de soltar el contexto
+// (toBlob copia la imagen en el momento de la llamada, así que también vale)
+function pintar(plantilla, enc, tam, sacar) {
   if (!window.THREE) return null;
   let r;
   try {
@@ -241,7 +248,7 @@ export function renderizar(plantilla, enc, tam) {
     const cam = new THREE.PerspectiveCamera(FOV, w / h, 0.1, 100);
     ponerCamara(cam, esc, (typeof enc === "function" ? enc(esc) : enc) || encuadreAuto(esc));
     r.render(esc.escena, cam);
-    const url = cv.toDataURL("image/png");
+    const url = sacar(cv);
     r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
     return url;
   } catch (e) {
@@ -250,26 +257,50 @@ export function renderizar(plantilla, enc, tam) {
   }
 }
 
-// El retrato de un modelo cargado: la imagen (dataURL) si ya está; si no, null y se genera en
-// segundo plano (primero se mira la caché del navegador) avisando a los oyentes cuando llega.
-// donde: { comando, nombre } para buscar el encuadre guardado de ese agente.
-export function retratoDe(claveModelo, plantilla, donde) {
+// Fichas 2D (docs/PLAN-2.0.md, fase 1.3): la imagen de la miniatura se genera UNA vez desde su modelo 3D y se guarda en
+// IndexedDB (mesa-guardada.js, tabla 'fichas') como WebP de 128 px; desde entonces la ficha ya no necesita el modelo.
+// claveModelo: la del modelo del catálogo; donde: { comando, nombre } para buscar el encuadre guardado de ese agente.
+const claveFicha = (claveModelo, donde) => {
   const enc = donde ? encuadreGuardado(donde.comando, donde.nombre) : null;
-  const k = hash(claveModelo + (enc ? "|" + JSON.stringify(enc) : ""));
-  if (memoria.has(k)) return memoria.get(k);
-  if (!plantilla || pendientes.has(k)) return null;
+  return { enc, k: hash(claveModelo + (enc ? "|" + JSON.stringify(enc) : "")) + "|" + TAM_FICHA };
+};
+const fichas = new Map();     // k -> URL de la imagen, o null: consultado y no está guardada
+const fallidas = new Set();   // no se pudo generar en esta sesión: no se reintenta
+// varias fichas que llegan juntas (al abrir la partida) se avisan con un solo redibujo
+let avisoPendiente = null;
+const avisarOyentes = () => { if (!avisoPendiente) avisoPendiente = setTimeout(() => { avisoPendiente = null; for (const fn of oyentes) fn(); }, 30); };
+// La ficha guardada, sin tocar el modelo: la URL si ya está; undefined mientras se consulta IndexedDB (avisa a los
+// oyentes al terminar); null si no está guardada.
+export function fichaGuardada(claveModelo, donde) {
+  const { k } = claveFicha(claveModelo, donde);
+  if (fichas.has(k)) return fichas.get(k);
+  if (!pendientes.has(k)) {
+    pendientes.add(k);
+    leerMesa("fichas", k).then(b => {
+      pendientes.delete(k);
+      if (fichas.has(k)) return;
+      fichas.set(k, b ? URL.createObjectURL(b) : null);
+      avisarOyentes();
+    });
+  }
+  return undefined;
+}
+// La ficha de un modelo ya cargado: la URL si ya está; si no, null y se genera en segundo plano (avisa al terminar).
+export function retratoDe(claveModelo, plantilla, donde) {
+  const { enc, k } = claveFicha(claveModelo, donde);
+  const f = fichaGuardada(claveModelo, donde);
+  if (f || f === undefined || !plantilla || fallidas.has(k) || pendientes.has(k)) return f || null;
   pendientes.add(k);
-  leer(k).then(async guardado => {
-    let url = guardado;
-    if (!url) {
-      // espera a las texturas (hasta 40 s); sin ellas el retrato saldría gris o vacío
-      for (let i = 0; i < 100 && !texturasListas(plantilla); i++) await new Promise(r => setTimeout(r, 400));
-      url = texturasListas(plantilla) ? renderizar(plantilla, enc) : null;
-      if (url) guardar(k, url);
-    }
-    memoria.set(k, url || null); pendientes.delete(k);
-    if (url) for (const fn of oyentes) fn();
-  });
+  (async () => {
+    // espera a las texturas (hasta 40 s); sin ellas el retrato saldría gris o vacío
+    for (let i = 0; i < 100 && !texturasListas(plantilla); i++) await new Promise(r => setTimeout(r, 400));
+    const blob = texturasListas(plantilla)
+      ? await pintar(plantilla, enc, { w: TAM_FICHA, h: TAM_FICHA }, cv => new Promise(ok => cv.toBlob(ok, "image/webp", 0.9))) : null;
+    if (!blob) throw new Error("no se pudo pintar la miniatura (sin texturas o sin WebGL)");
+    guardarMesa("fichas", k, blob);
+    fichas.set(k, URL.createObjectURL(blob));
+  })().catch(e => { fallidas.add(k); console.warn("SkirmishTable: no se pudo generar la ficha 2D:", (e && e.message) || e); })
+    .then(() => { pendientes.delete(k); if (fichas.get(k)) avisarOyentes(); });
   return null;
 }
 

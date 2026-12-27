@@ -1522,11 +1522,6 @@ body.apaisado .du-etq.info { padding: 4px 14px; font-size: 12px; pointer-events:
 .fm2-det { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px; }
 
 /* pantalla de carga */
-.carga { max-width: 560px; margin: 12vh auto 0; text-align: center; }
-.carga-sub { color: var(--kt-texto2); font-size: 14px; }
-.carga-barra { height: 16px; margin: 16px 0 8px; border-radius: 8px; border: 2px solid #6b5138; background: #07100f; overflow: hidden; }
-.carga-barra i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2f8a55, var(--kt-verde)); box-shadow: 0 0 10px rgba(95, 224, 138, .6); transition: width .3s; }
-.carga-txt { color: var(--kt-texto); font-size: 13px; }
 
 /* teléfono horizontal: todo más compacto */
 @media (orientation: landscape) and (max-height: 500px) {
