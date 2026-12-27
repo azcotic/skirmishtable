@@ -50,6 +50,7 @@ export function wireThreatPicker(redraw) {
 // The zones for the active drag (null when there's nothing to show), plus who threatens
 // the landing spot.
 export function dragThreat() {
+  if (state.drag && state.drag.directo) return null;   // moverA (la computadora): se mueve ya, esa vista previa no llega a verse
   const d = state.drag;
   if (state.threatStyle === "off" || !d || !d.active || !d.goal || !G) return null;
   const map = threatMap(d.op);

@@ -8,6 +8,7 @@
 //   npm run rendimiento -- --software            WebGL por software (SwiftShader) en lugar de la GPU del equipo
 //   npm run rendimiento -- --sin-red --sin-cpu   diagnóstico: el teléfono sin limitar la red o la CPU
 //   RENDIMIENTO_PORT=4321 npm run rendimiento    fija el puerto
+//   RENDIMIENTO_CHROMIUM='--a;--b'               argumentos extra para Chromium (p. ej. un espejo local de Steam con --host-resolver-rules)
 //
 // Qué mide (cada visita: primero con un perfil de navegador vacío y luego reabriéndolo, con todo ya guardado):
 //   1. arranque: navegación → botón «Jugar» de la pantalla de inicio visible y habilitado
@@ -132,7 +133,7 @@ async function medir(res, nombre, fn) {
 async function visita(dir, perfil, tipo, software) {
   const P = PERFILES[perfil];
   const lanzar = { channel: 'chromium', headless: !args.includes('--headed'), ...P.contexto,
-    args: ['--enable-precise-memory-info', ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-gpu', '--ignore-gpu-blocklist'])] };
+    args: ['--enable-precise-memory-info', ...(process.env.RENDIMIENTO_CHROMIUM || '').split(';').filter(Boolean), ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-gpu', '--ignore-gpu-blocklist'])] };
   if (process.env.PW_CHROMIUM_PATH) { delete lanzar.channel; lanzar.executablePath = process.env.PW_CHROMIUM_PATH; }
   delete lanzar.defaultBrowserType;
   const ctx = await chromium.launchPersistentContext(dir, lanzar);
@@ -238,7 +239,7 @@ async function visita(dir, perfil, tipo, software) {
       try {
         const h = await page.waitForFunction(() => {
           const btn = document.getElementById('loadtts');
-          if (btn && btn.style.display !== 'none' && btn.getClientRects().length && !window.__pidioSteam) {
+          if (btn && btn.style.display !== 'none' && !window.__pidioSteam) {
             window.__pidioSteam = btn.textContent.trim(); btn.click();
           }
           const st = window.skirmishtable, m = st.rendimiento.modelos, ahora = performance.now();

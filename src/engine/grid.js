@@ -129,9 +129,14 @@ export function buildLevels() {
 // base rIn). Analytic, folded into clearAt, so segFree/ptFree respect them exactly.
 export let ZONES = null;
 export function setZones(z) { ZONES = z; }
-export function zoneClear(x, y) {
-  let c = 1e3;
-  for (const z of ZONES.out) if ((z.l || 0) === LAYER) c = Math.min(c, Math.hypot(x - z.x, y - z.y) - z.r);
+// `c`: lo que ya se sabe que hay de hueco; un disco más lejos que eso en un solo eje no puede bajarlo (se salta la raíz)
+export function zoneClear(x, y, c = 1e3) {
+  for (const z of ZONES.out) {
+    if ((z.l || 0) !== LAYER) continue;
+    const dx = x - z.x, dy = y - z.y;
+    if (Math.abs(dx) - z.r >= c || Math.abs(dy) - z.r >= c) continue;
+    c = Math.min(c, Math.hypot(dx, dy) - z.r);
+  }
   const I = ZONES.inside;
   if (I && (I.l || 0) !== LAYER) return -1;                    // a Charge stays on its target's layer
   if (I) { const d = Math.hypot(x - I.x, y - I.y); c = Math.min(c, d - I.rIn, I.rOut + 2 * NAV_R - d); }
@@ -151,8 +156,17 @@ export function zoneFree(l = 0) {
       }
     });
   };
-  if (I) { const r = I.rOut + NAV_R; fix(I.x - r, I.y - r, I.x + r, I.y + r); }
-  else for (const z of ZONES.out) if ((z.l || 0) === l) { const r = z.r + NAV_R; fix(z.x - r, z.y - r, z.x + r, z.y + r); }
+  if (I) { const r = I.rOut + NAV_R; fix(I.x - r, I.y - r, I.x + r, I.y + r); return f; }
+  // solo hay discos prohibidos: cada uno quita sus propias celdas (no hace falta medir la distancia a todos en cada celda)
+  for (const z of ZONES.out) if ((z.l || 0) === l) {
+    const r = z.r + NAV_R, lim = NAV_R - FREE_EPS;
+    const i0 = Math.max(0, Math.floor((z.x - r) / GRES) - oi), i1 = Math.min(w - 1, Math.floor((z.x + r) / GRES) - oi);
+    const j0 = Math.max(0, Math.floor((z.y - r) / GRES) - oj), j1 = Math.min(h - 1, Math.floor((z.y + r) / GRES) - oj);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * w + i;
+      if (f[k] && Math.hypot((oi + i + 0.5) * GRES - z.x, (oj + j + 0.5) * GRES - z.y) - z.r < lim) f[k] = 0;
+    }
+  }
   return f;
 }
 // a straight run (a climb's crossing) that keeps to the zones
@@ -427,7 +441,7 @@ export function clearAt(x, y) {
   const val = (clear[j0 * nx + i0] * (1 - fx) + clear[j0 * nx + i1] * fx) * (1 - fy)
             + (clear[j1 * nx + i0] * (1 - fx) + clear[j1 * nx + i1] * fx) * fy;
   const c = Math.min(val, x, BW - x, y, BH - y);
-  return ZONES ? Math.min(c, zoneClear(x, y)) : c;
+  return ZONES ? zoneClear(x, y, c) : c;
 }
 export function ptFree(x, y) { return clearAt(x, y) >= NAV_R - FREE_EPS; }
 // A base sliding along a segment never overlaps blocking terrain. Sphere-traced: the

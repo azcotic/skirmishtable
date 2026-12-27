@@ -14,9 +14,10 @@ import { CTRL, WPN } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { controlDeTodos, enObjetivo, enRangoDe, objetivoControladoPor, objetivosControlados } from '../engine/objetivos.js';
 import { SHOT_KINDS, judgeShot } from '../engine/shots.js';
-import { clampPath, nearestFree, planRoute, useBase } from '../engine/movement.js';
+import { NAVVER, clampPath, nearestFree, planRoute, useBase } from '../engine/movement.js';
+import { NAV_R } from '../engine/grid.js';
 import { foesNear } from '../engine/engage.js';
-import { threatMap, threatsAt } from '../engine/threat.js';
+import { threatMapPasos, threatsAt } from '../engine/threat.js';
 import { effMove, isInjured } from '../engine/dice.js';
 import { combate, disparo } from '../game/probabilidades.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
@@ -131,8 +132,9 @@ export function mejorDisparo(op, x, y, mis = null) {
   return mejor;
 }
 
-// Posiciones a las que `op` llega con un movimiento (rutas reales, con escalada si se puede)
-function destinos(op, tipo, cache) {
+// Posiciones a las que `op` llega con un movimiento (rutas reales, con escalada si se puede). Generador: cada `yield` es un
+// punto en el que la interfaz puede respirar (decidirActivacionPoco)
+function* destinos(op, tipo, cache) {
   const allow = tipo === "charge" ? effMove(op) + 2 : tipo === "dash" ? 3 : effMove(op);
   const hi = tipo === "dash" ? -1 : allow;   // correr no trepa
   const R = opR(op);
@@ -151,6 +153,7 @@ function destinos(op, tipo, cache) {
     if (d <= allow) metas.push([o.x, o.y]);
   }
   for (const [mx, my] of metas) {
+    yield;
     const gx = Math.min(BW - R, Math.max(R, mx)), gy = Math.min(BH - R, Math.max(R, my));
     const p = nearestFree(gx, gy, op.id, 0);
     if (!p) continue;
@@ -234,12 +237,14 @@ export function valorRomper(op, e, x = op.x, y = op.y) {
 // ctx.corredor: este agente tiene el papel de ir a ganar objetivos (decidirActivacion): acercarse vale el triple, teme la
 // mitad el riesgo de avanzar, y disparar quieto o esconderse lejos de los objetivos le vale poco.
 // ctx.mis: la misión que ve su bando (valorMision, bonoBaja, metaDe); sin ella, solo objetivos y bajas.
-export function planesDe(op, rng = Math.random, ctx = {}) {
+export const planesDe = (op, rng = Math.random, ctx = {}) => deCorrido(planesPasos(op, rng, ctx));
+function* planesPasos(op, rng, ctx) {
   const planes = [];
   if (!op.alive || !op.ready) return planes;
   const corre = !!ctx.corredor, kA = corre ? 3 : 1, kR = corre ? 0.5 : 1, mis = ctx.mis || null;
   const pa = op.ap ?? op.apl;   // PA que le quedan (al activarse, su LPA)
-  const mapa = (() => { try { return threatMap(op); } catch (e) { return null; } })();
+  let mapa = null;
+  try { mapa = yield* threatMapPasos(op); } catch (e) { /* sin mapa de amenazas: no cuenta el riesgo */ }
   const comoTrabado = { ...op, order: "engage" };
   const ruido = () => PESOS.azar * (rng() - 0.5);
 
@@ -269,7 +274,8 @@ export function planesDe(op, rng = Math.random, ctx = {}) {
   if (!cerca.length && op.apl >= 1) {
     const vistos = new Set(), meta = metaDe(op, mis);
     let avance = null;   // el mejor "reposicionarse y correr hacia la meta" (uno por agente: correr cuesta pensarlo)
-    for (const p of destinos(op, "reposition", vistos)) {
+    for (const p of yield* destinos(op, "reposition", vistos)) {
+      yield;
       const rg0 = riesgo(mapa, p.x, p.y), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, p.x, p.y), obj = vo.obj, ac = valorAcercar(op, meta, p.x, p.y) * kA;
       if (meta && !obj && op.apl >= 2 && (!avance || ac > avance.ac)) avance = { p, ac };
       const d = op.apl >= 2 ? mejorDisparo(op, p.x, p.y, mis) : null;
@@ -287,6 +293,7 @@ export function planesDe(op, rng = Math.random, ctx = {}) {
     }
     // avanzar: reposicionarse y correr hacia un objetivo lejano (2 PA)
     if (avance) {
+      yield;
       const q = correrHacia(op, meta, avance.p.x, avance.p.y);
       if (q) {
         const rg0 = riesgo(mapa, q.x, q.y), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, q.x, q.y);
@@ -304,6 +311,7 @@ export function planesDe(op, rng = Math.random, ctx = {}) {
     useBase(R);
     for (const e of OPS) {
       if (!e.alive || e.team === op.team || dist(op.x, op.y, e.x, e.y) > allow + R + opR(e) + CTRL) continue;
+      yield;
       const a = Math.atan2(op.y - e.y, op.x - e.x), g = R + opR(e) + 0.4;
       const p = nearestFree(e.x + Math.cos(a) * g, e.y + Math.sin(a) * g, op.id, 0, 0.6);
       if (!p || opGap({ ...op, x: p[0], y: p[1] }, e) > CTRL) continue;
@@ -343,10 +351,38 @@ export function corredoresDe(team) {
   return new Set(libres.sort((a, b) => cerca(a) - cerca(b)).slice(0, n).map(o => o.id));
 }
 // `mis`: la misión que ve su bando (contextoIA, src/ui/misionjuego.js), o null
-export function decidirActivacion(team, rng = Math.random, excluir = [], mis = null) {
+export const decidirActivacion = (team, rng = Math.random, excluir = [], mis = null) => deCorrido(decidirPasos(team, rng, excluir, mis));
+function* decidirPasos(team, rng, excluir, mis) {
   let mejor = null;
   const corredores = corredoresDe(team);
   for (const op of OPS.filter(o => o.alive && o.team === team && o.ready && !excluir.includes(o.id)))
-    for (const p of planesDe(op, rng, { corredor: corredores.has(op.id), mis })) if (!mejor || p.puntos > mejor.puntos) mejor = p;
+    for (const p of yield* planesPasos(op, rng, { corredor: corredores.has(op.id), mis })) if (!mejor || p.puntos > mejor.puntos) mejor = p;
   return mejor;
+}
+
+/* ---------- pensar de corrido o por trozos ----------
+ * El cálculo es un generador: de corrido (pruebas, sugerir) o cediendo el hilo cada pocos ms para no congelar la pantalla. Los
+ * dos caminos hacen lo mismo en el mismo orden (también los números al azar), así que deciden lo mismo. */
+function deCorrido(g) { let r; do r = g.next(); while (!r.done); return r.value; }
+// un respiro para la página: un mensaje vuelve antes que setTimeout (que espera 4 ms o más) y deja pintar y atender toques
+const respiro = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
+// Lo que mira la IA para decidir: si cambia mientras piensa (deshacer, otro mapa…), lo pensado ya no vale
+const firmaMesa = () => NAVVER + "|" + JSON.stringify(OPS) + "|" + JSON.stringify(OBJECTIVES);
+// Como decidirActivacion, pero en trozos de unos `ms` milisegundos. Una promesa con el mismo plan.
+export async function decidirActivacionPoco(team, rng = Math.random, excluir = [], mis = null, ms = 12) {
+  for (let intento = 0; intento < 3; intento++) {
+    const firma = firmaMesa(), g = decidirPasos(team, rng, excluir, mis);
+    let t = performance.now();
+    for (;;) {
+      const r = g.next();
+      if (r.done) return r.value;
+      if (performance.now() - t < ms) continue;
+      const base = NAV_R;         // quien dibuje entre medias puede cambiar la peana con la que se calculan las rutas
+      await respiro();
+      if (firmaMesa() !== firma) break;
+      useBase(base);
+      t = performance.now();
+    }
+  }
+  return decidirActivacion(team, rng, excluir, mis);   // la mesa no se está quieta: de una vez
 }
