@@ -1,5 +1,5 @@
 /**
- * El sprite de una habilidad (ardid, regla de agente, táctica o acción única): src/assets/ui/ardides.png, una sola hoja que
+ * El sprite de una habilidad (ardid, regla de agente, táctica o acción única): src/assets/ui/ardides.webp, una sola hoja que
  * genera scripts/ardides-sprites.mjs. El mismo icono cambia de colores y de fondo según la facción.
  * Las que aún no tienen dibujo llevan el emblema de su comando en el mismo marco (.sprite.sin en src/ardides.css).
  */

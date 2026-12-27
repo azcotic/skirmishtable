@@ -1,4 +1,4 @@
-// Generado por scripts/ardides-sprites.mjs: el lugar de cada sprite en src/assets/ui/ardides.png (no editar a mano).
+// Generado por scripts/ardides-sprites.mjs: el lugar de cada sprite en src/assets/ui/ardides.webp (no editar a mano).
 export const COLUMNAS = 8, FILAS = 6;
 export const SPRITES = {
  "am": {
