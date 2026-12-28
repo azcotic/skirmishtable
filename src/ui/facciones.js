@@ -105,7 +105,7 @@ export function pantallaFaccion(estado) {
   const ant = lista[(estado.idx - 1 + n) % n], sig = lista[(estado.idx + 1) % n];
   // selector rápido: el retrato redondo de cada equipo (battlekit) o, si no hay, su emblema
   const puntos = lista.map((x, k) => { const r = retratoCirculoDe(x);
-    return `<button class="fc-mini${k === estado.idx ? ' ahora' : ''}" data-a="faccion:${k}" aria-label="${esc((comandoPorId(x) || {}).nombre || x)}">${emblema(x, 'fc-emb')}${r ? `<img class="fc-mini-img" alt="" src="${r}" onerror="this.remove()">` : ''}</button>`; }).join('');
+    return `<button class="fc-mini${k === estado.idx ? ' ahora' : ''}" data-a="faccion:${k}" aria-label="${esc((comandoPorId(x) || {}).nombre || x)}">${emblema(x, 'fc-emb')}${r ? `<img class="fc-mini-img" alt="" src="${r}" onerror="this.remove()">` : ''}${emblemaDe(x) || r ? '' : `<span class="fc-ini" style="background:${COLOR[x] || '#555'}">${esc(iniciales((comandoPorId(x) || {}).nombre || x))}</span>`}</button>`; }).join('');
   const cuerpo = `<div class="fc eq${estado.lado}">
     <div class="fc-pista">${tarjeta(ant, 'izq', estado)}${tarjeta(id, 'centro', estado)}${tarjeta(sig, 'der', estado)}</div>
     <div class="fc-minis" role="tablist">${puntos}</div></div>`;
