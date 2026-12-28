@@ -30,7 +30,7 @@ import { hayVisionario, objetivosEnvenenables, puntosClarividencia, usadaEsePI }
 import { KACHIVACHEZ, costeBrecha, esOrkorraso, kachivacheLibre, puntoBrecha } from './kommandos.js';
 
 export const UNICAS = {
-  // Equipo universal (src/ui/objetos.js): Reabastecerse en el depósito (0 PA) y Mover con la barricada portátil (1 PA)
+  // Equipo universal (src/ui/objetos.js): Recarga de munición en el depósito (0 PA) y Moverse con barricada (1 PA)
   reabastecer: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, equipo: true },
   moverBarricada: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, equipo: true },
   proteccionDestino: { pa: 1, objetivo: 'amigo', alcance: null, duradera: true },
@@ -47,13 +47,13 @@ export const UNICAS = {
   optica: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true },
   // Marines de Plaga (src/game/plaga.js): Miasma venenoso y Vitalidad pútrida (psíquicas) y Mayal giratorio (cuenta como Combatir)
   miasmaVenenoso: { pa: 1, objetivo: 'enemigo', alcance: 7, plaga: true },
-  vitalidadPutrida: { pa: 1, objetivo: 'amigo', alcance: 3, unaPorPI: true, plaga: true },
+  vitalidadPutrida: { pa: 1, objetivo: 'amigo', propio: true, alcance: 3, unaPorPI: true, plaga: true },
   mayalGiratorio: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, plaga: true, combate: true },
-  // Orkomandos (src/game/kommandos.js): Apoyo (+1 LPA a un Orkomando amigo; no como reacción), ¡Dakka a toda mecha! (Correr y
+  // Orkomandos (src/game/kommandos.js): Apoyo (+1 LPA a un Orkomando amigo; ¡Manoz a la obra!, no como reacción), ¡Dakka a toda mecha! (Correr y
   // Disparar libres; no en zona de control ni con orden de ocultarse), Abrir brecha (marcador de Brecha junto al terreno; 1 PA
   // menos si ya se reposicionó o cargó) y Gancho pa' trepar (cuenta como Reposicionarse: se redespliega junto a un punto de terreno)
   manozALaObra: { pa: 1, objetivo: 'amigo', alcance: 6, kommandos: true, apoyo: true, noReaccion: true, excluir: ['garrapatoBomba'] },
-  ezkuchadme: { pa: 1, objetivo: 'amigo', alcance: 6, kommandos: true, apoyo: true, noReaccion: true, excluir: ['garrapatoBomba'] },
+  ezkuchadme: { pa: 1, objetivo: 'amigo', alcance: 6, kommandos: true, apoyo: true, excluir: ['garrapatoBomba'] },
   dakkaATodaMecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true, noOculto: true },
   abrirBrecha: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true },
   ganchoPaTrepar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, kommandos: true },
@@ -63,7 +63,7 @@ export const UNICAS = {
   tanidoGong: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, fellgor: true },
   golpeCircular: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, fellgor: true },
   incitarFuria: { pa: 1, objetivo: 'amigo', alcance: 3, excluir: ['chaman', 'cuernoferreo'], fellgor: true },
-  rejuvenecimiento: { pa: 1, objetivo: 'amigo', alcance: 6, herido: true, sinFuria: true, fellgor: true },
+  rejuvenecimiento: { pa: 1, objetivo: 'amigo', propio: true, alcance: 6, herido: true, sinFuria: true, fellgor: true },
   torbellinoCuchillas: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, fellgor: true },
   ataqueContundente: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, libre: true, fellgor: true },
   capaOscuridad: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, fellgor: true },
@@ -95,17 +95,19 @@ export const UNICAS = {
   // Sacerdotes de los Saurios de Lustria: `sl` (textos en T.unicasSL), `sacerdote` (el Asterismo Tepok suma 3″ al
   // alcance), `solo` (palabras de agente que puede recibirla), `herido` (solo a quien tenga heridas perdidas)
   luzChotec: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['saurio', 'kroxigor'], herido: true },
+  // `propio`: también puede elegirse a sí mismo (un agente siempre se ve y está a la distancia que sea de sí mismo: Reglas básicas).
   // Círculo Canóptico (src/game/canoptico.js, src/ui/canoptico.js). `matriz`: además del alcance y la vista, vale un objetivo que
-  // esté en la matriz de nodos de obeliscos del bando si el agente también lo está (alternativasUnica). `solo: ['canoptico']`:
+  // esté en la matriz de nodos de obeliscos del bando si el agente también lo está (Control canóptico y Brecha molecular: si el
+  // objetivo está en ella y el agente lo ve, esté donde esté) (alternativasUnica). `solo: ['canoptico']`:
   // solo constructos (no el Geomante).
   perturbacionGeomantica: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, canoptico: true },
   controlCanoptico: { apoyo: true, pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, solo: ['canoptico'], noReaccion: true, canoptico: true },
-  brechaMolecular: { apoyo: true, pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, canoptico: true },
+  brechaMolecular: { apoyo: true, pa: 1, objetivo: 'amigo', propio: true, alcance: 6, matriz: true, canoptico: true },
   // Manipulador de matriz (equipo): 0 PA, también en zona de control (`libre`); la ofrecen unicasExtra a los agentes del Círculo
   manipuladorMatriz: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, libre: true, canoptico: true },
   sobrecarga: { pa: 1, objetivo: 'amigo', alcance: 3, matriz: true, solo: ['canoptico'], canoptico: true },
   sobrecargaCraneal: { pa: 1, objetivo: 'enemigo', alcance: 3, matriz: true, canoptico: true },
-  hazNanoescarabajos: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, herido: true, canoptico: true },
+  hazNanoescarabajos: { pa: 1, objetivo: 'amigo', propio: true, alcance: 6, matriz: true, herido: true, canoptico: true },
   // Aguijones Alados Véspid (src/game/vespid.js, src/ui/vespid.js). Casco de comunión: un amigo a 3″ hace ya una acción de misión;
   // Asalto con antorcha celeste: volar y quemar la franja recorrida; Ocelos y Vuelo raudo: ardides de tiroteo (1 PM) que se usan antes
   // de actuar, por eso salen como botones
@@ -182,14 +184,15 @@ const conDescuento = (op, id) => !!UNICAS[id].mision && descuentoMision.some(f =
 export const paUnica = (op, id) => Math.max(0, (id === 'abrirBrecha' ? costeBrecha(op) : UNICAS[id].pa) + paExtraUnica.reduce((a, f) => a + (f(op, id) || 0), 0)
   - (conDescuento(op, id) ? 1 : 0));
 
-// Otra forma de llegar al objetivo, sin alcance ni vista (la matriz del Círculo Canóptico): (agente, objetivo, id) => true
+// Otra forma de llegar al objetivo, además de alcance y vista (la matriz del Círculo Canóptico; blanco válido del Miasma venenoso):
+// (agente, objetivo, id) => true
 export const alternativasUnica = [];
 // Requisito propio de una acción sobre su objetivo: { [id]: (agente, objetivo) => bool }
 export const filtrosUnica = {};
 // Los agentes a los que se puede dirigir; `ven(a, b)` dice si a ve a b (lo presta la interfaz)
 export function objetivosUnica(op, id, ops, ven) {
   const u = UNICAS[id], r = alcanceUnica(op, id);
-  const alt = o => !!u.matriz && alternativasUnica.some(f => f(op, o, id));
+  const alt = o => o.id === op.id || alternativasUnica.some(f => f(op, o, id));
   return ops.filter(o => o.alive && o.deployed !== false && (u.propio || o.id !== op.id)
     && (u.objetivo === 'cualquiera' ? true : u.objetivo === 'amigo' ? o.team === op.team && (KINDS[o.kind] || {}).comando === (KINDS[op.kind] || {}).comando : o.team !== op.team)
     && (alt(o) || ((r == null || opGap(op, o) <= r + 1e-9) && (u.sinVista || ven(op, o))))
@@ -220,14 +223,13 @@ export function puedeUnica(op, id, ops, tray) {
   if (u.noOcultarse && op.order === 'conceal') return no('ocultarse');
   if ((op.ap ?? op.apl) < paUnica(op, id)) return no('sinPA');
   if (op.reaccion && paUnica(op, id) > 1) return no('sinPA');   // reaccionando, solo acciones de 1 PA
-  if (op.reaccion && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // y distintas
+  if (!u.combate && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // ninguna acción se repite en la misma activación o reacción
   if (u.combate) {   // Mayal giratorio: cuenta como Combatir (se puede en zona de control, no con orden de ocultarse; Astartes: hasta 2)
     if (op.order === 'conceal') return no('ocultarse');
     const n = (op.used || []).filter(x => x === 'fight').length;
     if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
   } else if (!u.libre && !u.cg && !(u.mision && misionEnZona.some(f => f(op))) && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí; Manipulador de matriz también
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
-  if (u.mision && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // la misma acción de misión, una vez por activación
   if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray) && !bombaViruelas(op, id)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
@@ -237,10 +239,9 @@ export function puedeUnica(op, id, ops, tray) {
   if (id === 'premonicion') { if (puntosClarividencia(op.team) < 1) return no('sinClarividencia'); if (op.premonicionTP === tray.tp) return no('yaEsePI'); }
   if (id === 'envenenarObjetivo' && !objetivosEnvenenables(op).length) return no('sinObjetivosEnvenenar');
   if (id === 'imitacionDesconcertante' && (op.imitaciones || []).length >= 3) return no('yaUsadaTodas');
-  if (id === 'ataqueContundente' && (op.used || []).includes('unica:' + id)) return no('yaHecha');
   // Torbellino de cuchillas: es un Reposicionarse (libre): no en la misma activación que Cargar o Retroceder
   if (id === 'torbellinoCuchillas' && (op.used || []).some(u => u === 'charge' || u === 'fallBack')) return no('torbellinoMovido');
-  if (id === 'abrirBrecha') { if ((op.used || []).includes('unica:abrirBrecha')) return no('yaHecha'); if (!puntoBrecha(op)) return no('sinTerreno'); }
+  if (id === 'abrirBrecha' && !puntoBrecha(op)) return no('sinTerreno');
   if (id === 'ganchoPaTrepar') {   // cuenta como Reposicionarse: no tras Cargar o Retroceder, ni si ya se reposicionó
     const r = puede(op, 'reposition', ops);
     if (!r.ok) return no(r.motivo === 'sinPA' ? 'sinPA' : 'ganchoMovido');

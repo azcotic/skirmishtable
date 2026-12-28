@@ -447,6 +447,9 @@ dialog.ficha[open] { position: fixed; z-index: 45; margin: 0; inset: auto 0 0 0;
  * ===================================================================================================== */
 dialog.tirada.tarjeta { position: fixed; z-index: 70; margin: 0; inset: auto var(--seg-d) 0 var(--seg-i); width: auto; max-width: none;
   max-height: 46dvh; padding: 6px 10px calc(var(--seg-b) + 8px); border-radius: 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, .6); }
+/* con una pantalla abierta (.inicio, z-index 100: ardides de estrategia, misión…) la tarjeta va por encima; si no, quedaba tapada y no se podía tocar */
+body:has(#inicio:not([hidden])) dialog.tirada.tarjeta { z-index: 110; }
+body.decidiendo #inicio > * { pointer-events: none; }
 dialog.tirada.tarjeta[open] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; }
 dialog.tirada.tarjeta[open] > * { flex: 1 1 100%; margin: 0; min-width: 0; }
 dialog.tirada.tarjeta[open] > h2 { flex: 0 1 auto; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

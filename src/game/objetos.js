@@ -11,11 +11,11 @@
  * SUPUESTOS: medidas de las piezas (src/game/marcadores.js); la escalera deja la escalada en 1″ también cuando el motor
  * redondearía a 2″; si la ruta escala dos veces junto a escaleras, las dos cuestan 1″.
  */
-import { CTRL } from '../config.js';
+import { CTRL, OBJ_R } from '../config.js';
 import { dist, opR } from '../engine/geometry.js';
 import { C_FREE, C_LIGHT, C_MUEBLE, C_OVER, C_STEP, C_WALL, G, GRES, rehacerSuelo } from '../engine/grid.js';
 import { buildNav, setEscaleras } from '../engine/movement.js';
-import { BH, BW, DROPZONES } from '../engine/world.js';
+import { BH, BW, DROPZONES, OBJECTIVES } from '../engine/world.js';
 import { aZona, enTerritorio, geometria } from './misiones.js';
 import { TIPOS } from './marcadores.js';
 
@@ -85,7 +85,9 @@ export function motivoObjeto(tipo, x, y, rot, equipo, marcadores, { libre = fals
     }
   }
   if (CON_VOLUMEN.includes(tipo) && otros.some(o => CON_VOLUMEN.includes(o.tipo) && entreSegmentos(seg, extremos(o)) <= 2)) return 'cerca';
-  if (tipo === 'mina' && otros.some(o => dist(o.x, o.y, x, y) - (o.r || 0) - r <= 2)) return 'cerca';
+  // la mina, a más de 2″ de todo otro marcador (también los de objetivo); las barricadas y las escaleras son terreno, no marcadores
+  if (tipo === 'mina' && (otros.some(o => !CON_VOLUMEN.includes(o.tipo) && dist(o.x, o.y, x, y) - (o.r || 0) - r <= 2)
+    || (OBJECTIVES || []).some(o => dist(o.x, o.y, x, y) - OBJ_R - r <= 2))) return 'cerca';
   if (tipo === 'deposito' || tipo === 'comunicaciones') return null;
   const lim = tipo === 'escalera' ? 1 : 2;   // puertas y otro terreno accesible
   for (let i = 0; i <= 4; i++) if (celdasCerca(seg[0][0] + (seg[1][0] - seg[0][0]) * i / 4, seg[0][1] + (seg[1][1] - seg[0][1]) * i / 4, lim, (c, k) => G.acc[k] && c !== C_MUEBLE)) return 'accesible';

@@ -9,15 +9,16 @@
  * también devuelve los usos). Lo elegido se guarda en `op.granadas` ({ clave: usos permitidos }).
  *
  * Reglas (con nuestras palabras):
- *  - Aturdidora: enemigo visible a 6″ o menos; ese agente y los que estén a 1″ o menos de él tiran un D6 y
- *    con 3 o más pierden 1 de LPA hasta el final de su siguiente activación (misma mecánica que Aturdidora).
+ *  - Aturdidora: enemigo visible a 6″ o menos; ese agente y los que estén a 1″ o menos de él tiran un D6 y con 3 o más (2 o más si
+ *    son un blanco válido para quien la lanza: errata de noviembre de 2026) pierden 1 de LPA hasta el final de su siguiente
+ *    activación (misma mecánica que Aturdidora).
  *  - Humo: un marcador a 6″ o menos del agente, visible para él, con un área de 1″ de radio. Quien esté
  *    entero dentro cuenta como ofuscado para los agentes a más de 2″ (y al revés); al disparar a un enemigo
- *    entero dentro, Penetración 2 baja a 1 y Críticos de penetración 2 baja a 1. Al empezar el siguiente
+ *    entero dentro desde más de 2″, Penetración 2 baja a 1 y Críticos de penetración 2 baja a 1. Al empezar el siguiente
  *    punto de inflexión se tira 1D3: el humo se retira al completarse esas activaciones o al acabar ese punto
  *    de inflexión; si no, al acabar el punto de inflexión en que se tiró.
  *
- * Granadero Intercesor de Asalto (Ángeles de la Muerte, `esGranadero`): SUPUESTO a confirmar: tiene siempre
+ * Granadero Intercesor de Asalto (Ángeles de la Muerte) y Bombardero (Marines de Plaga: granada de plaga y perforante): tiene siempre
  * disponibles la granada frag y la perforante, aunque el comando no haya elegido Granadas explosivas, sin
  * límite de usos y sin gastar los usos del comando, y con +1 a Impactar con ellas (el arma lleva `granada: true`).
  *
@@ -68,8 +69,8 @@ export function repartirGranadas(ops, universalPorBando, repartoPorBando, faccio
     const g = {};
     o.weapons = o.weapons.filter(k => !esGranadaArma(k));
     const plaga = (KINDS[o.kind] || {}).comando === '3466172522', conPlaga = plaga && ((faccionPorBando || [])[o.team] || []).includes('granadasPlaga');
-    if (plaga && esGranadero(o)) {    // Bombardero: la perforante siempre y la de plaga si el comando la tiene, sin límite
-      o.weapons.push(ARMAS.perf); if (conPlaga) o.weapons.push(ARMA_PLAGA);
+    if (plaga && esGranadero(o)) {    // Bombardero: la perforante y la de plaga siempre, aunque el comando no las lleve, sin límite
+      o.weapons.push(ARMAS.perf, ARMA_PLAGA);
       continue;
     }
     if (esGranadero(o)) { for (const k of ARMAS_GRANADA) o.weapons.push(k); continue; }   // sin límite y sin elegirlas
@@ -83,13 +84,13 @@ export function repartirGranadas(ops, universalPorBando, repartoPorBando, faccio
   }
 }
 
-// Aturdidora: el blanco y los agentes a 1″ o menos de él tiran un D6; con 3 o más quedan aturdidos.
-// Devuelve [{ op, dado, aturdido }]
-export function chequeoAturdimiento(blanco, ops, die) {
+// Aturdidora: el blanco y los agentes a 1″ o menos de él tiran un D6; con 3 o más quedan aturdidos (con 2 o más si son un
+// blanco válido para quien la lanza: `valido(o)`, lo presta la interfaz). Devuelve [{ op, dado, min, aturdido }]
+export function chequeoAturdimiento(blanco, ops, die, valido = () => false) {
   const cerca = ops.filter(o => o.alive && o.deployed !== false && o.id !== blanco.id && opGap(o, blanco) <= RADIO_ATURDIDORA + 1e-9);
   return [blanco, ...cerca].map(o => {
-    const dado = die();
-    return { op: o, dado, aturdido: dado >= 3 && aturdir(o, ['Stun'], 1) };
+    const dado = die(), min = valido(o) ? 2 : 3;
+    return { op: o, dado, min, aturdido: dado >= min && aturdir(o, ['Stun'], 1) };
   });
 }
 

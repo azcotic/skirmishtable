@@ -7,38 +7,38 @@
  * - Contagio: un enemigo contagiado (con ficha de Veneno de este bando a 3″ o menos de un Marine de Plaga amigo y
  *   visible, o a 3″ o menos de un Portaicono amigo y visible; la visibilidad vale en cualquier sentido) tiene
  *   -2″ de Movimiento e Impactar 1 peor (no se acumula con estar lesionado). Con el Icono del contagio (un Portaicono
- *   en el territorio rival) cuesta 0 PM. SUPUESTO: el territorio rival es la mitad de la mesa más cercana a la zona
- *   de descenso enemiga.
- * - Lentos y mortíferos: armas con Incesante al disparar o combatir si no se movió (SUPUESTO: no hizo ninguna acción de
- *   movimiento en la activación; aún no medimos si se movió 3″ o menos) y siempre al contraatacar.
+ *   en el territorio rival) cuesta 0 PM. El territorio rival es la mitad de la mesa más cercana a la zona de descenso enemiga.
+ * - Lentos y mortíferos: armas con Incesante al disparar o combatir en una activación (no en una reacción) en la que no se haya
+ *   movido más de 3″ (op.movido), y siempre al contraatacar.
  * - Nube de moscas: marcador (tipo 'nube' de tray.marcadores, 1″ de radio) que ofusca a los Marines de Plaga amigos enteros dentro frente a
  *   tiradores a más de 3″; se retira al empezar el siguiente punto de inflexión.
  * - Nurgletes: un enemigo a 3″ o menos de un Marine de Plaga amigo (7″ si tiene ficha) resta 1 de LPA hasta el final de su
  *   siguiente activación (la misma mecánica de Aturdidora, que no se acumula).
  * Ardides de tiroteo (src/game/disparadores.js): Veneno virulento, Final ponzoñoso (momento 'incapacitado'), Robustez
- *   enfermiza (efecto 'robustez' hasta el final de la activación del atacante) y Maldición de la podredumbre (solo al
- *   disparar y al combatir, también contra los dados de ataque del rival al contraatacar).
+ *   enfermiza (efecto 'robustez' hasta el final de la activación del atacante) y Maldición de la podredumbre (al disparar y al
+ *   combatir en su activación, no al contraatacar). Veneno virulento también se ofrece antes de Disparar o Combatir, para que
+ *   el blanco ya tenga la ficha al empezar la acción (Tóxica).
  * Equipo de facción (tray.equipoFaccion[bando]): campanas, granadasPlaga (src/game/granadas.js), municionPlaga, ventilacion
  *   (panels.js, comprobarVenenoPlaga).
  */
 import { ajustesArma, ajustesDefensa, d6, danarVida, empeoraImpactar, ignoraLesion, reduceMove, reglasOp } from '../engine/dice.js';
-import { aturdir, danarAgente, quitarAturdido } from '../engine/efectos.js';
+import { alPerderHeridas, aturdir, danarAgente, quitarAturdido } from '../engine/efectos.js';
 import { opGap } from '../engine/geometry.js';
 import { BH, BW, OPS, DROPZONES } from '../engine/world.js';
 import { distanciaAZona } from '../engine/deploy.js';
-import { ofuscado } from '../engine/shots.js';
+import { SHOT_KINDS, judgeShot, ofuscado } from '../engine/shots.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { esArmaBolter } from '../data/teams/index.js';
-import { aplicarToxica, claveDe, darVeneno, esPlaga, tieneVeneno, venenoDe } from '../game/plaga.js';
+import { aplicarToxica, bendicion, claveDe, darVeneno, esPlaga, lento, tieneVeneno, venenoDe } from '../game/plaga.js';
 import { dentroDeHumo, esGranadero } from '../game/granadas.js';
 import { marcadoresDe, nuevoMarcador } from '../game/marcadores.js';
-import { efectoEn } from '../game/unicas.js';
+import { alternativasUnica, efectoEn } from '../game/unicas.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
 import { ven } from './ardides.js';
 import { state } from '../state.js';
 
-export const COSTE_ARDID_PLAGA = 1;   // confirmar costo: las cartas no lo muestran
+export const COSTE_ARDID_PLAGA = 1;   // todo ardid cuesta 1 PM salvo que diga otra cosa (Reglas básicas)
 export const ARDID_P = {
   contagio: 'Contagio', lentos: 'Lentos y mortíferos', nube: 'Nube de moscas', nurgletes: 'Nurgletes',
   virulento: 'Veneno virulento', final: 'Final ponzoñoso', robustez: 'Robustez enfermiza', maldicion: 'Maldición de la podredumbre',
@@ -67,8 +67,18 @@ ajustesDefensa.push((dfn, b, w) => {
   return crit === dfn.crit && norm === dfn.norm ? null : { crit, norm, nota: 'fortaleza' };
 });
 
+// Bendición del Abuelo también con el daño que no sale de una tirada de ataque (Veneno, Miasma, Mayal, minas…). Las tiradas las
+// cuenta panels.js (efectosPlaga). En línea no se aplica (cambiaría heridas del otro bando).
+let enLinea = () => false;
+export const conectarBendicion = f => { enLinea = f; };
+alPerderHeridas.push((op, n) => {
+  if (!tray || enLinea() || !tieneVeneno(op)) return;
+  for (const c of bendicion(OPS, op, n, tray.tp)) registro(T.plaga.logBendicion(c.op.name, c.curadas));
+});
+// Miasma venenoso: además de los enemigos visibles a 7″ o menos, cualquiera que sea un blanco válido, sin importar la distancia
+alternativasUnica.push((op, o, id) => id === 'miasmaVenenoso' && !!SHOT_KINDS[judgeShot({ x: op.x, y: op.y, z: op.z || 0, team: op.team, op }, o).kind].valid);
+
 /* ---------- armas: Tóxica, Granadero, Munición de plaga, Lentos y mortíferos ---------- */
-const MOVER = ['reposition', 'dash', 'fallBack', 'charge'];
 ajustesArma.push((w, a, b, modo) => {
   if (!w || !a) return w;
   let x = aplicarToxica(w, a, b);
@@ -79,7 +89,7 @@ ajustesArma.push((w, a, b, modo) => {
     if (w.type === 'R' && equipo(a.team, 'municionPlaga') && esArmaBolter(w))        // Munición de plaga: Severa y Veneno
       for (const r of ['Severe', 'Poison']) if (!tiene(r)) copia().rules.push(r);
     if (activo(a.team, ARDID_P.lentos) && !tiene('Ceaseless')
-      && (modo === 'contraataque' || ((modo === 'disparo' || modo === 'combate') && !(a.used || []).some(u => MOVER.includes(u)))))
+      && (modo === 'contraataque' || ((modo === 'disparo' || modo === 'combate') && !a.reaccion && lento(a))))
       copia().rules.push('Ceaseless');
   }
   return x;
@@ -118,7 +128,7 @@ const enTerritorioRival = op => {
   const propia = DROPZONES.find(d => d.team === op.team), rival = DROPZONES.find(d => d.team !== op.team);
   return !!propia && !!rival && distanciaAZona(op.x, op.y, rival) < distanciaAZona(op.x, op.y, propia);
 };
-// Lo que cuesta usar un ardid de estrategia: 1 PM (confirmar costo) los de Marines de Plaga; Contagio 0 con el Icono
+// Lo que cuesta usar un ardid de estrategia: 1 PM los de Marines de Plaga; Contagio 0 con el Icono
 export function costeEstrategia(lado, nombre, porDefecto = 1) {
   if (!ESTRATEGIA_PLAGA.includes(nombre)) return porDefecto;
   if (nombre === ARDID_P.contagio && plagaDe(lado).some(o => claveDe(o) === 'portaicono' && enTerritorioRival(o))) return 0;
@@ -160,12 +170,13 @@ export const objetivosNurgletes = lado => OPS.filter(o => o.alive && o.deployed 
 export async function usarNurgletes(lado) {
   const objetivos = objetivosNurgletes(lado);
   if (!objetivos.length) return false;
-  const id = await elegirOpcion({ titulo: ARDID_P.nurgletes, quien: T.plaga.quien(lado), texto: T.ardidDesc[ARDID_P.nurgletes], porDefecto: objetivos[0].id,
-    opciones: objetivos.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}`, detalle: `${o.wounds}/${o.maxW} H` })) });
-  const t = objetivos.find(o => o.id === id) || objetivos[0];
-  aturdir(t, ['Stun'], 1);
-  tray.nurglete = { ...(tray.nurglete || {}), [lado]: t.id };
-  registro(T.plaga.logNurgletes(t.name));
+  const id = await elegirOpcion({ titulo: ARDID_P.nurgletes, quien: T.plaga.quien(lado), texto: T.ardidDesc[ARDID_P.nurgletes], porDefecto: null,
+    opciones: [...objetivos.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}`, detalle: `${o.wounds}/${o.maxW} H` })), { id: null, etiqueta: T.plaga.nurgletesVolver }] });
+  const t = objetivos.find(o => o.id === id);
+  if (!t) return false;              // volvió atrás: quien lo pidió devuelve los PM
+  const ok = aturdir(t, ['Stun'], 1);
+  tray.nurglete = { ...(tray.nurglete || {}), [lado]: ok ? t.id : null };
+  registro(ok ? T.plaga.logNurgletes(t.name) : T.plaga.logNurgletesNada(t.name));
   return true;
 }
 export function quitarNurgletes(lado) {
@@ -178,12 +189,13 @@ export function quitarNurgletes(lado) {
 // Veneno virulento: un enemigo a 3″ o menos, o a 7″ o menos y visible, recibe una ficha
 const objetivosVirulento = op => OPS.filter(o => o.alive && o.deployed !== false && o.team !== op.team && !tieneVeneno(o)
   && (opGap(op, o) <= 3 + 1e-9 || (opGap(op, o) <= 7 + 1e-9 && ven(op, o))));
-for (const momento of ['inicioActivacion', 'finActivacion', 'reaccion']) registrarDisparador({
+// (al ir a Disparar o Combatir, 'elegirBlanco' trae a: quien ataca, b: su blanco, que se propone primero)
+for (const momento of ['inicioActivacion', 'elegirBlanco', 'finActivacion', 'reaccion']) registrarDisparador({
   id: 'virulento-' + momento, ardid: ARDID_P.virulento, momento, coste: () => COSTE_ARDID_PLAGA,
-  quien: ctx => ctx.op.team,
-  condicion: ctx => esPlaga(ctx.op) && ctx.op.alive && objetivosVirulento(ctx.op).length > 0,
+  quien: ctx => (ctx.op || ctx.a).team,
+  condicion: ctx => { const op = ctx.op || ctx.a; return esPlaga(op) && op.alive && objetivosVirulento(op).length > 0; },
   efecto: async ctx => {
-    const op = ctx.op, lista = objetivosVirulento(op);
+    const op = ctx.op || ctx.a, lista = objetivosVirulento(op).sort((x, y) => (y === ctx.b) - (x === ctx.b));
     const id = await elegirOpcion({ titulo: ARDID_P.virulento, quien: op.name, texto: T.ardidDesc[ARDID_P.virulento], porDefecto: lista[0].id,
       opciones: lista.map(o => ({ id: o.id, etiqueta: `${o.id} ${o.name}`, detalle: `${o.wounds}/${o.maxW} H` })) });
     const t = lista.find(o => o.id === id) || lista[0];
@@ -231,14 +243,13 @@ registrarDisparador({
     registro(T.plaga.logMaldicion(ctx.b.name, n) + (ctx.b.alive ? '' : T.heridas.incapacitado));
   },
 });
-// Maldición de la podredumbre (al combatir, también al contraatacar): tras tirar el rival sus dados de ataque, cada 3 le hace
+// Maldición de la podredumbre (al combatir, no al contraatacar): tras tirar el rival sus dados de ataque, cada 3 le hace
 // 1 de daño y ese dado no cuenta como éxito ni se puede repetir (se fija para Repetición de mando). ctx.k: el lado del Marine de Plaga.
-const rivalDe = ctx => ctx.k === 0 ? ctx.b : ctx.a;
-const propioDe = ctx => ctx.k === 0 ? ctx.a : ctx.b;
+const rivalDe = ctx => ctx.b, propioDe = ctx => ctx.a;
 registrarDisparador({
   id: 'maldicion-combate', ardid: ARDID_P.maldicion, momento: 'trasAtaqueCombate', coste: () => COSTE_ARDID_PLAGA,
   quien: ctx => propioDe(ctx).team,
-  condicion: ctx => esPlaga(propioDe(ctx)) && propioDe(ctx).alive && rivalDe(ctx).alive && alcanceMaldicion(propioDe(ctx), rivalDe(ctx))
+  condicion: ctx => ctx.k === 0 && esPlaga(propioDe(ctx)) && propioDe(ctx).alive && rivalDe(ctx).alive && alcanceMaldicion(propioDe(ctx), rivalDe(ctx))
     && ctx.lados[1 - ctx.k][2].dice.includes(3),
   efecto: ctx => {
     const j = 1 - ctx.k, [, op, roll, hit, w] = ctx.lados[j];

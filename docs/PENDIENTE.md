@@ -11,10 +11,12 @@ viejas** (p. ej. la Garra Némesis ya está hecha): comprobar en el código ante
   estuviera en el suelo (una sola altura por celda). Sus misiones nuevas no están en la app (se usa el mazo 2025).
 - [ ] Candidatos siguientes: Legión de los Condenados (mods `3862324754`, `3852513134`) y Peña de Noblez (`3851844456`, dos modelos en
   formato AssetBundle). Sus reglas oficiales en español ya están publicadas.
-- [ ] Contrastar los comandos ya hechos con sus PDF vigentes (varios cambiaron en octubre y diciembre de 2026). Hechos: Garra Némesis,
-  Ángeles de la Muerte y Exploradores Lobo.
-- [ ] Tormenta ejecutora (Exploradores Lobo) espera a Ponerse en guardia. La app no tiene asistencias en el combate: cuando las tenga,
-  Especialistas en asedios (Ángeles) las anula al rival.
+- [x] Contrastados con sus PDF vigentes (28/12/2026) los comandos oficiales y el equipo universal. Ojo: «Erratas anteriores» puede ser más viejo que
+  la carta; desempatan el PDF inglés y Wahapedia.
+- [ ] Tormenta ejecutora (Exploradores Lobo) espera a Ponerse en guardia.
+- [ ] Reglas básicas por ajustar: perder LPA durante la propia activación no quita PA; Castigadora y Desgarradora sobre un mismo dado; Severa no cambia
+  un dado de Certera; los secundarios de Área no heredan la cobertura mejorada; trepar suma todo y redondea una vez; saltar desde terreno aventajado.
+- [ ] Sin hacer: Reanimar e Hiperescudos se resuelven solos (Círculo Canóptico); la Brecha del Orkoriete vale para todos.
 - [ ] La computadora no lleva equipo y casi no usa ardides.
 - [ ] Cuatro pruebas e2e del teléfono fallan desde antes de la 1.12.0.
 
@@ -52,8 +54,7 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
   datos, Enviar datos, Descargar, Reiniciar, Despejar, Plantar estandarte, Plantar dispositivo, Recuperar, Explorar,
   Recoger marcador, Dejar marcador).
 - [ ] Misiones: arquetipos **por confirmar** en sus reglas de equipo: Aquelarre Disforme (puesto Buscar y destruir +
-  Reconocimiento), Expoliagores Impíos (Buscar y destruir + Infiltración), Círculo Canóptico (Reconocimiento + Seguridad),
-  Garra Némesis (Infiltración + Buscar y destruir).
+  Reconocimiento), Garra Némesis (Infiltración + Buscar y destruir).
 - [x] Misiones: marcas y marcadores de misión en la **mesa 3D** (aro de control, transmisión, chapitas, marcadores sueltos,
   guía de territorio y lo que lleva cada agente); el objetivo cargado sigue al agente en 2D y en 3D.
 - [ ] Células de energía: falta el límite de 6″ al recolocar a quien lleva un objetivo.
@@ -115,8 +116,9 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 
 - [x] Fichas de los 7 agentes, Astartes, Veneno (regla de arma y ficha), Tóxica, Asquerosamente resistentes, Fortaleza repugnante, Mayal giratorio, Miasma venenoso, Vitalidad pútrida, Bendición del Abuelo, los 8 ardides y el equipo de facción.
 - [x] Portador del icono: su LPA cuenta 1 más para controlar marcadores (`aplExtraObjetivo` en `src/game/plaga.js`, como el Portaicono de la Garra Némesis).
-- [ ] Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_PLAGA`, "confirmar costo").
-- Supuestos: la ficha de Veneno no se retira hasta que el agente queda incapacitado; el territorio rival (Icono del contagio) es la mitad de la mesa más cercana a la zona de descenso enemiga; Lentos y mortíferos cuenta "no se movió" como no haber hecho ninguna acción de movimiento; Bendición del Abuelo no se aplica en línea; Final ponzoñoso se ofrece tras cualquier tirada o acción que incapacite a un Marine de Plaga (no hay ventana en línea ni para la computadora); Nube de moscas y Nurgletes no viajan en partidas en línea.
+- [x] Los ardides cuestan 1 PM: confirmado, es el coste de todo ardid que no diga otra cosa (Reglas básicas).
+- [x] Contrastado con el PDF de octubre de 2026 (28/12/2026).
+- Supuestos: la ficha de Veneno no se retira hasta que el agente queda incapacitado; el territorio rival (Icono del contagio) es la mitad de la mesa más cercana a la zona de descenso enemiga; Bendición del Abuelo no se aplica en línea; Final ponzoñoso se ofrece tras cualquier tirada o acción que incapacite a un Marine de Plaga (no hay ventana en línea ni para la computadora); Nube de moscas y Nurgletes no viajan en partidas en línea.
 
 ## Orkomandos (`src/data/teams/kommandos.js`, `src/game/kommandos.js`, `src/ui/kommandos.js`)
 
@@ -137,9 +139,10 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 - [ ] Fichas de la guía (Explosivos, Dinamita, Arpón): no aportan nada visible por ahora.
 - [x] Prescindible: no cuenta para la operación de asesinato ni para las tácticas que miran bajas (Mártires, Dominación, Desbandada, Robar inteligencia, Barrer y despejar), y no puede ser enviado.
 - [ ] En línea siguen fuera: ¡Bum!, la ventana de No te parez al quedar aturdido, ¡Sssshhhh! y ¡Machakazloz! se ofrecen solo fuera de línea o al jugador local (sin ventana para el rival ni para la computadora).
-- Supuestos de esta tanda: ¡Bum! tira siempre 2D6 (la regla deja elegir 1D6 o 2D6); el Área de ¡Bum! no incluye al propio Garrapato (ya está fuera). Brecha: lo accesible vale para todos los agentes, no solo para los que estén a 1″ del marcador; el grosor se mide en horizontal o vertical sobre la rejilla de 0,1″; el marcador se coloca solo en el punto de terreno más cercano a la peana; "durante Cargar o Reposicionarse" se aproxima a "si ya se reposicionó o cargó en esta activación cuesta 1 PA menos" (sin seguir moviendo después); radio del marcador 0,5″ (confirmar). Gancho: no comprueba que desde el sitio nuevo se vea el punto; sobre un bloque de terreno solo se sube si es un piso (nivel) de la mesa. ¡Sssshhhh!: "no ser blanco válido" se mide desde donde está cada enemigo sin mirar el alcance de sus armas; los que están en zona de control enemiga no pueden (Correr no se permite ahí). ¡Machakazloz! se ofrece a cada bando por separado antes de puntuar el punto de inflexión. No te parez al quedar aturdido se pregunta una vez por agente y punto de inflexión.
+- Supuestos de esta tanda: ¡Bum! tira siempre 2D6 (la regla deja elegir 1D6 o 2D6); el Área de ¡Bum! no incluye al propio Garrapato (ya está fuera). Brecha: lo accesible vale para todos los agentes, no solo para los que estén a 1″ del marcador; el grosor se mide en horizontal o vertical sobre la rejilla de 0,1″; el marcador se coloca solo en el punto de terreno más cercano a la peana; "durante Cargar o Reposicionarse" se aproxima a "si ya se reposicionó o cargó en esta activación cuesta 1 PA menos" (sin seguir moviendo después); radio del marcador 0,5″ (confirmar). Gancho: sobre un bloque de terreno solo se sube si es un piso (nivel) de la mesa. ¡Sssshhhh!: "no ser blanco válido" se mide desde donde está cada enemigo sin mirar el alcance de sus armas; los que están en zona de control enemiga no pueden (Correr no se permite ahí). ¡Machakazloz! se ofrece a cada bando por separado antes de puntuar el punto de inflexión. No te parez al quedar aturdido se pregunta una vez por agente y punto de inflexión.
 - Confirmado con las reglas en español: Garrapato Bomba y Kanijo cuentan como media selección cada uno (marcados con * en la lista); orden de los tres perfiles del Akribillador pezado (oculto, inmóvil, barrido); el arma de puños se llama "Puñoz".
-- Supuestos a confirmar: costo de los ardides, 1 PM (`COSTE_ARDID_KOMMANDOS`; las cartas no lo muestran); Degolladorez conserva la orden de ocultarse al Cargar (la app normalmente la cambia a trabarse); Ezkondidoz quita el dado más bajo de los tirados; el nombre en español del Kanijo es "Kanijo Komando" (nombre de la tarjeta; la lista de composición dice "Kanijo").
+- Contrastado con el PDF de junio de 2026 (28/12/2026); los ardides cuestan 1 PM (Reglas básicas).
+- Supuestos a confirmar: Degolladorez conserva la orden de ocultarse al Cargar (la app normalmente la cambia a trabarse); Ezkondidoz quita el dado más bajo de los tirados; el nombre en español del Kanijo es "Kanijo Komando" (nombre de la tarjeta; la lista de composición dice "Kanijo").
 
 ## Exploradores Lobo / Wolf Scouts (`src/data/teams/exploradores-lobo.js`, `src/game/lobos.js`, `src/ui/lobos.js`)
 
@@ -222,8 +225,8 @@ Todas sus reglas tienen efecto. Supuestos y límites:
   verdad; se incapacitan después de puntuar la operación crítica del último PI.
 - [ ] Todas las ventanas nuevas (Temperamento violento, Emboscada, Marcas sangrantes, Sello del Caos, Filos giratorios, Salvaje, Gong de guerra y las tiradas de Golpe circular, Rejuvenecimiento y Cazacabezas fuera de la tirada) son solo fuera de línea; en línea la Furia asesina sí viaja con el disparo y el combate.
 - [ ] Modelo 3D del Combatiente: el mod de Steam (`3464059773`) no trae un modelo para él.
-- Costo en PM de los ardides: las cartas no lo muestran; hay 1 PM para todos (`COSTE_ARDID_FELLGOR`, "confirmar costo").
-- Supuestos a confirmar: con la ficha ganada, el agente queda con 1 herida (el texto no dice cuántas); Emboscada y Determinación temeraria siguen la fe de erratas (la carta impresa es la versión anterior); en Disparos desgarradores, "ese primer agente amigo" es el que dispara ahora; en Gong de guerra no cuenta el propio Pena de Muerte; en la regla de facción la acción del Vándalo se llama "Golpe de barrido" y en su hoja "Golpe circular" (se usa el de la hoja); un golpe cuenta para el "segundo golpe normal" solo si hace daño; Cazador sensorial usa un crítico si te queda alguno; Filos giratorios se ofrece siempre antes del primer dado y con la computadora se usa solo; Incitar furia no afecta a Putrecuerno (ignora cambios de LPA).
+- Contrastado con el PDF de octubre de 2026 (28/12/2026); los ardides cuestan 1 PM (Reglas básicas).
+- Supuestos a confirmar: con la ficha ganada, el agente queda con 1 herida (el texto no dice cuántas); Emboscada y Determinación temeraria siguen la carta vigente (las «erratas anteriores» del mismo PDF son más viejas); en Disparos desgarradores, "ese primer agente amigo" es el que dispara ahora; en la regla de facción la acción del Vándalo se llama "Golpe de barrido" y en su hoja "Golpe circular" (se usa el de la hoja); un golpe cuenta para el "segundo golpe normal" solo si hace daño; Cazador sensorial usa un crítico si te queda alguno; Filos giratorios se ofrece siempre antes del primer dado y con la computadora se usa solo; Incitar furia no afecta a Putrecuerno (ignora cambios de LPA).
 
 ## Caballeros Grises (comando casero v3.1, `src/data/teams/caballeros-grises.js`, `src/game/caballeros.js`, `src/ui/caballeros.js`)
 

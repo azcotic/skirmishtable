@@ -221,6 +221,8 @@ export function cleanOps(incoming, local) {
       fx: Array.isArray(o.fx) ? o.fx.filter(f => f && typeof f.id === "string" && /^[a-zA-Z]{1,24}$/.test(f.id) && opTeam(f.de) !== null && Number.isInteger(f.act))
         .slice(0, 8).map(f => ({ id: f.id, de: f.de, act: Math.max(0, Math.min(99, f.act)) })) : l.fx,
       activaciones: Number.isInteger(o.activaciones) ? Math.max(0, Math.min(99, o.activaciones)) : l.activaciones,
+      movido: typeof o.movido === "number" && o.movido > 0 ? Math.min(99, o.movido) : undefined, venenoAct: Number.isInteger(o.venenoAct) ? o.venenoAct : undefined,   // Marines de Plaga
+      drenado: Array.isArray(o.drenado) ? o.drenado.filter(s => s === 0 || s === 1).slice(0, 2) : undefined,   // Drenaalmas
       disparosBatalla: Number.isInteger(o.disparosBatalla) ? Math.max(0, Math.min(99, o.disparosBatalla)) : undefined,
       noParezTP: Number.isInteger(o.noParezTP) ? o.noParezTP : undefined, bumHecho: o.bumHecho ? true : undefined,
       usos: cleanUsos(o.usos),

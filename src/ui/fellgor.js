@@ -9,8 +9,8 @@
  *   (Triturador, en dice.js), Cazacabezas (Cuernoentrañas), Berserker (Triturador no dispara), Campeón (Cuernoentrañas combate dos
  *   veces), Salvaje (Triturador), Filos giratorios (Flujogrey), Gong de guerra (Pena de Muerte), Rejuvenecimiento (Chamán).
  * Ardides de estrategia (tray.ardides[bando], valen todo el punto de inflexión): Temperamento violento, Emboscada,
- *   Disparos desgarradores y Determinación temeraria. SUPUESTO: Emboscada y Determinación temeraria siguen la fe de erratas
- *   (la carta impresa es la versión anterior).
+ *   Disparos desgarradores y Determinación temeraria. Emboscada y Determinación temeraria siguen la carta vigente (octubre de 2026):
+ *   las «erratas anteriores» del mismo PDF son una versión más vieja.
  * Ardides de tiroteo (src/game/disparadores.js): Rabia salvaje, Furia animal, Asalto despiadado e Impulso sangriento.
  * Acciones y gambito: Capa de oscuridad (blancos válidos), Ataque contundente (disparo en zona de control), ¡Al ataque!.
  * Equipo de facción (tray.equipoFaccion[bando]): adornos, marcas, selloCaos, pintura.
@@ -40,7 +40,7 @@ export const ARDID_F = {
   asalto: 'Asalto despiadado', rabia: 'Rabia salvaje', furiaAnimal: 'Furia animal', impulso: 'Impulso sangriento',
 };
 export const ESTRATEGIA_FELLGOR = [ARDID_F.violento, ARDID_F.emboscada, ARDID_F.desgarradores, ARDID_F.determinacion];
-export const COSTE_ARDID_FELLGOR = 1;   // confirmar costo: las cartas no lo muestran
+export const COSTE_ARDID_FELLGOR = 1;   // todo ardid cuesta 1 PM salvo que diga otra cosa (Reglas básicas)
 
 let tray = null, registro = () => {}, esIA = () => false;
 export const conectarFellgor = (t, log, ia) => { tray = t; registro = log; if (ia) esIA = ia; };
@@ -121,9 +121,9 @@ ajustesArma.push((w, a, b, modo) => {
 });
 
 /* ---------- defensa: Determinación temeraria y Tañido de gong ---------- */
-// Determinación temeraria: al dispararle a un Expoliagor amigo usado, uno de sus dados de defensa es un éxito normal sin tirarlo
+// Determinación temeraria: al dispararle a un Expoliagor amigo usado que no puede guardar salvación por cobertura, uno de sus dados de defensa es un éxito normal sin tirarlo
 ajustesDefensa.push((dfn, b, w) => {
-  if (!b || !esFellgor(b) || b.ready || !w || w.type !== 'R' || !activo(b.team, ARDID_F.determinacion) || !(dfn.dice || []).length) return null;
+  if (!b || !esFellgor(b) || b.ready || !w || w.type !== 'R' || dfn.cover || !activo(b.team, ARDID_F.determinacion) || !(dfn.dice || []).length) return null;
   const dice = dfn.dice.slice(0, -1), c = clasificarDefensa(dice, effSave(b), dfn.cover);
   return { dice, crit: c.crit, norm: c.norm + 1, nota: 'determinacion' };
 });
@@ -158,12 +158,13 @@ export function textoPasosFellgor(pasos, a, b) {
 }
 
 /* ---------- ventanas en un combate (solo fuera de línea) ----------
- * Después de tirar los dados de ataque, en este orden: Temperamento violento (repetir todos), Emboscada (guardar un fallo como
- * éxito normal o un normal como crítico) y Marcas sangrantes (equipo: 1 de daño para repetir un dado). `roll.dice` cambia en el
- * lugar; devuelve true si cambió algo (el llamador vuelve a clasificar). k: 0 atacante, 1 defensor. */
+ * Después de tirar los dados de ataque, en este orden: Temperamento violento (repetir todos), Emboscada (guardar un éxito normal
+ * como crítico) y Marcas sangrantes (equipo: 1 de daño para repetir un dado). `roll.dice` cambia en el
+ * lugar; devuelve true si cambió algo (el llamador vuelve a clasificar). k: 0 atacante, 1 defensor. ya: los dados ya repetidos o
+ * sustituidos, que no se vuelven a repetir (comentario de reglas del equipo). */
 const si_no = (titulo, quien, texto, si) => elegirOpcion({ titulo, quien, texto, porDefecto: 'no',
   opciones: [{ id: 'si', etiqueta: si }, { id: 'no', etiqueta: T.fellgor.no }] });
-export async function ventanaCombateFellgor(op, k, roll, hit, w, die) {
+export async function ventanaCombateFellgor(op, k, roll, hit, w, die, ya = new Set()) {
   if (!tray || !esFellgor(op) || !op.alive || esIA(op.team)) return false;
   const F = T.fellgor;
   let cambio = false;
@@ -173,24 +174,18 @@ export async function ventanaCombateFellgor(op, k, roll, hit, w, die) {
     const c = roll.dice.filter(v => v !== 1 && v >= cd).length, n = roll.dice.filter(v => exito(v) && v < cd).length;
     return `${F.tusDados(roll.dice, hit, c, n)} ${texto}`;
   };
-  if (activo(op.team, ARDID_F.violento) && roll.dice.length && await si_no(ARDID_F.violento, op.name, conDados(F.violentoTexto), F.violentoSi) === 'si') {
-    roll.dice = roll.dice.map(() => die());
+  if (activo(op.team, ARDID_F.violento) && roll.dice.some((v, i) => !ya.has(i)) && await si_no(ARDID_F.violento, op.name, conDados(F.violentoTexto), F.violentoSi) === 'si') {
+    roll.dice = roll.dice.map((v, i) => ya.has(i) ? v : die()); roll.dice.forEach((v, i) => ya.add(i));
     registro(F.violentoLog(op.name)); cambio = true;
   }
   if (k === 0 && activo(op.team, ARDID_F.emboscada) && !op.furia && op.embAct === (op.activaciones || 0)) {
-    const fallo = roll.dice.findIndex(v => !exito(v)), normal = roll.dice.findIndex(v => exito(v) && v < cd);
-    const opciones = [];
-    if (fallo >= 0 && hit < cd) opciones.push({ id: 'fallo', etiqueta: F.emboscadaFallo });
-    if (normal >= 0) opciones.push({ id: 'normal', etiqueta: F.emboscadaNormal });
-    if (opciones.length) {
-      const id = await elegirOpcion({ titulo: ARDID_F.emboscada, quien: op.name, texto: conDados(F.emboscadaTexto), porDefecto: 'no',
-        opciones: [...opciones, { id: 'no', etiqueta: F.no }] });
-      if (id === 'fallo') { roll.dice[fallo] = Math.min(6, hit); registro(F.emboscadaLog(op.name, false)); cambio = true; }
-      else if (id === 'normal') { roll.dice[normal] = cd; registro(F.emboscadaLog(op.name, true)); cambio = true; }
+    const normal = roll.dice.findIndex(v => exito(v) && v < cd);
+    if (normal >= 0 && await si_no(ARDID_F.emboscada, op.name, conDados(F.emboscadaTexto), F.emboscadaNormal) === 'si') {
+      roll.dice[normal] = cd; registro(F.emboscadaLog(op.name)); cambio = true;
     }
   }
   if (equipo(op.team, 'marcas') && !(tray.marcas && tray.marcas[op.team] === tray.tp)) {
-    const fallo = roll.dice.findIndex(v => !exito(v));
+    const fallo = roll.dice.findIndex((v, i) => !exito(v) && !ya.has(i));
     if (fallo >= 0 && await si_no(F.marcasTitulo, op.name, conDados(F.marcasTexto), F.marcasSi) === 'si') {
       tray.marcas = tray.marcas || [null, null]; tray.marcas[op.team] = tray.tp;
       danarAgente(op, 1, die);
@@ -254,10 +249,10 @@ registrarDisparador({
 });
 
 /* ---------- Gong de guerra (Pena de Muerte) ----------
- * Un dado de ataque que va a hacer daño crítico a otro Expoliagor amigo a 3″ o menos de un Pena de Muerte sin ficha de Furia
- * asesina hace daño normal en su lugar (a decisión del jugador, con la ventana de daño). SUPUESTO: no cuenta el propio Pena
- * de Muerte (la hoja habla de "un agente ... a 3″ o menos de este agente"). */
-export const gongCerca = b => !!b && esFellgor(b) && OPS.some(g => vivo(g) && g.team === b.team && g.id !== b.id && claveDe(g) === 'penaDeMuerte'
+ * Un dado de ataque que va a hacer daño crítico a un Expoliagor amigo a 3″ o menos de un Pena de Muerte sin ficha de Furia
+ * asesina hace daño normal en su lugar (a decisión del jugador, con la ventana de daño). Vale también para el propio Pena de
+ * Muerte: un agente siempre está a cualquier distancia de sí mismo (Reglas básicas). */
+export const gongCerca = b => !!b && esFellgor(b) && OPS.some(g => vivo(g) && g.team === b.team && claveDe(g) === 'penaDeMuerte'
   && !g.furia && opGap(g, b) <= 3 + 1e-9);
 registrarDisparador({
   id: 'gong', ardid: 'Gong de guerra', momento: 'recibirDano', gratis: true,

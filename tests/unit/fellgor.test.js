@@ -282,6 +282,7 @@ describe('ardides de estrategia', () => {
     dom.ready = false;
     const r = resolverDisparo(what, w, 3, atk, dom, seq(1), [1, 1, 1]);
     expect(r.dfn.dice).toHaveLength(2); expect(r.dfn.norm).toBe(1);
+    expect(resolverDisparo({ ...what, cover: true }, w, 3, atk, dom, seq(1), [1, 1]).dfn.dice).toHaveLength(2);   // con salvación por cobertura, no
     expect(r.dmg).toBe(base.dmg - 3);
   });
   it('Disparos desgarradores: Incesante si otro Expoliagor disparó antes; Implacable con dos distintos', () => {

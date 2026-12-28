@@ -724,8 +724,8 @@ function elegir(v) {
       if (v === "plata") {              // Armadura de plata verdadera: elegir el agente
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
-        snapshot();
-        return elegirPlata(lado, TEAMNAME[lado]).then(() => { renderAll(); render(); });
+        snapshot(); cerrar();                 // con la mesa a la vista: la tarjeta quedaba debajo de esta pantalla
+        return elegirPlata(lado, TEAMNAME[lado]).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
       if (v === "tormenta") {           // Tormenta elemental: se coloca con un toque en el mapa y se vuelve a esta pantalla
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
@@ -889,7 +889,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, oDevolver); }
     if (n === ARDID_MX.sibilina && clave === "ardides" && juegaMX(lado)) { cerrar(); sibilina(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Mántifex
     if (n === ARDID_K.ssshhhh) { cerrar(); pedirSsshhhh(lado, oDevolver); }
-    if (n === ARDID_P.nurgletes) usarNurgletes(lado).then(() => { renderAll(); render(); });
+    if (n === ARDID_P.nurgletes) { cerrar(); usarNurgletes(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // con la mesa a la vista: la tarjeta quedaba debajo de esta pantalla
     if (n === ARDID.doctrina) { elegirDoctrina(lado, "devastadora"); if (guerraDoctrinas(lado, "devastadora")) logLine(T.doctrinas.guerra(TEAMNAME[lado])); }
     logLine(T.estrategia.logArdid(TEAMNAME[lado], n));
     // El destino es mi arma: los dos dados se lanzan después, con su botón (destino:tirar)

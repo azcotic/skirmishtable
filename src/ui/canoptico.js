@@ -13,17 +13,18 @@
  *   defensa de un mismo resultado. SUPUESTO: la app elige sola el resultado fallado que más se repite.
  * - Amplificación transdinámica: al disparar un agente del Círculo con la matriz interpuesta o al blanco en la matriz: Incesante.
  * - Drenaalmas: las armas de combate de un enemigo en la matriz, o que combate o contraataca contra un agente del Círculo en
- *   la matriz, tienen 1 menos en sus dos Daños (mínimo 2). SUPUESTO: se mira dónde está al combatir.
- * - Repulsión criptogravítica: PENDIENTE (el movimiento aún no cobra 1″ extra al entrar en la matriz).
+ *   la matriz, tienen 1 menos en sus dos Daños (mínimo 2). Si pasó por la matriz al moverse, lo conserva hasta el final de su
+ *   activación o reacción (op.drenado, pasarPorMatriz).
+ * - Repulsión criptogravítica: el primer movimiento de un enemigo dentro de la matriz en cada acción cuesta 1″ más.
  * Ardides de tiroteo:
  * - Estallido de escudos (recibirDano): ignora el daño de un dado normal contra un agente del Círculo en la matriz (o con la
  *   matriz interpuesta).
  * - Animar nodos de obeliscos: en lugar de activar a un agente, mueve los nodos hasta 6″ entre todos (se redondea cada
  *   movimiento a la pulgada); luego activa el rival. Con Nodos de obeliscos despiertos, 1D3 usos sin coste.
- * - Respuesta nodal y Esclavo para el sacrificio: PENDIENTES.
+ * - Respuesta nodal y Esclavo para el sacrificio: más abajo.
  * Equipo de facción: Ataúd de nanoescarabajos (1D3 heridas al activarse; panels.js), Cambiafases (una vez por punto de
- * inflexión, Penetración 1 menos al disparar al Geomante), Nodos de obeliscos despiertos. Manipulador de matriz: PENDIENTE.
- * Reglas de ficha: Firmeza, Constructo prescindible, Defensa agresiva, Destierro dimensional. Pendientes: Reanimar, Escabullirse
+ * inflexión, Penetración 1 menos al disparar al Geomante), Nodos de obeliscos despiertos, Manipulador de matriz.
+ * Reglas de ficha: Firmeza, Constructo prescindible, Defensa agresiva, Destierro dimensional, Reanimar, Escabullirse
  * incesantemente, Centinela armado, Control de nodo de obeliscos.
  */
 import { ajustesArma, repiteDefensaValor } from '../engine/dice.js';
@@ -34,13 +35,13 @@ import { dist, opGap, opR } from '../engine/geometry.js';
 import { aturdir, danarAgente } from '../engine/efectos.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { marcadoresDe, nuevoMarcador } from '../game/marcadores.js';
-import { alternativasUnica, unicasExtra } from '../game/unicas.js';
+import { UNICAS, alternativasUnica, unicasExtra } from '../game/unicas.js';
 import { enZonaDeControl } from '../game/acciones.js';
 import { validoEnCoberturaLigera } from '../engine/shots.js';
 import { nearestFree, useBase } from '../engine/movement.js';
 import { ven } from './ardides.js';
 import { ganchos } from './saurios-plan.js';
-import { darApoyo } from '../game/kommandos.js';
+import { darApoyo, terrenoEn } from '../game/kommandos.js';
 import { comandoPorId } from '../data/teams/index.js';
 import * as C from '../game/canoptico.js';
 import { T } from '../i18n/es.js';
@@ -49,7 +50,7 @@ import { state } from '../state.js';
 import { CTRL, OBJ_R, TEAMNAME, WPN } from '../config.js';
 import { esDeLaIA } from './control.js';
 
-export const COSTE_ARDID_CC = 1;   // confirmar costo: las cartas no lo muestran
+export const COSTE_ARDID_CC = 1;   // todo ardid cuesta 1 PM salvo que diga otra cosa (Reglas básicas)
 export const ARDID_C = {
   hiper: 'Hiperescudos', ampl: 'Amplificación transdinámica', repulsion: 'Repulsión criptogravítica', drena: 'Drenaalmas',
   estallido: 'Estallido de escudos', animar: 'Animar nodos de obeliscos', respuesta: 'Respuesta nodal', esclavo: 'Esclavo para el sacrificio',
@@ -84,7 +85,7 @@ ajustesArma.push((w, a, b, modo) => {
   // Drenaalmas: el enemigo que combate desde la matriz, o contra un agente del Círculo que está en ella
   if (w.type === 'M') for (const s of [0, 1]) {
     if (a.team === s || !activo(s, ARDID_C.drena)) continue;
-    if (C.enMatriz(a, mat(s)) || (b && b.team === s && C.esCC(b) && C.enMatriz(b, mat(s)))) {
+    if ((a.drenado || []).includes(s) || C.enMatriz(a, mat(s)) || (b && b.team === s && C.esCC(b) && C.enMatriz(b, mat(s)))) {
       const baja = v => v > 2 ? v - 1 : v;
       copia(); x.dmgN = baja(x.dmgN); x.dmgC = baja(x.dmgC);
       break;
@@ -115,8 +116,10 @@ controlForzado.push((obj, apl) => tray ? C.controlNodos(obj, apl, tray.marcadore
 aplExtraObjetivo.push(m => C.esCC(m) && C.claveDe(m) === 'trepatumbas' ? 3 - (m.apl || 0) : 0);   // Firmeza: cuenta LPA 3
 
 /* ---------- acciones únicas: la alternativa de la matriz ---------- */
-// "Si este agente está en tu matriz, puedes elegir a otro agente que también lo esté" (sin alcance ni vista)
-alternativasUnica.push((op, o) => C.esCC(op) && enSuMatriz(op) && C.enMatriz(o, mat(op.team)));
+// "Si este agente está en tu matriz, puedes elegir a otro agente que también lo esté" (sin alcance ni vista). Control canóptico y
+// Brecha molecular piden otra cosa: que el elegido esté en la matriz y el Geomante lo vea, aunque él esté fuera.
+const CON_VISTA = ['controlCanoptico', 'brechaMolecular'];
+alternativasUnica.push((op, o, id) => !!UNICAS[id].matriz && C.esCC(op) && C.enMatriz(o, mat(op.team)) && (CON_VISTA.includes(id) ? ven(op, o) : enSuMatriz(op)));
 
 /* ---------- ardides de tiroteo ---------- */
 registrarDisparador({
@@ -186,6 +189,8 @@ export function colocarNodosSolos(s) {
   registro(CN().logSolos(s + 1));
   return true;
 }
+// el nodo tiene que quedar completamente dentro de su territorio (vale tocar la línea central)
+const enteroEnTerritorio = (x, y, r, s) => [[x, y], [x - r, y], [x + r, y], [x, y - r], [x, y + r]].every(([a, b]) => C.enTerritorio(a, b, s, DROPZONES, distanciaAZona));
 // Gambito de estrategia. 1.er punto de inflexión: colocar los 3 nodos en su territorio. Después: mover cada uno hasta 3″.
 export async function gambitoNodos(s) {
   if (!juegaCC(s) || !tray) return;
@@ -194,7 +199,7 @@ export async function gambitoNodos(s) {
     while (faltanNodos(s)) {
       const n = nodosDeBando(s).length + 1, r = 0.5;
       const p = await esperarToque(CN().colocaNodo(n, C.NODOS), (x, y) =>
-        !enMesa(x, y, r) ? CN().fueraMesa : !C.enTerritorio(x, y, s, DROPZONES, distanciaAZona) ? CN().fueraTerritorio
+        !enMesa(x, y, r) ? CN().fueraMesa : !enteroEnTerritorio(x, y, r, s) ? CN().fueraTerritorio
           : choca(x, y, r) ? CN().encima : null);
       if (!p) break;
       ponerNodo(s, p.x, p.y); registro(CN().logColoca(n)); redibujar();
@@ -247,10 +252,18 @@ export async function animarNodos(s) {
 }
 
 /* ---------- acciones únicas ---------- */
+// Perturbación geomántica: el punto tiene que ser de un elemento de terreno a 8″ o menos y verse (su cara que mira al Geomante)
+function motivoPerturbacion(op, x, y) {
+  if (dist(op.x, op.y, x, y) - opR(op) > 8 + 1e-9) return CN().perturbacionLejos;
+  const t = terrenoEn(x, y);
+  if (!t) return CN().perturbacionSinTerreno;
+  const d = dist(op.x, op.y, t.x, t.y) || 1;
+  return ven(op, { x: t.x + (op.x - t.x) / d * 0.3, y: t.y + (op.y - t.y) / d * 0.3, z: 0, base: 25, team: -1, id: 'perturbacion' }) ? null : CN().perturbacionNoVisible;
+}
 // La parte de las acciones del Círculo que no es "elegir un agente" (panels.js hace el resto). deps: { snapshot, rollFor, rolled,
 // fairNote, ven }. Devuelve true si la acción se hizo.
 export async function perturbacion(op, deps) {
-  const p = await esperarToque(CN().perturbacionPista, (x, y) => dist(op.x, op.y, x, y) - opR(op) > 8 + 1e-9 ? CN().perturbacionLejos : null, T.unicas.perturbacionGeomantica.nombre, 'brecha', { x: op.x, y: op.y, r: opR(op) + 8 });
+  const p = await esperarToque(CN().perturbacionPista, (x, y) => motivoPerturbacion(op, x, y), T.unicas.perturbacionGeomantica.nombre, 'brecha', { x: op.x, y: op.y, r: opR(op) + 8 });
   if (!p) { pista(T.ayuda.inicio); return false; }
   deps.snapshot();
   const what = { k: 'perturbacion', by: op.id, tp: tray.tp, n: op.activaciones || 0, x: p.x, y: p.y };
@@ -300,8 +313,8 @@ export function unicaConObjetivo(op, id, t, gastar, deps) {
 }
 
 /* ---------- equipo: Ataúd de nanoescarabajos ---------- */
-export const ataudPendiente = op => !!tray && C.esCC(op) && equipo(op.team, 'ataud') && op.alive && op.ready && !op.reaccion
-  && op.ataudTP !== tray.tp && ((op.used && op.used.length) || op.ap < op.apl);
+export const ataudPendiente = (op, yaTermina = false) => !!tray && C.esCC(op) && equipo(op.team, 'ataud') && op.alive && op.ready && !op.reaccion
+  && op.ataudTP !== tray.tp && (yaTermina || (op.used && op.used.length) || op.ap < op.apl);
 export function curarAtaud(op, die) {
   op.ataudTP = tray.tp;
   if (op.wounds >= op.maxW) return null;
@@ -356,6 +369,23 @@ export function repulsionPara(op, gx, gy) {
     for (let i = 0; i <= n; i++) if (C.tocaMatriz(m, op.x + (gx - op.x) * i / n, op.y + (gy - op.y) * i / n, R)) return 1;
   }
   return 0;
+}
+
+/* ---------- Drenaalmas: pasar por la matriz ---------- */
+// Lo llama input.js al terminar un movimiento: si el enemigo pasó por la matriz de un bando con Drenaalmas, sus armas de combate
+// siguen con 1 menos de Daño hasta el final de su activación o reacción. ruta: [[x, y, ...], ...]
+export function pasarPorMatriz(op, ruta) {
+  if (!tray || !op || !ruta || !ruta.length) return;
+  for (const s of [0, 1]) {
+    if (s === op.team || !activo(s, ARDID_C.drena) || (op.drenado || []).includes(s)) continue;
+    const m = mat(s), R = opR(op);
+    const toca = ruta.some((p, i) => {
+      const a = ruta[i - 1] || p, n = Math.max(1, Math.ceil(dist(a[0], a[1], p[0], p[1]) / 0.25));
+      for (let k = 0; k <= n; k++) if (C.tocaMatriz(m, a[0] + (p[0] - a[0]) * k / n, a[1] + (p[1] - a[1]) * k / n, R)) return true;
+      return false;
+    });
+    if (toca) { op.drenado = [...(op.drenado || []), s]; registro(CN().logDrenado(op.name)); }
+  }
 }
 
 /* ---------- Manipulador de matriz ---------- */
@@ -449,6 +479,15 @@ registrarDisparador({
 const combatientes = s => OPS.filter(o => o.team === s && C.esCC(o) && C.claveDe(o) === 'combatiente');
 export const puedeEscabullirse = s => !!tray && tray.tp >= 2 && juegaCC(s) && (tray.escabullirseTP || [])[s] !== tray.tp
   && combatientes(s).filter(o => o.alive).length < 3 && combatientes(s).some(o => !o.alive);
+// Al volver, elige sus armas como al armar el comando; lo demás que lleve (granadas) se queda
+async function elegirArmasCombatiente(s, o) {
+  const c = comandoPorId(C.COMANDO), e = c.elecciones.find(q => q.id === 'armasCombatienteCC'), k = x => `${c.prefijo}.${x}`;
+  const id = await elegirOpcion({ titulo: CN().escabullirseNombre, quien: TEAMNAME[s], texto: CN().escabullirseArmas, porDefecto: e.opciones[0].id,
+    opciones: e.opciones.map(q => ({ id: q.id, etiqueta: q.nombre })) });
+  const op = e.opciones.find(q => q.id === id) || e.opciones[0], propias = new Set(e.opciones.flatMap(q => q.equipo.map(k)));
+  o.weapons = [...op.equipo.map(k), ...o.weapons.filter(w => !propias.has(w))];
+  o.weapon = o.weapons[0];
+}
 function desplegarCombatiente(s, x, y) {
   const o = combatientes(s).find(c => !c.alive);
   if (!o) return null;
@@ -474,6 +513,7 @@ export async function escabullirse(s) {
   if (!p) return false;
   const q = sitioEnZona(s, p.x, p.y, R);
   if (!q) return false;
+  await elegirArmasCombatiente(s, o);
   desplegarCombatiente(s, q[0], q[1]);
   redibujar();
   return true;
