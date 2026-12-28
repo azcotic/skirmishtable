@@ -170,9 +170,9 @@ export function syncBases() {
   if (!window.THREE) return false;
   let any = false;
   for (const op of OPS) {
-    const model = modelOf(op);
+    const model = modelOf(op), fija = KINDS[op.kind] && KINDS[op.kind].peana;   // la peana que da la ficha del agente manda sobre la medida, y no espera al modelo
     let mm;
-    if (model) {
+    if (model && !fija) {
       const key = keyOf(model);
       if (!(key in ready)) {
         const recordada = peanaRecordada(key);
@@ -180,7 +180,6 @@ export function syncBases() {
         mm = recordada || undefined;   // ya medida antes: sin cargar el modelo (la mesa 3D lo carga cuando lo dibuja)
       } else mm = (ready[key] && ready[key].userData.mm) || undefined;
     }
-    const fija = KINDS[op.kind] && KINDS[op.kind].peana;   // la peana que da la ficha del agente (comandos caseros): manda sobre la medida
     if (fija) mm = fija;
     if (op.base !== mm) { if (mm) op.base = mm; else delete op.base; any = true; }
   }

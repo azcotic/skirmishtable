@@ -171,7 +171,7 @@ export function dibujarTunel({ el, g, px: P, derecho }) {
       const x = P(k.x), y = P(k.y), g2 = derecho(el('g', { 'data-tunel-n': (k.datos || {}).n }, capa), x, y);
       el('circle', { cx: x, cy: y, r: R + 2.5, fill: TIERRA, stroke: TEAMCOL[s], 'stroke-width': 2.5 }, g2);
       el('circle', { cx: x, cy: y, r: R * 0.82, fill: '#0b0508', stroke: CARNE, 'stroke-width': 2, 'stroke-dasharray': `${(R * 0.5).toFixed(1)} 2` }, g2);
-      const tx = el('text', { x, y: y + R * 0.42, 'text-anchor': 'middle', fill: HUESO, 'font-family': "'Big Shoulders',sans-serif", 'font-size': Math.max(11, R * 1.25), 'font-weight': 800 }, g2);
+      const tx = el('text', { x, y: y + R * 0.42, 'text-anchor': 'middle', fill: HUESO, 'font-family': "'Big Shoulders',sans-serif", 'font-size': Math.max(11, R * 1.25), 'font-weight': 800, transform: 'rotate(0)' }, g2);
       tx.textContent = (k.datos || {}).n;
     }
   }
@@ -207,7 +207,7 @@ export function dibujarEnterrados({ el, g: padre, px: P, derecho }) {
       im.setAttribute('href', img); derecho(im, X, Y);
     }
     const t = derecho(el('g', { 'pointer-events': 'none' }, g), X, Y);
-    if (!img) el('text', { x: X, y: Y + 4, 'text-anchor': 'middle', fill: HUESO, opacity: op2, 'font-family': "'Big Shoulders',sans-serif", 'font-size': 13, 'font-weight': 800 }, t).textContent = op.id;
+    if (!img) el('text', { x: X, y: Y + 4, 'text-anchor': 'middle', fill: HUESO, opacity: op2, 'font-family': "'Big Shoulders',sans-serif", 'font-size': 13, 'font-weight': 800, transform: 'rotate(0)' }, t).textContent = op.id;
     // la flecha que sube: está ahí debajo (dorada si aún puede activarse)
     el('path', { d: `M${X + Rr * 0.7} ${Y - Rr * 1.05}l6 7h-3.6v5h-4.8v-5h-3.6z`, fill: op.ready ? '#f0c060' : '#8a7c60', stroke: '#14110e', 'stroke-width': 1.2 }, t);
   }

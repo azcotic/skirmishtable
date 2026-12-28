@@ -217,7 +217,8 @@ export function trasCombateMX(a, b, r) {
 // Al activarse: 1D3 de daño a quien tenga la ficha y, con Carne metamórfica, un Mántifex recupera hasta 1D3 heridas
 const empezo = o => (o.used && o.used.length) || o.ap < o.apl;
 const conVeneno = o => (o.venenoMX === 0 || o.venenoMX === 1) && o.venenoMXTP !== tray.tp;
-const conCarne = o => esMX(o) && equipoMX(o.team, 'carneMetamorfica') && o.carneTP !== tray.tp && herido(o);
+// (llego: si estaba herido justo antes de su primera acción; lo que reciba en ella no cuenta)
+const conCarne = o => esMX(o) && equipoMX(o.team, 'carneMetamorfica') && o.carneTP !== tray.tp && !!o.llego && herido(o);
 let tirando = false;
 export function comprobarMX() {   // renderCard (panels.js), como los demás venenos
   if (tirando || !tray) return;
@@ -452,10 +453,10 @@ export function finActivacionMX(op) {
 }
 // ¿A quién le toca después? Si a `op` lo interrumpieron, la Guadaña ya gastó la activación de su bando: vuelve a tocarle al de `op`
 export function debeTurnoMX(op) { if (!tray || tray.emboscadaDebe !== op.id) return false; tray.emboscadaDebe = null; return true; }
-// Antes de cada pintado: armas del saco, y la interrupción si la Guadaña cayó a mitad (o se deshizo)
+// Antes de cada pintado: si llega herido a su activación (Carne metamórfica), armas del saco, y la interrupción si la Guadaña cayó a mitad (o se deshizo)
 export function vigilarMX() {
   if (!tray) return;
-  for (const o of OPS) if (o.alive && claveMX(o) === 'escupeveneno') M.ponerArmasMX(o);
+  for (const o of OPS) if (o.alive && esMX(o)) { M.ponerArmasMX(o); if (o.ready && !empezo(o)) { if (herido(o)) o.llego = true; else delete o.llego; } }
   const e = M.emboscadaDe();
   if (e) { const G = OPS.find(o => o.id === e.sig); if (!G || !G.alive) { h.pasarTurno(G ? G.team : 0); usada(e); cerrarFlujo(true); } }
   else if (flujo && flujo.empezada) cerrarFlujo(true);
