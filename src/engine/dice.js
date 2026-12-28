@@ -161,6 +161,9 @@ export const bajaCritico = (b, dmg) => reduceCritico.reduce((s, f) => s + (f(b, 
 // Reglas que cambian los dados de un combate recién tirado (Resguardo hexagrámico): (est) => void
 export const ajustesCombate = [];
 export const repiteDefensa = [];
+// Reglas que ignoran el daño de dados de ataque normales que iban a herir (Agilidad aérea): (defensor, cuántos dados normales entran, what,
+// die) => { ignora: cuántos, nota } | null. Lo que tiren se guarda en `what`, para que al volver a resolver salga lo mismo.
+export const ignoraDadoNormal = [];
 // Reglas que obligan al atacante a repetir sus éxitos críticos (Tortura mental): (atacante, rival) => true
 export const repiteCriticos = [];
 // Reglas que repiten los dados de defensa de UN mismo resultado (Hiperescudos del Círculo Canóptico):
@@ -236,7 +239,8 @@ export function shootRoll(what, a, b, die = d6) {
 // Dados de Certera: los del terreno aventajado y los de la regla del arma, guardados como
 // éxitos normales sin tirarlos.
 // varias Certera juntas (la del arma y la de disparar desde un punto elevado) valen, como mucho, Certera 2
-export const certera = (what, w) => { const p = what.acc | 0, q = numero(w.rules, "Accurate"); return Math.max(0, Math.min(p && q ? Math.min(2, p + q) : p + q, w.atk)); };
+// (what.sinCerteraArma: el arma no la tiene en esta secuencia, p. ej. Instintos de combatiente tras gastar un punto de Comunión)
+export const certera = (what, w) => { const p = what.acc | 0, q = what.sinCerteraArma ? 0 : numero(w.rules, "Accurate"); return Math.max(0, Math.min(p && q ? Math.min(2, p + q) : p + q, w.atk)); };
 // Devastadora x, o con distancia ('2" Devastating 2'): {x, dist} (dist: null si no tiene), o null
 export function devastadora(rules) {
   for (const r of rules || []) {
@@ -326,6 +330,10 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   const auraPosible = !!rasgos(b).aura && rest.n > 0;
   const aura = auraPosible && what.aura !== false ? w.dmgN : 0;
   if (aura) { rest.dmg -= aura; notes.push("aura"); }
+  for (const f of ignoraDadoNormal) {
+    const n = rest.n - (aura ? 1 : 0), v = n > 0 && w.dmgN > 0 ? f(b, n, what, die) : null;
+    if (v) { rest.dmg -= Math.min(rest.dmg, (v.ignora || 0) * w.dmgN); if (v.nota) notes.push(v.nota); }
+  }
   let selfDmg = 0, hotV = null;
   if (regla(R, "Hot") && hotDado !== false) {   // tras disparar: 1D6; si sale menos que Impactar, el tirador recibe el doble
     hotV = hotDado ?? die();                    // (false: blanco secundario, ya se tiró en el principal)
@@ -436,6 +444,7 @@ export function aplicarCombate(est, op) {
     if (rr.asqueroso && !op.asq && dmg >= 3 && (!cfgAsq || op.con === "norm")
       && (rr.asqueroso === "siempre" || (est.die && est.die() >= (cfgAsq ? cfgAsq.umbral : 4)))) dmg -= 1;
     if (op.menos) dmg = Math.max(0, dmg - op.menos);   // un ardid baja el daño de este dado (Todo es polvo: normal; Túnicas arcanas: crítico)
+    if (op.sumar) dmg += op.sumar;                     // un ardid suma daño a este golpe (Veneno agresivo)
     const semilla = danarVida(est, 1 - i, dmg, est.die, op.con), furia = est.furiaEv || null;
     est.furiaEv = null;
     let choque = false;

@@ -26,7 +26,7 @@
 import { fightRoll, shootRoll } from '../engine/dice.js';
 import { ganarFuria, sincronizarFuria } from '../game/fellgor.js';
 import { alActivarVeneno, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
-import { aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, terrotoxinas, veneno } from '../engine/efectos.js';
+import { aturdir, critDanoCombate, danarAgente, danoDevastadoraArea, quemarMente, terrotoxinas, veneno } from '../engine/efectos.js';
 import { cleanDiceTrays } from './protocol.js';
 
 const SIDE = ["Ash", "Slate"];
@@ -99,6 +99,7 @@ export function applyRoll(what, s, st, die, touched, sides) {
     // Área: un blanco secundario puede ser del mismo bando que el tirador
     if (!a || !b || a.team !== s || (b.team === s && !what.sec) || !a.alive || !b.alive) return "a roll for the wrong operatives";
     if (what.k === "shoot") {
+      b.sec = !!what.area;                      // blanco secundario de Área (Camuflado de la Cepasombría)
       const r = shootRoll(what, a, b, die);
       if (!r) return `a shot with a weapon ${a.name} doesn't carry`;
       st.trays[a.team] = { ...st.trays[a.team], dice: r.atk.dice, hit: r.hit, rerolled: [] };
@@ -140,6 +141,15 @@ export function applyRoll(what, s, st, die, touched, sides) {
     if (!op || op.team !== s || !op.alive || !op.terrotoxinas) return "poison for an operative that has none";
     veneno(op, die(), die);
     op.venenoTP = what.tp;
+    touched.add(op.id);
+    return null;
+  }
+  if (what.k === "neutrones") {          // Fragmento y Lluvia de neutrones (Aguijones Alados Véspid): 1D3 por ficha y 1D3 por la lluvia
+    const op = st.ops.find(o => o.id === what.at), n = Math.max(0, Math.min(9, what.frag | 0)) + (what.lluvia ? 1 : 0);
+    if (!op || op.team !== s || !op.alive || !n || (what.frag | 0) > (op.fragmentos | 0)) return "neutron damage for an operative that has none";
+    let d = 0;
+    for (let i = 0; i < n; i++) d += Math.ceil(die() / 2);
+    danarAgente(op, d, die);
     touched.add(op.id);
     return null;
   }

@@ -222,6 +222,8 @@ export function cleanOps(incoming, local) {
       disparosBatalla: Number.isInteger(o.disparosBatalla) ? Math.max(0, Math.min(99, o.disparosBatalla)) : undefined,
       noParezTP: Number.isInteger(o.noParezTP) ? o.noParezTP : undefined, bumHecho: o.bumHecho ? true : undefined,
       usos: cleanUsos(o.usos),
+      // Aguijones Alados Véspid: cuándo se movió o voló, fichas de Fragmento y daños ya recibidos, Vuelo raudo y Casco de comunión
+      ...Object.fromEntries(["movPI", "movAct", "voloAct", "fragmentos", "fragPI", "lluviaPI", "raudoPI", "cascoAct"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -288,6 +290,9 @@ export function cleanTray(t, d) {
   if (Array.isArray(t.nodosDespiertos)) out.nodosDespiertos = [0, 1].map(i => Number.isInteger(t.nodosDespiertos[i]) ? Math.max(0, Math.min(3, t.nodosDespiertos[i])) : 0);
   if (Array.isArray(t.manipuladorUsado)) out.manipuladorUsado = [0, 1].map(i => !!t.manipuladorUsado[i]);
   if (t.cambiafases && typeof t.cambiafases === "object") out.cambiafases = Object.fromEntries([0, 1].filter(i => Number.isInteger(t.cambiafases[i])).map(i => [i, t.cambiafases[i]]));
+  // Aguijones Alados Véspid: puntos de Comunión y el Estimulante de convergencia
+  if (Array.isArray(t.comunion)) out.comunion = [0, 1].map(i => Number.isInteger(t.comunion[i]) ? Math.max(0, Math.min(9, t.comunion[i])) : 0);
+  if (Array.isArray(t.convergencia)) out.convergencia = tpPar(t.convergencia);
   const idOp = v => typeof v === "string" && /^[A-Z]\d{1,2}$/.test(v) ? v : null;
   if (t.manipulador && typeof t.manipulador === "object" && idOp(t.manipulador.op) && idOp(t.manipulador.de) && (t.manipulador.equipo === 0 || t.manipulador.equipo === 1))
     out.manipulador = { equipo: t.manipulador.equipo, op: t.manipulador.op, de: t.manipulador.de };
