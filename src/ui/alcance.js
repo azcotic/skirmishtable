@@ -11,7 +11,8 @@
 import { state } from '../state.js';
 import { OPS } from '../engine/world.js';
 import { opR, px } from '../engine/geometry.js';
-import { G, GRES, LEVELS } from '../engine/grid.js';
+import { CTRL } from '../config.js';
+import { G, GRES, LEVELS, layerBox, layerZ } from '../engine/grid.js';
 import { LOFF, NAVVER, campoAlcance, useBase } from '../engine/movement.js';
 import { accionesLegales } from '../game/acciones.js';
 import { mayControl } from '../net/sync.js';
@@ -19,7 +20,8 @@ import { esDeLaIA } from './control.js';
 import { porQueNoActua } from './turno.js';
 
 // input.js pone aquí sus planes de movimiento (la misma cuenta de pulgadas y escalada que usa al arrastrar)
-export const alcanceHooks = { planes: null };
+// vuelo(op, tipo): { max, muro(x1, y1, x2, y2) } si vuela (Aguijones Alados Véspid): el alcance es un círculo, sin rutas; o null
+export const alcanceHooks = { planes: null, vuelo: () => null };
 // lo que tardó el último cálculo (para el banco de rendimiento: window.skirmishtable.rendimiento.alcance)
 export const alcanceStats = { ms: 0, celdas: 0, calculos: 0 };
 
@@ -49,14 +51,42 @@ export function alcanceActual() {
   if (!mayControl(op) || esDeLaIA(op.team) || porQueNoActua(op)) return null;
   const tipo = tipoMovimiento(op);
   if (!tipo) return null;
-  const k = clave(op, tipo);
+  const vuelo = alcanceHooks.vuelo(op, tipo), k = clave(op, tipo) + (vuelo ? "|v" + vuelo.max : "");
   if (cache.clave === k) return cache.d;
   const t0 = performance.now();
   let d = null;
-  try { d = calcular(op, tipo); } catch (e) { d = null; }
+  try { d = vuelo ? volando(op, vuelo) : calcular(op, tipo); } catch (e) { d = null; }
   alcanceStats.ms = Math.round((performance.now() - t0) * 10) / 10; alcanceStats.calculos++;
   cache = { clave: k, d };
   return d;
+}
+
+// Volando: todo sitio donde quepa la peana a max″ o menos en línea recta; en los pisos, a rayas
+function volando(op, { max, muro }) {
+  useBase(opR(op));
+  const partes = { uno: [], dos: [], arriba: [] }, g = px(GRES), foes = OPS.filter(o => o.alive && o.team !== op.team && o.deployed !== false);
+  let celdas = 0;
+  for (const l of [0, ...LEVELS.map(L => L.l)]) {
+    const C = layerBox(l), z = layerZ(l);
+    for (let j = 0; j < C.h; j++) {
+      const y = (C.j0 + j + 0.5) * GRES;
+      if (Math.abs(y - op.y) > max) continue;
+      let a = -1;
+      for (let i = 0; i <= C.w; i++) {
+        const x = (C.i0 + i + 0.5) * GRES;
+        const si = i < C.w && C.free[j * C.w + i] && (x - op.x) ** 2 + (y - op.y) ** 2 <= max * max && !(l && !LEVELS[l - 1].floor[j * C.w + i])
+          && !foes.some(e => Math.abs((e.z || 0) - z) < 0.5 && (x - e.x) ** 2 + (y - e.y) ** 2 < (opR(e) + opR(op) + CTRL) ** 2) && !muro(op.x, op.y, x, y);
+        if (si && a < 0) a = i;
+        if (!si && a >= 0) {
+          celdas += i - a;
+          partes[l ? "arriba" : "uno"].push(`M${((C.i0 + a) * g).toFixed(1)} ${((C.j0 + j) * g).toFixed(1)}h${((i - a) * g).toFixed(1)}v${g.toFixed(1)}h${(-(i - a) * g).toFixed(1)}z`);
+          a = -1;
+        }
+      }
+    }
+  }
+  alcanceStats.celdas = celdas;
+  return celdas ? { uno: partes.uno.join(""), dos: "", arriba: partes.arriba.join("") } : null;
 }
 
 function calcular(op, tipo) {

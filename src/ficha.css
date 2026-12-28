@@ -316,6 +316,7 @@ body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
 .mando .acciones.especial .de-capas .accion { width: 56px; } .de-capas b { font: 800 16px/1 "Big Shoulders", sans-serif; white-space: nowrap; } .de-capas small { font: 600 13px/1 "Big Shoulders", sans-serif; }
 .mando .acciones.especial .de-no { width: 46px; } .de-no svg { width: 20px; height: 20px; }
 .mando .acciones.especial .de-si { width: 74px; border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; } .de-si svg { width: 24px; height: 24px; } .de-si b { font: 800 15px/1 "Big Shoulders", sans-serif; text-transform: uppercase; }
+.mando .acciones.especial .de-si:has(small) { width: 86px; gap: 1px; } .de-si:has(small) svg { width: 18px; height: 18px; } .de-si small { font: 800 12px/1 "Big Shoulders", sans-serif; color: #7a2b00; white-space: nowrap; }
 .mando .acciones.especial .de-si:disabled { filter: grayscale(.85) brightness(.6); }
 .as-alt { flex: none; padding: 1px 6px; font: 800 14px/1.2 "Big Shoulders", sans-serif; color: #d9f0ff; background: #0d2638; border: 1px solid #8fd0ff; border-radius: 4px; }
 @media (orientation: landscape) {

@@ -23,6 +23,7 @@ import { porQueNoActua } from './turno.js';
 import { pintarBotonDados } from './dadounico.js';
 import { renderAgenteSel } from './agentesel.js';
 import { ICONO } from './iconos.js';
+import { botonDisparo } from './vespid.js';
 
 // sin selección: [id del botón original, icono]; el primero es el FIN de la barra
 const DE_LA_PARTIDA = [["undo", "revertir"], ["endtp", "finPI"]];
@@ -30,7 +31,7 @@ const DE_LA_PARTIDA = [["undo", "revertir"], ["endtp", "finPI"]];
 let alQuitarSeleccion = () => {};
 // 🪽 volar (Vuelo inmaterial): input.js dice si el agente seleccionado puede y si ya lo eligió
 // movRevertible: el último movimiento del agente seleccionado si aún se puede revertir ({ tipos }) o null; revertir: lo revierte (panels.js)
-export const accionesHooks = { volar: () => false, volando: () => false, porQue: () => null, movRevertible: () => null, revertir: () => {} };
+export const accionesHooks = { volarTitulo: () => null, volar: () => false, volando: () => false, porQue: () => null, movRevertible: () => null, revertir: () => {} };
 // modos que ponen sus propios botones (despliegue, reacción): { html() -> string|null, click(boton) }; el primero que devuelva html manda
 const especiales = [];
 let especial = null;
@@ -45,7 +46,7 @@ function boton(b) {
   const pa = b.pa ? `<span class="ac-pa" aria-hidden="true">${b.pa}</span>` : "";
   const titulo = b.title ? ` title="${attr(b.title)}" aria-label="${attr(b.title + (b.pa ? " · " + T.acciones.costo(b.pa) : ""))}"` : "";
   return `<button class="${cls}" ${b.attrs || ""}${titulo}${b.estado === "atenuado" ? ' aria-disabled="true"' : ""}>` +
-    `<span class="ac-ico">${ICONO[b.ico] || ""}</span><span class="ac-txt">${attr(b.corto)}</span>${pa}</button>`;
+    `<span class="ac-ico">${ICONO[b.ico] || ""}</span><span class="ac-txt">${attr(b.corto)}</span>${b.sub ? `<small class="ac-sub">${attr(b.sub)}</small>` : ""}${pa}</button>`;
 }
 // un botón reflejo del original de la ficha (su título y su estado); ico = clave de iconos.js
 function dePanel(id, ico, estado, extra = {}) {
@@ -78,10 +79,11 @@ function delAgente(s) {
   const coste = a => legal[a] && legal[a].coste > 0 ? legal[a].coste : 0;
   const ordSrc = document.getElementById("ordbtn");
   const ord = RULES.orders && ordSrc ? { fija: ordSrc.classList.contains("fijada") } : null;
+  const enMano = s.weapons.filter(k => WPN[k] && !WPN[k].rules.includes("Skytorch*"));   // la antorcha celeste solo sale con su acción
   const r = relevancia({
     listo: !!s.ready, oculto: !!ord && s.order === "conceal", trabado: enZonaDeControl(s, OPS).length > 0, disparaTrabado: !!(s.contundente && s.gratisDisparar), legal,
     armaDistancia: s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target,
-    nArmas: s.weapons.length, habilidades: activables().length, objetos: 0, orden: ord });
+    nArmas: enMano.length, habilidades: activables().length, objetos: 0, orden: ord });
   const B = T.acciones.abanico;
   // si acaba de mover, correr o cargar (y no hizo nada después), ese mismo botón pasa a ser «Revertir»
   const rev = accionesHooks.movRevertible();
@@ -89,7 +91,7 @@ function delAgente(s) {
   if (claveRev && !r.botones.some(b => b.id === claveRev)) r.botones.push({ id: claveRev, estado: "ok" });
   if (claveRev === "mover") sub = null;
   if (sub === "mover" && !r.mover.length) sub = null;
-  if (sub === "arma" && s.weapons.length < 2) sub = null;
+  if (sub === "arma" && enMano.length < 2) sub = null;
   const fin = r.fin ? dePanel("endact", "fin", "ok", { corto: B.fin }) : null;
   if (fin) fin.cls.push("fin");
   if (sub) {   // las opciones del submenú, con «Volver» delante
@@ -98,7 +100,7 @@ function delAgente(s) {
     if (sub === "mover") for (const m of r.mover) {
       const b = dePanel("mv-" + m.id, m.id === "reposition" ? "mover" : m.id === "dash" ? "correr" : "retroceder", m.estado, { attrs: `data-press="mv-${m.id}" data-cierra-sub="1"`, pa: coste(m.id) });
       if (b) lista.push(b);
-    } else for (const k of s.weapons) lista.push({ id: "w:" + k, ico: WPN[k].type === "R" ? "distancia" : "cuerpo", corto: WPN[k].name.replace(/ (.*)$/, ""),
+    } else for (const k of enMano) lista.push({ id: "w:" + k, ico: WPN[k].type === "R" ? "distancia" : "cuerpo", corto: T.vespid.armaCorta[k] || WPN[k].name.replace(/ (.*)$/, ""),
       cls: s.weapon === k ? ["active"] : [], attrs: `data-arma="${attr(k)}" data-cierra-sub="1"`, title: WPN[k].name, estado: "ok" });
     return fin ? [...lista, fin] : lista;
   }
@@ -106,7 +108,7 @@ function delAgente(s) {
     mover: () => ({ id: "mover", ico: "mover", corto: B.mover[1], cls: ["mov"], attrs: 'data-sub="mover"', title: B.moverTitulo, pa: coste("reposition") }),
     cargar: () => dePanel("mv-charge", "cargar", null, { pa: coste("charge") }),
     apuntar: () => dePanel("tgtbtn", "apuntar", null, { pa: coste("shoot") }),
-    disparar: () => dePanel("shootbtn", "disparar", null, { pa: coste("shoot") }),
+    disparar: () => dePanel("shootbtn", "disparar", null, { pa: coste("shoot"), ...botonDisparo(s, state.target) }),   // sub: lo que cuesta en Comunión
     combatir: () => dePanel("fightbtn", "combatir", null, { pa: coste("fight") }),
     orden: () => {
       const o = ordSrc.classList.contains("engage") ? "engage" : "conceal";
@@ -129,9 +131,9 @@ function delAgente(s) {
   }
   // la acción de misión (Asegurar, Saquear, Transmitir), en oro, cuando se puede hacer
   for (const mis of document.querySelectorAll("[id^=misionbtn-]"))
-    lista.push(dePanel(mis.id, "mision", "ok", { corto: mis.textContent.replace(/^◎\s*/, "").split(" · ")[0], cls: ["mision"] }));
+    lista.push(dePanel(mis.id, "mision", "ok", { corto: mis.textContent.replace(/^◎\s*/, "").split(" · ")[0], sub: mis.textContent.split(" · ")[2] || "", cls: ["mision"] }));
   // volar (Vuelo inmaterial): pulsa el original de input.js
-  if (accionesHooks.volar()) lista.push({ id: "volar", ico: "volar", corto: T.mover.volarCorto, cls: accionesHooks.volando() ? ["active"] : [], attrs: 'data-press="volarsel"', title: T.mover.volarTitulo, estado: "ok" });
+  if (accionesHooks.volar()) lista.push({ id: "volar", ico: "volar", corto: T.mover.volarCorto, cls: accionesHooks.volando() ? ["active"] : [], attrs: 'data-press="volarsel"', title: accionesHooks.volarTitulo() || T.mover.volarTitulo, estado: "ok" });
   return fin ? [...lista, fin] : lista;
 }
 

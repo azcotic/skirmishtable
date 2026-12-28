@@ -47,6 +47,7 @@ import { bandoConPlata, elegirPlata, plataElegida, ppcAlEmpezarPI } from './caba
 import { ARDID_C, animarNodos, colocarNodosSolos, costeAnimar, escabullirse, escabullirseSolo, faltanNodos, gambitoNodos, gastarAnimar, juegaCC,
   prepararNodosDespiertos, puedeEscabullirse, respuestaNodal, estrategiaIA } from './canoptico.js';
 import { esCC } from '../game/canoptico.js';
+import { ardidDesdePantalla, comunionAlEmpezarPI, costeVespid, estrategiaVespidIA, motivoArdid } from './vespid.js';
 import { pasarTurno } from './panels.js';
 import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
 import { ventanaInicioPI } from './sacerdotes-sl.js';
@@ -74,7 +75,7 @@ import { RAPIDA, guardarUltima, leerUltima, pantallaPortada } from './portada.js
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -494,7 +495,8 @@ function contenido() {
       const usados = (tray[clave] && tray[clave][lado]) || [];
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
-        return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste) };
+        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
+        return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
       return { propio: pantallaArdides({ titulo: ver === "tiroteo" ? E.tiroteoTitulo : E.ardidesTitulo, equipo: `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}`, comando: t && t.id, pm: tray.cp[lado], cartas, elegida: cartaAr,
@@ -769,6 +771,7 @@ function fijarIniciativa(s) {
   idoloAncestrales(0); idoloAncestrales(1);   // Ídolo de los Ancestrales (Saurios de Lustria)
   for (const [b, n] of prepararClarividencia()) logLine(T.nemesis.logClarividencia(TEAMNAME[b], n));   // Clarividencia (Visionario de la Garra Némesis)
   ppcAlEmpezarPI(b => TEAMNAME[b], logLine, b => mayControl({ team: b }) && !esDeLaIA(b), () => { renderAll(); render(); });   // Psíquico Colectivo (Caballeros Grises)
+  comunionAlEmpezarPI();             // puntos de Comunión (Aguijones Alados Véspid)
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
   ordenArdides = [s, 1 - s];
   if (tray.tp === 1) revelarCritica(s);   // la operación crítica: 1D3 de quien tiene la iniciativa (o carta del mazo 2025)
@@ -786,7 +789,7 @@ function irArdides(p) {
 // clave: "ardides" (de estrategia) o "ardidesT" (de tiroteo), los usados en este punto de inflexión
 // Lo que cuesta un ardid: [normal, ahora] (ahora 0 si lo paga Líder heroico del Capitán de los Ángeles de la Muerte)
 function costesArdid(lado, n, clave) {
-  const base = clave === "ardides" ? costeEstrategia(lado, n, COSTE_ARDID) : n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID;
+  const base = clave === "ardides" ? costeVespid(lado, n, costeEstrategia(lado, n, COSTE_ARDID)) : n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID;
   return [base, costeHeroico(lado, n, base, clave === "ardidesT")];
 }
 // dónde está todo en la mesa: para saber si algo se movió o se colocó
@@ -795,6 +798,11 @@ function alternarArdid(lado, n, clave = "ardides") {
   if (!mayControl({ team: lado })) return;
   tray[clave] = tray[clave] || [[], []];
   const usados = tray[clave][lado];
+  if (clave === "ardidesT") {        // Aguijones Alados Véspid: Ocelos y Vuelo raudo, sobre el agente elegido; los otros dos salen en su ventana
+    const motivo = motivoArdid(lado, n);
+    if (motivo) return;               // la carta ya dice por qué
+    if (motivo === "") { ardidDesdePantalla(n); cerrar(); renderAll(); return; }
+  }
   snapshot();
   const [base, coste] = costesArdid(lado, n, clave);
   if (usados.includes(n)) {
@@ -866,7 +874,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -914,6 +922,7 @@ function empezarYa() {
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   loadMap(eleccion.mapa);
   repartirEquipoOrkos(OPS, tray.equipoFaccion);   // Orkomandos: Rebanadoraz, Dinamita, Arpón y Culata plegable
+  tray.comunion = null; tray.convergencia = [null, null];   // Aguijones Alados Véspid: los puntos salen en la fase de estrategia
   lanzarRunasInicio(TEAMNAME);                    // Exploradores Lobo: Lanzar las runas (3D6 antes de la batalla)
   prepararNodosDespiertos(() => 1 + Math.floor(Math.random() * 3));   // Círculo Canóptico: 1D3 usos de Animar nodos sin coste
   repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);

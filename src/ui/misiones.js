@@ -19,6 +19,7 @@ import { alPintarOps, asesPorPI, cardImage, decidirCritica, desglosePV, faltanNo
   pvObjetivos, registrarAccionesMision, scoreTotal, setAlRevelar } from './ops.js';
 import { accionesDe, geo, candidatosEnviado, fijarEnviado, fijarPrimaria, fijarReclamo, fijarReinicio, fijarTactica, hacerAccionMision,
   idsObjetivos, nombreBlanco, nombreObjetivo, papel, revelarFlanco } from './misionjuego.js';
+import { etiquetaMision, prepararMision } from './vespid.js';
 import { tray } from './panels.js';
 import { marcasObjetivo, renderAll } from './board.js';
 import { aviso, hint } from './dom.js';
@@ -224,7 +225,7 @@ export function botonMision(op) {
   if (!op || !mayControl(op)) return "";
   return accionesDe(op).filter(id => UNICAS[id] && puedeUnica(op, id, OPS, tray).ok).map(id => {
     const tx = T.unicas[id];
-    return `<button id="misionbtn-${id}" class="mision" data-mision="${id}" title="${esc(tx.desc)}">◎ ${esc(tx.nombre)} · ${paUnica(op, id)} ${G.pa.abrev}</button>`;
+    return `<button id="misionbtn-${id}" class="mision" data-mision="${id}" title="${esc(tx.desc)}">◎ ${esc(tx.nombre)} · ${paUnica(op, id)} ${G.pa.abrev}${etiquetaMision(op, id)}</button>`;
   }).join("");
 }
 // a qué objetivo, marcador o enemigo (si hay varios): pregunta a quien juega
@@ -234,10 +235,14 @@ const elegirBlanco = (op, id) => async (tipo, ids) => elegirOpcion({ titulo: tip
 export async function usarAccionMision(op, id) {
   const p = puedeUnica(op, id, OPS, tray);
   if (!p.ok) { hint(T.unicas.motivo[p.motivo] || ""); return false; }
+  if (!esDeLaIA(op.team) && !(await prepararMision(op, id))) return false;   // Comunión: se confirma antes de gastar (Aguijones Alados Véspid)
   const ok = await hacerAccionMision(op, id, esDeLaIA(op.team) ? null : elegirBlanco(op, id));
   if (ok) renderAll();
   return ok;
 }
+
+// La orden de otro agente (Casco de comunión): ya está pagada y guardada
+export const ordenarMision = (op, id) => hacerAccionMision(op, id, elegirBlanco(op, id), false);
 
 /* ---------- marcas de los objetivos y marcadores de misión en el mapa 2D (board.js) ---------- */
 // { transmite: bool, chapas: [{ glifo, fill, titulo, color? }] }

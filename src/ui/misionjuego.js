@@ -21,6 +21,7 @@ import { state } from '../state.js';
 import { logLine } from './dom.js';
 import { snapshot, tray } from './panels.js';
 import { antesDePintar, ajusteObjetivos } from './board.js';
+import { cobrarMision } from './vespid.js';
 import { cambiado, misionActual, opsState, prescindible } from './ops.js';
 
 const R_MARCADOR = 0.4;   // marcador de misión (unos 20 mm)
@@ -89,7 +90,8 @@ export const accionesDe = op => MG.accionesMision(misionActual(), op.team, conMa
 
 /* ---------- hacer una acción de misión ---------- */
 // `elegir(tipo, ids)`: la interfaz pregunta cuál (si hay varios); sin ella, el primero. Devuelve true si se hizo.
-export async function hacerAccionMision(op, id, elegir = null) {
+// guardar: false si quien la pide ya guardó la mesa para deshacer (Casco de comunión)
+export async function hacerAccionMision(op, id, elegir = null, guardar = true) {
   const m = misionActual(), ctx = ctxDe(op, id), cands = MG.candidatos(m, id, ctx);
   if (!cands.length) return false;
   let blanco = cands[0], destino = null;
@@ -98,7 +100,8 @@ export async function hacerAccionMision(op, id, elegir = null) {
     const jug = Object.keys(m.papel).filter(k => m.papel[k] === 0 || m.papel[k] === 1);
     destino = elegir && jug.length > 1 ? (await elegir('orbeDestino', jug)) ?? null : null;
   }
-  snapshot();
+  if (guardar) snapshot();
+  cobrarMision(op, id);              // Comunión (Aguijones Alados Véspid)
   op.ap -= paUnica(op, id); op.used.push("unica:" + id);
   const r = MG.aplicarAccion(m, id, ctx, blanco, destino);
   const vc = r.crit ? MG.sumarCrit(m, opsState.score, op.team, tray.tp, r.crit) : 0;

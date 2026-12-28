@@ -158,6 +158,7 @@ export function wireControls() {
     finUltimoDeber();             // Solo en la muerte termina el deber (Caballeros Grises)
     tray.tp += 1; delete tray.impulso; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
     OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.gratisDisparar; delete o.gratisCargar; delete o.gratisCombatir; delete o.contundente; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
+    OPS.forEach(o => { delete o.raudo; delete o.ocelos; });   // Aguijones Alados Véspid
     reiniciarArpon(OPS);          // Arpón de los Orkomandos: una vez por punto de inflexión
     if ((tray.marcadores || []).some(m => m.tipo === 'nube')) logLine(T.plaga.nubeSeVa);   // Nube de moscas: se retira al empezar la siguiente fase de estrategia
     if ((tray.marcadores || []).some(m => m.tipo === 'humo')) logLine(T.granadas.humoDura);

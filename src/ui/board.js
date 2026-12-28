@@ -38,6 +38,7 @@ import { sync3DOps, sync3DOverlay, three, view3D } from '../view3d/table3d.js';
 import { retrato } from '../view3d/units.js';
 import { alcanceActual } from './alcance.js';
 import { urlSombra } from './sombra.js';
+import { dibujarFragmentos, dibujarLluvia, dibujarVespid } from './vespid.js';
 import { filtroDibujo, fotoAjustada, opacidadPenumbra } from './terreno.js';
 import { dibujarPisos, pisoSobre, placa } from './alturas.js';
 
@@ -369,6 +370,7 @@ function renderOps() {
       if (m.alcance) el("circle", {cx:px(m.x), cy:px(m.y), r:px(m.alcance), ...o, "stroke-dasharray":"7 5", "stroke-width":2}, gOps);
       if (!seg) el("path", {d:`M${px(m.x) - 9} ${px(m.y)}h18M${px(m.x)} ${px(m.y) - 9}v18`, ...o}, gOps);
     }
+    if (m.tipo === "lluvia") dibujarLluvia({el, g: gOps, px}, m);   // Lluvia de neutrones (Aguijones Alados Véspid)
     if (m.tipo === "nodo") {   // Nodo de obeliscos: aro del color del bando y un obelisco verde encima
       const cx = px(m.x), cy = px(m.y), r = px(m.r);
       el("circle", {cx, cy, r, fill:"#0a1418", stroke:m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color, "stroke-width":2.5, "pointer-events":"none"}, gOps);
@@ -452,6 +454,7 @@ function renderOps() {
     else
       derecho(el("path", {d:`M ${(tx-4.2).toFixed(1)} ${(ty+2.4).toFixed(1)} a 4.2 4.2 0 0 1 8.4 0 z`, fill:icon}, g), tx, ty);
     if (isInjured(op)) el("circle", {cx:px(op.x+R*0.8), cy:px(op.y+R*0.8), r:4, fill:"#d3a04a", stroke:"#14110e", "stroke-width":1}, g);
+    dibujarFragmentos({el, g, px, derecho}, op);   // fichas de Fragmento de neutrones
     // la altura: arriba de un piso lleva un aro celeste y su placa; en la mesa con un piso encima, la placa dice que está debajo
     const techo = !op.z && pisoSobre(op.x, op.y);
     if (op.z) el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+4.5, fill:"none", stroke:"#8fd0ff", "stroke-width":3, "pointer-events":"none"}, g);
@@ -715,6 +718,7 @@ export function renderOverlay(cursor) {
     }
   }
   dibujarArea();
+  dibujarVespid({el, g: gOverlay, px, placa});   // Comunión (a quién sin gastar), Guía aérea y la franja de la antorcha celeste
   // the chosen target's sight cone, and the terrain that gives it cover or obscures it
   if (state.lastShot && state.sel && state.target && state.target.alive) {
     const s = state.lastShot.sight;

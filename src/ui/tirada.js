@@ -90,6 +90,15 @@ export function elegirRepeticion({ titulo, quien, dados, exito, pm, contexto = [
     <button class="tno" data-v='"silencio"'>${R.noAvisar}</button>`, null, quien);
 }
 
+// Elegir un dado cualquiera de los propios (Comunión de los Véspid): puede: [bool por dado]. Devuelve el índice, 'silencio' o null.
+export function elegirDado({ titulo, quien, contexto = [], texto, dados, exito, critico, puede, no, callar }) {
+  const R = T.repeticion;
+  const caras = dados.map((v, i) => `<button class="tdado${exito[i] ? " exito" : ""}${critico[i] ? " critico" : ""}" data-v="${i}"${puede[i] ? "" : " disabled"} aria-label="${esc(R.dadoAria(v, exito[i]))}">${v}</button>`).join("");
+  return preguntar(`<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p>${contexto.length ? `<div class="tctx">${contexto.map(l => `<p>${esc(l)}</p>`).join("")}</div>` : ""}
+    <p>${esc(texto)}</p><div class="tdados">${caras}</div>
+    <button class="tno" data-v="null">${esc(no)}</button><button class="tno" data-v='"silencio"'>${esc(callar)}</button>`, null, quien);
+}
+
 // Repetición de una regla de arma (Incesante, Equilibrada, Implacable): enseña la tirada y ofrece qué dados repetir.
 // puede: [bool por dado]; exito: [bool por dado]. Devuelve los índices a repetir, o null si no quiere.
 export function elegirRelanzo({ regla, quien, arma, dados, exito, puede }) {
