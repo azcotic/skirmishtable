@@ -46,6 +46,10 @@ export const HOJAS = {
  "cc": {
   "url": "./iconos/cc.webp?v=97b66441e8",
   "filas": 5
+ },
+ "av": {
+  "url": "./iconos/av.webp?v=ae541c46f3",
+  "filas": 5
  }
 };
 export const FONDOS = {
@@ -58,7 +62,8 @@ export const FONDOS = {
  "cg": "./iconos/fondo-cg.webp?v=a0d531165a",
  "el": "./iconos/fondo-el.webp?v=b6e8ec86e5",
  "ad": "./iconos/fondo-ad.webp?v=20b266e35a",
- "cc": "./iconos/fondo-cc.webp?v=87605da2ba"
+ "cc": "./iconos/fondo-cc.webp?v=87605da2ba",
+ "av": "./iconos/fondo-av.webp?v=151a9fedbb"
 };
 export const SPRITES = {
  "am": {
@@ -391,5 +396,43 @@ export const SPRITES = {
   "cambiafases": 25,
   "manipulador": 26,
   "nodosDespiertos": 27
+ },
+ "av": {
+  "Agilidad aérea": 0,
+  "avAgilidad": 0,
+  "Aguijón": 1,
+  "avAguijon": 1,
+  "Depredadores aerotransportados": 2,
+  "avDepredadores": 2,
+  "Exoesqueleto endurecido": 3,
+  "avExoesqueleto": 3,
+  "Ocelos": 4,
+  "ocelos": 4,
+  "Sobrecarga de neutrones": 5,
+  "Veneno agresivo": 6,
+  "Vuelo raudo": 7,
+  "vueloRaudo": 7,
+  "acelerador": 8,
+  "agresividad": 9,
+  "convergencia": 10,
+  "neuroestimulante": 11,
+  "cargaNeutrones": 12,
+  "Carga de neutrones": 12,
+  "Volar y Carga de neutrones": 12,
+  "comunion": 13,
+  "Comunión": 13,
+  "volar": 14,
+  "Volar": 14,
+  "guiaAerea": 15,
+  "asaltoAntorcha": 16,
+  "cascoComunion": 17,
+  "Entrar en comunión": 17,
+  "Dron evasivo": 18,
+  "Ingenio espectral": 19,
+  "Camuflado": 20,
+  "Fragmento de neutrones": 21,
+  "Lluvia de neutrones": 22,
+  "Instintos de combatiente": 23,
+  "Bombardeo de neutrones": 24
  }
 };

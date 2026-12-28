@@ -84,3 +84,9 @@ div.fc-cuerpo .fc-marca { align-self: start; padding: 0 7px; height: 26px; }
 .inicio-nuevo .fm2-op { min-height: 46px; padding: 5px 10px; font-size: 15.5px; border: 2px solid transparent; border-radius: 0; background: none; border-image: var(--boton) 10 fill / 9px stretch; color: #e4d9be; } .inicio-nuevo .fm2-op b { font: 800 16.5px/1.05 var(--ff); } .inicio-nuevo .fm2-op small { font-size: 14.5px; line-height: 1.2; }
 .inicio-nuevo .fm2-op.activa, .inicio-nuevo .fm2-op.activa small { color: #1a1004; } .inicio-nuevo .fm2-op.activa { border-image-source: var(--boton-oro); } .inicio-nuevo .fm2-op:disabled { opacity: .45; }
 .inicio-nuevo .fm2-op.activa, .inicio-nuevo .fm2-op.activa * { text-shadow: none; }
+/* de pie, con 8 a 14 agentes: hay alto de sobra, así que las dos filas se separan y ninguna tapa a la otra */
+@container (max-aspect-ratio: 20/10) {
+  .fm2-filas.filas-2 { --ex: 1.12; --k: 4.3; }
+  .fm2-filas.filas-2 .fm2-fila.f1 { bottom: calc(var(--w) * 2.05 + 4px); transform: none; }
+}
+@container (max-aspect-ratio: 20/10) { .fm2-filas.filas-2 .fm2-nom { max-width: calc(var(--w) * 1.08); font-size: 11px; line-height: 1; overflow: hidden; text-overflow: ellipsis; } }

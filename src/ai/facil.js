@@ -58,6 +58,8 @@ export const PESOS = {
 export const ajusteBlanco = [];
 export const ajusteCarga = [];
 export const vuelanSiempre = [];
+// un arma Pesada no dispara tras Reposicionarse (salvo «solo Reposicionarse»)
+const pesadaMovida = (op, w, x, y) => dist(op.x, op.y, x, y) > 0.05 && (w.rules || []).some(r => r.startsWith("Heavy") && r !== "Heavy (Reposition only)");
 export const armaVetada = [];     // (op, clave del arma, x, y) => true si desde (x, y) no puede usarla (Pesada, tras Reposicionarse)
 const ajuste = (lista, ...a) => { let n = 0; for (const f of lista) { const v = f(...a); if (v === null) return null; n += v || 0; } return n; };
 
@@ -132,7 +134,7 @@ export function mejorDisparo(op, x, y, mis = null, z = op.z || 0, memo = null) {
     if (resta === null) continue;
     for (const k of ARMAS_DIST(op)) {
       const w = WPN[k];
-      if (armaVetada.some(f => f(op, k, x, y))) continue;
+      if (armaVetada.some(f => f(op, k, x, y)) || pesadaMovida(op, w, x, y)) continue;
       if (sh.sight && sh.sight.gap > alcance(w)) continue;
       const r = disparo(w, { save: e.save, heridas: e.wounds },
         { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(op) });

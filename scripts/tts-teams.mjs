@@ -10,7 +10,7 @@ import { parseBSON } from '../src/import/tts.js';
 // base model with the miniature as a child object, named "[w/w] Operative").
 const TEAMS = [
   '3348911404', '3357789238', '3352828814', '3348897103', '3352921015', '3352910203', '3352896702',
-  '3352829910', '3356062570', '3464050043', '3464054760', '3464059773', '3466150755', '3466172522', '3547861860',
+  '3352829910', '3685236310', '3464050043', '3464054760', '3464059773', '3466150755', '3466172522', '3547861860',
   '3604255424',   // Wolf Scouts (Exploradores Lobo; otro autor, mismo formato "E {13/13} Nombre")
 ];
 // Mods de otros autores, sin el formato "w/w Nombre": qué modelo (por su nombre en el mod) es
@@ -90,6 +90,9 @@ MAPEOS['3499872484'] = { nombre: 'Raveners', agentes: {
   'E {20/20} Wrecker': [['Wrecker', 18]],
 } };
 TEAMS.push(...Object.keys(MAPEOS));
+// Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
+// (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
+const ID_CATALOGO = { '3685236310': '3356062570' }, REPINTAR = { '3685236310': '#tau' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)
@@ -149,7 +152,7 @@ for (const d of await details(TEAMS)) {
   if (d.result !== 1 || !d.file_url) { console.log(`skip ${d.publishedfileid} (result ${d.result})`); continue; }
   const root = await save(d);
   const mapeo = MAPEOS[d.publishedfileid];
-  const name = mapeo ? mapeo.nombre : clean(d.title).replace(/\s*\(Yellowscribed\)\s*/i, '').replace(/\s*Kill Team\b/i, '').trim();
+  const name = mapeo ? mapeo.nombre : clean(d.title).replace(/\s*\(Yellowscribed\)\s*/i, '').replace(/\s*(Kill Team\b|KT26$)/i, '').trim();
   const models = [], seen = new Set(), variante = {};   // variante: cuántos modelos con ese nombre se han visto
   // el nombre de la miniatura: "14/14 Nombre", "{14/14} Nombre", "E {14/14} Nombre" o, con
   // mapeo, el nombre del mod; devuelve [[nombre, heridas], …] (varios si el modelo hace de varios)
@@ -189,7 +192,9 @@ for (const d of await details(TEAMS)) {
     else console.log(`  dropped ${m.name}: a file is gone from Steam`);
   }
   ok.sort((a, b) => a.name.localeCompare(b.name));
-  teams.push({ id: d.publishedfileid, name, models: ok });
+  const pinta = REPINTAR[d.publishedfileid];
+  if (pinta) for (const m of ok) for (const e of [m.base, ...m.parts]) if (e.tex) e.tex += pinta;
+  teams.push({ id: ID_CATALOGO[d.publishedfileid] || d.publishedfileid, name, models: ok });
   console.log(`${d.publishedfileid}  ${name}: ${ok.length} models`);
 }
 teams.sort((a, b) => a.name.localeCompare(b.name));

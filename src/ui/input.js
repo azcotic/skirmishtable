@@ -413,7 +413,7 @@ export function tocarDestino(x, y, capa) {
     if (confirmarDestino()) { state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400); }
     return true;
   }
-  if (!moveSpec(state.moveType) && !(state.moveType === "fallBack" && esAlado(op))) { hint(T.mover.tocaElige); return false; }   // Retroceder con el dedo: por ahora, solo los que vuelan
+  if (!moveSpec(state.moveType) && state.moveType !== "fallBack") { hint(T.mover.tocaElige); return false; }
   if (!mayControl(op)) { hint(T.mover.deOtro(op.name)); return true; }
   const noActua = porQueNoActua(op);
   if (noActua) { hint(noActua); return true; }

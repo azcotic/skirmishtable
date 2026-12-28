@@ -445,6 +445,7 @@ export function aplicarCombate(est, op) {
       && (rr.asqueroso === "siempre" || (est.die && est.die() >= (cfgAsq ? cfgAsq.umbral : 4)))) dmg -= 1;
     if (op.menos) dmg = Math.max(0, dmg - op.menos);   // un ardid baja el daño de este dado (Todo es polvo: normal; Túnicas arcanas: crítico)
     if (op.sumar) dmg += op.sumar;                     // un ardid suma daño a este golpe (Veneno agresivo)
+    if (op.mas) dmg += op.mas;                         // Furia animal
     const semilla = danarVida(est, 1 - i, dmg, est.die, op.con), furia = est.furiaEv || null;
     est.furiaEv = null;
     let choque = false;

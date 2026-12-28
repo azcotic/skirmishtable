@@ -7,6 +7,7 @@
  * markers and the deployment guide planes.
  */
 
+import { repintar } from './repintar.js';
 import { TTS_SOURCES } from '../data/tts-sources.js';
 import { parseOBJ } from '../import/obj.js';
 import { readBundle } from '../import/unity.js';
@@ -292,8 +293,9 @@ function texturaProcesada(url) {
     const blob = await cachedFetch(url).then(r => r.blob());
     try {
       const r = await workerJob(null, "tex", null, { blob, lado: calidadActual().textura });
-      guardarMesa("texturas", clave, r.tex.blob);
-      return r.tex.blob;
+      const listo = await repintar(r.tex.blob, url);
+      guardarMesa("texturas", clave, listo);
+      return listo;
     } catch (err) {
       console.warn(`SkirmishTable: no se pudo reducir la textura ${url}; se usa la original:`, (err && err.message) || err);
       return blob;
