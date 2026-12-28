@@ -11,6 +11,7 @@
  * SUPUESTOS: medidas de las piezas (src/game/marcadores.js); la escalera deja la escalada en 1″ también cuando el motor
  * redondearía a 2″; si la ruta escala dos veces junto a escaleras, las dos cuestan 1″.
  */
+import { puntoEnControl } from '../engine/control.js';
 import { CTRL, OBJ_R } from '../config.js';
 import { dist, opR } from '../engine/geometry.js';
 import { C_FREE, C_LIGHT, C_MUEBLE, C_OVER, C_STEP, C_WALL, G, GRES, rehacerSuelo } from '../engine/grid.js';
@@ -127,7 +128,12 @@ export function sincronizarObjetos(marcadores) {
 // La mina que activa `op` al recorrer `ruta` ([[x, y], ...]) o donde está
 export function minaPisada(op, ruta, marcadores) {
   const pts = ruta && ruta.length > 1 ? ruta : [[op.x, op.y], [op.x, op.y]];
-  return (marcadores || []).find(m => m.tipo === 'mina' && pts.some((p, i) => i && distASegmento(m.x, m.y, [pts[i - 1], p]) - opR(op) - m.r <= CTRL + 1e-9)) || null;
+  const enZonaDe = (m, [ax, ay], [bx, by]) => {      // un muro entre la mina y el agente evita que la active
+    const n = Math.max(1, Math.ceil(dist(ax, ay, bx, by) / 0.1));
+    for (let k = 0; k <= n; k++) if (puntoEnControl({ ...op, x: ax + (bx - ax) * k / n, y: ay + (by - ay) * k / n }, { x: m.x, y: m.y, z: op.z }, m.r)) return true;
+    return false;
+  };
+  return (marcadores || []).find(m => m.tipo === 'mina' && pts.some((p, i) => i && distASegmento(m.x, m.y, [pts[i - 1], p]) - opR(op) - m.r <= CTRL + 1e-9 && enZonaDe(m, pts[i - 1], p))) || null;
 }
 // ¿Está `op` pegado a una barricada portátil? La que sea, o null
 export const portatilDe = (op, marcadores) => !op || op.z ? null

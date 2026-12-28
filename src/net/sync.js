@@ -9,6 +9,7 @@
  * commit-reveal roll between the two browsers (fairdice.js), the update says which rolls
  * it holds, and the other browser checks the dice and wounds against them.
  */
+import { enControl } from '../engine/control.js';
 import { state } from '../state.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { MAP, MAPS, OPS } from '../engine/world.js';
@@ -29,9 +30,8 @@ import { closeRoom, openRoom, selfId, send } from './session.js';
 import { noteChange } from './replayer.js';
 import { createFair } from './fairdice.js';
 import { setRoller } from './roll.js';
-import { CTRL, WPN } from '../config.js';
+import { WPN } from '../config.js';
 import { d6 } from '../engine/dice.js';
-import { opGap } from '../engine/geometry.js';
 import { SHOT_KINDS, cannotShoot, judgeShot } from '../engine/shots.js';
 
 // role: null offline, "host" or "guest"; seat: 0 / 1 = the side you play, null = watching
@@ -70,7 +70,7 @@ function checkRoll(what, s) {
     const here = terms(Math.min(j.accurate, w.atk), !!j.obscured, !!j.save), there = terms(what.acc | 0, !!what.obsc, !!what.cover);
     if (here !== there) return `it was rolled as ${there}, but this table shows ${here}`;
   } else if (what.k === "fight") {
-    if (opGap(a, b) > CTRL) return `this table shows ${a.name} and ${b.name} out of control range`;
+    if (!enControl(a, b)) return `this table shows ${a.name} and ${b.name} out of control range`;
   }
   return null;
 }

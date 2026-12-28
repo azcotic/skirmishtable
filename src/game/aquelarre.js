@@ -11,7 +11,7 @@
  *  - Apéndice mutante (Don de Tzeentch): un enemigo en su zona de control no le impide las acciones de misión (ni Recoger o
  *    Dejar marcador), y una vez por activación una de ellas le cuesta 1 PA menos.
  */
-import { CTRL } from '../config.js';
+import { enControl } from '../engine/control.js';
 import { opGap } from '../engine/geometry.js';
 import { opcionesDe } from '../data/teams/index.js';
 import { nuevoMarcador } from './marcadores.js';
@@ -30,7 +30,7 @@ export function flujoAlTerminar(op, marcadores, ops) {
   if (!m || (op.activaciones || 0) <= ((m.datos || {}).act ?? 0)) return null;
   const lista = marcadores.filter(x => x !== m), aqui = { ...op, x: m.x, y: m.y, z: m.z || 0 };
   const otros = ops.filter(o => o.alive && o.deployed !== false && o.id !== op.id);
-  const vuelve = !otros.some(o => opGap(aqui, o) < -1e-9) && !otros.some(o => o.team !== op.team && opGap(aqui, o) <= CTRL + 1e-9);
+  const vuelve = !otros.some(o => opGap(aqui, o) < -1e-9) && !otros.some(o => o.team !== op.team && enControl(aqui, o));
   if (vuelve) { op.x = m.x; op.y = m.y; op.z = m.z || 0; }
   return { lista, vuelve };
 }

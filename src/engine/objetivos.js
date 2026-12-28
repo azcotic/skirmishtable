@@ -1,15 +1,15 @@
 /**
  * Control de objetivos (sin DOM): quién controla cada marcador de objetivo de la mesa.
  * Regla (Reglas breves de Kill Team, en nuestras palabras): un agente disputa un marcador si está en su zona de
- * control (a 1″ del borde del marcador); lo controla el bando cuyos agentes sumen más LPA en esa zona. Con la
+ * control (a 1″ del borde del marcador y viéndolo); lo controla el bando cuyos agentes sumen más LPA en esa zona. Con la
  * misma suma, nadie lo controla (queda disputado). Solo cuentan los agentes vivos y desplegados.
  *
  * `mover` (opcional) pone a un agente en otra posición, para que la IA compare jugadas sin tocar la mesa:
  * { id, x, y } y, si hace falta, { z, apl }.
  */
 import { OBJECTIVES, OPS } from './world.js';
-import { CTRL, OBJ_R } from '../config.js';
-import { dist, gap3, opR } from './geometry.js';
+import { OBJ_R } from '../config.js';
+import { puntoEnControl } from './control.js';
 
 // Reglas que cambian cómo cuenta un agente para controlar marcadores:
 //  aplExtraObjetivo: (agente) => LPA que se le suma (Portaicono del Ventrilokar); excluidoDeObjetivos: (agente) => true si no cuenta
@@ -28,7 +28,7 @@ export const controlForzado = [];
 // ¿Está `op` (en x, y; por defecto donde está) en la zona de control de `obj`? La altura cuenta: los marcadores están en la
 // mesa (obj.z: a la altura de quien los lleva), así que desde un piso superior no se controlan.
 export const enRangoDe = (op, obj, x = op.x, y = op.y) =>
-  gap3(dist(x, y, obj.x, obj.y) - opR(op) - OBJ_R, Math.abs((op.z || 0) - (obj.z || 0))) <= CTRL + 1e-9;
+  puntoEnControl(x === op.x && y === op.y ? op : { ...op, x, y }, obj, OBJ_R);
 
 // Para un objetivo: { apl: [LPA del bando 0, LPA del bando 1], controla: 0 | 1 | null }
 export function controlDe(obj, ops = OPS, mover = null) {

@@ -21,6 +21,7 @@
  * El Vocogrito cuesta siempre 1 PM: el encarecimiento por cada uso solo sale entre las erratas anteriores del PDF de octubre de 2026,
  * y la carta vigente (español e inglés) ya no lo tiene.
  */
+import { enControl } from '../engine/control.js';
 import { T } from '../i18n/es.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { ajustesArma, recontar, d6 } from '../engine/dice.js';
@@ -147,7 +148,7 @@ export function alIncapacitar(killer, victim) {
 registrarDisparador({
   id: 'predisp', ardid: A.predisp, momento: 'incapacitado',
   quien: ctx => { const k = asesino(ctx.op); return k ? k.team : null; },
-  condicion: ctx => { const k = asesino(ctx.op); return !!k && esGarraNemesis(k) && k.alive && !ctx.op.alive && opGap(k, ctx.op) <= CTRL + 1e-9; },
+  condicion: ctx => { const k = asesino(ctx.op); return !!k && esGarraNemesis(k) && k.alive && !ctx.op.alive && enControl(k, ctx.op); },
   efecto: async ctx => {
     const k = asesino(ctx.op);
     const id = await elegirOpcion({ titulo: A.predisp, quien: k.name, texto: N().predispTexto(k.name), porDefecto: 'cargar',
@@ -305,7 +306,7 @@ const candidatosArrancadle = (k, victima) => OPS.filter(e => e.alive && e.deploy
 registrarDisparador({
   id: 'arrancadle', ardid: 'Arrancadle la piel', momento: 'incapacitado', gratis: true,
   quien: ctx => { const k = asesino(ctx.op); return k ? k.team : null; },
-  condicion: ctx => { const k = asesino(ctx.op); return !!k && esAgenteGN(k, 'robapieles') && k.alive && !ctx.op.alive && opGap(k, ctx.op) <= CTRL + 1e-9
+  condicion: ctx => { const k = asesino(ctx.op); return !!k && esAgenteGN(k, 'robapieles') && k.alive && !ctx.op.alive && enControl(k, ctx.op)
     && k.arrancadleTP !== tray.tp && candidatosArrancadle(k, ctx.op).length > 0; },
   efecto: async ctx => {
     const k = asesino(ctx.op), c = candidatosArrancadle(k, ctx.op);

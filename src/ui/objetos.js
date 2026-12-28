@@ -8,8 +8,7 @@
  * SUPUESTOS: «lo controla» = el agente está a 1″ o menos y su bando tiene más LPA ahí; la barricada solo la mueve su bando; las granadas y
  * las armas del equipo de facción no aprovechan el depósito.
  */
-import { CTRL } from '../config.js';
-import { dist, opR } from '../engine/geometry.js';
+import { puntoEnControl } from '../engine/control.js';
 import { ajustesArma, ajustesSalvacion } from '../engine/dice.js';
 import { danarAgente } from '../engine/efectos.js';
 import { OPS } from '../engine/world.js';
@@ -27,7 +26,7 @@ import { vibrar } from './tacto.js';
 
 const O = () => T.objetos;
 const mios = (tipo, equipo) => ((tray && tray.marcadores) || []).filter(m => m.tipo === tipo && m.equipo === equipo);
-const alLado = (op, m) => !(op.z || 0) && dist(op.x, op.y, m.x, m.y) - opR(op) - m.r <= CTRL + 1e-9;
+const alLado = (op, m) => !(op.z || 0) && puntoEnControl(op, m, m.r);
 const controla = (op, tipo) => !!op && mios(tipo, op.team).some(m => alLado(op, m) && controlMarcador(m, OPS).controla === op.team);
 
 /* ---------- minas ---------- */

@@ -42,6 +42,9 @@ describe('engagement range', () => {
     expect(foesNear(15, 11, 0, 'A1')).toEqual([b]);
     b.x = 15 + 2 * BASE_R + 1.1;
     expect(engagements()).toEqual([]);
+    // un muro de la Ruina pequeña en medio: a 1″, pero no se ven
+    Object.assign(a, {x: 4.89, y: 16.75}); Object.assign(b, {x: 6.96, y: 16.75});
+    expect(engagements()).toEqual([]);
   });
 });
 

@@ -26,7 +26,7 @@ import { canSee } from '../engine/sight.js';
 import { opGap, opR } from '../engine/geometry.js';
 import { C_HEAVY, C_WALL, G, GRES, LEVELS, floorAt } from '../engine/grid.js';
 import { KINDS, OBJECTIVES, OPS } from '../engine/world.js';
-import { CTRL } from '../config.js';
+import { enControl } from '../engine/control.js';
 
 export const COMANDO_GN = '3352828814';
 export const esGarraNemesis = op => !!(op && KINDS[op.kind] && KINDS[op.kind].comando === COMANDO_GN);
@@ -179,8 +179,8 @@ export const lpaBloqueado = op => !!tray && !!op && OPS.some(g => vivo(g) && g.t
 // `op` (enemigo) va a Retroceder: devuelve null si el cepo no se puede usar, o { g, dados, ok } con lo que salió
 export function cepoDeCadena(op, die = d6) {
   if (!tray || !vivo(op)) return null;
-  const g = OPS.find(o => vivo(o) && o.team !== op.team && esGarraNemesis(o) && equipoGN(o.team, 'cepoCadena') && cerca(o, op, CTRL)
-    && !OPS.some(x => vivo(x) && x.team === op.team && x.id !== op.id && cerca(o, x, CTRL)));
+  const g = OPS.find(o => vivo(o) && o.team !== op.team && esGarraNemesis(o) && equipoGN(o.team, 'cepoCadena') && enControl(o, op)
+    && !OPS.some(x => vivo(x) && x.team === op.team && x.id !== op.id && enControl(o, x)));
   if (!g || (tray.cepoTP && tray.cepoTP[g.team] === tray.tp)) return null;
   const dados = op.maxW > g.maxW ? [die()] : [die(), die()];
   const ok = dados.some(v => v >= 4);

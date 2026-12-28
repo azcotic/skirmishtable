@@ -8,10 +8,11 @@
  *  - el final de cada PI para las tácticas, el final de la batalla (marcadores cargados y primaria) y los gambitos.
  */
 import { T } from '../i18n/es.js';
-import { CTRL, TEAMNAME } from '../config.js';
+import { puntoEnControl } from '../engine/control.js';
+import { TEAMNAME } from '../config.js';
 import { OPS, OBJECTIVES, BW, BH, DROPZONES } from '../engine/world.js';
 import { aplExtraObjetivo, totalApl, controlDeTodos, controlForzado, enRangoDe, enRangoMision, controlDe, excluidoDeObjetivos } from '../engine/objetivos.js';
-import { dist, opGap, opR } from '../engine/geometry.js';
+import { opGap, opR } from '../engine/geometry.js';
 import { sightAnalysis } from '../engine/sight.js';
 import { enZonaDeControl } from '../game/acciones.js';
 import { UNICAS, paExtraUnica, paUnica, unicasExtra, vetoUnica } from '../game/unicas.js';
@@ -44,7 +45,7 @@ export function controlMarcador(c) {
   let apl = [0, 0];
   const quienes = [[], []];
   // las mismas reglas que con los objetivos (Portaicono, LPA 1 de la Furia asesina, Arrancadle la piel: src/engine/objetivos.js)
-  for (const o of OPS) if (enMesa(o) && !excluidoDeObjetivos.some(f => f(o)) && dist(o.x, o.y, c.x, c.y) - opR(o) - R_MARCADOR <= CTRL + 1e-9) {
+  for (const o of OPS) if (enMesa(o) && !excluidoDeObjetivos.some(f => f(o)) && puntoEnControl(o, { x: c.x, y: c.y, z: o.z }, R_MARCADOR)) {
     quienes[o.team].push(o);
     apl[o.team] += (o.apl || 0) + aplExtraObjetivo.reduce((s, f) => s + (f(o) || 0), 0);
   }
@@ -79,7 +80,7 @@ export function ctxDe(op, accion = null) {
   if (m.op === 'celulas' && tray.tp >= 2) for (const id of enRango) { const c = cargaDeObjetivo(id); if (!c || !c.lleva) recogibles.push('obj:' + id); }
   for (const c of m.cargas || []) {
     if (c.lleva || c.tipo === 'obj' || (c.tipo !== 'estandarte' && c.dueno !== t)) continue;
-    if (dist(op.x, op.y, c.x, c.y) - opR(op) - R_MARCADOR <= CTRL + 1e-9 && controlMarcador(c).controla === t) recogibles.push(c.id);
+    if (puntoEnControl(op, { x: c.x, y: c.y, z: op.z }, R_MARCADOR) && controlMarcador(c).controla === t) recogibles.push(c.id);
   }
   return { tp: tray.tp, team: t, opId: op.id, x: op.x, y: op.y, z: op.z || 0, orden: op.order, enRango, recogibles,
     lleva: MG.cargasDe(m, op.id).map(c => c.id), recogio: (op.used || []).includes('unica:misionRecoger'),

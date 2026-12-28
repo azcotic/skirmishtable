@@ -18,6 +18,7 @@
  *  - Explosiva* y ¡Bum! (Garrapato Bomba), Kachivachez táktikoz (Orkorraso), Abrir brecha (Orkoriete), Gancho pa' trepar
  *    (Kanijo) y los Orkomandos que pueden hacer el Correr libre de ¡Sssshhhh!: ver cada sección más abajo.
  */
+import { enControl } from '../engine/control.js';
 import { CTRL, WPN } from '../config.js';
 import { KINDS } from '../engine/world.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
@@ -141,7 +142,7 @@ export function gastarKachivache(op, id, tray) {
 export const DISTANCIA_SSSHHHH = 6;
 export function candidatosSsshhhh(ops, bando, esBlancoValido) {
   const enemigos = ops.filter(o => o.alive && o.deployed !== false && o.team !== bando);
-  return ops.filter(o => o.alive && o.deployed !== false && o.team === bando && esOrko(o) && !enemigos.some(e => opGap(o, e) <= CTRL + 1e-9)
+  return ops.filter(o => o.alive && o.deployed !== false && o.team === bando && esOrko(o) && !enemigos.some(e => enControl(o, e))
     && (!enemigos.some(e => esBlancoValido(e, o))
       || (o.order === 'conceal' && enemigos.every(e => opGap(o, e) > DISTANCIA_SSSHHHH + 1e-9))));
 }

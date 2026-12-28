@@ -23,11 +23,11 @@
  *   activarse y, fuera de línea, cuando un Orkomando queda aturdido (tras la tirada que lo aturde: entonces se deshace la
  *   bajada de LPA). SUPUESTO: solo se pregunta una vez por agente y punto de inflexión al bajarle el LPA.
  */
+import { enControl } from '../engine/control.js';
 import { ajustesArma, ajustesDefensa, effSave, trasCombate } from '../engine/dice.js';
 import { ignoraAturdir, quitarAturdido } from '../engine/efectos.js';
 import { SHOT_KINDS, judgeShot, sinBlancoEnCobertura } from '../engine/shots.js';
-import { CTRL, WPN } from '../config.js';
-import { opGap } from '../engine/geometry.js';
+import { WPN } from '../config.js';
 import { RULES } from '../rules/index.js';
 import { elegirOpcion } from './tirada.js';
 import { ganchos } from './saurios-plan.js';
@@ -161,7 +161,7 @@ export function pedirSsshhhh(lado, alTerminar) {
 /* ---------- ¡Machakazloz! (tiroteo, al final de la fase de tiroteo) ---------- */
 let luchar = null;   // doFight de src/ui/panels.js (lo presta al cargar: así no hay ciclo de módulos)
 export const conectarLucharK = f => { luchar = f; };
-const enemigosEnZona = op => OPS.filter(e => e.alive && e.deployed !== false && e.team !== op.team && opGap(op, e) <= CTRL + 1e-9);
+const enemigosEnZona = op => OPS.filter(e => e.alive && e.deployed !== false && e.team !== op.team && enControl(op, e));
 const orkosMachakazloz = bando => OPS.filter(o => o.alive && o.deployed !== false && o.team === bando && esOrko(o)
   && (o.weapons || []).some(k => WPN[k] && WPN[k].type === 'M') && enemigosEnZona(o).length);
 registrarDisparador({

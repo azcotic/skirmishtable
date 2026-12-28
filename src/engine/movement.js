@@ -3,6 +3,7 @@
  * increment optimisation, and the helpers that clamp and chop a route.
  */
 import { CTRL } from '../config.js';
+import { olvidarControl, vistaDeZona } from './control.js';
 import { dist, opR } from './geometry.js';
 import { COSTE_ACCESIBLE, C_LIGHT, C_MUEBLE, C_WALL, FEATS, G, GRES, LEVELS, NAV_R, ZONES, clearAt, floorAt, gridWalk, layerAt, layerBox, layerZ, layerZq,
          onLayer, ptFree, segFree, setLayer, setNavRadius, setZones, startTol, zoneFree, zoneSegFree } from './grid.js';
@@ -355,7 +356,7 @@ export function attachCells(x, y, radii, tol, l = 0, free = layerBox(l).free) {
   });
 }
 // A new map: drop every base size's portals and build the ruleset base's.
-export function buildNav() { NAVS.clear(); FIELDS.clear(); NAVVER++; navFor(NAV_R); }
+export function buildNav() { olvidarControl(); NAVS.clear(); FIELDS.clear(); NAVVER++; navFor(NAV_R); }
 // Plan for a base of radius r (an operative's own base, opR(op)): route over its free
 // cells and through its portals, built the first time that size moves on this map.
 export function useBase(r) {
@@ -828,9 +829,12 @@ function withZones(z, fn) {
   try { return fn(); } finally { setZones(prev); }
 }
 const zoneKey = out => out.map(z => `${z.x},${z.y},${z.r},${z.l}`).join(";");
+// desde dónde ve a `o` la peana que se mueve (null: desde todo su alrededor); un muro en medio deja fuera de su zona de control
+const vistaDe = o => vistaDeZona(o, opR(o), NAV_R, o.z || 0);
+const zonaDe = o => ({x: o.x, y: o.y, r: opR(o) + CTRL, l: opLayer(o), v: vistaDe(o)});
 // the zones for the part of a Charge that has to stay within control range of enemy T
 // (on T's layer: a Charge doesn't climb or drop once it's in)
-const insideOf = T => ({out: [], inside: {x: T.x, y: T.y, rIn: opR(T), rOut: opR(T) + CTRL, l: opLayer(T)}});
+const insideOf = T => ({out: [], inside: {x: T.x, y: T.y, rIn: opR(T), rOut: opR(T) + CTRL, l: opLayer(T), v: vistaDe(T)}});
 // drop the joint between two straight legs that line up (a charge straight in)
 function mergeStraight(p, j) {
   if (j <= 0 || j >= p.length - 1 || p[j][2] || p[j + 1][2] || p[j][3] || p[j + 1][3]) return p;
@@ -856,13 +860,13 @@ export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false)
   if (!RULES.moves.charge || sinZonas) return routeIn(null, sx, sy, gx, gy, lo, hi, cap, sl, gl);   // no Charge (Infinity): base contact is a move
   const foes = OPS.filter(o => o.alive && o.team !== op.team && o.id !== op.id);
   const reach = o => R + opR(o) + CTRL;                           // centre distance of "within control range"
-  const within = (o, x, y, l) => opLayer(o) === l && dist(x, y, o.x, o.y) <= reach(o) + 1e-9;
+  const within = (o, x, y, l) => { if (opLayer(o) !== l || dist(x, y, o.x, o.y) > reach(o) + 1e-9) return false; const v = vistaDe(o); return !v || v.ve(x, y); };
   const startIn = foes.filter(o => within(o, sx, sy, sl));
   if (charge && startIn.length && !saleCargando.some(f => f(op))) {
     const T = startIn.find(o => within(o, gx, gy, gl)) || startIn[0];
     return routeIn(insideOf(T), sx, sy, gx, gy, lo, hi, cap, sl, gl);
   }
-  const outList = foes.filter(o => !startIn.includes(o)).map(o => ({x: o.x, y: o.y, r: opR(o) + CTRL, l: opLayer(o)}));
+  const outList = foes.filter(o => !startIn.includes(o)).map(zonaDe);
   const A = {out: outList, inside: null, key: zoneKey(outList)};
   const direct = routeIn(A, sx, sy, gx, gy, lo, hi, cap, sl, gl);
   const targets = charge ? foes.filter(o => !startIn.includes(o) && within(o, gx, gy, gl)) : [];
@@ -883,6 +887,7 @@ export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false)
       if (t > 0 && t < 1) pts.push([sx + t * dx, sy + t * dy]);
     }
     const B = insideOf(T);
+    if (B.inside.v) pts.push(...B.inside.v.orillas());       // también se entra en ella asomando desde detrás de un muro
     const FB = withZones(B, () => getField(gx, gy, 0, hi, bound, gl));
     for (const [x, y] of pts) {
       if (x < R || y < R || x > BW - R || y > BH - R) continue;
@@ -932,7 +937,7 @@ export function campoAlcance(op, lo, hi, cap, sinZonas = false) {
   const sx = op.x, sy = op.y, sl = opLayer(op);
   if (!RULES.moves.charge || sinZonas) return withZones(null, () => buildField(sx, sy, lo, hi, cap, sl));
   const R = NAV_R, foes = OPS.filter(o => o.alive && o.team !== op.team && o.id !== op.id && o.deployed !== false);
-  const dentro = o => opLayer(o) === sl && dist(sx, sy, o.x, o.y) <= R + opR(o) + CTRL + 1e-9;
-  const out = foes.filter(o => !dentro(o)).map(o => ({x: o.x, y: o.y, r: opR(o) + CTRL, l: opLayer(o)}));
+  const dentro = o => { if (opLayer(o) !== sl || dist(sx, sy, o.x, o.y) > R + opR(o) + CTRL + 1e-9) return false; const v = vistaDe(o); return !v || v.ve(sx, sy); };
+  const out = foes.filter(o => !dentro(o)).map(zonaDe);
   return withZones({out, inside: null, key: zoneKey(out)}, () => buildField(sx, sy, lo, hi, cap, sl));
 }

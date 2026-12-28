@@ -17,9 +17,10 @@
  * llevándola, la app la deja en el sitio permitido más cercano a un enemigo.
  * Armas gélidas: Letal 5+ solo para el filopuñal, como el PDF inglés vigente; la carta en español dice 4+ (sus propias erratas, 5+).
  */
+import { enControl, puntoEnControl } from '../engine/control.js';
 import { CTRL, WPN } from '../config.js';
 import { ajustesArma, ajustesDefensa, clasificarDefensa, danarVida, ignoraLesion, reglasOp, renaceSeguro, trasCombate } from '../engine/dice.js';
-import { dist, opGap, opR } from '../engine/geometry.js';
+import { opGap, opR } from '../engine/geometry.js';
 import { avisoRudo, danarAgente } from '../engine/efectos.js';
 import { ofuscado } from '../engine/shots.js';
 import { BH, BW, OPS } from '../engine/world.js';
@@ -78,7 +79,7 @@ vetoUnica.push((op, id) => {
   }
   const mina = minaDe(op.team, M());
   if (id === 'colocarMina' && (mina || op.minaUsada)) return 'minaColocada';
-  if (id === 'recogerMina' && (!mina || dist(op.x, op.y, mina.x, mina.y) - opR(op) > CTRL + 1e-9)) return 'sinMina';
+  if (id === 'recogerMina' && (!mina || !puntoEnControl(op, { x: mina.x, y: mina.y, z: op.z }))) return 'sinMina';
   return null;
 });
 
@@ -132,7 +133,7 @@ trasCombate.push((est, die) => {
   const lobo = est.ops && est.ops[1], rival = est.ops && est.ops[0];
   if (est.rudo && est.rudo[1]) return;   // Rudo veterano: al final de esa acción no hay Luchadores salvajes
   if (!esLobo(lobo) || !activo(lobo.team, ARDID_L.luchadores) || !est.vida[1].alive || !est.vida[0].alive) return;
-  if (opGap(lobo, rival) > CTRL + 1e-9) return;
+  if (!enControl(lobo, rival)) return;
   const dado = die(), dmg = Math.ceil(dado / 2) + 1;
   const semilla = danarVida(est, 0, dmg, die);
   est.pasos.push({ quien: 1, tipo: 'luchadores', dado, dmg, ...(semilla ? { semilla } : {}) });
@@ -335,7 +336,7 @@ export async function pedirSinParar(lado, alTerminar) {
 let luchar = null;   // doFight de src/ui/panels.js (lo presta al cargar: así no hay ciclo de módulos)
 export const conectarLucharL = f => { luchar = f; };
 const lobosContra = e => !e || !e.alive ? [] : OPS.filter(o => o.alive && o.deployed !== false && o.team !== e.team && esLobo(o)
-  && opGap(o, e) <= CTRL + 1e-9 && (o.weapons || []).some(k => WPN[k] && WPN[k].type === 'M'));
+  && enControl(o, e) && (o.weapons || []).some(k => WPN[k] && WPN[k].type === 'M'));
 for (const momento of ['finActivacion', 'trasCombatir']) registrarDisparador({
   id: 'devolver-' + momento, ardid: ARDID_L.devolver, momento, coste: () => COSTE_ARDID_LOBOS,
   quien: ctx => 1 - ctx.op.team,

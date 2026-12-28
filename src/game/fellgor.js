@@ -14,6 +14,7 @@
  * Los números del motor viven en src/engine/dice.js y efectos.js; aquí van las reglas que no dependen de una tirada.
  */
 import { KINDS } from '../engine/world.js';
+import { enControl } from '../engine/control.js';
 import { CTRL } from '../config.js';
 import { opGap, opR } from '../engine/geometry.js';
 import { danarAgente } from '../engine/efectos.js';
@@ -84,13 +85,19 @@ export function zonasAtravesadas(op, path, ops) {
     const t = q > 1e-12 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / q)) : 0;
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   };
+  // en algún punto del tramo está de verdad en su zona de control (un muro en medio lo impide)
+  const ve = (e, a, b) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1));
+    for (let k = 0; k <= n; k++) if (enControl({ ...op, x: a[0] + (b[0] - a[0]) * k / n, y: a[1] + (b[1] - a[1]) * k / n, z: e.z || 0 }, e)) return true;
+    return false;
+  };
   for (const e of ops) {
     if (!e.alive || e.deployed === false || e.team === op.team) continue;
     const r = R + opR(e) + CTRL + 1e-9;
     let toca = false;
     for (let i = 0; i < path.length && !toca; i++) {
       const a = path[i], b = path[i + 1] || a;
-      toca = distSeg(e.x, e.y, a[0], a[1], b[0], b[1]) <= r;
+      toca = distSeg(e.x, e.y, a[0], a[1], b[0], b[1]) <= r && ve(e, a, b);
     }
     if (toca) out.push(e);
   }

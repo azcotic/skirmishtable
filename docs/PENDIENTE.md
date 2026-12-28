@@ -17,10 +17,11 @@ viejas** (p. ej. la Garra Némesis ya está hecha): comprobar en el código ante
 - [x] Reglas básicas menores (1.36.0): un dado se guarda una sola vez y Severa puede cambiar uno de Certera; perder LPA en plena activación quita PA y
   dura también la siguiente; los secundarios de Área heredan la cobertura mejorada; lo vertical se suma y se redondea una vez; saltar; Fortaleza
   compacta y guarnecida; Combatir en puerta con su texto vigente (no pide haberse movido); con orden de ocultarse se puede Combatir.
-- [ ] **La zona de control no mira la visibilidad**: `foesNear` y los `opGap(...) <= CTRL` cuentan solo la distancia, así que dos enemigos a 1″ con un muro
-  en medio quedan trabados. La regla pide además que sean visibles (en Volkus, las puertas no estorban). Toca movimiento, disparo, combate, IA y asistencias.
-- [ ] Terreno que falta: moverse bajo un piso alto (Techo), la muralla del borde que da cobertura a quien está arriba, y los escalones de tiro como terreno
-  aventajado. La computadora no usa Combatir en puerta.
+- [x] Zona de control con visibilidad (1.37.0): `src/engine/control.js` (`enControl`, `puntoEnControl`, `vistaDeZona`). Un muro en medio la corta entre
+  agentes, marcadores y minas; las puertas y las partes de menos de 2″ de las Fortalezas no estorban. **No volver a comparar `opGap` con `CTRL`.**
+- [x] Terreno (1.37.0): Techo ya funcionaba; la muralla de la Ruina grande da cobertura ligera; desde un escalón de tiro su Fortaleza no ofusca. La
+  computadora Combate en puerta si ya toca una (no se mueve a propósito hasta ella).
+- [ ] Las ventanas de los edificios cuentan como muro cerrado para la vista y la zona de control.
 - [ ] Sin hacer: Reanimar e Hiperescudos se resuelven solos (Círculo Canóptico); la Brecha del Orkoriete vale para todos.
 - [ ] La computadora no lleva equipo y casi no usa ardides.
 - [ ] Cuatro pruebas e2e del teléfono fallan desde antes de la 1.12.0.

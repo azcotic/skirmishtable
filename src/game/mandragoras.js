@@ -19,12 +19,13 @@
  *  - tray.glifoTP, tray.gemaTP, tray.dardosTP, tray.cepoSombraTP: equipo de una vez por punto de inflexión.
  *  - Fuegoimpío, Proyección pareidólica y Glifo sombrío: efectos con duración (op.fx, src/game/unicas.js).
  */
+import { enControl, puntoEnControl } from '../engine/control.js';
 import { conAsistencia } from './asistencias.js';
 import { conCompacta } from './fortaleza.js';
 import { KINDS, OPS } from '../engine/world.js';
-import { CTRL, WPN } from '../config.js';
+import { WPN } from '../config.js';
 import { C_HEAVY, C_WALL, G, GRES, LEVELS, floorAt } from '../engine/grid.js';
-import { dist, gap3, opGap, opR } from '../engine/geometry.js';
+import { dist, opR } from '../engine/geometry.js';
 import { armaPara, d6, effSave } from '../engine/dice.js';
 
 export const COMANDO_MD = '3352896702';
@@ -45,7 +46,7 @@ export function marcarPI(regla, s) { tray[regla] = [0, 1].map(i => (i === s ? tr
 /* ---------- Ensombrecido ---------- */
 const marcadores = tipo => ((tray && tray.marcadores) || []).filter(m => m.tipo === tipo);
 export const portales = (s = null) => marcadores('portalSombrio').filter(m => s === null || m.equipo === s);
-export const cercaPortal = (op, m) => gap3(dist(op.x, op.y, m.x, m.y) - opR(op) - m.r, Math.abs((op.z || 0) - (m.z || 0))) <= CTRL + 1e-9;
+export const cercaPortal = (op, m) => puntoEnControl(op, m, m.r);
 function cercaDePesado(op) {
   if (!G) return false;
   const z = op.z || 0, alcance = opR(op) + 1, r = Math.ceil(alcance / GRES) + 1, ci = Math.floor(op.x / GRES), cj = Math.floor(op.y / GRES);
@@ -119,14 +120,14 @@ export const oubliexActivo = op => claveMD(op) === 'nocturna' && !!tray && op.ou
 // null si no se puede usar, o { g, dados, ok }: con algún 4+ el enemigo no puede Retroceder
 export function cepoMD(op, die = d6) {
   if (!tray || !vivo(op)) return null;
-  const g = OPS.find(o => vivo(o) && o.team !== op.team && esMD(o) && equipoMD(o.team, 'cepoMandragora') && !usadaPI('cepoSombraTP', o.team) && opGap(o, op) <= CTRL + 1e-9
-    && !OPS.some(x => vivo(x) && x.team === op.team && x.id !== op.id && opGap(o, x) <= CTRL + 1e-9));
+  const g = OPS.find(o => vivo(o) && o.team !== op.team && esMD(o) && equipoMD(o.team, 'cepoMandragora') && !usadaPI('cepoSombraTP', o.team) && enControl(o, op)
+    && !OPS.some(x => vivo(x) && x.team === op.team && x.id !== op.id && enControl(o, x)));
   if (!g) return null;
   const dados = op.maxW > g.maxW ? [die()] : [die(), die()], ok = dados.some(v => v >= 4);
   if (ok) marcarPI('cepoSombraTP', g.team);
   return { g, dados, ok };
 }
-export const catadoraJunto = op => OPS.find(o => vivo(o) && o.team !== op.team && claveMD(o) === 'catadora' && opGap(o, op) <= CTRL + 1e-9) || null;
+export const catadoraJunto = op => OPS.find(o => vivo(o) && o.team !== op.team && claveMD(o) === 'catadora' && enControl(o, op)) || null;
 
 /* ---------- equipo: Dardos de hueso ---------- */
 export function repartirDardos(ops, equipoPorBando) {

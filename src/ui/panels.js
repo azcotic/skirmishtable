@@ -1,6 +1,7 @@
 /**
  * Side panels (operative card, verdict, tray), actions (shoot, fight, undo) and UI state.
  */
+import { enControl } from '../engine/control.js';
 import { state } from '../state.js';
 import { CTRL, TEAMCOL, TEAMCOL_LT, TEAMNAME, WPN } from '../config.js';
 import { retrato, teamOf } from '../view3d/units.js';
@@ -274,7 +275,7 @@ export function blancosSecundarios(a, b, w, shot) {
     const amigos = OPS.filter(o => o.alive && o.team === a.team);
     return shotsFrom({ x: a.x, y: a.y, z: a.z || 0, team: a.team, op: a })
       .filter(s => cerca(s.target, rafaga) && (SHOT_KINDS[s.kind].valid || buscadoraAplica(w, s)) && blancoValidoCon(w, s)
-        && !amigos.some(f => opGap(f, s.target) <= CTRL + 1e-9))
+        && !amigos.some(f => enControl(f, s.target)))
       .map(s => ({ id: s.target.id, acc: Math.min(s.accurate || 0, w.atk), obsc: !!s.obscured, cover: !!s.save, alto: !!s.vantage }));
   }
   return [];
@@ -506,7 +507,7 @@ function razonNoDisparar() {
   return null;
 }
 // ¿Llega `a` a combatir a `b`? Dentro de su zona de control, o por una puerta (Combatir en puerta, src/game/puertas.js)
-const alcanzaCombate = (a, b) => opGap(a, b) <= CTRL || peleaEnPuerta(a, OPS).objetivos.includes(b);
+const alcanzaCombate = (a, b) => enControl(a, b) || peleaEnPuerta(a, OPS).objetivos.includes(b);
 function razonNoCombatir() {
   const a = state.sel;
   if (!a) return null;
@@ -673,8 +674,7 @@ export function doFight(opts = {}) {
     const ctx = { a: A, b: B, combate: true };
     return ventanaArdides('elegirBlanco', ctx).then(() => doFight({ ...opts, by: A.id, at: (ctx.sustituto || B).id, esclavoVisto: true, esclavo: !!ctx.sustituto }));
   }
-  const gap = opGap(A, B);
-  if (gap > CTRL && !opts.esclavo && !alcanzaCombate(A, B)) { explicar(T.combate.fueraDeZona(CTRL)); return; }
+  if (!opts.esclavo && !alcanzaCombate(A, B)) { explicar(T.combate.fueraDeZona(CTRL)); return; }
   if (motivoOtroMX(A, B)) { explicar(motivoOtroMX(A, B)); return; }   // Emboscada subterránea (Mántifex)
   // ya combatió todas las veces que puede (dos, si es Astartes) o no le quedan PA
   const pr = gratis ? { ok: true } : puede(A, "fight", OPS);
@@ -832,7 +832,7 @@ export function doFight(opts = {}) {
 async function salvaje(a, gratis) {
   if (online() || gratis || !a || !a.alive || a.reaccion || !esFellgor(a) || claveDe(a) !== "triturador" || a.salvajeAct === (a.activaciones || 0)) return;
   a.salvajeAct = a.activaciones || 0;
-  const enemigos = OPS.filter(o => o.alive && o.deployed !== false && o.team !== a.team && opGap(a, o) <= CTRL + 1e-9);
+  const enemigos = OPS.filter(o => o.alive && o.deployed !== false && o.team !== a.team && enControl(a, o));
   if (!enemigos.length) return;
   let blanco = enemigos.reduce((m, o) => o.wounds < m.wounds ? o : m, enemigos[0]);
   if (enemigos.length > 1 && !esDeLaIA(a.team)) {
@@ -852,7 +852,7 @@ function moveButtons(repoUsed, dashUsed, chargeUsed) {
   out.push(btn("reposition", M.primary, repoUsed, "① ", T.ficha.movTitulo(M.primary.allow(op), M.primary.climb)));
   out.push(btn("dash", M.secondary, dashUsed, "② ", T.ficha.movTitulo(M.secondary.allow(op), M.secondary.climb)));
   // Retroceder: solo aparece con un enemigo en su zona de control (en la barra, en lugar de Correr)
-  if (OPS.some(o => o.alive && o.team !== op.team && opGap(op, o) <= CTRL + 1e-9))
+  if (OPS.some(o => o.alive && o.team !== op.team && enControl(op, o)))
     out.push(btn("fallBack", M.primary, op.used.includes("fallBack"), "", T.ficha.retrocederTitulo(M.primary.allow(op))));
   if (M.charge) {
     const restricted = !chargeUsed && (repoUsed || dashUsed);
@@ -878,7 +878,7 @@ function woundClass(op) { const f = op.wounds / op.maxW; return f <= 0.25 ? "cri
 export function defaultMoveType(op) {
   // trabado (un enemigo en su zona de control): lo que puede hacer es Retroceder
   if (!op.used.includes("fallBack") && !op.used.includes("reposition") && !op.used.includes("charge")
-      && OPS.some(o => o.alive && o.team !== op.team && opGap(op, o) <= CTRL + 1e-9)) return "fallBack";
+      && OPS.some(o => o.alive && o.team !== op.team && enControl(op, o))) return "fallBack";
   const slot1Used = op.used.includes("reposition") || op.used.includes("charge");
   if (!slot1Used) return "reposition";
   if (!op.used.includes("dash")) return "dash";
@@ -964,7 +964,7 @@ export function renderCard() {
   if (finPI) finPI.classList.toggle("sugerido", todosUsados());
   if (!state.sel || !state.sel.alive) { c.innerHTML = `<span class="hint">${T.ficha.vacia}</span>`; renderAcciones(); return; }
   const inj = isInjured(state.sel);
-  const meleeFoes = OPS.filter(o => o.alive && o.team !== state.sel.team && opGap(state.sel, o) <= CTRL)
+  const meleeFoes = OPS.filter(o => o.alive && o.team !== state.sel.team && enControl(state.sel, o))
     .concat(peleaEnPuerta(state.sel, OPS).objetivos);   // y los de al otro lado de una puerta
   const repoUsed = state.sel.used.includes("reposition"), dashUsed = state.sel.used.includes("dash"), chargeUsed = state.sel.used.includes("charge");
   const slot1Used = repoUsed || chargeUsed;

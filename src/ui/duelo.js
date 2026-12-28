@@ -6,11 +6,11 @@
  * confirmar. El botón pulsa el original de la ficha (#shootbtn / #fightbtn), así las reglas no se duplican.
  * Se cancela con ✕ o con un toque en el mapa vacío.
  */
+import { enControl } from '../engine/control.js';
 import { T, G } from '../i18n/es.js';
 import { state } from '../state.js';
-import { TEAMCOL, WPN, CTRL } from '../config.js';
+import { TEAMCOL, WPN } from '../config.js';
 import { effHit, isInjured } from '../engine/dice.js';
-import { opGap } from '../engine/geometry.js';
 import { retrato } from '../view3d/units.js';
 import { disparo, combate } from '../game/probabilidades.js';
 import { SHOT_KINDS } from '../engine/shots.js';
@@ -45,7 +45,7 @@ function tarjeta(op, rol) {
 
 // lo esperado del ataque: { lineas: [...], confirmar: {id, texto} | null, aviso }
 function resumen(a, b) {
-  const cuerpo = a.x !== undefined && opGap(a, b) <= CTRL + 1e-9;
+  const cuerpo = a.x !== undefined && enControl(a, b);
   if (cuerpo) {
     const k = WPN[a.weapon] && WPN[a.weapon].type === "M" ? a.weapon : a.weapons.find(x => WPN[x].type === "M");
     if (!k) return { lineas: [D.sinArma], confirmar: null };
@@ -78,7 +78,7 @@ export function renderDuelo() {
   if (ajeno) {
     document.body.classList.remove("duelo-activo");
     if (!ataca) { box.hidden = true; ultimo = ""; return; }
-    const cuerpo = opGap(a, b) <= CTRL + 1e-9;
+    const cuerpo = enControl(a, b);
     const html = `<div class="du-etq info" role="status">${esc(cuerpo ? D.teAtaca(a.name) : D.teDispara(a.name))}</div>`;
     box.hidden = false;
     if (html !== ultimo) { box.innerHTML = html; ultimo = html; }

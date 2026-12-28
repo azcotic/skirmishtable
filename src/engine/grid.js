@@ -137,11 +137,13 @@ export function zoneClear(x, y, c = 1e3) {
     if ((z.l || 0) !== LAYER) continue;
     const dx = x - z.x, dy = y - z.y;
     if (Math.abs(dx) - z.r >= c || Math.abs(dy) - z.r >= c) continue;
-    c = Math.min(c, Math.hypot(dx, dy) - z.r);
+    const d = Math.hypot(dx, dy) - z.r;
+    // detrás de un muro no hay zona de control (z.v: control.js), pero se avanza despacio por si asoma
+    c = Math.min(c, d < NAV_R && z.v && !z.v.ve(x, y) ? NAV_R : d);
   }
   const I = ZONES.inside;
   if (I && (I.l || 0) !== LAYER) return -1;                    // a Charge stays on its target's layer
-  if (I) { const d = Math.hypot(x - I.x, y - I.y); c = Math.min(c, d - I.rIn, I.rOut + 2 * NAV_R - d); }
+  if (I) { const d = Math.hypot(x - I.x, y - I.y); c = Math.min(c, d - I.rIn, I.rOut + 2 * NAV_R - d); if (I.v) c = I.v.borde(x, y) ? Math.min(c, NAV_R) : -1; }
   return c;
 }
 // layer l's free cells with the zones applied (a copy; the layer's own stay terrain-only)
@@ -166,7 +168,8 @@ export function zoneFree(l = 0) {
     const j0 = Math.max(0, Math.floor((z.y - r) / GRES) - oj), j1 = Math.min(h - 1, Math.floor((z.y + r) / GRES) - oj);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = j * w + i;
-      if (f[k] && Math.hypot((oi + i + 0.5) * GRES - z.x, (oj + j + 0.5) * GRES - z.y) - z.r < lim) f[k] = 0;
+      const x = (oi + i + 0.5) * GRES, y = (oj + j + 0.5) * GRES;
+      if (f[k] && Math.hypot(x - z.x, y - z.y) - z.r < lim && !(z.v && !z.v.ve(x, y))) f[k] = 0;
     }
   }
   return f;

@@ -14,8 +14,8 @@
  * pide además que el enemigo sea visible. La Reacción y las reglas de arma que cambian lo que
  * se puede hacer (salvo Silenciosa y Pesada) quedan para después.
  */
-import { CTRL, WPN } from '../config.js';
-import { opGap } from '../engine/geometry.js';
+import { enControl } from '../engine/control.js';
+import { WPN } from '../config.js';
 import { SHOT_KINDS, disparaEnZona, shotsFrom } from '../engine/shots.js';
 import { regla } from '../engine/dice.js';
 import { esArmaBolter } from '../data/teams/index.js';
@@ -112,10 +112,10 @@ const MOVIMIENTOS = ["reposition", "dash", "fallBack", "charge"];
 
 export const enemigos = (op, ops) => ops.filter(o => o.alive && o.team !== op.team);
 // enemigos dentro de su zona de control
-export const enZonaDeControl = (op, ops) => enemigos(op, ops).filter(o => opGap(op, o) <= CTRL + 1e-9);
+export const enZonaDeControl = (op, ops) => enemigos(op, ops).filter(o => enControl(op, o));
 // Disparar estando en zona de control (disparaEnZona de src/engine/shots.js: Ataque contundente): solo contra un enemigo que
 // esté en ella. true si `b` no vale por eso.
-export const blancoFueraDeZona = (op, b, ops) => !!b && enZonaDeControl(op, ops).length > 0 && opGap(op, b) > CTRL + 1e-9;
+export const blancoFueraDeZona = (op, b, ops) => !!b && enZonaDeControl(op, ops).length > 0 && !enControl(op, b);
 
 const armas = op => (op.weapons || []).map(k => WPN[k]).filter(Boolean);
 const tieneRegla = (w, nombre) => w.rules.some(r => r === nombre || r.startsWith(nombre + " "));

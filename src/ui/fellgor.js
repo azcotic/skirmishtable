@@ -16,7 +16,7 @@
  * Equipo de facción (tray.equipoFaccion[bando]): adornos, marcas, selloCaos, pintura.
  * Todo lo que pide decisiones a mitad de una tirada solo ocurre fuera de línea (como el resto de las ventanas).
  */
-import { CTRL } from '../config.js';
+import { enControl } from '../engine/control.js';
 import { T } from '../i18n/es.js';
 import { OPS } from '../engine/world.js';
 import { opGap } from '../engine/geometry.js';
@@ -83,7 +83,7 @@ sumaMove.push(op => op && op.rabiaAct !== undefined && op.rabiaAct === (op.activ
 export function domadorQueLoFrena(op) {
   if (!op) return null;
   return OPS.find(d => vivo(d) && d.team !== op.team && esFellgor(d) && claveDe(d) === 'domador' && opGap(d, op) <= ALCANCE_LATIGAZOS + 1e-9
-    && !OPS.some(e => vivo(e) && e.team !== d.team && e.id !== op.id && opGap(d, e) <= CTRL + 1e-9) && ven(d, op)) || null;
+    && !OPS.some(e => vivo(e) && e.team !== d.team && e.id !== op.id && enControl(d, e)) && ven(d, op)) || null;
 }
 ajustesCoste.push((op, accion) => accion === 'fallBack' && domadorQueLoFrena(op) ? 3 : undefined);   // 2 PA y 1 más
 
@@ -317,7 +317,7 @@ registrarDisparador({
   quien: ctx => { const k = asesinoDe(ctx.op); return k ? k.team : null; },
   condicion: ctx => {
     const k = asesinoDe(ctx.op);
-    return !!k && esFellgor(k) && k.alive && k.ready && !k.reaccion && !ctx.op.alive && opGap(k, ctx.op) <= CTRL + 1e-9
+    return !!k && esFellgor(k) && k.alive && k.ready && !k.reaccion && !ctx.op.alive && enControl(k, ctx.op)
       && !!tray && !(tray.impulso && tray.impulso.de === k.id) && candidatosImpulso(k, ctx.op, OPS, ven).length > 0;
   },
   efecto: async ctx => {
@@ -341,7 +341,7 @@ registrarDisparador({
 export const tieneAlAtaque = s => !!cuernoferreoDe(s, OPS);
 export const alAtaqueUsado = s => !!(tray && tray.alAtaque && tray.alAtaque[s] === tray.tp);
 export const puedeAlAtaque = s => { const c = cuernoferreoDe(s, OPS); return !!c && !c.furia && !alAtaqueUsado(s) && elegiblesAlAtaque(c, OPS, ven).length > 0; };
-const enZonaEnemiga = o => OPS.some(e => vivo(e) && e.team !== o.team && opGap(o, e) <= CTRL + 1e-9);
+const enZonaEnemiga = o => OPS.some(e => vivo(e) && e.team !== o.team && enControl(o, e));
 export async function alAtaque(s) {
   if (!puedeAlAtaque(s) || !ganchos.recolocar) return false;
   const F = T.fellgor, c = cuernoferreoDe(s, OPS), eleg = elegiblesAlAtaque(c, OPS, ven);

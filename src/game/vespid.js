@@ -12,8 +12,8 @@
  *  - Fichas de Fragmento de neutrones: op.fragmentos (cuántas) y fragPI (el punto de inflexión en que ya hicieron daño).
  *  - Lluvia de neutrones: marcadores 'lluvia' de tray.marcadores; lluviaPI, el punto de inflexión en que el agente ya sufrió su daño.
  */
+import { enControl } from '../engine/control.js';
 import { dist, opGap, opR, perimeterPts } from '../engine/geometry.js';
-import { CTRL } from '../config.js';
 import { KINDS } from '../engine/world.js';
 import { LEVELS, floorAt } from '../engine/grid.js';
 
@@ -29,7 +29,7 @@ export const esDron = op => esVespid(op) && claveDe(op) === 'dron';
 export const vespidNoDron = op => esVespid(op) && claveDe(op) !== 'dron';
 export const esDeNeutrones = w => !!w && w.type === 'R' && /neutrones/i.test(w.name);
 const vivo = o => !!o && o.alive && o.deployed !== false;
-const cerca = (a, b) => opGap(a, b) <= CTRL + 1e-9;
+const cerca = (a, b) => enControl(a, b);
 
 /* ---------- movimiento ---------- */
 export function marcarMovido(op, tp, vuelo = false) {

@@ -11,6 +11,7 @@
 import { state } from '../state.js';
 import { OPS } from '../engine/world.js';
 import { opR, px } from '../engine/geometry.js';
+import { vistaDeZona } from '../engine/control.js';
 import { CTRL } from '../config.js';
 import { G, GRES, LEVELS, layerBox, layerZ } from '../engine/grid.js';
 import { LOFF, NAVVER, campoAlcance, useBase } from '../engine/movement.js';
@@ -63,6 +64,7 @@ export function alcanceActual() {
 
 // Volando: todo sitio donde quepa la peana a max″ o menos en línea recta; en los pisos, a rayas
 function volando(op, { max, muro }) {
+  const seVe = (e, x, y, z) => { const v = vistaDeZona(e, opR(e), opR(op), z); return !v || v.ve(x, y); };
   useBase(opR(op));
   const partes = { uno: [], dos: [], arriba: [] }, g = px(GRES), foes = OPS.filter(o => o.alive && o.team !== op.team && o.deployed !== false);
   let celdas = 0;
@@ -75,7 +77,7 @@ function volando(op, { max, muro }) {
       for (let i = 0; i <= C.w; i++) {
         const x = (C.i0 + i + 0.5) * GRES;
         const si = i < C.w && C.free[j * C.w + i] && (x - op.x) ** 2 + (y - op.y) ** 2 <= max * max && !(l && !LEVELS[l - 1].floor[j * C.w + i])
-          && !foes.some(e => Math.abs((e.z || 0) - z) < 0.5 && (x - e.x) ** 2 + (y - e.y) ** 2 < (opR(e) + opR(op) + CTRL) ** 2) && !muro(op.x, op.y, x, y);
+          && !foes.some(e => Math.abs((e.z || 0) - z) < 0.5 && (x - e.x) ** 2 + (y - e.y) ** 2 < (opR(e) + opR(op) + CTRL) ** 2 && seVe(e, x, y, z)) && !muro(op.x, op.y, x, y);
         if (si && a < 0) a = i;
         if (!si && a >= 0) {
           celdas += i - a;

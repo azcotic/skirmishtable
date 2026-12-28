@@ -47,7 +47,8 @@ import * as C from '../game/canoptico.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
 import { state } from '../state.js';
-import { CTRL, OBJ_R, TEAMNAME, WPN } from '../config.js';
+import { puntoEnControl } from '../engine/control.js';
+import { OBJ_R, TEAMNAME, WPN } from '../config.js';
 import { esDeLaIA } from './control.js';
 
 export const COSTE_ARDID_CC = 1;   // todo ardid cuesta 1 PM salvo que diga otra cosa (Reglas básicas)
@@ -602,4 +603,4 @@ export function estrategiaIA(s) {
 // el objetivo en su zona de control cuando está a 1″ o menos del borde de un nodo (el objetivo lo tiene que controlar su bando).
 // Las de la app (Asegurar, Saquear, Transmitir) lo piden todas; Recoger marcador y Recuperar, que quedan fuera, aún no existen.
 // Operar portillo con una escotilla junto a un nodo: aún no hay esa acción.
-enRangoMision.push((op, obj) => C.esGeomante(op) && nodosDeBando(op.team).some(n => dist(n.x, n.y, obj.x, obj.y) - n.r - OBJ_R <= CTRL + 1e-9));
+enRangoMision.push((op, obj) => C.esGeomante(op) && nodosDeBando(op.team).some(n => puntoEnControl({ x: n.x, y: n.y, base: n.r * 50.8 }, obj, OBJ_R)));

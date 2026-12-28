@@ -6,6 +6,7 @@
  *  - la fase de estrategia: el siguiente marcador de Túnel, el Enlace sináptico y sus ardides;
  *  - la Emboscada subterránea, la reacción y volver a bajar cuando ya golpeó.
  */
+import { enControl } from '../engine/control.js';
 import { conAsistencia } from '../game/asistencias.js';
 import { CTRL, TEAMNAME, WPN } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
@@ -42,15 +43,15 @@ function sitioJunto(op, e, sitios) {
   let mejor = null, m = Infinity;
   for (const [x, y] of sitios) {
     const g = opGap({ ...op, x, y, z: 0 }, e);
-    if (g > CTRL - 0.03) continue;
-    const otros = rivales(op).filter(o => o !== e && opGap({ ...op, x, y, z: 0 }, o) <= CTRL).length, v = otros * 10 + g;
+    if (g > CTRL - 0.03 || !enControl({ ...op, x, y, z: 0 }, e)) continue;
+    const otros = rivales(op).filter(o => o !== e && enControl({ ...op, x, y, z: 0 }, o)).length, v = otros * 10 + g;
     if (v < m) { m = v; mejor = [x, y]; }
   }
   return mejor;
 }
 // Salir y Cargar contra `e`: { sitio, x, y, z, capa } o null
 function salirYCargar(op, e, sitios) {
-  const cerca = sitios.filter(([x, y]) => !rivales(op).some(o => opGap({ ...op, x, y, z: 0 }, o) <= CTRL)).sort((a, b) => dist(a[0], a[1], e.x, e.y) - dist(b[0], b[1], e.x, e.y)).slice(0, 2);
+  const cerca = sitios.filter(([x, y]) => !rivales(op).some(o => enControl({ ...op, x, y, z: 0 }, o))).sort((a, b) => dist(a[0], a[1], e.x, e.y) - dist(b[0], b[1], e.x, e.y)).slice(0, 2);
   const R = opR(op);
   for (const [sx, sy] of cerca) {
     const f = fuera(op, sx, sy), allow = effMove(f) + 2;
@@ -58,7 +59,7 @@ function salirYCargar(op, e, sitios) {
     useBase(R);
     const a = Math.atan2(sy - e.y, sx - e.x), g = R + opR(e) + 0.4, capa = opLayer(e), z = layerZ(capa);
     const p = nearestFree(e.x + Math.cos(a) * g, e.y + Math.sin(a) * g, op.id, capa, 0.6);
-    if (!p || opGap({ ...f, x: p[0], y: p[1], z }, e) > CTRL) continue;
+    if (!p || !enControl({ ...f, x: p[0], y: p[1], z }, e)) continue;
     const ruta = planRoute(f, p[0], p[1], 0, allow, allow, true, capa);
     if (!ruta || ruta.partial || clampPath(ruta, allow).clamped) continue;
     return { sitio: [sx, sy], x: p[0], y: p[1], z, capa };
@@ -152,7 +153,7 @@ export async function reaccionMXIA(lista, empezar, atacar) {
   empezar(op);
   await esperar(control.pausa / 2);
   if (s) { await salirDelTunel(op, ...s); await esperar(control.pausa / 2); }
-  if (op.alive && e.alive && opGap(op, e) <= CTRL + 1e-9) await atacar(op, e);
+  if (op.alive && e.alive && enControl(op, e)) await atacar(op, e);
   if (op.alive && op.ready && !op.bajoTierra && trayMX().tp < 4 && puedeUnica(op, 'excavar', OPS, trayMX()).ok) await enterrarse(op);
   h.terminar(op);
   return true;
@@ -176,7 +177,7 @@ h.emboscadaIA = async (G, e) => {
     await salirDelTunel(G, ...p.sitio); state.sel = null;
     await esperar(control.pausa / 2);
     if (p.cargar && G.alive) { moverA(G, p.x, p.y, 'charge', p.capa || 0); await h.asentado(); }
-    for (let n = 0; n < 2 && G.alive && e.alive && opGap(G, e) <= CTRL + 1e-9 && puede(G, 'fight', OPS).ok; n++) { await h.luchar({ by: G.id, at: e.id }); await h.asentado(); }
+    for (let n = 0; n < 2 && G.alive && e.alive && enControl(G, e) && puede(G, 'fight', OPS).ok; n++) { await h.luchar({ by: G.id, at: e.id }); await h.asentado(); }
   }
   if (G.alive && G.ready) h.terminar(G);
 };

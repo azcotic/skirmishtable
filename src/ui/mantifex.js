@@ -17,7 +17,8 @@
  *   una ficha por agente (el PDF en español dice «dos» en la Embestida tóxica, pero solo «si no tenía»). «Combatir» en Muerte desde
  *   abajo es solo cuando ataca. Emboscada subterránea: en un movimiento doble (Reposicionarse y Correr) se mira al terminar.
  */
-import { CTRL, TEAMNAME } from '../config.js';
+import { enControl } from '../engine/control.js';
+import { TEAMNAME } from '../config.js';
 import { ajustesArma, ajustesDefensa, clasificarDefensa, d6, effSave, reduceMove, reglasOp, repiteDefensaValor, sinRepetirDefensa, sinRepetirTodo } from '../engine/dice.js';
 import { danarAgente } from '../engine/efectos.js';
 import { opGap } from '../engine/geometry.js';
@@ -55,7 +56,7 @@ export const h = { registro: () => {}, hint: () => {}, snapshot: () => {}, redib
 export function conectarMantifex(t, ayudas) { tray = t; Object.assign(h, ayudas); M.conectarReglasMX(t); }
 export const trayMX = () => tray;
 const contar = (t, golpe = true) => h.registro(t, golpe, true);       // al registro y en un aviso en pantalla
-export const enemigosEn = op => OPS.filter(e => enMesa(e) && e.team !== op.team && opGap(op, e) <= CTRL + 1e-9);
+export const enemigosEn = op => OPS.filter(e => enMesa(e) && e.team !== op.team && enControl(op, e));
 const dado = (op, n) => Array.from({ length: n }, d3);
 
 /* =========================================== Instintos de depredador =========================================== */
@@ -321,7 +322,7 @@ registrarDisparador({
   ia: () => true,
   efecto: ctx => { ctx.est.turno = 1; contar(N().logHorror(ctx.b.name)); },
 });
-const junto = op => OPS.filter(e => enMesa(e) && e.team !== op.team && opGap(op, e) <= CTRL + 1e-9);
+const junto = op => OPS.filter(e => enMesa(e) && e.team !== op.team && enControl(op, e));
 registrarDisparador({
   id: 'frenesiMuerte', ardid: A.frenesi, momento: 'incapacitado',
   quien: ctx => ctx.op.team,

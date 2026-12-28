@@ -3,6 +3,7 @@
  * board and the 3D table share it: each view turns pointer positions into board
  * inches (setBoardPicker) and hands token presses to armDrag / clickOp.
  */
+import { enControl } from '../engine/control.js';
 import { state } from '../state.js';
 import { CTRL, S } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
@@ -604,7 +605,7 @@ function landDrag(d) {
   logLine(chained
     ? TM.logDoble(d.op.name, d.p1.type, d.primAllow, d.p2.type, d.total - d.primAllow, notas)
     : TM.log(d.op.name, d.p1.type, d.total, d.primAllow, notas));
-  const enemies = OPS.filter(o => o.alive && o.team !== d.op.team && opGap(d.op, o) <= CTRL + 1e-9);
+  const enemies = OPS.filter(o => o.alive && o.team !== d.op.team && enControl(d.op, o));
   if (enemies.length) logLine(TM.enZona(d.op.name, enemies.map(e => e.name)));
   // auto-advance to the other movement of the activation: main move ①, then secondary ②
   const M = RULES.moves;

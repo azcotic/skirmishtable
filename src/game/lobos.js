@@ -15,8 +15,9 @@
  *  - Lanzar las runas (Sacerdote Rúnico Escaldo): antes de la batalla, 3D6. Con algún 5-6, +1 PM; cada 1-4 da una Repetición
  *    de mando gratis en ese punto de inflexión.
  */
+import { enControl, puntoEnControl } from '../engine/control.js';
 import { CTRL } from '../config.js';
-import { dist, opGap, opR } from '../engine/geometry.js';
+import { dist, opR } from '../engine/geometry.js';
 import { KINDS } from '../engine/world.js';
 import { marcadoresDe, nuevoMarcador } from './marcadores.js';
 
@@ -46,7 +47,7 @@ export function ponerTormenta(equipo, x, y, marcadores) {
 /* ---------- Mina de disrupción ---------- */
 export const minaDe = (equipo, marcadores) => marcadoresDe('minaDisrupcion', marcadores).find(m => m.equipo === equipo) || null;
 // ¿Se puede dejar la mina en (x, y)? A 1″ o menos del Trampero (su zona de control) y fuera de la de cualquier otro agente
-const enZona = (o, x, y) => dist(o.x, o.y, x, y) - opR(o) <= CTRL + 1e-9;
+const enZona = (o, x, y) => puntoEnControl(o, { x, y, z: o.z });
 export const puedeDejarMina = (trampero, x, y, ops) => enZona(trampero, x, y)
   && !ops.some(o => o.alive && o.deployed !== false && o.id !== trampero.id && enZona(o, x, y));
 // Dónde queda la mina que llevaba un Trampero incapacitado: el sitio permitido más cercano a un enemigo, o null si no cabe
@@ -61,7 +62,7 @@ export function sitioMinaCaida(trampero, ops, ancho, alto) {
 export function cruceMina(op, ruta, marcadores) {
   const minas = marcadoresDe('minaDisrupcion', marcadores).filter(m => (m.datos || {}).trampero !== op.id);
   if (!minas.length) return null;
-  const toca = (x, y) => minas.some(m => dist(x, y, m.x, m.y) - opR(op) <= CTRL + 1e-9);
+  const toca = (x, y) => minas.some(m => enZona({ ...op, x, y }, m.x, m.y));
   for (let i = 1; i < ruta.length; i++) {
     const [x1, y1] = ruta[i - 1], [x2, y2, trepa] = ruta[i], n = trepa ? 1 : Math.max(1, Math.ceil(dist(x1, y1, x2, y2) / 0.05));   // un tramo que trepa no se corta
     for (let k = 1; k <= n; k++) { const x = x1 + (x2 - x1) * k / n, y = y1 + (y2 - y1) * k / n; if (toca(x, y)) return { i, x, y }; }
@@ -70,7 +71,7 @@ export function cruceMina(op, ruta, marcadores) {
 }
 // El primer agente (no el Trampero que la puso) que tiene la mina en su zona de control, o null
 export const quienActivaMina = (mina, ops) => !mina ? null
-  : ops.find(o => o.alive && o.deployed !== false && o.id !== (mina.datos || {}).trampero && dist(o.x, o.y, mina.x, mina.y) - opR(o) <= CTRL + 1e-9) || null;
+  : ops.find(o => o.alive && o.deployed !== false && o.id !== (mina.datos || {}).trampero && enZona(o, mina.x, mina.y)) || null;
 // Daño de la mina: 2D3+3, o 1D3+6 si está completamente a 6″ o menos de la Tormenta de su bando. `d3()` da 1D3.
 export function danoMina(mina, marcadores, d3) {
   const t = tormentaDe(mina.equipo, marcadores);
@@ -82,7 +83,7 @@ export const totalMina = m => m.dados.reduce((s, v) => s + v, 0) + (m.cerca ? 6 
 /* ---------- Bálsamos curativos ---------- */
 // Un Explorador Lobo amigo herido en la zona de control del Portacolmillos (no él mismo)
 export const objetivosBalsamos = (op, ops) => ops.filter(o => o.alive && o.deployed !== false && o.id !== op.id && o.team === op.team
-  && esLobo(o) && o.wounds < o.maxW && opGap(op, o) <= CTRL + 1e-9);
+  && esLobo(o) && o.wounds < o.maxW && enControl(op, o));
 
 /* ---------- Lanzar las runas ---------- */
 // Tres D6 -> { pm: 1 si alguno es 5-6, gratis: { [punto de inflexión 1-4]: Repeticiones de mando gratis } }
@@ -106,7 +107,7 @@ export const ACCIONES_SIN_PARAR = ['charge', 'fallBack', 'reposition'];
 export const puedeSinParar = op => esFenrisiano(op) && op.alive && op.deployed !== false && !op.sinParaUsado && op.apl >= 2;
 // Las que puede hacer desde donde está: con un enemigo en su zona de control, solo Retroceder; si no, Cargar o Reposicionarse
 export function accionesSinParar(op, ops) {
-  const trabado = ops.some(o => o.alive && o.deployed !== false && o.team !== op.team && opGap(op, o) <= CTRL + 1e-9);
+  const trabado = ops.some(o => o.alive && o.deployed !== false && o.team !== op.team && enControl(op, o));
   return trabado ? ['fallBack'] : ['charge', 'reposition'];
 }
 export function aplicarSinParar(op, accion) {

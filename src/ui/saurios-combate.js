@@ -17,6 +17,7 @@
  *
  * Las ventanas y movimientos libres solo ocurren fuera de línea (como el resto de las ventanas de ardides).
  */
+import { enControl } from '../engine/control.js';
 import { CTRL } from '../config.js';
 import { T } from '../i18n/es.js';
 import { BH, BW, KINDS, OPS } from '../engine/world.js';
@@ -70,7 +71,7 @@ export function textoPasos(pasos, a, b) {
 }
 
 /* ---------- Barrido del martillo y Ejemplo depredador ---------- */
-const enemigosEnZona = op => OPS.filter(o => vivo(o) && o.team !== op.team && opGap(op, o) <= CTRL + 1e-9);
+const enemigosEnZona = op => OPS.filter(o => vivo(o) && o.team !== op.team && enControl(op, o));
 const hoy = a => a.activaciones || 0;
 export const barridoPosible = a => !!a && a.alive && saurios(a) && es(a, 'kroxigor') && a.barridoAct !== hoy(a);
 export const objetivosBarrido = (a, b) => enemigosEnZona(a).filter(o => o.id !== b.id);
@@ -78,7 +79,7 @@ export const tieneEstandarte = op => opcionesDe(op).some(o => o.id === 'estandar
 export const ejemploPosible = (a, b) => !!a && a.alive && !!b && b.alive && saurios(a) && clave(a) === 'saurioEscamadura'
   && tieneEstandarte(a) && !a.ejemploUsado;
 export const candidatosEjemplo = (a, b) => !ejemploPosible(a, b) ? [] : OPS.filter(o => vivo(o) && o.id !== a.id && o.team === a.team
-  && o.ready && saurios(o) && es(o, 'saurio') && opGap(o, a) <= 3 + 1e-9 && opGap(o, b) <= CTRL + 1e-9);
+  && o.ready && saurios(o) && es(o, 'saurio') && opGap(o, a) <= 3 + 1e-9 && enControl(o, b));
 
 const opcionesDe_ = lista => lista.map(o => ({ id: o.id, etiqueta: o.name, detalle: `${o.wounds}/${o.maxW} H` }));
 // elige uno de la lista: la computadora, el más herido; una persona, en una ventana (null: ninguno)
@@ -154,7 +155,7 @@ export function guardianesPara(e) {
   for (const g of OPS) {
     if (!vivo(g) || g.team === e.team || !saurios(g) || clave(g) !== 'guardiaSaurio') continue;
     if (foesNear(g.x, g.y, g.team, g.id, opR(g), g.z || 0).length) continue;     // ya está en zona de control enemiga
-    const amigo = OPS.find(o => vivo(o) && o.team === g.team && o.id !== g.id && opGap(o, e) <= CTRL + 1e-9 && opGap(o, g) <= 3 + 1e-9);
+    const amigo = OPS.find(o => vivo(o) && o.team === g.team && o.id !== g.id && enControl(o, e) && opGap(o, g) <= 3 + 1e-9);
     if (amigo) out.push({ g, amigo });
   }
   return out;

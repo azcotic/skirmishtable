@@ -11,6 +11,7 @@
  * Paso que acaba junto al otro portal no gasta el del comando. Un marcador de Tejer las tinieblas sobre un piso vale si se ve ese punto
  * del piso o el del suelo.
  */
+import { puntoEnControl } from '../engine/control.js';
 import { CTRL, OBJ_R } from '../config.js';
 import { T } from '../i18n/es.js';
 import { BH, BW, MAP, OPS } from '../engine/world.js';
@@ -138,7 +139,7 @@ export const colocacionPaso = {
 /* ---------- Portal sombrío (Tejesombras) ---------- */
 const R_PORTAL = 0.394;
 let portal = null;                                       // { equipo, fase: 0 | 1, bases: [salida, llegada], puesto }
-const enPortal = (b, x, y) => x - R_PORTAL >= 0 && y - R_PORTAL >= 0 && x + R_PORTAL <= BW && y + R_PORTAL <= BH && dist(b.x, b.y, x, y) - b.r - R_PORTAL <= CTRL + 1e-9;
+const enPortal = (b, x, y) => x - R_PORTAL >= 0 && y - R_PORTAL >= 0 && x + R_PORTAL <= BW && y + R_PORTAL <= BH && puntoEnControl({ x: b.x, y: b.y, base: b.r * 50.8 }, { x, y }, R_PORTAL);
 function juntoA(b) {                                     // un punto libre pegado a esa peana
   for (let k = 0; k < 16; k++) {
     const a = k * Math.PI / 8 + 0.4, x = b.x + Math.cos(a) * (b.r + R_PORTAL + 0.06), y = b.y + Math.sin(a) * (b.r + R_PORTAL + 0.06);
@@ -221,7 +222,7 @@ export function pasoIA(op) {
   for (const o of metas.sort((a, b) => dist(b.x, b.y, op.x, op.y) - dist(a.x, a.y, op.x, op.y)))
     for (const d of [OBJ_R, OBJ_R + opR(op) + 0.6]) for (let k = 0; k < 10; k++) {
       const p = nearestFree(o.x + Math.cos(k * Math.PI / 5) * d, o.y + Math.sin(k * Math.PI / 5) * d, op.id, 0, 0.4);
-      if (p && dist(p[0], p[1], o.x, o.y) - opR(op) - OBJ_R <= CTRL && !motivoEn(oculta, p[0], p[1], 0, modos)) return { x: p[0], y: p[1], capa: 0 };
+      if (p && puntoEnControl({ ...op, x: p[0], y: p[1], z: 0 }, o, OBJ_R) && !motivoEn(oculta, p[0], p[1], 0, modos)) return { x: p[0], y: p[1], capa: 0 };
     }
   return null;
 }

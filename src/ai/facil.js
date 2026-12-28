@@ -9,6 +9,8 @@
  * (cambio en cuántos controla cada bando, con src/engine/objetivos.js; ver docs/IA.md §3),
  * menos el riesgo de terminar donde le pueden cargar o disparar sin cobertura, más un poco de azar.
  */
+import { peleaEnPuerta } from '../game/puertas.js';
+import { enControl, puntoEnControl } from '../engine/control.js';
 import { conAsistencia } from '../game/asistencias.js';
 import '../game/fortaleza.js';
 import { BH, BW, OBJECTIVES, OPS } from '../engine/world.js';
@@ -113,14 +115,14 @@ export function valorMision(op, x, y, vo, rg, pa, orden, mis, z = op.z || 0) {
   if (pa >= 1 && mis.tp >= 2) {
     const de = vo.obj && vo.sostiene ? mis.accionables[vo.obj.id] : null;
     if (de) pon(PESOS.accionMision, 'accion', de === 'tac');
-    else if (!z && !mis.lleva.includes(op.id) && mis.recoger.some(k => dist(x, y, k.x, k.y) - opR(op) - 0.4 <= CTRL + 1e-9)) pon(PESOS.recoger, 'recoger', false);
+    else if (!z && !mis.lleva.includes(op.id) && mis.recoger.some(k => puntoEnControl({ ...op, x, y, z: 0 }, { x: k.x, y: k.y }, 0.4))) pon(PESOS.recoger, 'recoger', false);
   }
   const t = mis.territorio;
   if (t && (!t.op || t.op === op.id) && enTerritorio(mis.geo, 1 - op.team, x, y, opR(op)) && (!t.borde || (pa >= 1 && aBordeNeutral(mis.geo, x, y) > 5.4)))
     pon(t.peso, 'territorio', true);
   if (mis.rastrear && orden === "conceal" && rg && rg.expuesto === 0) {
     const yo = { ...op, x, y, z };
-    if (OPS.some(e => e.alive && e.team !== op.team && e.deployed !== false && opGap(yo, e) <= 6 + 1e-9 && opGap(yo, e) > CTRL)) pon(PESOS.rastrear, 'rastrear', true);
+    if (OPS.some(e => e.alive && e.team !== op.team && e.deployed !== false && opGap(yo, e) <= 6 + 1e-9 && !enControl(yo, e))) pon(PESOS.rastrear, 'rastrear', true);
   }
   if (rg && mis.lleva.includes(op.id)) r.puntos -= rg.puntos * PESOS.cargaRiesgo;
   return r;
@@ -375,8 +377,10 @@ function* planesPasos(op, rng, ctx) {
 
   // 1. trabado: combatir (o retroceder si pierde)
   const cerca = enZonaDeControl(op, OPS);
-  if (cerca.length && ARMAS_CC(op).length) {
-    for (const e of cerca) {
+  // sin nadie en su zona de control, también puede Combatir en la puerta que toca (Volkus)
+  const rivales = cerca.length ? cerca : puede(comoTrabado, "fight", OPS).ok ? peleaEnPuerta(op, OPS).objetivos : [];
+  if (rivales.length && ARMAS_CC(op).length) {
+    for (const e of rivales) {
       const wB = ARMAS_CC(e)[0];
       const r = combate(conAsistencia(WPN[ARMAS_CC(op)[0]], op, e), wB ? conAsistencia(WPN[wB], e, op) : null, { heridas: op.wounds }, { heridas: e.wounds },
         { atacanteLesionado: isInjured(op), blancoLesionado: isInjured(e) });
@@ -444,7 +448,7 @@ function* planesPasos(op, rng, ctx) {
       const a = Math.atan2(op.y - e.y, op.x - e.x), g = R + opR(e) + 0.4;
       const capa = opLayer(e), z = layerZ(capa);      // a su misma altura: sube al piso (o baja) si hace falta
       const p = nearestFree(e.x + Math.cos(a) * g, e.y + Math.sin(a) * g, op.id, capa, 0.6);
-      if (!p || opGap({ ...op, x: p[0], y: p[1], z }, e) > CTRL) continue;
+      if (!p || !enControl({ ...op, x: p[0], y: p[1], z }, e)) continue;
       const raw = planRoute(op, p[0], p[1], 0, allow, allow, true, capa);
       if (!raw || raw.partial) continue;
       const ruta = clampPath(raw, allow);

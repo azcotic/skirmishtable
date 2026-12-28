@@ -17,6 +17,7 @@
  * Combatiente que ya usó Certera 1 puede cambiarla por la repetición (el éxito guardado se tira como un dado más); el Casco paga solo
  * si está libre, y la ventana deja elegir punto o casco; Sobrecarga de neutrones pide que algún crítico no se haya bloqueado.
  */
+import { enControl, puntoEnControl } from '../engine/control.js';
 import { CTRL, TEAMCOL, TEAMNAME, WPN } from '../config.js';
 import { ajustesArma, ajustesDefensa, bonoCarga, bonoCorrer, certera, ignoraDadoNormal, numero, sumaMove } from '../engine/dice.js';
 import { danarAgente } from '../engine/efectos.js';
@@ -56,7 +57,7 @@ const activo = (s, n) => !!(tray && tray.ardides && (tray.ardides[s] || []).incl
 const equipo = (s, id) => !!(tray && tray.equipoFaccion && (tray.equipoFaccion[s] || []).includes(id));
 const vivo = o => !!o && o.alive && o.deployed !== false;
 const d3 = () => 1 + Math.floor(Math.random() * 3);
-const enemigosEn = op => OPS.filter(e => vivo(e) && e.team !== op.team && opGap(op, e) <= CTRL + 1e-9);
+const enemigosEn = op => OPS.filter(e => vivo(e) && e.team !== op.team && enControl(op, e));
 const act = op => op.activaciones || 0;
 export const esAlado = V.esVespid;
 export const juegaVespid = s => OPS.some(o => o.team === s && V.esVespid(o));
@@ -182,7 +183,7 @@ function alcanzaCarga(op, e) {
     if (!si) for (const [x, y] of sitios.slice(0, 3)) {
       const ruta = planRoute(op, x, y, 0, pie, pie, true, capa);
       if (!ruta || ruta.partial || clampPath(ruta, pie).clamped) continue;
-      if (opGap({ ...op, x, y, z }, e) <= CTRL + 1e-9) { si = true; break; }
+      if (enControl({ ...op, x, y, z }, e)) { si = true; break; }
     }
   }
   memoCarga.si.set(e.id, si);
@@ -401,7 +402,7 @@ function dejarLluvia(op, x, y) {
   if (m) { tray.marcadores = [...(tray.marcadores || []), m]; h.registro(X().logLluvia(op.name)); }
 }
 export const colocacionLluvia = { tipo: 'lluvia', nombre: () => X().lluviaNombre,
-  valida: (x, y) => lluvia && dist(x, y, lluvia.b.x, lluvia.b.y) - opR(lluvia.b) - R_LLUVIA <= CTRL + 1e-9 ? null : X().lluviaLejos,
+  valida: (x, y) => lluvia && puntoEnControl(lluvia.b, { x, y, z: lluvia.b.z }, R_LLUVIA) ? null : X().lluviaLejos,
   alcance: () => lluvia && { x: lluvia.b.x, y: lluvia.b.y, r: opR(lluvia.b) + CTRL + R_LLUVIA },
   hacer: (x, y) => cerrarLluvia(x, y), volver: () => { if (lluvia) cerrarLluvia(lluvia.b.x, lluvia.b.y); } };
 function cerrarLluvia(x, y) {

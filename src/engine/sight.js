@@ -3,9 +3,10 @@
  */
 import { CTRL } from '../config.js';
 import { dist, opGap, opR, perimeterPts } from './geometry.js';
-import { C_HEAVY, C_LIGHT, C_OVER, C_WALL, FEATS, G, GRES, gridWalk, LEVELS, SCAN_SLACK, floorAt, layerAt } from './grid.js';
+import { C_HEAVY, C_LIGHT, C_OVER, C_STEP, C_WALL, FEATS, G, GRES, gridWalk, LEVELS, SCAN_SLACK, floorAt, layerAt } from './grid.js';
 import { BH, BW } from './world.js';
 import { RULES } from '../rules/index.js';
+import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
 
 // Sight samples sit this far inside a base's edge. A base may press SCAN_SLACK into a
 // scanned wall's traced cells, so the samples stay clear of them: a wall the base only
@@ -71,6 +72,28 @@ const algunaParte = (ax, ay, ha, bx, by, zb) => CUERPO.some(h => !lineBlocked3D(
 // la planta en la que está cada uno: su propio piso es terreno ligero y no sobresale por encima de sus pies
 const plantaDe = o => { const l = o.z ? layerAt(o.x, o.y, o.z) : 0; return l ? LEVELS[l - 1] : null; };
 
+const pieza = f => f && f.pi !== undefined ? VOLKUS_PIECES.names[f.piece] : null;
+// Escalones de tiro (Volkus): son terreno aventajado de la Fortaleza en la que están. Los elementos unidos al escalón en el que
+// está `o` (el escalón y su Fortaleza), o [] si no está en uno.
+const ESCALON_PEGADO = 3;            // celdas de separación máxima entre el escalón y su Fortaleza
+let escalones = { de: null, m: new Map() };
+function unidosAlEscalon(o) {
+  if (o.z) return [];
+  const {nx, ny, cls, fid} = G, i = Math.floor(o.x / GRES), j = Math.floor(o.y / GRES);
+  if (i < 0 || j < 0 || i >= nx || j >= ny || cls[j * nx + i] !== C_STEP) return [];
+  if (escalones.de !== G) escalones = { de: G, m: new Map() };
+  const id = fid[j * nx + i];
+  if (escalones.m.has(id)) return escalones.m.get(id);
+  const s = new Set([id]);
+  for (let k = 0; k < G.n; k++) if (fid[k] === id && cls[k] === C_STEP) {
+    const x = k % nx, y = k / nx | 0;
+    for (let b = Math.max(0, y - ESCALON_PEGADO); b <= Math.min(ny - 1, y + ESCALON_PEGADO); b++)
+      for (let a = Math.max(0, x - ESCALON_PEGADO); a <= Math.min(nx - 1, x + ESCALON_PEGADO); a++) if (pieza(FEATS[fid[b * nx + a]]) === 'Stronghold') s.add(fid[b * nx + a]);
+  }
+  const r = [...s].map(n => FEATS[n]);
+  escalones.m.set(id, r);
+  return r;
+}
 // Line-of-sight analysis between two operatives (Kill Team 2024 style). Cover lines run
 // from any one point of the attacker's base to every part of the target's base, straight
 // through terrain. Walls and heavy terrain block sight; light doesn't. Visible: some cover
@@ -95,7 +118,9 @@ export function sightAnalysis(a, b) {
   const segs = far ? segmentosCobertura.flatMap(f => f(a, b)) : [], segPorId = new Map(segs.map(s => [s.id, s]));
   const alto = conAltura(a, b), za = a.z || 0, zb = b.z || 0, La = alto ? plantaDe(a) : null, Lb = alto ? plantaDe(b) : null;
   // el terreno pesado unido al piso en el que está cualquiera de los dos no ofusca
-  const unidos = [La, Lb].filter(Boolean).map(L => FEATS[L.fid]), unido = fid => { const f = FEATS[fid]; return !!f && unidos.some(u => u && (u === f || (u.pi !== undefined && u.pi === f.pi))); };
+  const unidos = [La, Lb].filter(Boolean).map(L => FEATS[L.fid]).concat(unidosAlEscalon(a), unidosAlEscalon(b)), unido = fid => { const f = FEATS[fid]; return !!f && unidos.some(u => u && (u === f || (u.pi !== undefined && u.pi === f.pi))); };
+  // la muralla de arriba de una Ruina grande es terreno ligero (la de una Fortaleza, pesado)
+  const ruinaDe = Lb && pieza(FEATS[Lb.fid]) === 'Large ruin' ? FEATS[Lb.fid].pi : -1;
   // Visible: any one unblocked line (each walk stops at the first wall). Not visible
   // means nothing else to judge.
   const eyeAt = seeFrom(aPts, bPts, za, zb);
@@ -117,7 +142,7 @@ export function sightAnalysis(a, b) {
           const x = (k % nx + 0.5) * GRES, y = ((k / nx | 0) + 0.5) * GRES, h = za + (zb - za) * t;
           const L = La && floorAt(La, x, y) ? La : Lb && floorAt(Lb, x, y) ? Lb : null, top = L ? L.z : G.zq[k] / 2;
           if (h >= top - 0.02 || (c === C_OVER && h < top - LOSA)) return false;
-          if (L || c === C_OVER) c = C_LIGHT;
+          if (L || c === C_OVER || (ruinaDe >= 0 && (FEATS[G.fid[k]] || {}).pi === ruinaDe)) c = C_LIGHT;
         } else if (c < C_WALL || c > C_LIGHT) return false;
         if (c !== C_LIGHT && !alto) blocked = true;
         const cx = (k % nx + 0.5) * GRES, cy = ((k / nx | 0) + 0.5) * GRES;
@@ -126,7 +151,7 @@ export function sightAnalysis(a, b) {
           r.cover = true; if (c !== C_LIGHT) r.hard = true;
           if (visit) visit("cov", G.fid[k], cx, cy, dB, bx, by);
         }
-        if (c !== C_LIGHT && obscure && !(alto && unido(G.fid[k]))) {
+        if (c !== C_LIGHT && obscure && !(unidos.length && unido(G.fid[k]))) {
           const dA = dist(cx, cy, a.x, a.y) - rA - half;
           if (dA > obscure.fromShooter && dB > obscure.fromTarget) { r.obsc = true; if (visit) visit("obs", G.fid[k], cx, cy, Math.min(dA, dB), bx, by); }
         }

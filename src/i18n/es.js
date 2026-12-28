@@ -609,7 +609,7 @@ export const T = {
     guarnecida: n => `<b>Fortaleza guarnecida</b>: ${n} contraataca desde dentro de una Fortaleza y resuelve primero.`,
     asistidos: (x, y) => `(Asistencia: +${x} a quien combate, +${y} a quien contraataca.)`,
     eligeBlanco: 'Primero toca Apuntar y luego al enemigo con el que quieres combatir.',
-    fueraDeZona: rango => `El blanco no está en la ${G.zonaControl.es} (${pulg(rango)}).`,
+    fueraDeZona: rango => `El blanco no está en la ${G.zonaControl.es} (a ${pulg(rango)} o menos y a la vista, sin un muro en medio).`,
     yaNo: n => `El combate de <b>${n}</b> ya no es posible: no se tira.`,
     aunNo: motivo => `Aún no puedes combatir: ${motivo}.`,
     tiradaAtq: n => `${n} combate`,

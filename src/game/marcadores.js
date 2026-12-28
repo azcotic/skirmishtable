@@ -13,6 +13,7 @@
  * Las geometrías de zona replican a propósito `dentroDeHumo` (granadas.js) para no importarlo.
  */
 import { dist, opR } from '../engine/geometry.js';
+import { puntoEnControl } from '../engine/control.js';
 import { CTRL } from '../config.js';
 
 // Tamaños de los marcadores de equipo: PROVISIONALES (confirmar con el libro).
@@ -109,7 +110,7 @@ export function controlMarcador(m, ops, rango = CTRL, bonoLPA = null) {
   const apl = [0, 0];
   for (const o of ops || []) {
     if (!o.alive || o.deployed === false || (o.team !== 0 && o.team !== 1)) continue;
-    if (distA(m, o.x, o.y) - opR(o) - m.r <= rango + 1e-9) apl[o.team] += (o.apl || 0) + (bonoLPA ? (+bonoLPA(o, m) || 0) : 0);
+    if (rango === CTRL ? puntoEnControl(o, { x: m.x, y: m.y, z: o.z }, m.r) : distA(m, o.x, o.y) - opR(o) - m.r <= rango + 1e-9) apl[o.team] += (o.apl || 0) + (bonoLPA ? (+bonoLPA(o, m) || 0) : 0);
   }
   return { apl, controla: apl[0] > apl[1] ? 0 : apl[1] > apl[0] ? 1 : null };
 }

@@ -7,8 +7,8 @@
  *
  * Aquí solo está la lógica; la barra de acciones la consulta (ver `puede(op, "fight")` en acciones.js y relevancia.js).
  */
-import { opGap, opR } from '../engine/geometry.js';
-import { CTRL } from '../config.js';
+import { enControl } from '../engine/control.js';
+import { opR } from '../engine/geometry.js';
 import { C_LIGHT, C_WALL, G, GRES, gridWalk } from '../engine/grid.js';
 
 export const ALCANCE_PUERTA = 2;       // ″ al otro lado de la puerta
@@ -53,6 +53,6 @@ export function peleaEnPuerta(op, ops) {
   if (!toca) return no('sinPuerta');
   const celdas = celdasDePuerta(toca);
   const objetivos = ops.filter(o => o.alive && o.deployed !== false && !o.bajoTierra && o.team !== op.team && !(o.z > 0)
-    && opGap(op, o) > CTRL + 1e-9 && separados(op, o) && junto(o, celdas));
+    && !enControl(op, o) && separados(op, o) && junto(o, celdas));
   return objetivos.length ? { ok: true, objetivos } : no('puertaSinEnemigo');
 }
