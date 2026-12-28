@@ -128,3 +128,12 @@ dialog.tirada .tar h2::before, dialog.tirada .tar h2::after { display: none; }
 .mtip .sprite { float: left; margin: 0 8px 4px 0; }
 .fm2-op .sprite, .pant-op .sprite { width: 40px; height: 40px; }
 .pant-op-t .sprite { margin-right: 10px; vertical-align: middle; }
+
+/* ---------- registro, mapa y regla, junto a las pestañas; y la pantalla apartada mientras se mira el mapa (mirar.js) ---------- */
+.ar-fila { flex: none; display: flex; gap: 6px; } .ar-fila .ar-tabs { flex: 1 1 0; min-width: 0; } .ar-util { flex: none; display: flex; gap: 4px; margin-left: auto; }
+.ar-util button { width: 50px; min-height: 46px; padding: 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; color: #ecc98a;
+  border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; }
+.ar-util svg { width: 21px; height: 21px; } .ar-util small { font: 700 12px/1 "Big Shoulders", sans-serif; } .ar-util button:active { transform: translateY(1px); }
+.ar-util button:focus-visible { outline: 2px solid var(--h-oro-claro); outline-offset: 1px; }
+.inicio.mirando { visibility: hidden; pointer-events: none; }
+body.mirando #menuhud { visibility: hidden; }

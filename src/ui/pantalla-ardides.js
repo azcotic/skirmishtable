@@ -6,6 +6,7 @@
 import { T } from '../i18n/es.js';
 import { sprite } from './sprites.js';
 import { emblemaDe } from './facciones.js';
+import { ICONO } from './iconos.js';
 
 const E = T.pantallaArdides;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -36,10 +37,10 @@ export function pantallaArdides(d) {
     <header class="ar-cab"><span class="ar-emb${e ? ` emb-${e}` : ''}" aria-hidden="true"></span>
       <div class="ar-tit"><h2>${esc(d.titulo)}</h2><p>${esc(d.equipo)}</p></div>
       <div class="ar-pm" aria-label="${esc(E.pm(d.pm))}"><b>${d.pm}</b><small>${T.glosarioPM}</small><span aria-hidden="true">${fichas}</span></div></header>
-    ${pestanas}
+    <div class="ar-fila">${pestanas}<div class="ar-util">${["registro", "mapa", "regla"].map(k => `<button data-mirar="${k}" aria-label="${esc(E.util[k][1])}" title="${esc(E.util[k][1])}">${ICONO[k]}<small>${E.util[k][0]}</small></button>`).join("")}</div></div>
     <div class="ar-cuerpo${enGambitos ? ' gambitos' : ''}">${enGambitos ? `<div class="ar-gambitos">${d.gambitos}</div>`
     : d.cartas.length ? `<div class="ar-rejilla">${d.cartas.map(carta).join('')}</div>${detalle}` : `<p class="ar-nota">${esc(T.estrategia.sinArdides)}</p>`}</div>
-    ${d.nota ? `<p class="ar-nota pie">${esc(d.nota)}</p>` : ''}
+    ${d.nota || enGambitos ? `<p class="ar-nota pie">${esc(enGambitos ? E.notaGambitos : d.nota)}</p>` : ''}
     <footer class="ar-pie">${usar}${d.botones}</footer>
   </div>`;
 }

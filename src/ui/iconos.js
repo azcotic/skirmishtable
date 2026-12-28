@@ -42,6 +42,9 @@ export const ICONO = {
   finPI: svg(`<path d="M5 2h14M5 22h14"/><path class="r" d="M6.6 2.4h10.8c0 5-5.4 6.4-5.4 9.6s5.4 4.6 5.4 9.6H6.6c0-5 5.4-6.4 5.4-9.6S6.6 7.4 6.6 2.4z" opacity=".45"/><path d="M6.6 2.4h10.8c0 5-5.4 6.4-5.4 9.6s5.4 4.6 5.4 9.6H6.6c0-5 5.4-6.4 5.4-9.6S6.6 7.4 6.6 2.4z"/>`),
   // regla con marcas
   regla: svg(`<path d="M2.4 15.4L15.4 2.4l6.2 6.2L8.6 21.6z"/><path d="M6 11.8l2 2M8.6 9.2l1.4 1.4M11.2 6.6l2 2M13.8 4l1.4 1.4"/>`),
+  // pergamino: el registro; mapa plegado: ver el mapa
+  registro: svg(`<path d="M6 3h10.5A1.5 1.5 0 0 1 18 4.5V17"/><path d="M6 3a2 2 0 0 0-2 2v2h4V5a2 2 0 0 0-2-2z"/><path d="M8 7v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2H12v2a2 2 0 0 1-2 2"/><path d="M11 8h4M11 11.5h4"/>`),
+  mapa: svg(`<path d="M2.6 5.4l6.2-2.6 6.4 2.6 6.2-2.6v15.8l-6.2 2.6-6.4-2.6-6.2 2.6z"/><path d="M8.8 2.8v15.8M15.2 5.4v15.8"/>`),
   // dos cartas abiertas: ardides
   ardides: svg(`<path class="r" d="M3 6.8l7.2-2.6 4.4 12.2-7.2 2.6z" opacity=".5"/><path d="M3 6.8l7.2-2.6 4.4 12.2-7.2 2.6z"/><path class="r" d="M11.2 3h7.6v13h-7.6z" opacity=".85"/><path d="M11.2 3h7.6v13h-7.6z"/>`),
   // engranaje: sugerencia de la computadora

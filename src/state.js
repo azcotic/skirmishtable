@@ -9,5 +9,6 @@ export const state = {
   drag: null,
   suppressClick: false,
   rulerPts: [],
+  mirando: false,         // se mira el mapa con la pantalla de ardides abierta: no se mueve ni se ataca (ui/mirar.js)
   replay: false,          // a replay is on the table: look, don't touch (net/replayer.js)
 };

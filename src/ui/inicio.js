@@ -62,6 +62,7 @@ import { showRoll } from './dicetray.js';
 import { desglosePV, gradoActual, puntuarKillOp, reiniciarPuntos, renderOps } from './ops.js';
 import { elegirTacticaSecreta, faltanGambitos, gambitosIA, gambitosMisionHTML, revelarCritica, tacticaIA, usarGambitoMision } from './misiones.js';
 import { pantallaArdides } from './pantalla-ardides.js';
+import { dejarDeMirar, mirarMapa } from './mirar.js';
 import { pantallaFin } from './pantalla-fin.js';
 import { sprite } from './sprites.js';
 import { pausarRetratos2D, prepararMesaDeFondo, setPick } from '../view3d/units.js';
@@ -584,7 +585,7 @@ function render() {
   el.classList.remove("inicio-nuevo");
   // armar el comando cuenta como el paso de su configuración, para los puntos de progreso
   const orden = flujo ? ORDEN_NUEVO : ORDEN;
-  if (paso !== pasoAr) { pasoAr = paso; cartaAr = pestanaAr = null; }
+  if (paso !== pasoAr) { dejarDeMirar(); pasoAr = paso; cartaAr = pestanaAr = null; }
   const c = contenido();
   if (c.propio) {   // pantalla con marcado propio (pantalla-ardides.js); al redibujar conserva lo desplazado de su parte interior
     const y = [".ar-det", ".ar-gambitos"].map(q => (el.querySelector(q) || {}).scrollTop || 0);
@@ -1056,6 +1057,7 @@ export function abrirInicio({ conservar = false } = {}) {
   render();
 }
 export function cerrar() {
+  dejarDeMirar();
   const el = pantalla();
   if (el) el.hidden = true;
   if (!MAP) loadMap("v1");   // la app abrió directo en el inicio, sin montar ninguna mesa (main.js)
@@ -1156,6 +1158,7 @@ export function wireInicio() {
     if (!b || b.disabled) return;
     if (b.id === "pantatras") return atras();
     if (b.dataset.ar) { cartaAr = b.dataset.ar; const d = el.querySelector(".ar-det"); if (d) d.scrollTop = 0; return render(); }
+    if (b.dataset.mirar) return mirarMapa(b.dataset.mirar);
     if (b.dataset.artab) { pestanaAr = b.dataset.artab; cartaAr = null; return render(); }
     if (flujo && PASOS_NUEVOS.test(paso)) return accionNuevo(b);
     if (b.id === "pantequipo") {

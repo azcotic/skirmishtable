@@ -657,12 +657,15 @@ export function renderOverlay(cursor) {
   // ruler
   if (state.mode === "ruler" && state.rulerPts.length) {
     const [p1] = state.rulerPts, p2 = state.rulerPts[1] || cursor;
+    if (!p2) el("circle", {cx:px(p1[0]), cy:px(p1[1]), r:6, fill:"#ffd45a", stroke:"#000", "stroke-width":2}, gOverlay);
     if (p2) {
-      el("line", {x1:px(p1[0]), y1:px(p1[1]), x2:px(p2[0]), y2:px(p2[1]), stroke:"#c9a1e0", "stroke-width":2}, gOverlay);
+      el("line", {x1:px(p1[0]), y1:px(p1[1]), x2:px(p2[0]), y2:px(p2[1]), stroke:"#000", "stroke-width":7, "stroke-linecap":"round", opacity:.6}, gOverlay);
+      el("line", {x1:px(p1[0]), y1:px(p1[1]), x2:px(p2[0]), y2:px(p2[1]), stroke:"#ffd45a", "stroke-width":3.5, "stroke-linecap":"round"}, gOverlay);
+      for (const p of [p1, p2]) el("circle", {cx:px(p[0]), cy:px(p[1]), r:6, fill:"#ffd45a", stroke:"#000", "stroke-width":2}, gOverlay);
       const d = dist(p1[0],p1[1],p2[0],p2[1]);
-      el("text", {x:px((p1[0]+p2[0])/2), y:px((p1[1]+p2[1])/2)-8, "text-anchor":"middle", fill:"#8d5fa8",
-        "font-family":"'JetBrains Mono',monospace", "font-size":13, "font-weight":600}, gOverlay)
-        .textContent = d.toFixed(2) + '"';
+      el("text", {x:px((p1[0]+p2[0])/2), y:px((p1[1]+p2[1])/2)-12, "text-anchor":"middle", fill:"#ffe9a8", stroke:"#000", "stroke-width":6, "paint-order":"stroke",
+        "font-family":"'Big Shoulders',sans-serif", "font-size":30, "font-weight":800}, gOverlay)
+        .textContent = d.toFixed(1).replace(".", ",") + '"';
     }
   }
   // drag movement path (auto-routed around terrain, clamped at the combined allowance)

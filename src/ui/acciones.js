@@ -40,7 +40,7 @@ export const accionesHooks = { volarTitulo: () => null, volar: () => false, vola
 // modos que ponen sus propios botones (despliegue, reacción): { html() -> string|null, click(boton) }; el primero que devuelva html manda
 const especiales = [];
 let especial = null;
-export const setModoEspecial = m => { especiales.push(m); };
+export const setModoEspecial = (m, primero) => { if (primero) especiales.unshift(m); else especiales.push(m); };
 
 let sub = null, subDe = null;   // submenú abierto: "mover" | "arma" (se cierra al cambiar de agente)
 const attr = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");

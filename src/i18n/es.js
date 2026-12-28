@@ -728,8 +728,14 @@ export const T = {
     notaEstrategia: 'Se eligen al empezar cada punto de inflexión y duran hasta que termina.', usar: n => n ? `Usar · ${n} ${PM}` : 'Usar gratis', devolver: `Devolver`, sinPM: `Sin ${PM}`,
     sinDesc: 'La app todavía no aplica este ardid: míralo en la hoja de tu comando.',
     tabArdides: 'Ardides', tabGambitos: 'Gambitos', listo: 'Empezar tiroteo', volver: 'Volver a la mesa',
+    notaGambitos: `Los gambitos son gratis: no gastan ${PM}. Los ardides sí.`,
+    util: { registro: ['Registro', 'Ver el registro'], mapa: ['Mapa', 'Ver el mapa'], regla: ['Regla', 'Medir en el mapa'] },
     notaTiroteo: 'La app te los ofrece sola en el momento justo. Aquí puedes usarlos a mano.',
   },
+
+  // mirar el mapa desde los ardides, y la regla (src/ui/mirar.js)
+  mirar: { titulo: 'Mirando el mapa', pista: 'Toca un agente para ver sus datos.', registro: 'Registro', regla: 'Regla', volver: 'Ardides', listo: 'Listo',
+    primero: 'Toca el primer punto.', segundo: 'Toca el segundo punto.', otra: 'Toca otra vez para medir de nuevo.' },
 
   // fin de la batalla (src/ui/inicio.js)
   fin: {
@@ -1751,7 +1757,7 @@ export const T = {
     tunel0Obligatorio: 'El marcador 0 hay que colocarlo ahora: toca el borde de tu zona y confirma con Colocar.',
     tunelNo: { terreno: 'Ahí no cabe: tiene que quedar en el suelo, sin terreno.', lejos: 'Está a más de 5″ del marcador anterior.' },
     logTunel: (b, n) => `${b} coloca el marcador de Túnel ${n}${n ? ': su túnel crece' : ''}.`,
-    gambitoNombre: n => n === null ? 'Túnel completo' : `Alargar el túnel: marcador ${n}`, gambitoDesc: 'Gambito: coloca el siguiente marcador de Túnel a 5″ o menos del anterior. Tus agentes pueden salir por cualquier punto del túnel.',
+    gambitoNombre: n => n === null ? 'Túnel completo' : `Alargar el túnel: marcador ${n} (gratis)`, gambitoDesc: 'No gasta PM. Uno por turno, en los cuatro primeros: coloca el siguiente marcador a 5″ o menos del anterior. Tus agentes pueden salir por cualquier punto del túnel.',
     enlaceNombre: 'Enlace sináptico', enlaceDesc: tp => `Gambito del Primus: tira 1D6. Con ${2 * tp} o más ganas 1 PM${tp > 1 ? `; con menos de ${tp}, el Primus sufre ese daño` : ''}.`,
     logEnlace: (n, v, tp, que) => `Enlace sináptico: ${n} saca ${v} en el punto de inflexión ${tp}. ${que === 'pm' ? 'Ganas 1 PM.' : que === 'dano' ? `Sufre ${v} de daño.` : 'No pasa nada.'}`,
     sufre: (n, d, txt) => `${n} sufre ${d} de daño (${txt}).`,
@@ -3453,7 +3459,7 @@ export const T = {
     soloJugadores: 'Estás mirando: solo los dos jugadores pueden hacer eso.',
     finBatalla: `<b>La batalla termina después del ${G.puntoInflexion.es} 4.</b> ¡Cuenten sus ${PV}!`,
     nuevoPI: n => `<b>${G.puntoInflexion.es[0].toUpperCase() + G.puntoInflexion.es.slice(1)} ${n}.</b> Todos los agentes quedan apostados.`,
-    regla: 'Regla: toca dos puntos para medir. Esc para salir.',
+    regla: 'Regla: toca dos puntos para medir.',
     contadorTitulo: 'toca para +1 · Mayús + clic para −1',
     importFallo: msg => `<span class="crit">Falló la importación:</span> ${msg}`,
     importNoLeido: 'No se pudo leer ese archivo como partida guardada de Tabletop Simulator.',

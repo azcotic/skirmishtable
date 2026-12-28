@@ -304,7 +304,7 @@ const measuring = () => T.mover.medida(RULES.increment);
 
 // pointerdown on a token: arm a drag (it activates once the pointer moves a little)
 export function armDrag(op, ev, from3d = false) {
-  if (decisionAbierta()) return false;
+  if (decisionAbierta() || state.mirando) return false;
   if (!op || !op.alive || op.bajoTierra || state.mode === "ruler" || state.mode === "target" || state.mode === "canoptico" || despliegueActivo()) return false;   // canoptico: tocar la mesa (nodos), aunque sea sobre un agente
   if (ev.pointerType === "touch") return false;   // con el dedo no se arrastra: se toca la ficha y luego el destino (tocarDestino)
   if (state.recolocar && state.recolocar.id !== op.id) cancelarRecolocar();
@@ -471,7 +471,7 @@ ayudasMD.moverLibre = (op, x, y, max, log, valida) => {
 // tocar otro la cambia. Elegir otro agente, otro tipo de movimiento (replan) o Escape la deshace.
 // `capa`: la planta que apunta la vista 3D (null/undefined en el mapa 2D). true si el toque se usó.
 export function tocarDestino(x, y, capa) {
-  if (decisionAbierta()) return true;   // el toque se consume: la mesa solo se mira hasta decidir
+  if (decisionAbierta() || state.mirando) return true;   // el toque se consume: la mesa solo se mira hasta decidir
   if (state.recolocar && !state.mode && !despliegueActivo()) return tocarRecolocar(x, y, capa);
   const op = state.sel;
   if (!op || !op.alive || state.mode || despliegueActivo() || state.recolocar) return false;
@@ -637,7 +637,7 @@ export function clickOp(oid) {
   if (state.drag && state.drag.toque) { state.drag = null; renderAll(); }   // la vista previa del movimiento por toque se descarta
   // tocar a un rival lo marca como blanco solo si el elegido es tuyo y puede actuar: con un agente de la computadora (o sin
   // turno) elegido, se elige al que tocas
-  if (state.sel && o.team !== state.sel.team && mayControl(state.sel) && !esDeLaIA(state.sel.team) && !porQueNoActua(state.sel)
+  if (!state.mirando && state.sel && o.team !== state.sel.team && mayControl(state.sel) && !esDeLaIA(state.sel.team) && !porQueNoActua(state.sel)
       && (state.mode === "target" || state.mode === null) && !o.bajoTierra) {
     state.target = o; refreshSight(); renderAll();
     if (state.mode === "target") hint(T.seleccion.evaluado);
@@ -653,7 +653,7 @@ accionesHooks.elegir = id => clickOp(id);
 
 // Open an operative's right-click menu. A long press arms a drag first: drop it.
 export function opMenuAt(op, ev) {
-  if (!op) return;
+  if (!op || state.mirando) return;
   if (state.drag && !state.drag.active) state.drag = null;
   openOpMenu(op, ev.clientX, ev.clientY);
 }
@@ -733,7 +733,7 @@ export function wireInput() {
     if (state.mode === "ruler") {
       if (state.rulerPts.length >= 2) state.rulerPts = [];
       state.rulerPts.push([x, y]);
-      renderOverlay([x, y]);
+      renderOverlay([x, y]); renderAcciones();
       return;
     }
     const oid = ev.target.closest && ev.target.closest("[data-oid]") ? ev.target.closest("[data-oid]").getAttribute("data-oid") : null;
