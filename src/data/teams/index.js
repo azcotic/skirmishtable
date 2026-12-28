@@ -178,7 +178,7 @@ export function agenteDeMuestra(side, teamId, clave) {
 // mejor si entre paréntesis lleva una de sus armas;
 // si ya se usaron todos los de ese agente (dos combatientes y un solo modelo), se repite uno.
 export function modelosPara(ops, team) {
-  const usados = new Set(), picks = {};
+  const veces = new Map(), usados = { has: j => veces.has(j) }, picks = {};   // veces: cuántos agentes llevan ya ese modelo
   if (!team || !team.models) return picks;
   for (const op of ops) {
     const nombre = KINDS[op.kind] && KINDS[op.kind].nombre;
@@ -191,8 +191,9 @@ export function modelosPara(ops, team) {
     const conArma = m => armas.some(n => m.name.includes(`(${n}`) || (!!detalle(m) && n.startsWith(detalle(m))));
     let i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m) && conArma(m));
     if (i < 0) i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m));
-    if (i < 0) i = team.models.findIndex(suyo);
-    if (i >= 0) { usados.add(i); picks[op.id] = i; }
+    // más agentes que modelos: se reparten, para que no salga siempre el primero
+    if (i < 0) team.models.forEach((m, j) => { if (suyo(m) && (i < 0 || veces.get(j) < veces.get(i))) i = j; });
+    if (i >= 0) { veces.set(i, (veces.get(i) || 0) + 1); picks[op.id] = i; }
   }
   return picks;
 }

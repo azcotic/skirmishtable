@@ -16,7 +16,7 @@ import { equipoDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
 import { COSTE_ARDID } from '../game/fases.js';
 import { borrarEquipo, leerEquipos, renombrarEquipo, validarEquipo } from '../game/equiposGuardados.js';
 import * as F from '../game/formacion.js';
-import { conexionLenta, cuerpoEnCache, figuraDeAgente, retratoCuerpo } from '../view3d/retratos.js';
+import { conexionLenta, cuerpoEnCache, figuraDeAgente, figurasDeFormacion, retratoCuerpo } from '../view3d/retratos.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const Q = () => T.fm2;
@@ -29,7 +29,16 @@ export const nuevoEstadoUI = () => ({ vista: 'formacion', sel: 0, hoja: null, re
 // clave "comando|agente" -> dataURL | null (no hay) | 'cargando'
 const cuerpos = new Map();
 let pendientes = 0, pedidas = 0, alTerminar = null, forzarCarga = false;
-const claveCuerpo = (c, k) => `${c.id}|${k}`;
+const claveCuerpo = (c, k) => { const f = figuraDeAgente(c.id, k); return `${c.id}|${f ? f.clave : k}`; };   // la figura de muestra de un agente
+// Las figuras de la formación, una por hueco: los agentes repetidos llevan miniaturas distintas si el equipo las tiene
+let memoFig = { firma: '', v: [] };
+function figurasDe(b) {
+  const c = F.comandoDe(b), ags = b.agentes.map((k, i) => ({ kind: `${c.prefijo}.${k}`, weapons: F.armasDe(b, i).map(w => `${c.prefijo}.${w}`) })), firma = c.id + JSON.stringify(ags);
+  if (memoFig.firma !== firma) memoFig = { firma, v: figurasDeFormacion(c.id, ags) };
+  return memoFig.v;
+}
+const claveHueco = (b, i) => { const f = figurasDe(b)[i]; return f ? `${F.comandoDe(b).id}|${f.clave}` : claveCuerpo(F.comandoDe(b), b.agentes[i]); };
+const urlDe = clave => { const u = cuerpos.get(clave); return typeof u === 'string' && u !== 'cargando' ? u : null; };
 // Se avisa una vez que no queda ninguna miniatura de la formación por llegar (inicio.js precarga entonces el mapa)
 export const alTerminarRetratos = fn => { alTerminar = fn; };
 function pintarCuerpo(clave) {
@@ -50,11 +59,11 @@ export function pedirCuerpos(b, { forzar = false } = {}) {
   const c = F.comandoDe(b);
   if (!c) return;
   if (forzar) forzarCarga = true;
-  for (const k of new Set(b.agentes)) {
-    const clave = claveCuerpo(c, k);
+  for (const [i, k] of b.agentes.entries()) {
+    const clave = claveHueco(b, i);
     if (cuerpos.has(clave) && cuerpos.get(clave) !== null) continue;
     if (cuerpos.get(clave) === null && !forzar) continue;
-    const fig = figuraDeAgente(c.id, k);
+    const fig = figurasDe(b)[i] || figuraDeAgente(c.id, k);
     if (!fig) { cuerpos.set(clave, null); continue; }
     cuerpos.set(clave, 'cargando'); pendientes++; pedidas++;
     const pedir = (conexionLenta() && !forzarCarga) ? cuerpoEnCache(c.id, fig) : retratoCuerpo(c.id, fig, { forzar });
@@ -66,8 +75,8 @@ export function pedirCuerpos(b, { forzar = false } = {}) {
   }
   if (!pendientes && alTerminar) alTerminar();
 }
-const urlCuerpo = (c, k) => { const u = cuerpos.get(claveCuerpo(c, k)); return typeof u === 'string' && u !== 'cargando' ? u : null; };
-const faltanCuerpos = b => { const c = F.comandoDe(b); return b.agentes.some(k => cuerpos.get(claveCuerpo(c, k)) === null && figuraDeAgente(c.id, k)); };
+const urlCuerpo = (c, k) => urlDe(claveCuerpo(c, k));
+const faltanCuerpos = b => { const c = F.comandoDe(b); return b.agentes.some((k, i) => cuerpos.get(claveHueco(b, i)) === null && figuraDeAgente(c.id, k)); };
 
 /* ---------- piezas comunes ---------- */
 // Pedestal isométrico (dibujo propio): tapa en rombo con rejilla y dos caras laterales
@@ -134,7 +143,7 @@ function escena(b, ui) {
   };
   const ped = (s, estilo) => {
     if (s.mas) return `<button class="fm2-ped mas" data-a="anadir" aria-label="${M.anadir}" style="${estilo}"><span class="fm2-fig"><b>＋</b></span>${PEDESTAL}<span class="fm2-nom">${M.anadir}</span></button>`;
-    const a = datosAgente(c, s.k), url = urlCuerpo(c, s.k), clave = claveCuerpo(c, s.k), estado = cuerpos.get(clave);
+    const a = datosAgente(c, s.k), clave = claveHueco(b, s.i), url = urlDe(clave), estado = cuerpos.get(clave);
     return `<button class="fm2-ped${ui.sel === s.i ? " sel" : ""}${a.lider ? " lider" : ""}" data-a="agente:${s.i}" aria-pressed="${ui.sel === s.i}" aria-label="${esc(a.nombre)}" style="${estilo}">
       <span class="fm2-fig${url ? " con-imagen" : ""}${estado === "cargando" ? " cargando" : ""}">${SILUETA}<img alt="" data-cuerpo="${clave}"${url ? ` src="${url}"` : ""}></span>
       ${PEDESTAL}<span class="fm2-nom">${faltaEleccion(b, s.i) ? `<i class="fm2-falta" title="${M.motivoElecciones}">◆</i>` : ""}${esc(a.nombre)}</span></button>`;
@@ -162,7 +171,7 @@ function panelAgente(b, ui) {
   const c = F.comandoDe(b), M = Q(), i = ui.sel, k = b.agentes[i];
   if (k === undefined) return `<section class="fm2-panel marco"><p class="fm2-nota">${M.sinAgentes}</p>
     <button class="fm2-btn" data-a="vista:reglas">${M.reglasComando}</button></section>`;
-  const a = c.agentes[k], clave = claveCuerpo(c, k), url = urlCuerpo(c, k);
+  const a = c.agentes[k], clave = claveHueco(b, i), url = urlDe(clave);
   const perfil = [[M.perfil.mov, pulg(a.move)], [M.perfil.salv, `${a.save}+`], [M.perfil.heridas, a.wounds], [M.perfil.lpa, a.apl]]
     .map(([e, v], n) => `<div class="fm2-stat s${n}"><span>${e}</span><b>${v}</b><i class="ico ico-${['mov', 'salv', 'heridas', 'lpa'][n]}"></i></div>`).join('');
   const armas = F.armasDe(b, i).map(w => {

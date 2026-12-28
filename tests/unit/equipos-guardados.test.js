@@ -30,8 +30,8 @@ describe('recomendados', () => {
         expect(r.nombre, r.id).toMatch(/\S/); expect(r.desc, r.id).toMatch(/\S/);
         expect(r.comando).toBe(c.id); expect(r.base).toBe(r.id);
       }
-      // distintos en agentes o en sus armas (Caballeros Grises y Círculo Canóptico: composición fija)
-      expect(new Set(rs.map(r => r.agentes.join() + JSON.stringify(r.faccion))).size, `${c.nombre}: equipos distintos`).toBe(3);
+      // distintos en agentes, en sus armas o en su equipo (los de élite llevan siempre a todos sus especialistas)
+      expect(new Set(rs.map(r => r.agentes.join() + JSON.stringify([r.faccion, r.equipo]))).size, `${c.nombre}: equipos distintos`).toBe(3);
     }
   });
 

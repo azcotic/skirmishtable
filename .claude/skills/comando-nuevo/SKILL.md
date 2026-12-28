@@ -48,3 +48,7 @@ con colores por equipo: `FACCIONES` y `RESERVADOS` en `scripts/ardides-sprites.m
 - Un worktree nuevo puede nacer de una versión vieja: lo primero, `git fetch origin && git merge origin/main` y comprobar la versión.
 - Dos agentes como mucho con trabajo pesado, cada uno con su puerto. Los iconos los hace uno solo (archivo compartido).
 - Revisar capturas y tocar los botones de verdad antes de publicar: lo que un agente da por hecho se comprueba.
+
+## 7. Equipos recomendados
+Los comandos de élite se juegan casi siempre con **todos los especialistas**: los 3 recomendados llevan los agentes completos y se diferencian en el
+equipo y las opciones. Combatientes repetidos, solo los que hagan falta para completar el número. Si hay varios, cada uno con su miniatura.

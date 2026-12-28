@@ -15,7 +15,7 @@ import { ENCUADRES } from '../data/retrato-encuadres.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { FACCION_INSIGNIA, GIRO_INSIGNIA } from '../data/faccion-insignia.js';
 import { nombreES } from '../i18n/nombres.js';
-import { comandoPorId } from '../data/teams/index.js';
+import { comandoPorId, modelosPara } from '../data/teams/index.js';
 // units.js y models.js se importan aquí aunque ellos importen este archivo: solo se usan dentro de funciones, así que el ciclo es
 // inofensivo; una importación dinámica (import()) no funciona en el build de un solo archivo (queda sin sustituir __VITE_PRELOAD__)
 import { cargarModeloSolo, descargasEnPausa, soltarModeloSolo } from './units.js';
@@ -337,6 +337,14 @@ export function figuraDeAgente(idComando, claveAgente) {
   if (!a || !equipo) return null;
   const modelo = equipo.models.find(m => m.name === a.nombre) || equipo.models.find(m => m.name.startsWith(a.nombre + ' ('));
   return modelo ? { equipo, modelo, clave: claveFigura(equipo, modelo) } : null;
+}
+// La figura de cada agente de una formación, con las mismas reglas que la mesa (modelosPara): los repetidos llevan escaneos distintos si los
+// hay. agentes: [{ kind, weapons }] en orden; devuelve [{ equipo, modelo, clave, i } | null]
+export function figurasDeFormacion(idComando, agentes) {
+  const equipo = TTS_TEAMS.find(t => t.id === idComando);
+  if (!equipo) return agentes.map(() => null);
+  const picks = modelosPara(agentes.map((a, id) => ({ id, ...a })), equipo);
+  return agentes.map((_, id) => { const i = picks[id]; return i === undefined ? null : { equipo, modelo: equipo.models[i], clave: claveFigura(equipo, equipo.models[i]), i }; });
 }
 export const modeloDeAgente = (idComando, claveAgente) => (figuraDeAgente(idComando, claveAgente) || {}).modelo || null;
 // Lo que ya hay en la caché del navegador (sin tocar la red): dataURL o null

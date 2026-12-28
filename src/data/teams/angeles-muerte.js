@@ -151,12 +151,12 @@ export default {
   // (index.js) les añade el comando; tests/unit/equipos-guardados.test.js comprueba que todos cumplen las reglas.
   recomendados: [
     { id: "recomendado:am-linea-de-bolteres", nombre: "Línea de bólteres", desc: "Disparar desde la cobertura con rifles bólter y apoyo pesado.",
-      agentes: ["sargentoIntercesor", "tiradorIntercesor", "combatienteIntercesor", "combatienteIntercesor", "tiradorPesado", "francotirador"],
+      agentes: ["sargentoIntercesor", "tiradorIntercesor", "combatienteIntercesor", "granaderoAsalto", "tiradorPesado", "francotirador"],
       faccion: { 0: { veterano: "sigilosos", armasSargento: "rifleBolter+espadaSierra4" }, 1: { armasTiradorIntercesor: "bolter" },
-        2: { armasCombatienteIntercesor: "bolter" }, 3: { armasCombatienteIntercesor: "auto" } },
+        2: { armasCombatienteIntercesor: "bolter" } },
       equipo: ["sellos", "auspex", "granadasEspeciales", "granadasExplosivas"], granadas: { esp: 1, exp: 1 }, tacticas: ["tiradores", "robustos"] },
-    { id: "recomendado:am-asalto", nombre: "Asalto", desc: "Avanzar rápido y trabarse en combate con los Intercesores de Asalto.",
-      agentes: ["sargentoAsalto", "granaderoAsalto", "combatienteAsalto", "combatienteAsalto", "combatienteAsalto", "tiradorIntercesor"],
+    { id: "recomendado:am-asalto", nombre: "Asalto", desc: "El Sargento de Asalto y su Granadero se traban mientras los tiradores los cubren.",
+      agentes: ["sargentoAsalto", "granaderoAsalto", "combatienteAsalto", "tiradorPesado", "francotirador", "tiradorIntercesor"],
       faccion: { 0: { veterano: "duelistas", armasSargentoAsalto: "pistolaBolterPesada+espadaSierra" }, 5: { armasTiradorIntercesor: "auto" } },
       equipo: ["relicarios", "escudos", "granadasExplosivas"], granadas: { esp: 1, exp: 2 }, tacticas: ["agresivos", "moviles"] },
     { id: "recomendado:am-capitan", nombre: "Capitán", desc: "El Capitán al frente de un comando mixto.",
