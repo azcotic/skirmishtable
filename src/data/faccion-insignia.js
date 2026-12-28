@@ -16,6 +16,7 @@ export const FACCION_INSIGNIA = {
   "3604255424": "Pack Leader",               // Exploradores Lobo
   "2591533422": "Grey Knight Justicar (Nemesis force sword)",   // Caballeros Grises
   "3592724257": "Geomancer",                 // Círculo Canóptico
+  "3356062570": "Vespid Strain Leader",      // Aguijones Alados Véspid
 };
 /**
  * Giro extra (grados) sobre el frente que se adivina solo (frenteAuto, por dónde pesan mochila y capa) cuando la
@@ -23,4 +24,5 @@ export const FACCION_INSIGNIA = {
  */
 export const GIRO_INSIGNIA = {
   "2591533422": 180,                          // Caballeros Grises: el Justicar salía de espaldas
+  "3356062570": 270,                          // Aguijones Alados Véspid: el Himenóptero salía de espaldas
 };

@@ -70,6 +70,8 @@ const ARGS = {
   'fellgor.marcasLog': ['A1', 3, true],
   'fellgor.emboscadaLog': ['A1', true],
   'fellgor.filosOpcion': ['crit', 'norm'],
+  'vespid.logGana': ['Ash', [2, 3], 3, true, 4],
+  'vespid.logFragmentos': ['B1', [2, 3]],
   'ardidDescDe': ['Fisiología transhumana', '2591533422'],
   'partida.notaFina': ['Volkus AO 1', 30, 22, 'despliegue', 40, ''],
   'partida.notaMuros': ['Gallowdark', 30, 22, 'despliegue', 12, 2, 'fuente'],

@@ -19,6 +19,7 @@ import { mayScore, opsState, scoreTotal, setScore } from './ops.js';
 import { renderStatusCards } from './statuscards.js';
 import { renderDuelo } from './duelo.js';
 import { emblemaDe } from './facciones.js';
+import { comunionHUD } from './vespid.js';
 
 const COLS = T.operaciones.cols;
 let sheetOpen = false;
@@ -30,14 +31,15 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 /* ---------- marcador ---------- */
 function lado(s) {
   const t = teamOf(s), e = t && emblemaDe(t.id);
+  const com = comunionHUD(s);   // puntos de Comunión (Aguijones Alados Véspid)
   const enTurno = alternasObligatorias() && !enDespliegue(OPS) && bandoEnTurno() === s;
   return `<span class="mc-lado s${s}${enTurno ? " enturno" : ""}" style="--eqlt:${TEAMCOL_LT[s]}">` +
-    `<small class="mc-pm">${tray.cp[s]}<i>${G.pm.abrev}</i></small><span class="mc-emb${e ? ` emb-${e}` : ""}" aria-hidden="true"></span>` +
+    `${com ? `<small class="mc-pm mc-com" title="${esc(com.titulo)}">${com.n}<i>${com.corto}</i></small>` : ""}<small class="mc-pm">${tray.cp[s]}<i>${G.pm.abrev}</i></small><span class="mc-emb${e ? ` emb-${e}` : ""}" aria-hidden="true"></span>` +
     `<b class="mc-pv">${tray.vp[s]}</b></span>`;
 }
 function marcador() {
   return `<button class="marcador" id="hudbug" aria-expanded="${sheetOpen}" title="${esc(T.hud.hojaTitulo)}" ` +
-    `aria-label="${esc(T.hud.pi(tray.tp) + ". " + T.hud.marcadorAria(teamName(0), tray.vp[0], teamName(1), tray.vp[1]) + " " + T.hud.pm(tray.cp[0]) + " / " + T.hud.pm(tray.cp[1]))}">` +
+    `aria-label="${esc(T.hud.pi(tray.tp) + ". " + T.hud.marcadorAria(teamName(0), tray.vp[0], teamName(1), tray.vp[1]) + " " + T.hud.pm(tray.cp[0]) + " / " + T.hud.pm(tray.cp[1]) + [0, 1].map(s => (comunionHUD(s) || {}).titulo).filter(Boolean).map(t => ". " + t).join(""))}">` +
     `${lado(0)}<span class="mc-pi"><small>${G.puntoInflexion.abrev}</small><b>${tray.tp}</b></span>${lado(1)}</button>`;
 }
 function sheet() {

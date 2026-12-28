@@ -37,6 +37,7 @@ import { alReiniciarGestos } from './gestos.js';
 import { pagarPaso, puedePaso } from './caballeros.js';
 import { decisionAbierta } from './tirada.js';   // con una decisión de tirada a la espera, la mesa solo se mira
 import { alcanceHooks } from './alcance.js';
+import { alcanceVuelo, anotarCarga, cobrar, conectarMuros, esAlado, formasDePago, pagoCarga, trasMover } from './vespid.js';
 
 /* ---------- Recolocación libre (Formaciones Eterna y Acechadora de los Saurios de Lustria) ----------
  * state.recolocar = { id, max, lejos }: el agente se arrastra hasta max pulgadas, sin gastar PA ni contar como
@@ -44,9 +45,10 @@ import { alcanceHooks } from './alcance.js';
 // valida(aqui, op) -> código de motivo | null; alTerminar(): al soltarlo o cancelar; texto y log: los de quien lo pide
 // cargar: es una carga (Sin parar del Lobo Fenrisiano): la ruta puede entrar en zonas de control y debe terminar en la de un enemigo;
 // atraviesa: la ruta puede cruzar zonas de control enemigas (no terminar en ellas); trepa: puede escalar en todo el recorrido;
+// vuelo: en línea recta y sin mirar el terreno (Asalto con antorcha celeste; antorcha: { x0, y0 }, de donde sale la franja; confirmar: el botón);
 // alAterrizar(op, ruta): al soltarlo, tras moverlo (antes de alTerminar)
-ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null, cargar = false, atraviesa = false, trepa = false, alAterrizar = null }) => {
-  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log, cargar, atraviesa, trepa, alAterrizar };
+ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null, cargar = false, atraviesa = false, trepa = false, alAterrizar = null, vuelo = false, antorcha = null, confirmar = null }) => {
+  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log, cargar, atraviesa, trepa, alAterrizar, vuelo, antorcha, confirmar };
   state.sel = op; state.target = null;
   hint(texto || T.saurios.pista(op.name, max, lejos));
   renderAll();
@@ -54,6 +56,13 @@ ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto =
 function planLibre(d, gx, gy, gl) {
   const op = d.op, R = opR(op), rc = state.recolocar;
   d.libre = true;
+  if (rc.vuelo) {
+    enLineaRecta(d, gx, gy, gl, rc.max);
+    Object.assign(d, { p1: {type: "reposition", allow: rc.max, climb: false}, p2: null, primAllow: rc.max, secondary: null, secAllow: 0, autoCharge: false, vuelo: true });
+    d.why = d.total > rc.max + 1e-6 ? "vueloLejos" : placeBlocked(d.goal[0], d.goal[1], op.id, gl) ? "occupied" : cruzaMuro(op.x, op.y, d.goal[0], d.goal[1]) ? "vueloMuro" : d.foes.length ? "libreEnZona" : null;
+    d.valid = !d.why;
+    renderOverlay(); return;
+  }
   const raw = planRoute(op, gx, gy, 0, rc.trepa ? rc.max : -1, rc.max, !!rc.cargar, gl, !!rc.atraviesa);
   if (!raw) { d.path = null; d.goal = [gx, gy]; d.total = 0; d.valid = false; d.why = "blocked"; d.foes = []; renderOverlay(); return; }
   const c = clampPath(raw, rc.max), end = c.path[c.path.length - 1];
@@ -78,7 +87,8 @@ function aterrizarLibre(d) {
   d.op.x = d.goal[0]; d.op.y = d.goal[1]; d.op.z = d.goalZ || 0;
   const rc = state.recolocar;
   state.recolocar = null;
-  pisarMina(d.op, d.path);
+  pisarMina(d.op, d.vuelo ? d.path.slice(-1) : d.path);
+  trasMover(d.op, !!d.vuelo, d.path, null);
   logLine(rc && rc.log ? rc.log(d.op.name, d.total) : T.saurios.recoloca(d.op.name, d.total));
   hint(HINT0);
   if (rc && rc.alAterrizar) rc.alAterrizar(d.op, d.path || []);
@@ -102,9 +112,28 @@ function cancelarRecolocar() { const rc = state.recolocar; state.recolocar = nul
 // Paso disforme (Interceptor de los Caballeros Grises, 1 PPC): el mismo movimiento en línea recta, al Reposicionarse o Retroceder
 const conVuelo = op => !op.volo && tieneEfecto(op, "vuelo") && (puede(op, "reposition", OPS).ok || puede(op, "charge", OPS).ok);
 const conPaso = op => !tieneEfecto(op, "vuelo") && puedePaso(op) && (puede(op, "reposition", OPS).ok || puede(op, "fallBack", OPS).ok);
-export const puedeVolar = op => !!op && op.alive && op.ready && mayControl(op) && !porQueNoActua(op) && (conVuelo(op) || conPaso(op));
+// Volar de los Aguijones Alados Véspid: en cada movimiento (también Correr y Retroceder) y activado por defecto; state.aPie = id del que va a pie
+const conAlas = op => esAlado(op) && !op.brecha && ["reposition", "dash", "charge", "fallBack"].some(t => puede(op, t, OPS).ok);
+export const puedeVolar = op => !!op && op.alive && op.ready && mayControl(op) && !porQueNoActua(op) && (conAlas(op) || conVuelo(op) || conPaso(op));
+const vaVolando = op => esAlado(op) ? state.aPie !== op.id : state.volar === op.id;
 accionesHooks.volar = () => puedeVolar(state.sel);
-accionesHooks.volando = () => !!state.sel && state.volar === state.sel.id;
+accionesHooks.volando = () => !!state.sel && vaVolando(state.sel);
+accionesHooks.volarTitulo = () => state.sel && esAlado(state.sel) ? (vaVolando(state.sel) ? T.vespid.volarTitulo : T.vespid.aPieTitulo) : null;
+alcanceHooks.vuelo = (op, tipo) => conAlas(op) && vaVolando(op) ? { max: alcanceVuelo(op, tipo), muro: cruzaMuro } : null;   // el alcance sombreado es un círculo
+conectarMuros(cruzaMuro);
+// El plan de un vuelo hasta (gx, gy) a max″ como mucho: si está más lejos, el sitio libre más lejano en esa dirección
+function enLineaRecta(d, gx, gy, gl, max) {
+  const op = d.op, lejos = dist(op.x, op.y, gx, gy);
+  let ex = gx, ey = gy;
+  if (lejos > max) for (let k = max; k > 0; k -= 0.2) {
+    ex = op.x + (gx - op.x) * k / lejos; ey = op.y + (gy - op.y) * k / lejos;
+    if (!placeBlocked(ex, ey, op.id, gl)) break;
+  }
+  d.path = [[op.x, op.y, 0, 0, opLayer(op)], [ex, ey, 0, 0, gl]];
+  d.total = dist(op.x, op.y, ex, ey); d.goal = [ex, ey]; d.clamped = lejos > max; d.partial = false;
+  d.goalLayer = gl; d.goalZ = layerZ(gl);
+  d.foes = foesNear(ex, ey, op.team, op.id, opR(op), d.goalZ);
+}
 // ¿Cruza la línea recta algún muro? Solo en mapas de espacios cerrados (Gallowdark)
 function cruzaMuro(x1, y1, x2, y2) {
   if (!G || !MAP || MAP.group !== "Gallowdark") return false;
@@ -150,6 +179,16 @@ function planBrecha(d, gx, gy, gl, charging, retroceso) {
 }
 let repulsionActual = 0;   // Repulsión criptogravítica: 1 si el arrastre actual entra en una matriz enemiga
 function planVuelo(d, gx, gy, gl, charging, retroceso = false) {
+  if (esAlado(d.op)) {               // Aguijones Alados Véspid: cualquier movimiento
+    const tipo = charging ? "charge" : retroceso ? "fallBack" : state.moveType === "dash" ? "dash" : "reposition", max = alcanceVuelo(d.op, tipo);
+    enLineaRecta(d, gx, gy, gl, max);
+    Object.assign(d, { p1: { type: tipo, allow: max, climb: false }, p2: null, primAllow: max, secondary: null, secAllow: 0, autoCharge: charging && state.moveType !== "charge", vuelo: true, paso: false });
+    const r = puede(d.op, tipo, OPS), [ex, ey] = d.goal;
+    d.why = !r.ok && !(tipo === "charge" && r.motivo === "ocultarse") ? "vueloNoPuede" : placeBlocked(ex, ey, d.op.id, gl) ? "occupied" : cruzaMuro(d.op.x, d.op.y, ex, ey) ? "vueloMuro"
+      : charging && !d.foes.length ? "chargeNoFoe" : !charging && d.foes.length ? "vueloEnZona" : null;
+    d.valid = !d.why;
+    renderOverlay(); return;
+  }
   const op = d.op, R = opR(op), max = op.reaccion ? Math.min(2, effMove(op)) : effMove(op);
   const tipo = charging ? "charge" : retroceso ? "fallBack" : "reposition";
   let ex = gx, ey = gy;
@@ -182,6 +221,12 @@ export function wireVuelo() {
   if (!b) return;
   b.onclick = () => {
     if (!puedeVolar(state.sel)) return;
+    if (esAlado(state.sel)) {        // activado por defecto: el botón lo apaga (a pie) o lo vuelve a encender, y rehace la ruta a la vista
+      state.aPie = state.aPie === state.sel.id ? null : state.sel.id;
+      hint(state.aPie ? T.vespid.aPiePista : T.vespid.volarPista(alcanceVuelo(state.sel, state.moveType)));
+      if (state.drag && state.drag.toque && state.drag.replan) state.drag.replan();
+      renderAll(); return;
+    }
     state.volar = state.volar === state.sel.id ? null : state.sel.id;
     const paso = !tieneEfecto(state.sel, "vuelo");
     hint(state.volar ? (paso ? T.mover.pasoPista : T.mover.vueloPista)(effMove(state.sel)) : paso ? T.mover.pasoCancelado : T.mover.vueloCancelado);
@@ -260,7 +305,12 @@ function goalLayer(op, gx, gy, hint, up) {
 }
 // re-plan the active drag towards board point (x, y) (on layer hint, if the view says)
 function planDrag(x, y, hint, up) {
+  planear(x, y, hint, up);
+  if (state.drag && anotarCarga(state.drag)) renderOverlay();   // Comunión: cargar contra uno que no es el más cercano cuesta un punto
+}
+function planear(x, y, hint, up) {
   const d = state.drag, R = opR(d.op);
+  d.vuelo = d.paso = d.brecha = false;               // al rehacer el plan puede cambiar de volar a caminar
   useBase(R);                                       // route, fit and collide this operative's own base
   let gx = Math.min(BW - R, Math.max(R, x));
   let gy = Math.min(BH - R, Math.max(R, y));
@@ -283,6 +333,13 @@ function planDrag(x, y, hint, up) {
   const paso = !tieneEfecto(d.op, "vuelo");
   if (state.volar === d.op.id && puedeVolar(d.op) && (!retroceso || paso) && (charging || state.moveType !== "dash")) {
     return planVuelo(d, gx, gy, gl, charging, retroceso);
+  }
+  // Aguijones Alados Véspid: vuelan por defecto. Si volando no llega (una carga más larga, un muro), se prueba a pie y se dice en la barra
+  let volado = null;
+  if (esAlado(d.op) && vaVolando(d.op) && puedeVolar(d.op)) {
+    planVuelo(d, gx, gy, gl, charging, retroceso);
+    if ((d.valid && !(charging && d.clamped)) || d.why === "vueloNoPuede") return;
+    volado = { ...d }; d.vuelo = false;
   }
   const plans = plansFor(d.op, charging ? "charge" : state.moveType);
   let bestPlan = null;
@@ -323,6 +380,7 @@ function planDrag(x, y, hint, up) {
     d.p1 = plans[0].p1; d.p2 = plans[0].p2;
     d.primAllow = plans[0].p1.allow; d.secondary = null; d.secAllow = 0;
   }
+  if (volado && !(d.valid && !d.clamped && !d.partial && !(d.p2 && d.total > d.primAllow + 1e-9))) Object.assign(d, volado);
   renderOverlay();
 }
 
@@ -355,7 +413,7 @@ export function tocarDestino(x, y, capa) {
     if (confirmarDestino()) { state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400); }
     return true;
   }
-  if (!moveSpec(state.moveType)) { hint(T.mover.tocaElige); return false; }
+  if (!moveSpec(state.moveType) && !(state.moveType === "fallBack" && esAlado(op))) { hint(T.mover.tocaElige); return false; }   // Retroceder con el dedo: por ahora, solo los que vuelan
   if (!mayControl(op)) { hint(T.mover.deOtro(op.name)); return true; }
   const noActua = porQueNoActua(op);
   if (noActua) { hint(noActua); return true; }
@@ -390,7 +448,7 @@ export function confirmarDestino() {
   return false;
 }
 function proponerLibre(d) {
-  const p = {...d, toque: true, active: true, pid: -1, from3d: false, lx: d.goal[0], ly: d.goal[1]};
+  const p = {...d, toque: true, active: true, pid: -1, from3d: false, lx: d.goal[0], ly: d.goal[1], ...(d.libre ? {} : { capa: d.goalLayer || 0 })};
   p.replan = () => { state.drag = p; planDrag(p.lx, p.ly, p.capa, false); renderAcciones(); };
   state.drag = p; renderAll();
 }
@@ -409,7 +467,13 @@ function tocarRecolocar(x, y, capa) {
   }
   const d = { op, sx: op.x, sy: op.y, cx0: 0, cy0: 0, pid: -1, from3d: false, toque: true, lx: x, ly: y,
               goal: null, path: null, total: 0, valid: false, active: true };
-  state.drag = d; planDrag(x, y, capa, false); renderAcciones();
+  state.drag = d;
+  if (state.recolocar.vuelo) {       // volando puede caer en un piso: se apunta al más alto y la barra deja cambiarlo
+    d.replan = () => { state.drag = d; planDrag(d.lx, d.ly, d.capa, false); renderAcciones(); };
+    d.capas = capasEn(op, x, y); d.capa = capa ?? [...d.capas].sort((a, b) => layerZ(b) - layerZ(a))[0];
+    capa = d.capa;
+  }
+  planDrag(x, y, capa, false); renderAcciones();
   hint(d.valid ? T.mover.tocaLibre(op.name, measuring())
     : T.mover.tocaNoLlega(d.why && d.why !== "blocked" && d.why !== "occupied" ? T.mover.motivo[d.why] : ""));
   return true;
@@ -425,12 +489,19 @@ function landDrag(d) {
     renderAll(); return;
   }
   if (d.libre) return aterrizarLibre(d);
+  if (d.comunion && !d.pago) {       // Comunión: nunca se gasta sin confirmar
+    if (!d.toque && !d.directo) { proponerLibre(d); return; }      // con ratón, soltar solo lo propone y la barra lo confirma
+    const formas = formasDePago(d.op);
+    if (d.directo || formas.length === 1) d.pago = formas[0];
+    else { pagoCarga(d).then(f => { if (f) { d.pago = f; landDrag(d); } else renderAll(); }); return; }
+  }
   if (d.p1.type === "fallBack" && vetosRetroceder.some(f => f(d.op))) { renderAll(); return; }   // Cepo de cadena: no se gastan PA
   const primera = !d.op.used.length;   // ¿es la primera acción de su activación?
   const chained = d.total > d.primAllow + 1e-9 && d.p2;
   const repeat = d.op.used.includes(d.p1.type) || (chained && d.op.used.includes(d.p2.type));
   const vert = chopIncrements(d.path).filter(st => st.climb || st.door);
   snapshot();
+  if (d.pago) cobrar(d.op, d.pago);
   registrarMovimiento(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type]);
   animarMovimiento(d.op, d.path);
   if (!d.directo) vibrar(12);              // lo confirmaste tú
@@ -443,9 +514,12 @@ function landDrag(d) {
   const libre = (d.p1.type === "dash" && d.op.gratisCorrer && !chained) || (d.p1.type === "charge" && d.op.gratisCargar && !chained);   // Plan caprichoso, Predisposición homicida
   if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA
   if (d.vuelo && d.paso) { state.volar = null; logLine(pagarPaso(d.op)); }   // Paso disforme: 1 PPC
+  else if (d.vuelo && esAlado(d.op)) logLine(T.vespid.vuela(d.op.name));
   else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
   if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
   if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
+  if (state.aPie === d.op.id) state.aPie = null;
+  trasMover(d.op, !!d.vuelo || !!d.brecha, d.path, d.p1.type);   // Aguijones Alados Véspid: Carga de neutrones, Depredadores, Lluvia de neutrones
   d.op.used.push(d.p1.type);
   if (chained) d.op.used.push(d.p2.type);
   const TM = T.mover;
@@ -475,7 +549,7 @@ function landDrag(d) {
     hint(TM.ambosUsados(d.op.name));
   }
   renderAll();
-  pisarMina(d.op, d.path);                  // Minas del equipo universal
+  pisarMina(d.op, d.vuelo && esAlado(d.op) ? d.path.slice(-1) : d.path);   // Minas del equipo universal (volando, solo donde cae)
   for (const f of alMover) f(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type], primera);   // Venimos a por vosotros
   if (charged) guardianTrasCarga(d.op);      // Guardián inquebrantable (Saurios de Lustria): reacción de un amigo cercano
 }

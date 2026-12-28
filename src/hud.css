@@ -77,6 +77,10 @@ body { overflow: hidden; overscroll-behavior: none; }
 .mc-lado.s1 { flex-direction: row-reverse; }
 .mc-pv { min-width: 1.6ch; text-align: center; font: 800 26px/1 "Big Shoulders", sans-serif; font-variant-numeric: tabular-nums; color: var(--eqlt, var(--h-texto)); }
 .mc-pm { display: inline-flex; flex-direction: column; align-items: center; font: 800 14px/1 "Big Shoulders", sans-serif; font-variant-numeric: tabular-nums; color: var(--h-texto); }
+.mc-com { color: #ffb84d; } .mc-com i { color: #ffb84d; }   /* puntos de Comunión (Aguijones Alados Véspid) */
+.mando .accion .ac-sub { max-width: 100%; margin-top: -1px; white-space: nowrap; font: 800 11px/1 "Big Shoulders", sans-serif; color: #7a2b00; text-shadow: none; }
+.mando .accion.mision .ac-sub, .mando .accion.atenuado .ac-sub { color: #ffb84d; }
+.mando .accion:has(.ac-sub) .ac-ico svg { width: 22px; height: 22px; } .mando .accion.con-costo { min-width: 62px; }
 .mc-pm i { font: 700 8px/1.1 "Big Shoulders", sans-serif; font-style: normal; letter-spacing: .08em; color: var(--h-tenue); }
 /* el emblema del comando (pixel art propio, styles.css .emb-*); sin emblema, una calavera */
 .mc-emb { width: 30px; height: 30px; flex: none; background-position: center; background-size: contain; background-repeat: no-repeat;

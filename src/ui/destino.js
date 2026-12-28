@@ -9,6 +9,7 @@ import { T, G, pulg } from '../i18n/es.js';
 import { ICONO } from './iconos.js';
 import { setModoEspecial } from './acciones.js';
 import { OPS } from '../engine/world.js';
+import { esAlado, resumenAntorcha } from './vespid.js';
 import { cancelarDestino, confirmarDestino, elegirCapa, volverRecolocar } from './input.js';
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -16,13 +17,17 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replac
 function resumen(d) {
   const D = T.mover.destino;
   if (!d.path) return [D.no, T.mover.motivo[d.why] || T.mover.bloqueado];
+  const quema = d.valid && d.libre && resumenAntorcha(d);   // Asalto con antorcha celeste: a quién alcanza
+  if (quema) return quema;
   const doble = d.total > d.primAllow + 1e-9 && d.p2, sube = chopIncrements(d.path).reduce((a, s) => a + (s.up || 0), 0);
   // pidió subir y la ruta no llega al piso
   if (d.capa && (d.goalLayer || 0) !== d.capa) return [D.noSube, D.cuesta(layerZ(d.capa))];
   if (!d.valid) return [D.no, T.mover.motivo[d.why] || T.mover.bloqueado];
   const pa = d.libre ? 0 : d.p1.type === "fallBack" || doble ? 2 : 1;
+  const com = d.comunion && d.comunion.formas.length ? T.vespid.boton[d.comunion.formas[0]] : "";   // Comunión: cargar contra otro
+  if (com) return [`${T.mover.nombre[d.p1.type]} · ${com}`, [pulg(d.total), T.vespid.cargaDetalle(d.comunion.cercanos.map(e => e.id).join(", "))].join(" · ")];
   return [doble ? D.doble(T.mover.nombre[d.p1.type], T.mover.nombre[d.p2.type]) : T.mover.nombre[d.p1.type],
-    [pulg(d.total), pa ? `${pa} ${G.pa.abrev}` : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : ""].filter(Boolean).join(" · ")];
+    [pulg(d.total), esAlado(d.op) && !d.libre ? (d.vuelo ? T.vespid.volando : T.vespid.aPie) : "", pa ? `${pa} ${G.pa.abrev}` : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : ""].filter(Boolean).join(" · ")];
 }
 
 export function wireDestino() {
@@ -40,7 +45,7 @@ export function wireDestino() {
         `<button class="accion${l === d.capa ? " active" : ""}" data-esp="capa" data-capa="${l}" aria-pressed="${l === d.capa}"><b>${l ? `▲ ${pulg(LEVELS[l - 1].z)}` : "▼"}</b><small>${esc(l ? D.arriba : D.suelo)}</small></button>`).join("") + `</div>` : "";
       return `<div class="de-fila"><div class="de-info${mal ? " mal" : ""}" aria-live="polite"><b>${esc(titulo)}</b><small>${esc(detalle)}</small></div>${capas}` +
         `<button class="accion de-no" data-esp="no" aria-label="${esc(D.cancelar)}">${ICONO.cerrar}</button>` +
-        `<button class="accion de-si" data-esp="si"${mal ? " disabled" : ""}>${ICONO.mover}<b>${esc(D.confirmar)}</b></button></div>`;
+        `<button class="accion de-si" data-esp="si"${mal ? " disabled" : ""}>${ICONO.mover}<b>${esc((d.libre && state.recolocar && state.recolocar.confirmar) || (d.comunion && !mal ? T.mover.nombre.charge : D.confirmar))}</b>${d.comunion && !mal ? `<small>${esc(T.vespid.boton[d.comunion.formas[0]])}</small>` : ""}</button></div>`;
     },
     click(b) {
       if (b.dataset.esp === "dejar") volverRecolocar();

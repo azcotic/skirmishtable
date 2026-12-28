@@ -74,6 +74,11 @@ export const firmaBlancos = [];
 // Reglas por las que un blanco con orden de ocultarse tras terreno solo ligero sigue siendo blanco válido (conserva la salvación por
 // cobertura): Centinela armado del Trepatumbas (Círculo Canóptico). (blanco) => true
 export const validoEnCoberturaLigera = [];
+// Reglas que dejan a quien dispara como si estuviera en terreno aventajado y más arriba (Ocelos): (tirador) => pulgadas de más
+export const elevado = [];
+// Reglas por las que un blanco no es válido desde lejos aunque no esté a cubierto (Ingenio espectral de la Cepasombría):
+// (blanco, distancia en pulgadas) => código del motivo | false (judgeShot lo deja en `escurridizo`)
+export const noValidoLejos = [];
 export function judgeShot(eye, target) {
   const shooter = eye.op || eye;
   const s = sightAnalysis(eye, target);
@@ -88,7 +93,8 @@ export function judgeShot(eye, target) {
   // engagement range (never the shooter itself: it is at the eye point)
   const engagedBy = eye.team === undefined ? null
     : foesNear(target.x, target.y, target.team, shooter.id ?? null, undefined, target.z || 0).find(o => o.team === eye.team && o !== shooter) || null;
-  const V = RULES.vantage, up = standing(eye), drop = up.z - standing(target).z;
+  const mas = elevado.reduce((n, f) => n + (f(shooter) || 0), 0), pie = standing(eye), up = mas ? { z: pie.z + mas, vantage: true } : pie;
+  const V = RULES.vantage, drop = up.z - standing(target).z;
   const onVantage = !!(V && up.vantage);
   const ligera = !!(s.coverBy && !s.hardCover && sinCoberturaLigera.some(f => f(target)));   // solo terreno ligero: no le sirve
   const inCover = !!(s.visible && ((s.coverBy && !ligera) || camuflaje.some(f => f(target, s.gap))));
@@ -97,7 +103,8 @@ export function judgeShot(eye, target) {
   // a Concealed target in light cover, seen past from a Vantage Point
   const vantage = inCover && conceal && onVantage && !s.hardCover && drop >= V.accurate[0] - 1e-9;   // al menos 2″ más abajo
   const centinela = inCover && conceal && !s.hardCover && !!s.coverBy && validoEnCoberturaLigera.some(f => f(target));
-  const escurridizo = inCover && (sinBlancoEnCobertura.map(f => f(target, s.gap)).find(Boolean) || false);
+  const lejano = noValidoLejos.map(f => f(target, s.gap)).find(Boolean) || false;
+  const escurridizo = lejano || (inCover && (sinBlancoEnCobertura.map(f => f(target, s.gap)).find(Boolean) || false));
   let kind;
   if (engagedBy) kind = "engaged";
   else if (!s.visible) kind = "hidden";

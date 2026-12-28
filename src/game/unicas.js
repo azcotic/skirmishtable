@@ -106,6 +106,14 @@ export const UNICAS = {
   sobrecarga: { pa: 1, objetivo: 'amigo', alcance: 3, matriz: true, solo: ['canoptico'], canoptico: true },
   sobrecargaCraneal: { pa: 1, objetivo: 'enemigo', alcance: 3, matriz: true, canoptico: true },
   hazNanoescarabajos: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, herido: true, canoptico: true },
+  // Aguijones Alados Véspid (src/game/vespid.js, src/ui/vespid.js). Casco de comunión: un amigo a 3″ hace ya una acción de misión;
+  // Asalto con antorcha celeste: volar y quemar la franja recorrida; Ocelos y Vuelo raudo: ardides de tiroteo (1 PM) que se usan antes
+  // de actuar, por eso salen como botones
+  cascoComunion: { pa: 0, objetivo: null, alcance: 3, sinObjetivo: true, libre: true, noReaccion: true, vespid: true },
+  guiaAerea: { pa: 1, objetivo: null, alcance: 6, sinObjetivo: true, duradera: true, apoyo: true, vespid: true },
+  asaltoAntorcha: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, vespid: true },
+  ocelos: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, libre: true, vespid: true },
+  vueloRaudo: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, vespid: true },
   presagioCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['eslizon'] },
   veloCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, duradera: true, porAgente: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se

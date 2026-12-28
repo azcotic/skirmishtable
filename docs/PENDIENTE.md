@@ -158,6 +158,19 @@ Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agos
 - [ ] Sin probar en el navegador más allá del carrusel y la formación.
 - Supuestos: Cargar oculto si ya está dentro de la Tormenta al empezar; Ira tempestuosa mira solo si está dentro ahora; Mordisco se aplica siempre que combaten entre sí; Ocultos repite el fallo más bajo; Lokyar repite todos los fallos; Sentidos aguzados dura hasta el final de la activación; Bálsamos no puede curarse a sí mismo; peana del Lobo Fenrisiano redonda (medida en la miniatura).
 
+## Aguijones Alados Véspid / Vespid Stingwings (`src/data/teams/aguijones-vespid.js`, `src/game/vespid.js`, `src/ui/vespid.js`)
+
+Todas sus reglas tienen efecto. Supuestos y límites:
+
+- Comunión: el enemigo más cercano a 8″ cuenta aunque ahora no sea un blanco válido (literal: entonces disparar a otro cuesta 1 punto). La
+  repetición es una por secuencia de disparo (cada blanco secundario o de la antorcha tiene la suya).
+- Combatiente: usa siempre Certera 1 si no pagó al elegir blanco; si luego repite un dado con Comunión, la pierde y tira ese dado.
+- Antorcha celeste: quema a quien toque la franja (del ancho de la peana), amigos incluidos; en el mapa 3D la franja no se dibuja.
+- Lluvia y fichas de Fragmento hacen daño con la primera acción de la activación (como los venenos). Los marcadores quedan toda la batalla.
+- Entrar en comunión se elige al armar el comando. Sobrecarga de neutrones pide un crítico sin bloquear.
+- En línea: la repetición de Comunión, Ocelos al elegir blanco, Sobrecarga y Veneno agresivo no se ofrecen; la Lluvia queda en el centro del blanco.
+- La computadora no usa Guía aérea, Casco de comunión (orden), Asalto con antorcha celeste, Ocelos ni Vuelo raudo.
+
 ## Expoliagores Impíos / Fellgor Ravagers (`src/data/teams/fellgor.js`, `src/game/fellgor.js`, `src/ui/fellgor.js`)
 
 - [x] Fichas de los 11 tipos de agente (Cuernoférreo y 10 más; Combatiente repetible), opciones de arma del Cuernoférreo y del Combatiente, composición de 10 selecciones, los 8 ardides, el equipo de facción y las reglas de arma Cazacabezas*, Cazador sensorial* y Golpes demoledores*.

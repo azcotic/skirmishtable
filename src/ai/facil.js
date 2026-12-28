@@ -53,8 +53,16 @@ export const PESOS = {
   barrer: 2,          // Barrer y despejar: por baja de un enemigo que disputa un objetivo
 };
 
-// sin las armas que se disparan a sí mismo (Explosiva* del Garrapato Bomba): la IA no las usa a propósito
-const ARMAS_DIST = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "R" && !(WPN[k].rules || []).includes("Explosive*"));
+// Ganchos de las reglas de cada comando (src/ui/vespid.js): dispararle a `e` desde (x, y, z), o cargar contra él -> puntos que se restan a
+// la jugada, o null si no puede; y los agentes que vuelan a (x, y): no hace falta buscarles ruta
+export const ajusteBlanco = [];
+export const ajusteCarga = [];
+export const vuelanSiempre = [];
+export const armaVetada = [];     // (op, clave del arma, x, y) => true si desde (x, y) no puede usarla (Pesada, tras Reposicionarse)
+const ajuste = (lista, ...a) => { let n = 0; for (const f of lista) { const v = f(...a); if (v === null) return null; n += v || 0; } return n; };
+
+// sin las armas que se disparan a sí mismo (Explosiva* del Garrapato Bomba) ni la Antorcha celeste (solo con su acción): la IA no las usa a propósito
+const ARMAS_DIST = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "R" && !(WPN[k].rules || []).some(r => r === "Explosive*" || r === "Skytorch*"));
 const ARMAS_CC = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "M");
 const alcance = w => { const r = (w.rules || []).find(x => x.startsWith("Range ")); return r ? parseFloat(r.slice(6)) : Infinity; };
 
@@ -120,14 +128,17 @@ export function mejorDisparo(op, x, y, mis = null, z = op.z || 0, memo = null) {
     if (!e.alive || e.team === op.team) continue;
     const sh = z && memo ? tiroDesdePiso(memo, eye, e) : judgeShot(eye, e);
     if (!SHOT_KINDS[sh.kind].valid) continue;
+    const resta = ajuste(ajusteBlanco, op, x, y, z, e);
+    if (resta === null) continue;
     for (const k of ARMAS_DIST(op)) {
       const w = WPN[k];
+      if (armaVetada.some(f => f(op, k, x, y))) continue;
       if (sh.sight && sh.sight.gap > alcance(w)) continue;
       const r = disparo(w, { save: e.save, heridas: e.wounds },
         { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(op) });
       const romper = valorRomper(op, e, x, y, z);
       const puntos = PESOS.dano * r.esperado + PESOS.incapacitar * r.incapacitar + (isInjured(e) ? PESOS.rematar * r.incapacitar : 0)
-        + PESOS.romper * romper * r.incapacitar + bonoBaja(op, x, y, e, mis) * r.incapacitar;
+        + PESOS.romper * romper * r.incapacitar + bonoBaja(op, x, y, e, mis) * r.incapacitar - resta;
       if (!mejor || puntos > mejor.puntos) mejor = { blanco: e, arma: k, r, puntos, romper };
     }
   }
@@ -162,6 +173,10 @@ function* destinos(op, tipo, cache, memo) {
     const clave = p[0].toFixed(1) + "," + p[1].toFixed(1);
     if (cache.has(clave)) continue;
     cache.add(clave);
+    if (tipo !== "charge" && dist(op.x, op.y, p[0], p[1]) <= allow && vuelanSiempre.some(f => f(op, p[0], p[1]))) {
+      if (!foesNear(p[0], p[1], op.team, op.id, R).length) out.push({ x: p[0], y: p[1], z: 0, capa: 0 });
+      continue;
+    }
     const raw = planRoute(op, p[0], p[1], 0, hi, allow, tipo === "charge", 0);
     if (!raw) continue;
     const c = clampPath(raw, allow);
@@ -416,6 +431,8 @@ function* planesPasos(op, rng, ctx) {
     for (const e of OPS) {
       if (!e.alive || e.team === op.team || dist(op.x, op.y, e.x, e.y) > allow + R + opR(e) + CTRL) continue;
       yield;
+      const resta = ajuste(ajusteCarga, op, e);
+      if (resta === null) continue;
       const a = Math.atan2(op.y - e.y, op.x - e.x), g = R + opR(e) + 0.4;
       const capa = opLayer(e), z = layerZ(capa);      // a su misma altura: sube al piso (o baja) si hace falta
       const p = nearestFree(e.x + Math.cos(a) * g, e.y + Math.sin(a) * g, op.id, capa, 0.6);
@@ -430,7 +447,7 @@ function* planesPasos(op, rng, ctx) {
       const vo = valorObjetivos(op, p[0], p[1], z), romper = valorRomper(op, e, p[0], p[1], z);
       planes.push({ op, tipo: "cargar", orden: "engage", pasos: [{ accion: "charge", x: p[0], y: p[1], z, capa, blanco: e }, { accion: "fight", blanco: e }],
         puntos: PESOS.dano * r.alBlanco.esperado + PESOS.incapacitar * r.alBlanco.incapacitar - PESOS.recibido * r.alAtacante.esperado
-          + vo.puntos + (PESOS.romper * romper + bonoBaja(op, p[0], p[1], e, mis)) * r.alBlanco.incapacitar + ruido(),
+          + vo.puntos + (PESOS.romper * romper + bonoBaja(op, p[0], p[1], e, mis)) * r.alBlanco.incapacitar - resta + ruido(),
         razon: { blanco: e, romper, obj: vo, esperado: r.alBlanco.esperado, incapacitar: r.alBlanco.incapacitar, recibido: r.alAtacante.esperado } });
     }
   }

@@ -19,6 +19,7 @@ import fellgor from '../data/teams/fellgor.js';
 import exploradoresLobo from '../data/teams/exploradores-lobo.js';
 import caballerosGrises from '../data/teams/caballeros-grises.js';
 import circuloCanoptico from '../data/teams/circulo-canoptico.js';
+import aguijonesVespid from '../data/teams/aguijones-vespid.js';
 
 export const COMANDOS = {
   'Angels of Death': 'Ángeles de la Muerte',
@@ -27,6 +28,7 @@ export const COMANDOS = {
   'Plague Marines': 'Marines de Plaga',
   'Ork Kommandos': 'Orkomandos',
   'Seraphon': 'Saurios de Lustria',
+  'Vespid Stingwings': 'Aguijones Alados Véspid',
   'Grey Knights': 'Caballeros Grises',
   'Fellgor Ravagers': 'Expoliagores Impíos',
   'Wolf scouts': 'Exploradores Lobo',
@@ -110,6 +112,14 @@ export const AGENTES = {
   'Grey Knight Prognosticar': 'Prognosticador',
   'Grey Knight Purgator': 'Purgador',
   'Grey Knight Duelist': 'Duelista',
+  // Aguijones Alados Véspid
+  'Vespid Strain Leader': 'Himenóptero Véspid',
+  'Oversight Drone': 'Dron de vigilancia',
+  'Vespid Longsting': 'Aguijónlargo Véspid',
+  'Vespid Shadestrain': 'Cepasombría Véspid',
+  'Vespid Skyblast': 'Bombaceleste Véspid',
+  'Vespid Swarmguard': 'Guardiaenjambre Véspid',
+  'Vespid Warrior': 'Combatiente Véspid',
   // Círculo Canóptico
   'Geomancer': 'Geomante',
   'Tomb Crawler': 'Trepatumbas Canóptico',
@@ -129,7 +139,7 @@ export const AGENTES = {
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 

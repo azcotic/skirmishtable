@@ -113,6 +113,18 @@ E.cc = [
   ...[[32, 9], [11, 47], [53, 47]].flatMap(([x, y]) => [circ('hierro', x, y, 5.5), circ('necron', x, y, 3.4)]),
 ];
 
+// Aguijones Alados Véspid: insecto de caza de frente, alas tendidas, tórax acorazado, ojos y aguijón que brillan
+E.av = [
+  circ('abismo', 32, 32, 29),
+  ...espejo('acero', [[29, 26], [14, 7], [3, 9], [1, 17], [9, 25], [28, 32]]), ...espejo('hierro', [[28, 28], [6, 12], [7, 15], [27, 31]]),
+  ...espejo('acero', [[28, 33], [9, 30], [3, 37], [8, 43], [28, 38]]), ...espejo('hierro', [[27, 35], [8, 36], [9, 38], [27, 37]]),
+  ...espejo('hierro', [[29, 15], [22, 3], [24, 2], [31, 13]]),
+  poli('oro', [[32, 60], [27, 48], [25, 38], [28, 28], [36, 28], [39, 38], [37, 48]]),
+  rect('abismo', 26, 36, 12, 2), rect('abismo', 26.5, 42, 11, 2), rect('abismo', 28, 48, 8, 2),
+  poli('oro', [[32, 30], [23, 21], [25, 13], [32, 10], [39, 13], [41, 21]]),
+  ...espejo('rojo', [[30, 22], [24, 20], [25.5, 15.5], [30, 18]]),
+];
+
 fs.mkdirSync(SALIDA, { recursive: true });
 let semilla = 11;
 for (const [k, formas] of Object.entries(E)) {

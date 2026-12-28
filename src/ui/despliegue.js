@@ -298,7 +298,8 @@ const ID_EQUIPO = { deposito: 'deposito', comunicaciones: 'comunicaciones', mina
 // Qué es el objeto que hay en (x, y): [nombre, explicación] o null (tocarlo en la partida lo explica)
 export function objetoEn(x, y) {
   const m = (tray.marcadores || []).find(o => ID_EQUIPO[o.tipo] && (o.largo ? distASegmento(x, y, extremos(o)) <= 0.7 : Math.hypot(o.x - x, o.y - y) <= 0.9));
-  return m ? [T.marcadores[m.tipo], T.equipo.desc[ID_EQUIPO[m.tipo]], m.equipo] : null;
+  const l = !m && (tray.marcadores || []).find(o => o.tipo === "lluvia" && Math.hypot(o.x - x, o.y - y) <= 0.9);   // Lluvia de neutrones
+  return m ? [T.marcadores[m.tipo], T.equipo.desc[ID_EQUIPO[m.tipo]], m.equipo] : l ? [T.marcadores.lluvia, T.vespid.lluviaDesc, l.equipo] : null;
 }
 function accionesObjetosHTML() {
   const t = turnoObjetos(), mio = mayControl({ team: t }) && !esDeLaIA(t), sig = objetoSiguiente();
