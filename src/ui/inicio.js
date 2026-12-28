@@ -718,8 +718,8 @@ function elegir(v) {
       if (v === "md:persec") {              // Persecución obsesiva (Mandrágoras): elegir al enemigo
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
-        snapshot();
-        return elegirPersecucion(lado, TEAMNAME[lado]).then(() => { renderAll(); render(); });
+        snapshot(); cerrar();                 // con la mesa a la vista: la tarjeta y los enemigos
+        return elegirPersecucion(lado, TEAMNAME[lado]).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
       if (v === "cc:escabullirse") {        // Escabullirse incesantemente: un Combatiente vuelve a su zona de descenso
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];

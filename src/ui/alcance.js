@@ -45,7 +45,7 @@ export function alcanceActual() {
   const op = state.sel;
   if (!op || !op.alive || !op.ready || op.deployed === false || !alcanceHooks.planes) return null;
   if (state.drag && state.drag.active) return null;
-  if (state.mode && state.mode !== "move") return null;
+  if ((state.mode && state.mode !== "move") || state.atraviesa === op.id) return null;   // atraviesa (Mandrágoras): su alcance es un círculo
   if (!mayControl(op) || esDeLaIA(op.team) || porQueNoActua(op)) return null;
   const tipo = tipoMovimiento(op);
   if (!tipo) return null;

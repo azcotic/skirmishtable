@@ -48,6 +48,7 @@ export function explicar(plan) {
     case "objetivo": t = P.objetivo(op); break;
     case "cubrirse": t = P.cubrirse(op) + (r.meta && !r.meta.motivo ? P.hacia : ""); break;
     case "avanzar": t = P.avanzar(op); break;
+    case "pasoSombrio": t = P.pasoSombrio(op); break;
     default: t = P.esperar(op);
   }
   const fin = plan.pasos.filter(p => p.x !== undefined).pop(), z0 = plan.op.z || 0;
@@ -181,7 +182,7 @@ export async function jugarTurnoIA() {
     // Paso sombrío (Mandrágoras): si no iba a atacar, reaparece junto a un objetivo lejano que su bando no controla
     if (esMD(plan.op) && ["cubrirse", "avanzar", "esperar"].includes(plan.tipo) && !(plan.razon && plan.razon.sostiene)) {
       const s = pasoIA(plan.op);
-      if (s) Object.assign(plan, { tipo: "avanzar", orden: "conceal", pasos: [{ accion: "pasoSombrio", ...s }], razon: {} });
+      if (s) Object.assign(plan, { tipo: "pasoSombrio", orden: "conceal", pasos: [{ accion: "pasoSombrio", ...s }], razon: {} });
     }
     await asentado();                        // lo último que hiciste tú termina de verse
     if (!sigo()) return;

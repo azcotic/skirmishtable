@@ -321,6 +321,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     const reales = [], ctx = { aN: aNorm, aC: aCrit, what, die: eq ? () => { const v = die(); reales.push(v); return eq(v); } : die, save, nuevos: !dfnDados };
     const vistos = eq ? { ...dfn, dice: dfn.dice.map(eq) } : dfn, d = f(vistos, b, w, ctx);
     if (!d) continue;
+    if (eq && !d.dice && (d.crit ?? dfn.crit) === dfn.crit && (d.norm ?? dfn.norm) === dfn.norm) continue;   // contra Rompealmas no le sirvió (Robustos)
     if (eq && d.dice) d.dice = d.dice.map((v, i) => v === vistos.dice[i] || !reales.length ? dfn.dice[i] : reales.shift());   // los dados que de verdad salieron
     Object.assign(dfn, d); if (d.nota) notes.push(d.nota);
   }

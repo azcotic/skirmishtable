@@ -38,6 +38,8 @@ const N = () => T.mandragoras;
 const vivo = o => o.alive && o.deployed !== false;
 const mia = op => !!op && esMD(op) && vivo(op) && op.ready && mayControl(op) && !esDeLaIA(op.team) && !porQueNoActua(op);
 
+const puedeMoverse = op => ['reposition', 'dash', 'fallBack', 'charge'].some(a => puede(op, a, OPS).ok);
+
 /* ---------- Paso sombrío ---------- */
 export const puedePasoSombrio = op => mia(op) && !!modosPaso(op) && puede(op, 'reposition', OPS).ok;
 let quien = null;                                        // la que está eligiendo dónde reaparecer
@@ -257,7 +259,7 @@ function trazoSombra(op) {
 // Lo que board.js dibuja bajo los movimientos: [{ d, fill, opacidad }] y el círculo de «No hay donde esconderse»
 export function capasMD() {
   const op = state.sel;
-  if (!MAP || !mia(op) || (state.mode && state.mode !== 'move')) return [];
+  if (!MAP || !mia(op) || (state.mode && state.mode !== 'move') || !puedeMoverse(op)) return [];
   const out = [{ d: trazoSombra(op), fill: '#7a5cff', opacidad: 0.15, nombre: 'sombra' }];
   if (state.atraviesa === op.id && puedeAtravesar(op) && !(state.drag && state.drag.active)) {
     const r = px(state.moveType === 'dash' ? 3 : op.move), x = px(op.x), y = px(op.y);
@@ -292,8 +294,8 @@ export const iconosMD = op => estadosMD(op).map(e => ({ k: 'md:' + e.id, ico: di
 export function botonesMD(op) {
   if (!mia(op)) return [];
   const out = [];
-  if (puedePasoSombrio(op)) out.push({ id: 'pasoSombrio', ico: 'volar', corto: N().pasoCorto, title: N().pasoTitulo, pa: 1, hacer: () => empezarPaso(op) });
-  if (puedeAtravesar(op) && ['reposition', 'dash', 'fallBack', 'charge'].some(a => puede(op, a, OPS).ok)) out.push({ id: 'atraviesa', ico: 'ocultarse', corto: N().atraviesaCorto(costeAtravesar(op)), title: N().atraviesaTitulo, activo: state.atraviesa === op.id,
+  if (puedePasoSombrio(op)) out.push({ id: 'pasoSombrio', ico: 'sombra', corto: N().pasoCorto, title: N().pasoTitulo, pa: 1, hacer: () => empezarPaso(op) });
+  if (puedeAtravesar(op) && puedeMoverse(op)) out.push({ id: 'atraviesa', ico: 'etereo', corto: N().atraviesaCorto, title: N().atraviesaTitulo, activo: state.atraviesa === op.id,
     hacer: () => { state.atraviesa = state.atraviesa === op.id ? null : op.id; state.drag = null; h.hint(state.atraviesa ? N().atraviesaPista(costeAtravesar(op)) : N().atraviesaNo); h.redibujar(); } });
   return out;
 }

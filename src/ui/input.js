@@ -398,7 +398,7 @@ export function tocarDestino(x, y, capa) {
     if (confirmarDestino()) { state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400); }
     return true;
   }
-  if (!moveSpec(state.moveType)) { hint(T.mover.tocaElige); return false; }
+  if (!moveSpec(state.moveType) && state.moveType !== "fallBack") { hint(T.mover.tocaElige); return false; }   // Retroceder no está en la tabla de movimientos, pero también se toca
   if (!mayControl(op)) { hint(T.mover.deOtro(op.name)); return true; }
   const noActua = porQueNoActua(op);
   if (noActua) { hint(noActua); return true; }

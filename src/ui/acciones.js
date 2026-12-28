@@ -14,6 +14,7 @@ import { WPN } from '../config.js';
 import { OPS } from '../engine/world.js';
 import { RULES } from '../rules/index.js';
 import { accionesLegales, enZonaDeControl } from '../game/acciones.js';
+import { esMD } from '../game/mandragoras.js';
 import { aviso } from './dom.js';
 import { renderHabilidades, alternarHabilidades, activables } from './habilidades.js';
 import { relevancia, controlaAtacante } from './relevancia.js';
@@ -80,7 +81,7 @@ function delAgente(s) {
   const ordSrc = document.getElementById("ordbtn");
   const ord = RULES.orders && ordSrc ? { fija: ordSrc.classList.contains("fijada") } : null;
   const r = relevancia({
-    listo: !!s.ready, oculto: !!ord && s.order === "conceal", trabado: enZonaDeControl(s, OPS).length > 0, disparaTrabado: !!(s.contundente && s.gratisDisparar), legal,
+    listo: !!s.ready, oculto: !!ord && s.order === "conceal", ocultoPuede: esMD(s), trabado: enZonaDeControl(s, OPS).length > 0, disparaTrabado: !!(s.contundente && s.gratisDisparar), legal,
     armaDistancia: s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target,
     nArmas: s.weapons.length, habilidades: activables().length, objetos: 0, orden: ord });
   const B = T.acciones.abanico;

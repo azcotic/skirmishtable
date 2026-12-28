@@ -21,7 +21,7 @@ import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { conectarCaballeros, etiquetasCG, usarUnicaCG, ofrecerMaestria } from './caballeros.js';
 import { esCG } from '../game/caballeros.js';
-import { VETOS_MD, anotarAtaqueMD, cerrarPersecucion, conectarMandragoras, etiquetasMD, festinMD, hayTrasActivacionMD, trasActivacionMD, trasCombateMD, trasDisparoMD } from './mandragoras.js';
+import { VETOS_MD, anotarAtaqueMD, cerrarPersecucion, conectarMandragoras, etiquetasMD, festinMD, hayTrasActivacionMD, horrorEnCurso, trasActivacionMD, trasCombateMD, trasDisparoMD } from './mandragoras.js';
 import { empezarTinieblas } from './mandragoras-mapa.js';
 import { claveMD, dadosQueHieren, soloContraPresa } from '../game/mandragoras.js';
 import { conectarLobos, conectarLucharL, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
@@ -168,6 +168,7 @@ export async function ventanaArdides(momento, ctx) {
   const hechos = [];
   for (const { d, bando } of c) {
     if (no.includes(d.id)) silenciar(tray, bando, d.ardid);
+    if (si.includes(d.id) && d.yaNo && !d.condicion(ctx)) { d.yaNo(ctx); continue; }   // lo que se activó antes en esta ventana lo impide
     if (si.includes(d.id) && activar(tray, bando, d.ardid, !!d.gratis, costeDe(d, ctx))) {
       logLine(d.gratis ? T.ventanaArdid.logEquipo(TEAMNAME[bando], d.ardid) : T.ventanaArdid.log(TEAMNAME[bando], d.ardid, costeDe(d, ctx)));
       sonar("ardid");
@@ -185,7 +186,7 @@ let avisadoOrden = null;
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
 conectarArdides(tray); conectarRegistro(logLine); conectarCaballeros(tray, { snapshot: () => snapshot(), hint: m => hint(m), registro: logLine }); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarLobos(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), aMapa2D: () => vista.aMapa2D(), snapshot: () => snapshot() }); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
 conectarMandragoras(tray, { registro: logLine, hint: (t, c) => hint(t, c), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online(), controla: s => mayControl({ team: s }),
-  ventana: (m, ctx) => ventanaArdides(m, ctx), pasarTurno: s => pasarTurno(s), alTurno: () => control.alTerminarActivacion(), revisar: () => { revisarFinal(); control.alComprobarFin(); }, incapacitar: (k, v) => alIncapacitar(k, v),
+  ventana: (m, ctx) => ventanaArdides(m, ctx), asentado: () => asentado(), pasarTurno: s => pasarTurno(s), alTurno: () => control.alTerminarActivacion(), revisar: () => { revisarFinal(); control.alComprobarFin(); }, incapacitar: (k, v) => alIncapacitar(k, v),
   registrarMovimiento: (op, t) => registrarMovimiento(op, t) });   // Mandrágoras
 conectarLucharK(o => doFight(o));   // ¡Machakazloz! (Orkomandos)
 conectarLucharL(o => doFight(o));   // Devolver el ataque (Exploradores Lobo)
@@ -1503,6 +1504,7 @@ function iniciarActivacion(op) {
 }
 function comprobarInicio() {
   const op = state.sel;
+  if (horrorEnCurso()) return;       // Horror reptante (Mandrágoras): ese Correr libre no es su activación
   iniciarActivacion(op);
   if (preguntandoInicio || online() || !op || !op.alive || !op.ready || op.reaccion || op.inicioTP === tray.tp
     || esDeLaIA(op.team) || !mayControl(op) || !puedeActuar(op) || (op.used && op.used.length) || op.ap < op.apl) return;

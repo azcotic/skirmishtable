@@ -44,7 +44,7 @@ const { esMD, claveMD, ensombrecido, activoMD, equipoMD, usadaPI, marcarPI } = M
 let tray = null;
 // lo que presta panels.js (así no hay ciclos al cargar)
 export const h = { registro: () => {}, hint: () => {}, snapshot: () => {}, redibujar: () => {}, esIA: () => false, enLinea: () => false, controla: () => true,
-  ventana: async () => [], pasarTurno: () => {}, alTurno: () => {}, revisar: () => {}, incapacitar: () => {} };
+  ventana: async () => [], asentado: async () => {}, pasarTurno: () => {}, alTurno: () => {}, revisar: () => {}, incapacitar: () => {} };
 export function conectarMandragoras(t, ayudas) { tray = t; Object.assign(h, ayudas); M.conectarReglasMD(t); }
 export const trayMD = () => tray;
 const vivo = o => o.alive && o.deployed !== false;
@@ -158,6 +158,8 @@ registrarDisparador({
 // Tras resolver un disparo o un lado de un combate. lpa: la del rival al empezar la acción
 export async function festinMD(a, b, golpes, lpa) {
   if (!tray || h.enLinea() || !esMD(a) || !golpes) return;
+  if (!candidatos(tray, 'festin', { a, b, golpes, lpa }).length) return;
+  await h.asentado();                              // cuando se cierra la escena del ataque
   await h.ventana('festin', { a, b, golpes, lpa });
 }
 
@@ -260,10 +262,10 @@ registrarDisparador({
     return !!p && p.op === ctx.op.id && !p.usada && !!f && !ocupada(f) && !ctx.op.reaccion && ctx.op.susurroTP !== tray.tp;
   },
   ia: ctx => !!tiroA(faucesDe(1 - ctx.op.team), ctx.op),
+  yaNo: ctx => h.registro(N().persecYaNo(ctx.op.name)),   // ya tiró por él con los Susurros en esta misma ventana
   efecto: ctx => {
     const op = ctx.op, s = 1 - op.team, f = faucesDe(s);
-    if (op.susurroTP === tray.tp) return;            // ya tiró por él con los Susurros en esta misma ventana
-    tray.persec[s].usada = true;
+    tray.persec[s].usada = true; op.susurroTP = tray.tp;   // ya se interrumpió su activación: tampoco valen los Susurros
     tray.persecAct = { tp: tray.tp, sig: f.id, contra: op.id, hecho: false,
       antes: { x: f.x, y: f.y, z: f.z || 0, order: f.order, wounds: f.wounds, paso: [...(tray.pasoSombrio || [null, null])], pasoTP: f.pasoTP } };
     h.pasarTurno(op.team);                           // le toca a su bando, y solo puede activar a ella (turno.js)
@@ -311,10 +313,14 @@ const horrorListo = op => activoMD(1 - op.team, A.horror) && tray.tp > 1 && !(tr
 // ¿Hay algo que ofrecer cuando `op` termina su activación? (panels.js solo espera en ese caso)
 export const hayTrasActivacionMD = op => !!tray && !h.enLinea() && (candidatos(tray, 'trasActivacion', { op }).length > 0 || horrorListo(op));
 export async function trasActivacionMD(op) {
+  await h.asentado();
   if (candidatos(tray, 'trasActivacion', { op }).length) await h.ventana('trasActivacion', { op });
   if (horrorListo(op)) await horror(1 - op.team);
   h.redibujar();
 }
+// mientras elige y corre no se está activando a nadie: no salen las ventanas de «al activarse» (panels.js, comprobarInicio)
+let corriendo = false;
+export const horrorEnCurso = () => corriendo;
 async function horror(s) {
   const c = corredoras(s);
   if (h.esIA(s)) return horrorIA(c);
@@ -325,10 +331,11 @@ async function horror(s) {
   const op = c.find(o => o.id === id);
   if (!op) return;
   const antes = state.sel;
-  await new Promise(fin => ganchos.recolocar({ op, max: 3, lejos: null, alTerminar: fin, texto: N().horrorPista(op.name),
+  corriendo = true;
+  try { await new Promise(fin => ganchos.recolocar({ op, max: 3, lejos: null, alTerminar: fin, texto: N().horrorPista(op.name),
     valida: (aqui, _, z) => ensombrecido({ ...aqui, z: z ?? aqui.z }) ? null : 'horrorSombra',
-    alAterrizar: o => { o.horrorTP = tray.tp; }, log: (n, d) => N().logHorror(n, +d.toFixed(1)) }));
-  state.sel = antes && antes.alive ? antes : null;
+    alAterrizar: o => { o.horrorTP = tray.tp; }, log: (n, d) => N().logHorror(n, +d.toFixed(1)) })); }
+  finally { state.sel = antes && antes.alive ? antes : null; corriendo = false; }
 }
 // La computadora: la que más se acerca a un objetivo que su bando no controla (al menos 1″), acabando ensombrecida
 function horrorIA(c) {
