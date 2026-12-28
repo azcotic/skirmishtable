@@ -9,6 +9,7 @@ import { salvaCon, numero, aplicarCombate, bloquear, cerrarCombate, effSave, cer
 import { enCurso, celebrarRelanzo, elegirCombate, elegirDestino, elegirRelanzo, elegirRepeticion, elegirSigilosos, ofrecerArdides, preguntarHabilidad } from './tirada.js';
 import { activar, candidatos, costeDe, silenciado, silenciar } from '../game/disparadores.js';
 import { proponer, registrarColocacion } from './colocar.js';
+import { asistentes } from '../game/asistencias.js';
 import { cubreLaPortatil, usarUnicaEquipo } from './objetos.js';
 import { conectarHumo, conectarMarcadores } from './unicas.js';
 import './plaga.js';
@@ -699,6 +700,7 @@ export function doFight(opts = {}) {
       for (const o of [a, b]) await ofrecerMaestria(o, s => mayControl({ team: s }) && !esDeLaIA(s));   // Maestría némesis (Caballeros Grises)
       const est = empezarCombate({ ...what, manual: [!esDeLaIA(a.team) || hayDestino(), !esDeLaIA(b.team) || hayDestino()] }, a, b, die);
       const lados = [[0, a, est.ra, est.hitA, est.wa], [1, b, est.rb, est.hitB, est.wb]];
+      for (const [k, op, , , w] of lados) if (w.asiste) logLine(T.combate.asisten(asistentes(op, k ? a : b).map(o => o.name).join(' y '), op.name, w.asiste), true);
       const reclasificar = (k, roll, hit, w) => {
         Object.assign(roll, clasificarAtaque(roll.dice, hit, w.rules));
         est.pools[k].crit = roll.crit; est.pools[k].norm = roll.norm + (est.acc[k] || 0);
@@ -784,6 +786,7 @@ export function doFight(opts = {}) {
     // quien la recibe en plena activación (el atacante, en el contraataque) sufre el veneno en la siguiente
     for (const o of envenenados) if (o.ready && ((o.used && o.used.length) || o.ap < o.apl)) o.venenoTP = tray.tp;
     let line = T.combate.log(a.name, b.name, fmtDice(r.ra.dice), fmtDice(r.rb.dice), a.wounds, b.wounds);
+    if ((n != null || online()) && (r.wa.asiste || r.wb.asiste)) line += ' ' + T.combate.asistidos(r.wa.asiste || 0, r.wb.asiste || 0);
     if (!b.alive) line += T.combate.cae(b.name);
     if (!a.alive) line += T.combate.cae(a.name);
     for (const o of aturdidos) line += T.disparo.aturdido(o.name);

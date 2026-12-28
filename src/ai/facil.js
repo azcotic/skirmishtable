@@ -9,6 +9,7 @@
  * (cambio en cuántos controla cada bando, con src/engine/objetivos.js; ver docs/IA.md §3),
  * menos el riesgo de terminar donde le pueden cargar o disparar sin cobertura, más un poco de azar.
  */
+import { conAsistencia } from '../game/asistencias.js';
 import { BH, BW, OBJECTIVES, OPS } from '../engine/world.js';
 import { CTRL, WPN } from '../config.js';
 import { dist, opGap, opR, perimeterPts } from '../engine/geometry.js';
@@ -376,7 +377,7 @@ function* planesPasos(op, rng, ctx) {
   if (cerca.length && ARMAS_CC(op).length) {
     for (const e of cerca) {
       const wB = ARMAS_CC(e)[0];
-      const r = combate(WPN[ARMAS_CC(op)[0]], wB ? WPN[wB] : null, { heridas: op.wounds }, { heridas: e.wounds },
+      const r = combate(conAsistencia(WPN[ARMAS_CC(op)[0]], op, e), wB ? conAsistencia(WPN[wB], e, op) : null, { heridas: op.wounds }, { heridas: e.wounds },
         { atacanteLesionado: isInjured(op), blancoLesionado: isInjured(e) });
       const puntos = PESOS.dano * r.alBlanco.esperado + PESOS.incapacitar * r.alBlanco.incapacitar
         - PESOS.recibido * r.alAtacante.esperado - PESOS.incapacitar * 0.5 * r.alAtacante.incapacitar
@@ -448,7 +449,7 @@ function* planesPasos(op, rng, ctx) {
       const ruta = clampPath(raw, allow);
       if (ruta.clamped || escaladaExcede(op, ruta.path)) continue;
       const wB = ARMAS_CC(e)[0];
-      const r = combate(WPN[ARMAS_CC(op)[0]], wB ? WPN[wB] : null, { heridas: op.wounds }, { heridas: e.wounds },
+      const r = combate(conAsistencia(WPN[ARMAS_CC(op)[0]], op, e), wB ? conAsistencia(WPN[wB], e, op) : null, { heridas: op.wounds }, { heridas: e.wounds },
         { atacanteLesionado: isInjured(op), blancoLesionado: isInjured(e) });
       const vo = valorObjetivos(op, p[0], p[1], z), romper = valorRomper(op, e, p[0], p[1], z);
       planes.push({ op, tipo: "cargar", orden: "engage", pasos: [{ accion: "charge", x: p[0], y: p[1], z, capa, blanco: e }, { accion: "fight", blanco: e }],

@@ -275,7 +275,7 @@ export const T = {
     impactar: (n, ataques) => `Impactar ${n}+ · ${ataques} ataques`,
     esperado: d => `Daño esperado ${d}`,
     incapacitar: p => `Incapacitar ${p} %`,
-    recibe: d => `Recibe ${d}`,
+    recibe: d => `Recibe ${d}`, asistido: n => `+${n} por asistencia`,
     arriba: n => `▲ Altura: +${n} ${n === 1 ? 'éxito' : 'éxitos'}`, arribaVe: '▲ Lo ves desde arriba',
     tipoDisparo: 'Disparo', tipoCombate: 'Combate',
     sinArma: 'Sin arma para esto',
@@ -599,6 +599,8 @@ export const T = {
   },
 
   combate: {
+    asisten: (quienes, a, n) => `<b>Asistencia</b>: ${quienes} ${n === 1 ? 'ayuda' : 'ayudan'} a ${a} (+${n} a Impactar en este combate).`,
+    asistidos: (x, y) => `(Asistencia: +${x} a quien combate, +${y} a quien contraataca.)`,
     eligeBlanco: 'Primero toca Apuntar y luego al enemigo con el que quieres combatir.',
     fueraDeZona: rango => `El blanco no está en la ${G.zonaControl.es} (${pulg(rango)}).`,
     yaNo: n => `El combate de <b>${n}</b> ya no es posible: no se tira.`,
@@ -1093,7 +1095,7 @@ export const T = {
   },
   // el cuerpo a cuerpo que se juega (src/ui/pelea.js)
   pelea: {
-    titulo: 'Combate', versus: (a, b) => `${a} contra ${b}`, tuTurno: 'Tu turno', turnoDe: n => `Turno de ${n}`,
+    asiste: n => `+${n} Impactar`, titulo: 'Combate', versus: (a, b) => `${a} contra ${b}`, tuTurno: 'Tu turno', turnoDe: n => `Turno de ${n}`,
     pista: 'Arrastra un dado a él para golpear, o a su dado para bloquear',
     golpear: 'Golpear', bloquear: 'Bloquear', dano: d => `${d} de daño`, anula: d => `evita ${d} de daño`, nadaQueBloquear: 'nada que bloquear',
     golpea: (d, q) => `Golpe de ${d}: lo deja en ${q}`, remata: d => `Golpe de ${d}: ¡lo remata!`, evita: (d, n) => n > 1 ? `Bloqueas ${n} dados: evitas ${d} de daño` : `Bloqueas su dado: evitas ${d} de daño`,

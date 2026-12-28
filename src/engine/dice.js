@@ -141,7 +141,7 @@ export function bloquear(aN, aC, dN, dC, dmgN, dmgC) {
 // Impactar: 1 peor si está lesionado o tiene una ficha de Quemar mente (no se acumulan)
 // Reglas que empeoran Impactar en 1 sin acumularse con estar lesionado ni con Quemar mente (p. ej. Contagio): (op) => true
 export const empeoraImpactar = [];
-export function effHit(op, w) { return Math.min(6, w.hit + (penalizaLesion(op) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0)); }
+export function effHit(op, w) { return Math.max(2, Math.min(6, w.hit + (penalizaLesion(op) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0))); }
 // Furia asesina (Expoliagores Impíos): con ficha está lesionado (rasgos().lesionFuria); el Combatiente no puede estarlo (sinLesion)
 export function isInjured(op) { const r = rasgos(op); return !r.sinLesion && (!!r.lesionFuria || op.wounds < op.maxW/2); }
 // Reglas que bajan el Movimiento (p. ej. un ardid): (op) => pulgadas menos; nunca baja de 4″

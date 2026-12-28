@@ -24,6 +24,7 @@
  * navegadores de una partida en línea los aplican igual. El destino pide una decisión a mitad de
  * tirada: solo fuera de línea, como la Repetición de mando.
  */
+import { asistentes, sinAsistirContra } from '../game/asistencias.js';
 import { CTRL, WPN } from '../config.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
@@ -81,6 +82,8 @@ const amigos = op => OPS.filter(o => o.alive && o.deployed !== false && o.team =
 const tiene = (w, r) => w.rules.some(x => x === r || x.startsWith(r.replace(/ \d+$/, '') + ' '));
 
 // El arma de `a` contra `b`, cambiada por los ardides activos (modo: "disparo" o "combate")
+// Especialistas en asedios: nadie asiste en un combate contra él
+sinAsistirContra.push(b => tacticasDe(b).includes('asedios'));
 ajustesArma.push((w, a, b, modo) => {
   if (modo === 'contraataque') modo = 'combate';   // el defensor de un combate (solo lo distinguen las reglas de equipo)
   if (!tray || !w) return w;
@@ -110,7 +113,7 @@ ajustesArma.push((w, a, b, modo) => {
   }
   if (modo === 'combate' && a && aquelarre(a) && es(a, 'tzaangor') && activo(a.team, ARDID.rebano) && w.type === 'M') {
     anadir('Accurate 1');
-    const asistido = b && amigos(a).some(o => aquelarre(o) && opGap(o, b) <= CTRL + 1e-9);
+    const asistido = b && asistentes(a, b).length > 0;
     const hechicero = amigos(a).some(o => es(o, 'hechicero') && opGap(o, a) <= 6 + 1e-9
       && sightAnalysis({ x: o.x, y: o.y, z: o.z || 0, team: o.team, op: o }, a).visible);
     if (asistido || hechicero) anadir('Severe');
@@ -129,7 +132,7 @@ ajustesArma.push((w, a, b, modo) => {
  * Cargar estando en zona de control, saliendo de ella. 6 Robustos: 5+ en defensa son críticos. 7 Tiradores
  * certeros: sin Cargar, Reposicionarse ni Retroceder, sus armas bólter tienen Certera 1 y Severa.
  * 8 Especialistas en asedios: armas a distancia con Saturación; los enemigos no pueden asistir contra
- * él (la app aún no tiene asistencias para nadie). */
+ * él (src/game/asistencias.js). */
 export function tacticasDeBando(s) {
   const t = tray && tray.tacticas && tray.tacticas[s];
   if (!t) return [];

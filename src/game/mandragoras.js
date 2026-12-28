@@ -19,6 +19,7 @@
  *  - tray.glifoTP, tray.gemaTP, tray.dardosTP, tray.cepoSombraTP: equipo de una vez por punto de inflexión.
  *  - Fuegoimpío, Proyección pareidólica y Glifo sombrío: efectos con duración (op.fx, src/game/unicas.js).
  */
+import { conAsistencia } from './asistencias.js';
 import { KINDS, OPS } from '../engine/world.js';
 import { CTRL, WPN } from '../config.js';
 import { C_HEAVY, C_WALL, G, GRES, LEVELS, floorAt } from '../engine/grid.js';
@@ -74,7 +75,7 @@ export function previstoDisparo(w, a, b) {
   return { w: armaPara(w, a, b, 'disparo'), blanco: { save: effSave(b), heridas: b.wounds, lpa: b.apl,
     guardados: esMD(b) && activoMD(b.team, 'Mortaja de crepúsculo') && ensombrecido(b) ? 1 : 0 } };
 }
-export const previstoCombate = (w, a, b, modo = 'combate') => (w && (esMD(a) || esMD(b)) ? armaPara(w, a, b, modo) : w);
+export const previstoCombate = (w, a, b, modo = 'combate') => (w && (esMD(a) || esMD(b)) ? armaPara(w, a, b, modo) : conAsistencia(w, a, b));
 
 /* ---------- Paso sombrío ---------- */
 // Con qué puede hacer ahora el Paso: { normal: queda el del comando, desde: portales junto a ella } (o null si no puede ninguno)

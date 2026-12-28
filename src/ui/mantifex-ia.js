@@ -6,6 +6,7 @@
  *  - la fase de estrategia: el siguiente marcador de Túnel, el Enlace sináptico y sus ardides;
  *  - la Emboscada subterránea, la reacción y volver a bajar cuando ya golpeó.
  */
+import { conAsistencia } from '../game/asistencias.js';
 import { CTRL, TEAMNAME, WPN } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { OBJECTIVES, OPS } from '../engine/world.js';
@@ -31,7 +32,7 @@ const armaCC = o => (o.weapons || []).find(k => WPN[k] && WPN[k].type === 'M');
 function fuera(op, x, y) { const f = { ...op, x, y, z: 0, excavo: 1, excavoTP: trayMX().tp }; delete f.bajoTierra; return f; }
 // Lo que vale combatir a `e`: { puntos, r }. veces: cuántos Combatir le quedan
 function pelea(op, e, veces = 1) {
-  const wb = armaCC(e), r = combate(WPN[armaCC(op)], wb ? WPN[wb] : null, { heridas: op.wounds }, { heridas: e.wounds }, { atacanteLesionado: isInjured(op), blancoLesionado: isInjured(e) });
+  const wb = armaCC(e), r = combate(conAsistencia(WPN[armaCC(op)], op, e), wb ? conAsistencia(WPN[wb], e, op) : null, { heridas: op.wounds }, { heridas: e.wounds }, { atacanteLesionado: isInjured(op), blancoLesionado: isInjured(e) });
   const p = PESOS.dano * r.alBlanco.esperado + PESOS.incapacitar * r.alBlanco.incapacitar - PESOS.recibido * r.alAtacante.esperado - PESOS.incapacitar * 0.6 * r.alAtacante.incapacitar;
   return { puntos: p + (veces > 1 ? Math.max(0, p) * 0.7 * (1 - r.alBlanco.incapacitar) : 0), r };
 }

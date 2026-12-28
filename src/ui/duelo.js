@@ -49,8 +49,8 @@ function resumen(a, b) {
     const k = WPN[a.weapon] && WPN[a.weapon].type === "M" ? a.weapon : a.weapons.find(x => WPN[x].type === "M");
     if (!k) return { lineas: [D.sinArma], confirmar: null };
     const w = WPN[k], wb = b.weapons.map(x => WPN[x]).find(x => x.type === "M");
-    const r = combate(previstoCombate(w, a, b), previstoCombate(wb, b, a, "contraataque") || null, { heridas: a.wounds }, { heridas: b.wounds }, { atacanteLesionado: isInjured(a), blancoLesionado: isInjured(b) });
-    return { tipo: D.tipoCombate, lineas: [D.impactar(effHit(a, w), w.atk), D.esperado(fmt(r.alBlanco.esperado)), D.incapacitar(Math.round(100 * r.alBlanco.incapacitar)),
+    const wp = previstoCombate(w, a, b), r = combate(wp, previstoCombate(wb, b, a, "contraataque") || null, { heridas: a.wounds }, { heridas: b.wounds }, { atacanteLesionado: isInjured(a), blancoLesionado: isInjured(b) });
+    return { tipo: D.tipoCombate, lineas: [D.impactar(effHit(a, wp), w.atk) + (wp.asiste ? ` (${D.asistido(wp.asiste)})` : ""), D.esperado(fmt(r.alBlanco.esperado)), D.incapacitar(Math.round(100 * r.alBlanco.incapacitar)),
       D.recibe(fmt(r.alAtacante.esperado))], confirmar: { id: "fightbtn", texto: G.combatir.es } };
   }
   const sh = state.lastShot, w = WPN[a.weapon];

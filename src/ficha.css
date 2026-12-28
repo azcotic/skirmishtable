@@ -376,3 +376,5 @@ dialog.tirada .tdeq { margin: 8px 0 2px; font: 600 15px/1.2 "Big Shoulders", san
 .ob-n { position: absolute; top: 4px; right: 6px; padding: 1px 5px; font: 800 14px/1.1 "Big Shoulders", sans-serif; color: #ffe0a0; background: #14100a; border: 1px solid #a07a34; border-radius: 4px; }
 .parpadea { animation: parpadea 1.4s steps(2) infinite; } @keyframes parpadea { to { opacity: .15; } } @media (prefers-reduced-motion: reduce) { .parpadea { animation: none; } }
 @media (orientation: landscape) { .acciones.especial:has(.ob-carta) { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, 78px); grid-template-rows: none; grid-auto-rows: 84px; width: auto; } .mando .acciones.especial .ob-carta, .mando .acciones.especial .ob-fuera { height: auto; } }
+
+.pl-asiste { margin-left: 6px; padding: 1px 6px; font: 800 13px/1.2 "Big Shoulders", sans-serif; color: #1a1004; background: #e9b54a; border-radius: 3px; }
