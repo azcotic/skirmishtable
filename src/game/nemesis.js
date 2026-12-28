@@ -12,7 +12,7 @@
  * Equipo de facción (tray.equipoFaccion[bando]):
  *  - Piel desollada: un enemigo a 2″ o menos de un agente de la Garra Némesis no repite sus dados de ataque que sacaron 1.
  *  - Trofeo atroz: una vez por batalla, el agente que incapacita a un enemigo a 2″ o menos gana la ficha (op.trofeo);
- *    los enemigos a 2″ o menos que lo ven restan 1 al Ataque de sus armas.
+ *    los enemigos a 2″ o menos que lo ven restan 1 al Ataque de sus armas, ataquen a quien ataquen.
  *  - Inhibidores de comunicaciones: un enemigo a 3″ o menos de un agente de la Garra Némesis no puede aumentar su LPA.
  *  - Cepo de cadena: al Retroceder un enemigo que está en la zona de control de un agente de la Garra Némesis (y no hay
  *    más enemigos en ella), tira 2D6 (1D6 si tiene más Heridas); con algún 4+ no puede Retroceder. Una vez por PI.
@@ -29,10 +29,10 @@ import { KINDS, OBJECTIVES, OPS } from '../engine/world.js';
 import { CTRL } from '../config.js';
 
 export const COMANDO_GN = '3352828814';
-const COMANDO_ANGELES = '2272196183';
 export const esGarraNemesis = op => !!(op && KINDS[op.kind] && KINDS[op.kind].comando === COMANDO_GN);
-// IMPERIUM y ADEPTUS ASTARTES: de los comandos de la app, solo los Ángeles de la Muerte
-export const esImperium = op => !!(op && KINDS[op.kind] && KINDS[op.kind].comando === COMANDO_ANGELES);
+// IMPERIUM y ADEPTUS ASTARTES: Ángeles de la Muerte, Caballeros Grises y Exploradores Lobo (también el Lobo Fenrisiano)
+const IMPERIUM = ['2272196183', '2591533422', '3604255424'];
+export const esImperium = op => !!(op && KINDS[op.kind] && IMPERIUM.includes(KINDS[op.kind].comando));
 
 // La clave de agente (visionario, aullador...) si es de la Garra Némesis; si no, null
 const claveGN = op => (op && KINDS[op.kind] && KINDS[op.kind].comando === COMANDO_GN) ? KINDS[op.kind].clave : null;
@@ -119,8 +119,8 @@ const conLetal = (w, n) => {
 ajustesArma.push((w, a, b, modo) => {
   if (!w || !a || !b) return w;
   const melee = modo !== 'disparo';
-  // Apetito por la crueldad (Aullador): contra un enemigo herido, sus garras tienen Letal 4+
-  if (melee && esAgenteGN(a, 'aullador') && b.wounds < b.maxW) w = conLetal(w, 4);
+  // Apetito por la crueldad (Aullador): al combatir (no al contraatacar) contra un enemigo herido, sus garras tienen Letal 4+
+  if (modo === 'combate' && esAgenteGN(a, 'aullador') && b.wounds < b.maxW) w = conLetal(w, 4);
   // Atormentador cruel (Combatiente): contra un enemigo lesionado o con 7 Heridas o menos, sus armas tienen Letal 5+
   if (esAgenteGN(a, 'combatiente') && (isInjured(b) || b.maxW <= 7)) w = conLetal(w, 5);
   // Tirano de los pozos de desollado (Robapieles): al combatir o contraatacar, el daño de 3 o más que recibe baja en 1
@@ -165,9 +165,9 @@ export function ganaTrofeo(killer, victim) {
   tray.trofeoUsado[killer.team] = true;
   return true;
 }
-// -1 al Ataque de las armas de un enemigo a 2″ o menos de un agente con la ficha, si ese agente es visible para él
-ajustesArma.push((w, a, b) => {
-  if (!w || !a || !b || !b.trofeo || !esGarraNemesis(b) || !cerca(a, b, 2) || !canSee(a, b)) return w;
+// -1 al Ataque de las armas de un enemigo a 2″ o menos de un agente con la ficha y que lo ve, ataque a quien ataque
+ajustesArma.push((w, a) => {
+  if (!w || !a || !OPS.some(g => vivo(g) && g.trofeo && g.team !== a.team && esGarraNemesis(g) && cerca(a, g, 2) && canSee(a, g))) return w;
   return { ...w, atk: Math.max(1, w.atk - 1) };
 });
 

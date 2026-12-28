@@ -34,13 +34,13 @@ describe('tácticas de capítulo', () => {
     con('agresivos', 'duelistas');
     expect(tacticasDe(op('am.francotirador'))).toContain('sigilosos');
   });
-  it('Agresivos: Desgarradora en combate; Asedios: Saturación; Tiradores certeros: Severa solo bólter y sin moverse', () => {
+  it('Agresivos: Desgarradora en combate; Asedios: Saturación; Tiradores certeros: Certera 1 y Severa, solo bólter y sin moverse', () => {
     const a = op('am.combatienteIntercesor'), foe = op('gn.combatiente', 1, 9, 5);
     con('agresivos', 'asedios');
     expect(armaPara(WPN['am.punos'], a, foe, 'combate').rules).toContain('Rending');
     expect(armaPara(WPN['am.rifleBolter'], a, foe, 'disparo').rules).toContain('Saturate');
     con('tiradores', 'agresivos');
-    expect(armaPara(WPN['am.rifleBolter'], a, foe, 'disparo').rules).toContain('Severe');
+    expect(armaPara(WPN['am.rifleBolter'], a, foe, 'disparo').rules).toEqual(expect.arrayContaining(['Accurate 1', 'Severe']));
     expect(armaPara(WPN['am.lanzagranadasFrag'], a, foe, 'disparo').rules).not.toContain('Severe');   // no es bólter
     a.used = ['reposition'];
     expect(armaPara(WPN['am.rifleBolter'], a, foe, 'disparo').rules).not.toContain('Severe');
@@ -52,13 +52,14 @@ describe('tácticas de capítulo', () => {
     con('moviles', 'resueltos');
     expect(costeAccion(a, 'fallBack')).toBe(1);
   });
-  it('Resueltos: Aturdidora no baja su LPA', () => {
+  it('Resueltos: Aturdidora no baja su LPA y la Choque no le afecta', () => {
     const a = op('am.combatienteIntercesor');
     con('moviles', 'duelistas');
     expect(aturdir(a, ['Stun'], 1)).toBe(true);
     const b = op('am.combatienteIntercesor');
     con('resueltos', 'duelistas');
     expect(aturdir(b, ['Stun'], 1)).toBe(false);
+    expect(rasgos(b).sinChoque).toBe(true);
   });
   it('Duelistas: un éxito normal puede bloquear un crítico sin resolver (no contra Brutal)', () => {
     const a = op('am.combatienteIntercesor'), b = op('gn.combatiente', 1);
@@ -69,7 +70,7 @@ describe('tácticas de capítulo', () => {
     est.pools[1].w = { rules: ['Brutal'] };
     expect(opcionesCombate(est).some(o => o.tipo === 'bloqueo')).toBe(false);
   });
-  it('Robustos: al contraatacar, el primer daño normal de 3 o más baja en 1; 5+ en defensa son críticos', () => {
+  it('Robustos: 5+ en defensa son críticos; al contraatacar ya no baja el daño', () => {
     const a = op('gn.combatiente', 1), b = op('am.combatienteIntercesor', 0);
     con('robustos', 'agresivos');
     const est = iniciarCombate({ wa: 'gn.espadaSierra', wb: 'am.punos' }, a, b, () => 4);
@@ -78,9 +79,7 @@ describe('tácticas de capítulo', () => {
     est.rasgos = [{}, rasgos(b)];
     est.turno = 0;
     aplicarCombate(est, { tipo: 'golpe', con: 'norm' });
-    expect(est.vida[1].wounds).toBe(b.wounds - (WPN['gn.espadaSierra'].dmgN - 1));
-    aplicarCombate(est, { tipo: 'golpe', con: 'norm' });            // solo la primera vez
-    expect(est.vida[1].wounds).toBe(b.wounds - (WPN['gn.espadaSierra'].dmgN - 1) - WPN['gn.espadaSierra'].dmgN);
+    expect(est.vida[1].wounds).toBe(b.wounds - WPN['gn.espadaSierra'].dmgN);
     const tirador = op('gn.tirador', 1), w = WPN['gn.bolter'];
     const r = resolverDisparo({ k: 'shoot', w: 'gn.bolter', acc: 0, obsc: false, cover: false }, w, 3, { crit: 0, norm: 2, notes: [] }, b, undefined, [5, 5, 1]);
     expect(r.dfn.crit).toBe(2);

@@ -1,6 +1,7 @@
 /**
  * Ángeles de la Muerte (Angels of Death): perfiles de sus agentes y armas, como números.
- * Fuente: reglas de equipo de GW en español (hoja del comando y fichas de datos). Solo datos;
+ * Fuente: reglas de equipo de GW en español (26/08/2026). Sus cartas de tácticas de capítulo quedaron sin actualizar: valen la hoja de
+ * erratas y el PDF inglés de la misma fecha (Resueltos, Robustos, Tiradores certeros y Especialistas en asedios). Solo datos;
  * nunca texto de reglas. Las reglas de arma van con su nombre canónico en inglés (ver garra-nemesis.js).
  *
  * Los 9 agentes revisados contra sus fichas de datos. Las reglas propias de cada ficha (Líder
@@ -14,8 +15,8 @@ const combinar = (distancia, combate) => distancia.flatMap(([d, nd]) => combate.
   ({ id: `${d}+${c}`, nombre: `${nd} y ${nc.charAt(0).toLowerCase()}${nc.slice(1)}`, equipo: [d, c] })));
 const COMBATE_SARGENTO = [["armaEnergia", "Arma de energía"], ["espadaSierra", "Espada sierra"],
   ["martilloTrueno", "Martillo de trueno"], ["punoEnergia", "Puño de energía"]];
-// el Sargento Intercesor: las mismas armas de combate con 4 ataques en lugar de 5
-const COMBATE_INTERCESOR = COMBATE_SARGENTO.map(([k, n]) => [k + "4", n]);
+// el Sargento Intercesor: las mismas armas de combate con 4 ataques en lugar de 5, o solo los puños
+const COMBATE_INTERCESOR = [...COMBATE_SARGENTO.map(([k, n]) => [k + "4", n]), ["punos", "Puños"]];
 
 // Tácticas de capítulo (regla de facción): se elige una primaria y una secundaria para el comando.
 // ids solo con letras (viajan en las partidas en línea); sus efectos están en src/ui/ardides.js.

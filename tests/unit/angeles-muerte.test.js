@@ -22,7 +22,7 @@ describe('Ángeles de la Muerte', () => {
   it('opciones de arma de los sargentos: una de cada categoría', () => {
     const els = eleccionesDe(AM);
     expect(els.find(e => e.id === 'armasSargentoAsalto').opciones).toHaveLength(9);
-    expect(els.find(e => e.id === 'armasSargento').opciones).toHaveLength(12);
+    expect(els.find(e => e.id === 'armasSargento').opciones).toHaveLength(15);   // tres rifles por cinco armas de combate (con los puños)
     const s = con('am.sargentoIntercesor', 'armasSargento', 'silencio+punoEnergia4');
     expect(s.weapons).toEqual(['am.silencioPesado', 'am.silencioMovil', 'am.punoEnergia4']);
     expect(WPN['am.punoEnergia4'].atk).toBe(4);

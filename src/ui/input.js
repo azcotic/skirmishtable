@@ -27,7 +27,8 @@ import { cancelMarker, placeMarkerAt } from './ops.js';
 import { openOpMenu } from './opmenu.js';
 import { effMove } from '../engine/dice.js';
 import { tieneEfecto } from '../data/teams/index.js';
-import { alMover, cargarOculto, costeAccion, puede, vetosRetroceder } from '../game/acciones.js';
+import { alMover, cargarOculto, cortesMovimiento, costeAccion, puede, vetosRetroceder } from '../game/acciones.js';
+import { motivoCargaTormenta, revisarMina } from './lobos.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { ganchos } from './saurios-plan.js';
 import { guardianTrasCarga } from './saurios-combate.js';
@@ -84,7 +85,23 @@ function planLibre(d, gx, gy, gl) {
   d.valid = !d.why;
   renderOverlay();
 }
+// Cargar con orden de ocultarse: dónde tiene que acabar (Filo en la oscuridad de las Mandrágoras, Tormenta de los Exploradores Lobo)
+const cargaOculta = (op, aqui) => motivoCargaOculta(op, aqui) || motivoCargaTormenta(op, aqui);
+// Mina de disrupción (Exploradores Lobo): el movimiento se queda donde la mina entra en su zona de control (volando, solo cuenta donde cae)
+function cortarRuta(d) {
+  if (d.vuelo || d.brecha || d.atraviesa || !d.path) return;
+  const c = cortesMovimiento.map(f => f(d.op, d.path)).find(Boolean);
+  if (!c) return;
+  const capa = d.path[c.i][4] || 0;
+  useBase(opR(d.op));
+  const sitio = nearestFree(c.x, c.y, d.op.id, capa, 1);
+  if (!sitio) return;                    // no cabe ahí: acaba el movimiento y estalla igual
+  const r = clampPath([...d.path.slice(0, c.i), [sitio[0], sitio[1], d.path[c.i][2] || 0, d.path[c.i][3] || 0, capa]], Infinity);
+  if (r.total >= d.total - 1e-9) return;
+  d.path = r.path; d.total = r.total; d.goal = sitio; d.goalLayer = capa; d.goalZ = layerZ(capa);
+}
 function aterrizarLibre(d) {
+  cortarRuta(d);
   snapshot();
   animarMovimiento(d.op, d.path || [d.goal]);
   if (!d.directo) vibrar(12);
@@ -95,6 +112,7 @@ function aterrizarLibre(d) {
   trasMover(d.op, !!d.vuelo, d.path, null);
   logLine(rc && rc.log ? rc.log(d.op.name, d.total) : T.saurios.recoloca(d.op.name, d.total));
   hint(HINT0);
+  revisarMina(d.op);
   if (rc && rc.alAterrizar) rc.alAterrizar(d.op, d.path || []);
   renderAll();
   if (rc && rc.alTerminar) rc.alTerminar();
@@ -209,7 +227,7 @@ function planAtraviesa(d, gx, gy, gl, charging, retroceso) {
     : charging && !d.foes.length ? "chargeNoFoe"
     : !charging && d.foes.length ? "brechaEnZona"
     : !charging && !retroceso && roza() ? "atraviesaEnemigo"
-    : charging ? motivoCargaOculta(op, { ...op, x: ex, y: ey, z: d.goalZ }) : null;
+    : charging ? cargaOculta(op, { ...op, x: ex, y: ey, z: d.goalZ }) : null;
   d.valid = !d.why;
   renderOverlay();
 }
@@ -406,7 +424,7 @@ function planear(x, y, hint, up) {
     d.why = placeBlocked(end[0], end[1], d.op.id, d.goalLayer) ? "occupied"
       : escaladaExcede(d.op, c.path) ? "escaladaMax"      // Inmenso (Kroxigor): no escala más de 2″
       : charging && !d.foes.length ? "chargeNoFoe"
-      : charging && motivoCargaOculta(d.op, { ...d.op, x: end[0], y: end[1], z: d.goalZ }) ? "filoSombra"
+      : charging && cargaOculta(d.op, { ...d.op, x: end[0], y: end[1], z: d.goalZ }) ? cargaOculta(d.op, { ...d.op, x: end[0], y: end[1], z: d.goalZ })
       : retroceso && (d.foes.length || intoFoes) ? "fallBackEnZona"
       : !charging && (d.foes.length || intoFoes) && RULES.moves.charge ? "engagedAfterMove"
       : null;
@@ -543,6 +561,7 @@ function landDrag(d) {
     else { pagoCarga(d).then(f => { if (f) { d.pago = f; landDrag(d); } else renderAll(); }); return; }
   }
   if (d.p1.type === "fallBack" && vetosRetroceder.some(f => f(d.op))) { renderAll(); return; }   // Cepo de cadena: no se gastan PA
+  cortarRuta(d);
   const primera = !d.op.used.length;   // ¿es la primera acción de su activación?
   const chained = d.total > d.primAllow + 1e-9 && d.p2;
   const repeat = d.op.used.includes(d.p1.type) || (chained && d.op.used.includes(d.p2.type));
@@ -559,7 +578,7 @@ function landDrag(d) {
     logLine(T.orden.pasaATrabarse(d.op.name));
   }
   const libre = (d.p1.type === "dash" && d.op.gratisCorrer && !chained) || (d.p1.type === "charge" && d.op.gratisCargar && !chained);   // Plan caprichoso, Predisposición homicida
-  if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" && esMX(d.op) ? costeAccion(d.op, "fallBack") : d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA (Evasión serpenteante de los Mántifex: 1)
+  if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" ? costeAccion(d.op, "fallBack") : chained ? 2 : 1;   // Retroceder cuesta 2 PA, salvo que una regla lo cambie (Móviles, Evasión serpenteante, Ágil, Domador)
   if (d.vuelo && d.paso) { state.volar = null; logLine(pagarPaso(d.op)); }   // Paso disforme: 1 PPC
   else if (d.vuelo && esAlado(d.op)) logLine(T.vespid.vuela(d.op.name));
   else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }

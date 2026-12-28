@@ -183,7 +183,7 @@ export const repiteCriticos = [];
 // Reglas que repiten los dados de defensa de UN mismo resultado (Hiperescudos del Círculo Canóptico):
 // (defensor, dados, salvación, what, exito(v)) => el resultado que se repite, o null
 export const repiteDefensaValor = [];
-// Rasgos de un agente en combate y defensa que dan sus reglas (tácticas, fichas): (op) => { duelista, robusto, aura }
+// Rasgos de un agente en combate y defensa que dan sus reglas (tácticas, fichas): (op) => { duelista, sinChoque, aura }
 export const reglasOp = [];
 export const rasgos = op => reglasOp.reduce((r, f) => Object.assign(r, f(op) || {}), {});
 // Reglas que hacen ignorar Saturación al disparar contra un agente: (blanco) => true
@@ -195,7 +195,7 @@ export const renaceDe = [];
 export const puedeRenacer = op => !!op && !op.semillaUsada && (renaceDe.some(f => f(op)) || renaceSeguro.some(f => f(op)));
 // Reglas que, la primera vez en la batalla, dejan al agente con 1 herida sin tirar (Rudo veterano): (agente) => true
 export const renaceSeguro = [];
-const seguro = op => renaceSeguro.some(f => f(op));
+export const seguro = op => renaceSeguro.some(f => f(op));
 export const renaceCon = v => v >= 4;
 // Salvación efectiva (p. ej. Cohortes ordenadas): la mejor entre la base y la que den las reglas: (agente) => número o null
 export const ajustesSalvacion = [];
@@ -223,12 +223,17 @@ function danarFuria(est, i, dmg, con) {
 }
 export function danarVida(est, i, dmg, die = est.die, con = null) {
   if (est.rasgos && est.rasgos[i].furia) { danarFuria(est, i, dmg, con); return null; }
-  const v = est.vida[i];
-  v.wounds = Math.max(0, v.wounds - dmg);
+  const v = est.vida[i], rudo = est.rudo && est.rudo[i];   // Rudo veterano ya usado en este combate: no cae en lo que queda de acción
+  v.wounds = Math.max(rudo ? 1 : 0, v.wounds - dmg);
   if (v.wounds > 0) return null;
   v.alive = false;
   if (!die || v.semillaUsada || !puedeRenacer({ ...est.ops[i], semillaUsada: false })) return null;
-  if (seguro(est.ops[i])) { v.semillaUsada = true; v.wounds = 1; v.alive = true; return { dado: null, ok: true, rudo: true }; }
+  if (seguro(est.ops[i])) {   // Rudo veterano: 1 herida y se descartan todos los dados que quedaban, de los dos lados
+    v.semillaUsada = true; v.wounds = 1; v.alive = true;
+    est.rudo = est.rudo || [false, false]; est.rudo[i] = true;
+    for (const p of est.pools) { p.crit = 0; p.norm = 0; }
+    return { dado: null, ok: true, rudo: true };
+  }
   const dado = die(), ok = renaceCon(dado);
   v.semillaUsada = true;
   if (ok) { v.wounds = 1; v.alive = true; }
@@ -460,8 +465,6 @@ export function aplicarCombate(est, op) {
     if (op.con === "norm" && est.ops) dmg = Math.max(0, dmg - bajaNormal(est.ops[1 - i], dmg));   // Estandarte del rebaño
     if (op.con === "crit" && est.ops) dmg = Math.max(0, dmg - bajaCritico(est.ops[1 - i], dmg));   // Marea de Unidad
     const rr = est.rasgos ? est.rasgos[1 - i] : {}, u = est.usado || (est.usado = {});
-    // Robustos: al contraatacar (el defensor), el primer daño normal de 3 o más baja en 1
-    if (rr.robusto && 1 - i === 1 && op.con === "norm" && dmg >= 3 && !u.robusto) { u.robusto = true; dmg -= 1; }
     // Aura de hierro: ignora el daño de un dado normal, una vez por batalla
     if (rr.aura && op.aura !== false && op.con === "norm" && dmg > 0 && !u["aura" + (1 - i)]) { u["aura" + (1 - i)] = true; dmg = 0; aura = true; }
     // Asterismo Quetzl: el primer éxito normal que daña a un Saurio o Kroxigor (por PI) inflige 1 menos

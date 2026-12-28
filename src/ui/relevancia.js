@@ -6,7 +6,7 @@
  * Entrada `e`:
  *   listo        el agente puede actuar (apostado)
  *   oculto       tiene la orden de ocultarse: no apunta, no dispara, no combate ni carga
- *   ocultoPuede  aun oculto mandan las reglas (Mandrágoras: Filo en la oscuridad, combatir tras cargar oculta, Dardos de hueso)
+ *   ocultoPuede  aun oculto mandan las reglas (quien puede Cargar con orden de ocultarse, y combatir después; Dardos de hueso)
  *   trabado      hay un enemigo en su zona de control
  *   disparaTrabado  aun trabado puede disparar (Ataque contundente: Disparar libre pendiente)
  *   legal        { reposition, dash, fallBack, charge, shoot, fight }: { ok, motivo } (accionesLegales);
