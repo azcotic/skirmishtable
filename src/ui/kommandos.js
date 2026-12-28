@@ -42,7 +42,7 @@ import { T } from '../i18n/es.js';
 // 1 PA menos (paUnica, src/game/unicas.js)
 descuentoMision.push(op => esOrko(op) && claveDe(op) === 'teleko');
 
-export const COSTE_ARDID_KOMMANDOS = 1;   // confirmar costo: las cartas no lo muestran
+export const COSTE_ARDID_KOMMANDOS = 1;   // todo ardid cuesta 1 PM salvo que diga otra cosa (Reglas básicas)
 export const ARDID_K = {
   dakka: '¡Dakka! ¡Dakka! ¡Dakka!', waaagh: '¡Waaagh!', ezkondidoz: 'Ezkondidoz', ssshhhh: '¡Sssshhhh!',
   machakazloz: '¡Machakazloz!', razguno: 'Zolo ez un razguño', aztutoz: 'Aztutoz pero brutoz', noParez: 'No te parez',

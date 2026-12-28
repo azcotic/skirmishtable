@@ -12,9 +12,16 @@ import { sightAnalysis } from './sight.js';
 import { opGap } from './geometry.js';
 import { puedeRenacer, rasgos, regla, renaceCon } from './dice.js';
 
+// Reglas que miran las heridas perdidas fuera de una tirada de ataque (Bendición del Abuelo): (agente, cuántas) => void
+export const alPerderHeridas = [];
 // Quita heridas a un agente fuera de una tirada propia (Devastadora de área, veneno): si iba a quedar incapacitado y
 // puede renacer (Semilla de renacimiento), tira 1D6 con `die` (sin dado, no hay segunda oportunidad). Devuelve { dado, ok } o null.
 export function danarAgente(op, dmg, die = null) {
+  const antes = op.wounds, semilla = danar(op, dmg, die);
+  if (alPerderHeridas.length && antes > op.wounds) for (const f of alPerderHeridas) f(op, antes - op.wounds);
+  return semilla;
+}
+function danar(op, dmg, die) {
   // Furia asesina: este daño no lo incapacita. Sin ficha, si lo mataría le deja 1 herida y gana la ficha; con ficha, queda en 1
   const fr = rasgos(op).furia;
   if (fr) {

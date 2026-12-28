@@ -4,8 +4,8 @@
  * Ficha de Veneno (regla de facción): `op.venenoPlaga` = bando (0 o 1) que la puso; un agente solo puede tener una.
  *  - Regla de arma Veneno ("Poison"): si el arma hace algún daño al resolver los dados, el agente contra el que
  *    se usó (salvo del propio bando) recibe una ficha si no tiene ya. Siempre que un agente con ficha se activa,
- *    sufre 1 de daño. SUPUESTO: el texto no da forma de retirarla, así que se queda hasta que el agente
- *    queda incapacitado.
+ *    sufre 1 de daño. No hay forma de retirarla: se queda hasta que el agente queda incapacitado. Si la recibe a mitad de su propia
+ *    activación (op.venenoAct), no le hace daño hasta la siguiente vez que se active.
  *  - Regla de arma Tóxica ("Toxic"): si el blanco tenía ficha de ese bando antes de la acción, +1 a ambos Daños.
  *  - Bendición del Abuelo (Campeón): cuando un enemigo con ficha de este bando pierde heridas a 7″ o menos del
  *    Campeón, este recupera esas heridas (máximo 3 por punto de inflexión; no si está incapacitado).
@@ -33,6 +33,7 @@ export const venenoDe = (op, bando) => !!op && op.venenoPlaga === bando;
 export function darVeneno(a, b) {
   if (!b || !b.alive || tieneVeneno(b)) return false;
   b.venenoPlaga = a.team;
+  if (b.ready && !b.reaccion && ((b.used || []).length || b.ap < b.apl)) b.venenoAct = b.activaciones || 0;
   return true;
 }
 // Regla de arma Veneno tras un disparo/golpe que hizo daño. true si el blanco la recibe ahora.
@@ -89,6 +90,11 @@ export function mayalGiratorio(op, ops, ven, d3, die = null) {
   }
   return out;
 }
+
+// Lentos y mortíferos: ¿se movió más de 3″ en esta activación? op.movido suma lo recorrido (también trepar y cruzar terreno
+// accesible); lo lleva src/ui/input.js y se borra al terminar la activación.
+export const MAX_LENTOS = 3;
+export const lento = op => (op.movido || 0) <= MAX_LENTOS + 1e-6;
 
 // Vitalidad pútrida: 2D6; con suma 7 recupera 7 heridas, si no tantas como el dado más alto
 export const vitalidad = (d1, d2) => d1 + d2 === 7 ? 7 : Math.max(d1, d2);

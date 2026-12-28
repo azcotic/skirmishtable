@@ -6,8 +6,9 @@
  *  - Nodos de obeliscos: cada bando del Círculo tiene 3 marcadores (tipo 'nodo' de tray.marcadores). Se colocan en su
  *    territorio en el primer punto de inflexión y se mueven hasta 3″ cada uno en los siguientes (gambito estratégico).
  *  - Matriz: dos nodos a 6″ o menos (en horizontal) se unen con una franja de 20 mm de ancho; los nodos y esas franjas son la
- *    matriz. SUPUESTOS: la distancia entre nodos se mide de borde a borde; un agente está "en la matriz" si su peana la toca;
- *    la matriz está "interpuesta" si la línea de centro a centro entre dos agentes cruza la franja o un nodo.
+ *    matriz. Con el Manipulador de matriz, la franja hacia el Geomante se ensancha hasta cubrir su peana (preguntas y respuestas
+ *    del equipo). SUPUESTOS: la distancia entre nodos se mide de borde a borde; un agente está "en la matriz" si su peana la
+ *    toca; la matriz está "interpuesta" si la línea de centro a centro entre dos agentes cruza la franja o un nodo.
  *  - Muros (combate cerrado, preguntas y respuestas del equipo): no se mide la matriz a través de un muro, así que dos nodos
  *    con un muro entre ellos no se unen (la matriz no se dobla); y un nodo no puede moverse atravesando un muro. En la app,
  *    "muro" es el terreno 'wall' de Gallowdark (noclimb), sin contar las escotillas; las ruinas de Volkus no lo son.
@@ -53,6 +54,15 @@ const cruza = (a, b, c, d) => {   // ¿se cortan los segmentos ab y cd?
 const distSegs = (a, b, c, d) => cruza(a, b, c, d) ? 0 : Math.min(distSeg(a.x, a.y, c.x, c.y, d.x, d.y), distSeg(b.x, b.y, c.x, c.y, d.x, d.y),
   distSeg(c.x, c.y, a.x, a.y, b.x, b.y), distSeg(d.x, d.y, a.x, a.y, b.x, b.y));
 
+// media anchura de la franja junto a cada extremo: 10 mm, o el radio de la peana si es el Geomante (Manipulador de matriz)
+const media = n => n.geomante ? n.r : ANCHO_MATRIZ / 2;
+// ¿toca la franja entre los nodos a y b un círculo (x, y, radio r)? La anchura cambia de un extremo al otro
+function tocaFranja(a, b, x, y, r) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / L)) : 0;
+  return dist(x, y, a.x + t * dx, a.y + t * dy) <= media(a) + (media(b) - media(a)) * t + r + 1e-9;
+}
+
 /* ---------- muros (combate cerrado) ---------- */
 const esMuro = t => t.kind === 'wall' && t.noclimb && !t.hatch;
 // ¿corta el segmento ab el rectángulo r? (Liang-Barsky)
@@ -95,7 +105,7 @@ export function tocaMatriz(mat, x, y, r = 0) {
   if (!mat.enlaces.length) return false;
   const unidos = new Set(mat.enlaces.flat());
   if ([...unidos].some(n => dist(x, y, n.x, n.y) <= n.r + r + 1e-9)) return true;
-  return mat.enlaces.some(([a, b]) => distSeg(x, y, a.x, a.y, b.x, b.y) <= ANCHO_MATRIZ / 2 + r + 1e-9);
+  return mat.enlaces.some(([a, b]) => tocaFranja(a, b, x, y, r));
 }
 export const enMatriz = (op, mat) => !!op && tocaMatriz(mat, op.x, op.y, opR(op));
 // ¿Está la matriz interpuesta entre a y b? (la línea de centro a centro la cruza)
@@ -104,7 +114,9 @@ export function interpuesta(mat, a, b) {
   const p = { x: a.x, y: a.y }, q = { x: b.x, y: b.y };
   const unidos = new Set(mat.enlaces.flat());
   if ([...unidos].some(n => distSeg(n.x, n.y, p.x, p.y, q.x, q.y) <= n.r + 1e-9)) return true;
-  return mat.enlaces.some(([n1, n2]) => distSegs(p, q, n1, n2) <= ANCHO_MATRIZ / 2 + 1e-9);
+  const n = Math.ceil(dist(p.x, p.y, q.x, q.y) / 0.1);
+  return mat.enlaces.some(([n1, n2]) => distSegs(p, q, n1, n2) <= ANCHO_MATRIZ / 2 + 1e-9
+    || ((n1.geomante || n2.geomante) && Array.from({ length: n + 1 }, (_, i) => i / (n || 1)).some(k => tocaFranja(n1, n2, p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, 0))));
 }
 
 /* ---------- +1 LPA en la matriz ---------- */

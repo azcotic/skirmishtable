@@ -215,7 +215,8 @@ export function sincronizarBrechas(marcadores) {
 /* ---------- Gancho pa' trepar (Kanijo) ---------- */
 // Cuenta como Reposicionarse: elige un punto visible de un elemento de terreno y se redespliega a 1″ o menos en horizontal de
 // ese punto (de la peana al punto), en un lugar válido y fuera de la zona de control enemiga. Prueba primero los pisos altos
-// (es un gancho para trepar) y después la mesa. SUPUESTO: no se comprueba que desde el sitio nuevo vea el punto.
+// (es un gancho para trepar) y después la mesa. Desde el sitio nuevo tiene que ver el punto y, si reacciona, queda a 2″ o menos de
+// donde estaba: lo comprueba `vale(sitio)`, que presta la interfaz.
 export const ALCANCE_GANCHO = 1;
 // ¿Hay terreno en el punto tocado (o a media pulgada)? -> { x, y } del terreno más cercano o null
 export function terrenoEn(x, y, radio = 0.5) {
@@ -230,7 +231,7 @@ export function terrenoEn(x, y, radio = 0.5) {
   return mejor;
 }
 // Dónde se redespliega: { x, y, z } o null si no cabe en ningún sitio válido
-export function sitioGancho(op, x, y) {
+export function sitioGancho(op, x, y, vale = () => true) {
   if (!G) return null;
   const R = opR(op), max = ALCANCE_GANCHO + R;
   useBase(R);
@@ -239,7 +240,7 @@ export function sitioGancho(op, x, y) {
     const s = nearestFree(x, y, op.id, l, max);
     if (!s || dist(s[0], s[1], x, y) > max + 1e-6) continue;
     const z = layerZ(l);
-    if (foesNear(s[0], s[1], op.team, op.id, R, z).length) continue;
+    if (foesNear(s[0], s[1], op.team, op.id, R, z).length || !vale({ x: s[0], y: s[1], z })) continue;
     return { x: s[0], y: s[1], z };
   }
   return null;

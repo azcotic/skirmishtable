@@ -125,12 +125,14 @@ describe('ardides de estrategia', () => {
     expect(costeEstrategia(0, ARDID_P.lentos)).toBe(1);
     expect(costeEstrategia(0, 'Doctrina de combate', 1)).toBe(1);
   });
-  it('Lentos y mortíferos: Incesante si no se movió, o al contraatacar', () => {
+  it('Lentos y mortíferos: Incesante si no se movió más de 3″, o al contraatacar', () => {
     const w = WPN['mp.bolter'];
     expect(armaPara(w, co, e, 'disparo').rules).not.toContain('Ceaseless');
     usar(0, ARDID_P.lentos);
     expect(armaPara(w, co, e, 'disparo').rules).toContain('Ceaseless');
-    co.used = ['reposition'];
+    co.used = ['reposition']; co.movido = 3;       // hasta 3″ vale
+    expect(armaPara(w, co, e, 'disparo').rules).toContain('Ceaseless');
+    co.movido = 3.5;
     expect(armaPara(w, co, e, 'disparo').rules).not.toContain('Ceaseless');
     expect(armaPara(WPN['mp.cuchilloPlaga4'], co, e, 'contraataque').rules).toContain('Ceaseless');
   });

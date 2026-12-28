@@ -3,9 +3,7 @@
  * Fuente: reglas de equipo de GW en español. Solo datos; nunca texto de reglas. Las reglas de arma van
  * con su nombre canónico en inglés (ver garra-nemesis.js): "Toxic" (Tóxica) y "Poison" (Veneno) son
  * propias de este comando; su efecto está en src/engine/efectos.js (veneno de plaga) y src/ui/plaga.js.
- *
- * Pendiente (ver docs/PENDIENTE.md): granada de plaga (equipo de facción cuyo perfil aún no tenemos),
- * ardides, equipo de facción, Icono del contagio y Portador del icono (necesitan marcadores / el ardid).
+ * Revisado con el PDF de octubre de 2026 (28/12/2026).
  */
 const R = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "R", atk, hit, dmgN, dmgC, rules });
 const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, hit, dmgN, dmgC, rules });
@@ -36,14 +34,14 @@ export default {
     // Luchador
     mayalCorrupcion:  M("Mayal de corrupción", 5, 3, 4, 5, ["Brutal", "Shock", "Severe", "Poison"]),
     // Tirador pesado
-    regurgitador:     R("Regurgitador de plaga", 5, 2, 3, 3, ['Range 7"', 'Blast 2"', "Saturate", "Severe", "Poison"]),
+    regurgitador:     R("Regurgitador de plaga", 5, 2, 3, 3, ['Range 7"', 'Torrent 2"', "Saturate", "Severe", "Poison"]),
     // Portaicono y Combatiente
     cuchilloPlaga:    M("Cuchillo de plaga", 5, 3, 3, 4, ["Severe", "Poison"]),
     cuchilloPlaga4:   M("Cuchillo de plaga", 4, 3, 3, 4, ["Severe", "Poison"]),
     // Conjuraplagas maligno (todas psíquicas)
     entropia:         R("Entropía", 4, 3, 3, 7, ["PSYCHIC", 'Range 7"', "Saturate", "Severe", "Poison"]),
-    vientoPlaga:      R("Viento de plaga", 6, 3, 2, 3, ["PSYCHIC", 'Blast 1"', "Saturate", "Severe", "Poison"]),
-    baculoCorrompido: M("Báculo corrompido", 4, 3, 3, 4, ["Stun", "Shock"]),
+    vientoPlaga:      R("Viento de plaga", 6, 3, 2, 3, ["PSYCHIC", 'Torrent 1"', "Saturate", "Severe", "Poison"]),
+    baculoCorrompido: M("Báculo corrompido", 4, 3, 3, 4, ["PSYCHIC", "Stun", "Shock", "Severe", "Poison"]),
   },
   // Astartes (regla de facción): como los Ángeles de la Muerte, con pistola bólter, bólter o arma psíquica
   astartesBolter: true,
@@ -52,7 +50,7 @@ export default {
   agentes: {
     campeon:     { nombre: "Campeón Marine de Plaga", imagen: "https://battlekit.killteam.ru/img/rosters/385.png", lider: true, astartes: true, apl: 3, move: 5, save: 3, wounds: 15, armas: ["pistolaPlasmaN", "pistolaPlasmaS", "espadaPlaga"],
       palabras: ["campeon"] },
-    // Granadero: granada de plaga pendiente; granada perforante sin gastar usos del comando y con +1 a Impactar (src/game/granadas.js)
+    // Granadero: siempre lleva la granada de plaga y la perforante, sin gastar usos del comando y con +1 a Impactar (src/game/granadas.js)
     bombardero:  { nombre: "Bombardero", imagen: "https://battlekit.killteam.ru/img/rosters/387.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["bolter", "punos"], palabras: ["bombardero"] },
     luchador:    { nombre: "Luchador", imagen: "https://battlekit.killteam.ru/img/rosters/388.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["pistolaBolter", "mayalCorrupcion"], unicas: ["mayalGiratorio"], palabras: ["luchador"] },
     tiradorPesado: { nombre: "Tirador pesado", imagen: "https://battlekit.killteam.ru/img/rosters/389.png", astartes: true, apl: 3, move: 5, save: 3, wounds: 14, armas: ["pistolaBolter", "regurgitador", "punos"], palabras: ["tiradorPesado"] },

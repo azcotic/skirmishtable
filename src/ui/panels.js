@@ -5,14 +5,14 @@ import { state } from '../state.js';
 import { CTRL, TEAMCOL, TEAMCOL_LT, TEAMNAME, WPN } from '../config.js';
 import { retrato, teamOf } from '../view3d/units.js';
 import { salvaCon, numero, aplicarCombate, bloquear, cerrarCombate, effSave, certera, clasificarAtaque, critDesde, decisionCombate, effHit, empezarCombate, fightRoll,
-  armaPara, distanciaRegla, isInjured, meleeKey, opcionesCombate, resolverDisparo, rollAttack, shootRoll } from '../engine/dice.js';
+  armaPara, d6, distanciaRegla, isInjured, meleeKey, opcionesCombate, resolverDisparo, rollAttack, shootRoll } from '../engine/dice.js';
 import { enCurso, celebrarRelanzo, elegirCombate, elegirDestino, elegirRelanzo, elegirRepeticion, elegirSigilosos, ofrecerArdides, preguntarHabilidad } from './tirada.js';
 import { activar, candidatos, costeDe, silenciado, silenciar } from '../game/disparadores.js';
 import { proponer, registrarColocacion } from './colocar.js';
 import { cubreLaPortatil, usarUnicaEquipo } from './objetos.js';
 import { conectarHumo, conectarMarcadores } from './unicas.js';
 import './plaga.js';
-import { conectarPlaga, ventilacionDe } from './plaga.js';
+import { conectarBendicion, conectarPlaga, ventilacionDe } from './plaga.js';
 import './kommandos.js';
 import './canoptico.js';
 import { ataudPendiente, brechaMolecular, conectarCanoptico, controlCanoptico, correrReanimado, curarAtaud, finActivacionCC, perturbacion, reanimarCC,
@@ -203,6 +203,7 @@ conectarArdides(tray); conectarRegistro(logLine); conectarCaballeros(tray, { sna
 conectarMandragoras(tray, { registro: logLine, hint: (t, c) => hint(t, c), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online(), controla: s => mayControl({ team: s }),
   ventana: (m, ctx) => ventanaArdides(m, ctx), asentado: () => asentado(), pasarTurno: s => pasarTurno(s), alTurno: () => control.alTerminarActivacion(), revisar: () => { revisarFinal(); control.alComprobarFin(); }, incapacitar: (k, v) => alIncapacitar(k, v),
   registrarMovimiento: (op, t) => registrarMovimiento(op, t) });   // Mandrágoras
+conectarBendicion(() => online());   // Bendición del Abuelo (Marines de Plaga): no en línea
 conectarLucharK(o => doFight(o));   // ¡Machakazloz! (Orkomandos)
 conectarLucharL(o => doFight(o));   // Devolver el ataque (Exploradores Lobo)
 conectarCanoptico(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D());   // Círculo Canóptico
@@ -892,15 +893,18 @@ function comprobarVeneno() {
     if (why) tirandoVeneno = false;
   }, 0);
 }
-// Veneno de los Marines de Plaga: el agente con ficha que empieza su activación recibe 1 de daño.
+// Veneno de los Marines de Plaga: el agente con ficha que empieza su activación recibe 1 de daño. Se nota con su primera acción, o
+// al terminar la activación si no hizo ninguna (alTerminar); la que recibió a mitad de esta activación no cuenta todavía. La
+// Ventilación de veneno mira dónde estaba al activarse, no dónde acabó.
 let tirandoVenenoPlaga = false;
-function comprobarVenenoPlaga() {
+const alActivarse = o => { const st = actStart.get(o.id); return st && st.tp === tray.tp ? { ...o, x: st.x, y: st.y, z: st.z } : o; };
+function comprobarVenenoPlaga(alTerminar = null) {
   if (tirandoVenenoPlaga) return;
-  const op = OPS.find(o => o.alive && o.ready && (tieneVeneno(o) || ventilacionDe(o) !== null) && !o.reaccion && o.venenoPlagaTP !== tray.tp
-    && ((o.used && o.used.length) || o.ap < o.apl) && mayControl(o));
+  const op = OPS.find(o => o.alive && o.ready && !o.reaccion && o.venenoPlagaTP !== tray.tp && (o === alTerminar || (o.used && o.used.length) || o.ap < o.apl)
+    && !(tieneVeneno(o) && o.venenoAct === (o.activaciones || 0)) && (tieneVeneno(o) || ventilacionDe(alActivarse(o)) !== null) && mayControl(o));
   if (!op) return;
   tirandoVenenoPlaga = true;
-  const vs = ventilacionDe(op), what = { k: "venenoPlaga", by: op.id, at: op.id, tp: tray.tp, vent: vs !== null, de: tieneVeneno(op) ? op.venenoPlaga : vs };
+  const vs = ventilacionDe(alActivarse(op)), what = { k: "venenoPlaga", by: op.id, at: op.id, tp: tray.tp, vent: vs !== null, de: tieneVeneno(op) ? op.venenoPlaga : vs };
   setTimeout(() => {
     const why = rollFor(what, (die, done, n) => {
       tirandoVenenoPlaga = false;
@@ -915,16 +919,16 @@ function comprobarVenenoPlaga() {
 }
 // Ataúd de nanoescarabajos (Círculo Canóptico): al activarse, el agente recupera hasta 1D3 heridas
 let tirandoAtaud = false;
-function comprobarAtaud() {
+function comprobarAtaud(alTerminar = null) {
   if (tirandoAtaud) return;
-  const op = OPS.find(o => ataudPendiente(o) && mayControl(o));
+  const op = OPS.find(o => ataudPendiente(o, o === alTerminar) && mayControl(o));
   if (!op) return;
   tirandoAtaud = true;
   const what = { k: "ataud", by: op.id, at: op.id, tp: tray.tp };
   setTimeout(() => {
     const why = rollFor(what, (die, done, n) => {
       tirandoAtaud = false;
-      if (!ataudPendiente(op)) { done(); return; }
+      if (!op.alive || op.ataudTP === tray.tp) { done(); return; }
       const txt = curarAtaud(op, die);
       if (txt) logLine(txt + fairNote(n), true, true);
       rolled(n, done);
@@ -1196,12 +1200,18 @@ export function colocarHumo(x, y) {
   return true;
 }
 let ganchoPend = null;    // Kanijo que está eligiendo dónde lanzar el Gancho pa' trepar
+// el sitio nuevo tiene que ver el punto de terreno; reaccionando, a 2″ o menos de donde estaba
+const valeGancho = (op, t) => s => {
+  const d = Math.hypot(s.x - t.x, s.y - t.y) || 1;
+  return (!op.reaccion || Math.hypot(s.x - op.x, s.y - op.y) <= 2 + 1e-9)
+    && ven({ ...op, ...s }, { x: t.x + (s.x - t.x) / d * 0.3, y: t.y + (s.y - t.y) / d * 0.3, z: s.z, base: 25, team: -1, id: "gancho" });
+};
 const motivoGancho = (x, y) => {
   const op = OPS.find(o => o.id === ganchoPend), t = terrenoEn(x, y);
   if (!op || !t) return T.kommandos.ganchoSinTerreno;
   const d = Math.hypot(op.x - t.x, op.y - t.y) || 1;
   if (!ven(op, { x: t.x + (op.x - t.x) / d * 0.3, y: t.y + (op.y - t.y) / d * 0.3, z: 0, base: 25, team: -1, id: "gancho" })) return T.kommandos.ganchoNoVisible;
-  return sitioGancho(op, t.x, t.y) ? null : T.kommandos.ganchoSinSitio;
+  return sitioGancho(op, t.x, t.y, valeGancho(op, t)) ? null : op.reaccion ? T.kommandos.ganchoReaccion : T.kommandos.ganchoSinSitio;
 };
 // Abrir brecha: propone el terreno más cercano; se puede tocar otro punto de terreno de su zona de control
 let brechaPend = null;
@@ -1239,8 +1249,8 @@ export function colocarGancho(x, y) {
   // visible: la cara del terreno que mira al agente (un punto dentro del muro taparía la línea de visión)
   const d = Math.hypot(op.x - t.x, op.y - t.y) || 1, cara = { x: t.x + (op.x - t.x) / d * 0.3, y: t.y + (op.y - t.y) / d * 0.3 };
   if (!ven(op, { ...cara, z: 0, base: 25, team: -1, id: "gancho" })) { hint(T.kommandos.ganchoNoVisible); return true; }
-  const sitio = sitioGancho(op, t.x, t.y);
-  if (!sitio) { hint(T.kommandos.ganchoSinSitio); return true; }
+  const sitio = sitioGancho(op, t.x, t.y, valeGancho(op, t));
+  if (!sitio) { hint(op.reaccion ? T.kommandos.ganchoReaccion : T.kommandos.ganchoSinSitio); return true; }
   snapshot();
   op.x = sitio.x; op.y = sitio.y; op.z = sitio.z;
   op.ap -= paUnica(op, "ganchoPaTrepar"); op.used.push("reposition", "unica:ganchoPaTrepar");   // cuenta como Reposicionarse
@@ -1460,7 +1470,8 @@ async function usarUnica(op, id) {
   if (id === "miasmaVenenoso") {      // ficha de Veneno si no tiene; si ya tiene, 3 de daño
     gastar();
     const tenia = tieneVeneno(t);
-    if (tenia) { t.wounds = Math.max(0, t.wounds - 3); if (t.wounds === 0) t.alive = false; } else darVeneno(op, t);
+    if (tenia) danarAgente(t, 3, d6); else darVeneno(op, t);
+    if (!t.alive) alIncapacitar(op, t);
     logLine(T.plaga.logMiasma(op.name, t.name, tenia) + (t.alive ? "" : T.heridas.incapacitado), true, true);
     renderAll();
     revisarFinal();
@@ -1478,15 +1489,16 @@ async function usarUnica(op, id) {
     if (why) hint(why);
     return;
   }
-  if (id === "granadaAturdidora") {   // chequeo de aturdimiento del blanco y de los que están a 1″ o menos: D6, 3+ aturde
+  if (id === "granadaAturdidora") {   // chequeo de aturdimiento del blanco y de los que están a 1″ o menos: D6, 3+ aturde (2+ si es blanco válido)
     const what = { k: "granadaAturdidora", by: op.id, at: t.id, tp: tray.tp, n: op.activaciones || 0 };
     const why = rollFor(what, (die, done, n) => {
       gastar();
-      const res = chequeoAturdimiento(t, OPS, die);
+      const ojo = { x: op.x, y: op.y, z: op.z || 0, team: op.team, op };
+      const res = chequeoAturdimiento(t, OPS, die, o => o.team !== op.team && SHOT_KINDS[judgeShot(ojo, o).kind].valid);
       // Bomba de viruelas (Putrecuerno): el enemigo que saca 3+ sufre además la mitad del dado, hacia arriba
       const viruelas = bombaViruelas(op) ? res.filter(r => r.op.team !== op.team && danoViruelas(r.dado) > 0) : [];
       for (const r of viruelas) { danarAgente(r.op, danoViruelas(r.dado), die); if (!r.op.alive) alIncapacitar(op, r.op); }
-      logLine(T.unicas.log[id](op.name, t.name) + " " + res.map(r => T.granadas.chequeo(r.op.name, r.dado, r.aturdido)
+      logLine(T.unicas.log[id](op.name, t.name) + " " + res.map(r => T.granadas.chequeo(r.op.name, r.dado, r.aturdido, r.min)
         + (viruelas.includes(r) ? " " + T.fellgor.viruelas(r.op.name, danoViruelas(r.dado)) + (r.op.alive ? "" : T.heridas.incapacitado) : "")).join(" ") + fairNote(n), true, true);
       rolled(n, done);
     });
@@ -1591,6 +1603,8 @@ function terminarActivacion(op) {
     return;
   }
   const activacion = !op.reaccion;
+  if (activacion) { comprobarVenenoPlaga(op); comprobarAtaud(op); }   // si no hizo ninguna acción, lo de «al activarse» ocurre ahora
+  delete op.movido; delete op.drenado;   // Lentos y mortíferos, Drenaalmas
   finActivacionMX(op);
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion) finUltimoDeber(op.team);   // Solo en la muerte termina el deber: al terminar la siguiente activación de su bando
@@ -1645,7 +1659,7 @@ export function undoActivation(op) {
   const st = actStart.get(op.id), here = st && st.tp === tray.tp;
   snapshot();
   if (here) { op.x = st.x; op.y = st.y; op.z = st.z; if (RULES.orders) op.order = st.order; if (op.x < -20) op.bajoTierra = true; else delete op.bajoTierra; delete op.excavo; }
-  op.ready = true; op.ap = op.apl; op.used = []; op.disparadas = [];
+  op.ready = true; op.ap = op.apl; op.used = []; op.disparadas = []; delete op.movido; delete op.drenado;
   if (state.sel === op) state.moveType = "reposition";
   logLine(T.activacion.deshecha(op.name, here));
   cancelMode(); refreshSight(); renderAll();

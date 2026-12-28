@@ -4,6 +4,7 @@
  */
 import { ajustesArma, repiteDefensa, repiteSeises } from '../engine/dice.js';
 import { OPS } from '../engine/world.js';
+import { opGap } from '../engine/geometry.js';
 import { descuentoMision, efectoEn, misionEnZona } from '../game/unicas.js';
 import { tieneApendice } from '../game/aquelarre.js';
 import { ofuscado } from '../engine/shots.js';
@@ -45,7 +46,7 @@ export const conectarHumo = f => { humosDe = f; };
 ofuscado.push((ojo, blanco, gap) => gap > 2 && (dentroDeHumo(blanco, humosDe()) || dentroDeHumo(ojo.op || ojo, humosDe())));
 // al disparar a un enemigo entero dentro del humo, Penetración 2 y Críticos de penetración 2 bajan a 1
 ajustesArma.push((w, a, b, modo) => {
-  if (!w || !b || modo !== 'disparo' || !dentroDeHumo(b, humosDe())) return w;
+  if (!w || !b || modo !== 'disparo' || (a && opGap(a, b) <= 2 + 1e-9) || !dentroDeHumo(b, humosDe())) return w;   // a 2″ o menos, no
   const rules = rebajarPenetracion(w.rules);
   return rules.some((r, i) => r !== w.rules[i]) ? { ...w, rules } : w;
 });

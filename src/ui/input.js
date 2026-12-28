@@ -20,7 +20,7 @@ import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo, objetoEn } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
 import { esDeLaIA } from './control.js';
-import { cancelarToque, repulsionPara } from './canoptico.js';
+import { cancelarToque, pasarPorMatriz, repulsionPara } from './canoptico.js';
 import { cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot } from './panels.js';
 import { mayControl } from '../net/sync.js';
 import { cancelMarker, placeMarkerAt } from './ops.js';
@@ -93,6 +93,8 @@ function aterrizarLibre(d) {
   state.recolocar = null;
   pisarMina(d.op, d.vuelo ? d.path.slice(-1) : d.path);
   trasMover(d.op, !!d.vuelo, d.path, null);
+  if (d.op.ready && ((d.op.used || []).length || d.op.ap < d.op.apl)) d.op.movido = (d.op.movido || 0) + (d.total || 0);
+  if (d.path) pasarPorMatriz(d.op, d.vuelo ? d.path.slice(-1) : d.path);
   logLine(rc && rc.log ? rc.log(d.op.name, d.total) : T.saurios.recoloca(d.op.name, d.total));
   hint(HINT0);
   if (rc && rc.alAterrizar) rc.alAterrizar(d.op, d.path || []);
@@ -550,6 +552,7 @@ function landDrag(d) {
   snapshot();
   if (d.pago) cobrar(d.op, d.pago);
   registrarMovimiento(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type]);
+  const costeRetroceder = costeAccion(d.op, "fallBack");   // antes de moverlo: A latigazos mira quién tenía cerca
   animarMovimiento(d.op, d.path);
   if (!d.directo) vibrar(12);              // lo confirmaste tú
   d.op.x = d.goal[0]; d.op.y = d.goal[1]; d.op.z = d.goalZ || 0;
@@ -559,7 +562,7 @@ function landDrag(d) {
     logLine(T.orden.pasaATrabarse(d.op.name));
   }
   const libre = (d.p1.type === "dash" && d.op.gratisCorrer && !chained) || (d.p1.type === "charge" && d.op.gratisCargar && !chained);   // Plan caprichoso, Predisposición homicida
-  if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" && esMX(d.op) ? costeAccion(d.op, "fallBack") : d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA (Evasión serpenteante de los Mántifex: 1)
+  if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" ? costeRetroceder : chained ? 2 : 1;   // Retroceder cuesta 2 PA (Evasión serpenteante de los Mántifex: 1; con un Domador cerca: 3)
   if (d.vuelo && d.paso) { state.volar = null; logLine(pagarPaso(d.op)); }   // Paso disforme: 1 PPC
   else if (d.vuelo && esAlado(d.op)) logLine(T.vespid.vuela(d.op.name));
   else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
@@ -567,6 +570,8 @@ function landDrag(d) {
   if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
   if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
   if (state.aPie === d.op.id) state.aPie = null;
+  d.op.movido = (d.op.movido || 0) + d.total;      // Lentos y mortíferos: lo recorrido en esta activación
+  pasarPorMatriz(d.op, d.vuelo || d.brecha ? d.path.slice(-1) : d.path);   // Drenaalmas
   trasMover(d.op, !!d.vuelo || !!d.brecha, d.path, d.p1.type);   // Aguijones Alados Véspid: Carga de neutrones, Depredadores, Lluvia de neutrones
   d.op.used.push(d.p1.type);
   if (chained) d.op.used.push(d.p2.type);

@@ -1,10 +1,10 @@
 /**
  * Efectos en la partida del equipo universal que se coloca en la mesa (las reglas de colocación y el terreno, en src/game/objetos.js):
  *  - Mina: explota la primera vez que queda en la zona de control de un agente, también a mitad de su recorrido: 1D3+3.
- *  - Depósito de munición: Reabastecerse (0 PA) si lo controlas; una vez por punto de inflexión. Hasta el siguiente, el agente repite un
+ *  - Depósito de munición: Recarga de munición (0 PA) si lo controlas; una vez por punto de inflexión. Hasta el siguiente, el agente repite un
  *    dado de ataque al disparar con sus armas (la misma decisión que Equilibrada).
  *  - Aparato de comunicaciones: +3″ a las acciones de Apoyo del agente que controla el suyo.
- *  - Barricada portátil: cubre a quien está pegado a ella, le mejora 1 la Salvación, y se mueve con él (Mover con la barricada).
+ *  - Barricada portátil: cubre a quien está pegado a ella, le mejora 1 la Salvación, y se mueve con él (Moverse con barricada).
  * SUPUESTOS: «lo controla» = el agente está a 1″ o menos y su bando tiene más LPA ahí; la barricada solo la mueve su bando; las granadas y
  * las armas del equipo de facción no aprovechan el depósito.
  */
