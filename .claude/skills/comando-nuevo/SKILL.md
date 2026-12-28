@@ -38,7 +38,11 @@ Un nombre de ardid puede repetirse entre comandos («Desaparición Sibilina»): 
 ## 5. Iconos
 Siluetas blancas sobre negro en hojas de 3×3 (`scripts/siluetas/`), hechas con Stitch; `scripts/ardides-sprites.mjs` las corta y compone. Una habilidad
 compartida usa el mismo dibujo. Pedidos cortos: Stitch rechaza los largos o con palabras violentas con un falso «The caller does not have
-permission». Pedirle siluetas rellenas, sin texto y con hueco entre dibujos, y mirar siempre la hoja antes de usarla.
+permission». **Con referencia visual sale mucho mejor:** subir la imagen con `POST https://stitch.googleapis.com/v1/projects/<id>/screens:batchCreate`
+(cuerpo en el SDK oficial `@google/stitch-sdk`, upload-handler.js) y llamar a `edit_screens` con DOS pantallas elegidas: la referencia (anatomía) y una hoja
+nuestra ya aprobada (acabado; si es floja, se copian sus fallos). La referencia es del usuario y solo guía: pedir poses y escenas nuevas, descartar
+lo que salga calcado o con emblemas de GW, y no subirla al repo. El fondo es un patrón por facción (panal T'au, quitina tiránida, espinas drukhari)
+con colores por equipo: `FACCIONES` y `RESERVADOS` en `scripts/ardides-sprites.mjs`. Pedirle siluetas rellenas, sin texto y con hueco entre dibujos, y mirar siempre la hoja antes de usarla.
 
 ## 6. Si se reparte entre agentes
 - Un worktree nuevo puede nacer de una versión vieja: lo primero, `git fetch origin && git merge origin/main` y comprobar la versión.

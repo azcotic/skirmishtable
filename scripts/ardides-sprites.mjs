@@ -24,7 +24,8 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.join(AQUI
 const N = 144, COLS = 6;      // lado del icono y columnas de cada hoja
 const CELDAS = 4, C = 112;    // el camuflaje mide CELDAS x CELDAS iconos, de C px cada uno
 
-// camuflaje de cada facción: [fondo, mancha, mancha viva, cuánta viva (0 a 1)]
+// fondo de cada comando: [fondo, mancha, mancha viva, cuánta viva (0 a 1), patrón]. Sin patrón, camuflaje. Los comandos de una misma
+// facción comparten patrón y cambian de color: 'panal' (Imperio T'au), 'quitina' (tiránidos y sus cultos) y 'espinas' (drukhari)
 const FACCIONES = {
   am: ['#0a2a86', '#1450d0', '#2a86ff', .34],   // Ángeles de la Muerte
   fg: ['#3a1410', '#7a2418', '#c8402a', .3],    // Expoliagores Impíos: sangre y cuero
@@ -36,6 +37,18 @@ const FACCIONES = {
   el: ['#2a4254', '#4f7890', '#e88c10', .34],   // Exploradores Lobo
   ad: ['#053e5e', '#087ba6', '#e2a21c', .4],     // Aquelarre Disforme: azul de Marine Rúbrica y dorado
   cc: ['#07140f', '#12382a', '#22e05a', .28],   // Círculo Canóptico: metal casi negro y verde vivo
+  av: ['#6b3a08', '#c07a18', '#17a3a0', .3, 'panal'],     // Aguijones Alados Véspid: ocre y azul verdoso
+  md: ['#1c1238', '#4a35a0', '#19c0b0', .3, 'espinas'],   // Mandrágoras: violeta frío y llama verde azulada
+  mx: ['#3a0f2e', '#8a2560', '#e6d2a6', .3, 'quitina'],   // Mántifex: morado carne y hueso
+};
+// colores reservados para los demás comandos de esas facciones (al añadir uno, pasar su línea a FACCIONES)
+const RESERVADOS = {
+  rt: ['#5c4a2a', '#a88a4c', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
+  xv: ['#142a3a', '#2c5c74', '#e8eef0', .3, 'panal'],     // Exoarmaduras XV26 Sigilo: azul noche y blanco
+  ba: ['#24381a', '#54762a', '#e0a020', .3, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
+  fs: ['#231a3c', '#54408c', '#f0a030', .3, 'quitina'],   // Filosierpe: índigo y naranja
+  hp: ['#1e2c22', '#45604a', '#c04a78', .3, 'quitina'],   // Hermanos de Progenie: verde militar y rosa
+  ma: ['#0a2a26', '#126a58', '#b8203a', .3, 'espinas'],   // Mano del Arconte: verde oscuro y carmesí
 };
 // lo que hay en cada celda de cada hoja, de izquierda a derecha y de arriba abajo (null: dibujada, aún sin usar).
 // «fg:Nombre»: de esa facción; «comunes:Nombre»: de todas las que tengan una regla con ese nombre; sin prefijo, de los Ángeles de
@@ -157,12 +170,56 @@ const { siluetas, fondos } = await pag.evaluate(async ({ lista, imagenes, F, N, 
     for (let j = 0; j < 200 * CELDAS * CELDAS; j++) { g.fillStyle = r() < .55 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.09)'; const k = C / N * (.5 + r() * 1.8); g.fillRect(r() * L, r() * L, k * (1 + r() * 3), k); }   // tinta gastada
     return c;
   };
+  // lo que se dibuja cerca de un lado se repite en el opuesto, para que el fondo no tenga costura
+  const envuelve = (g, dibuja) => { for (const dx of [-L, 0, L]) for (const dy of [-L, 0, L]) { g.save(); g.translate(dx, dy); dibuja(); g.restore(); } };
+  const gasta = (g, r) => { for (let j = 0; j < 200 * CELDAS * CELDAS; j++) { g.fillStyle = r() < .55 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.09)'; const k = C / N * (.5 + r() * 1.8); g.fillRect(r() * L, r() * L, k * (1 + r() * 3), k); } };
+  const PATRONES = {
+    // celdas de panal con su canto y circuitos en algunas
+    panal: (g, r, [base, mancha, viva, cuanto]) => {
+      const cols = 8, w = L / cols, filas = 10, h = L / filas, R = w / Math.sqrt(3);
+      for (let j = 0; j < filas; j++) for (let i = 0; i < cols; i++) {
+        const cx = (i + (j % 2 ? .5 : 0)) * w, cy = (j + .5) * h, t = r(), color = t < cuanto * .55 ? viva : t < .62 ? mancha : base, luz = r() * .22, nodo = r() < .3, giro = Math.floor(r() * 6);
+        const hex = k => { g.beginPath(); for (let q = 0; q < 6; q++) { const a = Math.PI / 6 + q * Math.PI / 3; g.lineTo(cx + Math.cos(a) * R * k, cy + Math.sin(a) * h / 1.5 * k); } g.closePath(); };
+        envuelve(g, () => {
+          hex(1); g.fillStyle = 'rgba(0,0,0,.75)'; g.fill(); hex(.92); g.fillStyle = color; g.fill(); g.fillStyle = `rgba(0,0,0,${luz})`; g.fill();
+          hex(.68); g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 3; g.stroke();
+          if (nodo) { const a = Math.PI / 6 + giro * Math.PI / 3, x = cx + Math.cos(a) * R * .9, y = cy + Math.sin(a) * h / 1.5 * .9; g.strokeStyle = g.fillStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); }
+        });
+      }
+    },
+    // placas de caparazón que se montan unas sobre otras, con nervaduras y algún canto de hueso
+    quitina: (g, r, [base, mancha, viva, cuanto]) => {
+      const cols = 5, w = L / cols, filas = 8, h = L / filas, placas = [];
+      for (let j = 0; j < filas; j++) for (let i = 0; i < cols; i++) placas.push({ x: (i + (j % 2 ? .5 : 0)) * w, y: j * h, hueso: r() < cuanto * 1.1, oscura: r() < .4, k: .94 + r() * .12 });
+      g.fillStyle = base; g.fillRect(0, 0, L, L);
+      const una = (p, dy) => { for (const dx of [-L, 0, L]) {
+        const x = p.x + dx, y = p.y + dy, a = w * .56 * p.k, b = h * 1.75;
+        g.beginPath(); g.moveTo(x - a, y - h * .3); g.quadraticCurveTo(x - a * .95, y + b * .5, x, y + b * .72); g.quadraticCurveTo(x + a * .95, y + b * .5, x + a, y - h * .3); g.closePath();
+        const q = g.createLinearGradient(0, y - h * .3, 0, y + b * .72); q.addColorStop(0, base); q.addColorStop(1, p.oscura ? base : mancha); g.fillStyle = q; g.fill();
+        g.strokeStyle = 'rgba(0,0,0,.75)'; g.lineWidth = 9; g.stroke(); g.strokeStyle = p.hueso ? viva : 'rgba(255,255,255,.16)'; g.lineWidth = p.hueso ? 5 : 2.5; g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; for (const t of [-.5, 0, .5]) { g.beginPath(); g.moveTo(x + a * t * 1.1, y); g.quadraticCurveTo(x + a * t, y + b * .35, x + a * t * .35, y + b * .6); g.stroke(); }
+      } };
+      for (const dy of [L, 0, -L]) for (const p of [...placas].reverse()) if (p.y + dy > -h * 3 && p.y + dy < L + h) una(p, dy);   // de abajo arriba: cada fila tapa a la de debajo
+    },
+    // esquirlas largas y curvas, como zarzas de cuchillas
+    espinas: (g, r, [base, mancha, viva, cuanto]) => {
+      g.fillStyle = base; g.fillRect(0, 0, L, L);
+      const zarza = (color, x, y, a, largo, ancho, curva) => envuelve(g, () => {
+        g.translate(x, y); g.rotate(a); const filo = (px, py, k, an) => { g.save(); g.translate(px, py); g.rotate(an); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(largo * k * .5, -ancho * k * 1.5 + curva * k, largo * k, curva * k); g.quadraticCurveTo(largo * k * .5, ancho * k * .4 + curva * k * .5, 0, ancho * k); g.closePath(); g.fillStyle = color; g.fill(); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; g.stroke(); g.restore(); };
+        for (const [t, an] of [[.25, -1], [.45, .9], [.62, -.8]]) filo(largo * t, curva * t * t, .3, an);
+        filo(0, 0, 1, 0);
+      });
+      for (let j = 0; j < 46; j++) zarza(mancha, r() * L, r() * L, -.75 + (r() - .5) * 1.1 + (r() < .5 ? Math.PI : 0), 110 + r() * 90, 13 + r() * 8, (r() - .5) * 60);
+      for (let j = 0; j < 60 * cuanto; j++) zarza(viva, r() * L, r() * L, -.75 + (r() - .5) * 1.4 + (r() < .5 ? Math.PI : 0), 70 + r() * 70, 8 + r() * 5, (r() - .5) * 50);
+    },
+  };
+  const fondo = (f, semilla) => { if (!f[4]) return camuflaje(f, semilla); const [c, g] = lienzo(L, L), r = azar(semilla); PATRONES[f[4]](g, r, f); gasta(g, r); return c; };
   return { siluetas: Object.fromEntries(Object.entries(hojasF).map(([eq, [c]]) => [eq, c.toDataURL('image/webp', 1)])),
-    fondos: Object.fromEntries(Object.entries(F).map(([eq, f], k) => [eq, camuflaje(f, k * 7919 + 41).toDataURL('image/webp', .6)])) };
-}, { lista, imagenes, F: FACCIONES, N, COLS, CELDAS, C });
+    fondos: Object.fromEntries(Object.entries(F).map(([eq, f], k) => [eq, fondo(f, k * 7919 + 41).toDataURL('image/webp', .6)])) };
+}, { lista, imagenes, F: process.argv.includes('--reservados') ? { ...FACCIONES, ...RESERVADOS } : FACCIONES, N, COLS, CELDAS, C });
 await nav.close();
 
-const DIR = path.join(RAIZ, 'public/iconos'), hojas = {}, urls = {};
+const DIR = path.join(RAIZ, process.argv.includes('--reservados') ? 'cache/iconos-reservados' : 'public/iconos'), hojas = {}, urls = {};
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 const guarda = (nombre, u) => {
   const datos = Buffer.from(u.split(',')[1], 'base64');
@@ -174,7 +231,7 @@ for (const [eq, u] of Object.entries(siluetas)) {
   console.log(eq, cuantos[eq] + 1, 'siluetas ·', peso);
 }
 for (const [eq, u] of Object.entries(fondos)) { const [url, peso] = guarda('fondo-' + eq, u); urls[eq] = url; console.log('fondo-' + eq, '·', peso); }
-fs.writeFileSync(path.join(RAIZ, 'src/data/ardides-sprites.js'), `// Generado por scripts/ardides-sprites.mjs: la hoja de siluetas y el fondo de cada facción (public/iconos) y el lugar de cada
+if (!process.argv.includes('--reservados')) fs.writeFileSync(path.join(RAIZ, 'src/data/ardides-sprites.js'), `// Generado por scripts/ardides-sprites.mjs: la hoja de siluetas y el fondo de cada facción (public/iconos) y el lugar de cada
 // icono en su hoja (no editar a mano). «comunes»: lo que comparten varias facciones.
 export const COLUMNAS = ${COLS};
 export const CELDAS = ${CELDAS};   // el fondo mide CELDAS x CELDAS iconos
