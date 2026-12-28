@@ -103,7 +103,7 @@ async function repeticionDeMando(team, dados, exito, die, titulo, quien, context
   if (!gastarRepeticionGratis(team)) tray.cp[team] -= 1;
   logLine(T.repeticion.log(TEAMNAME[team], antes, dados[i]));
   if (!esDeLaIA(team)) await celebrarRelanzo({ titulo: T.repeticion.nombre, quien, antes: previos, dados, cuales: [i], exito, critico });
-  return true;
+  return i + 1;   // qué dado fue (desde 1): un dado no se repite dos veces
 }
 // Incesante, Equilibrada o Implacable: el jugador ve su tirada y elige qué repite (roll.porRepetir, de rollAttack con manual).
 // true si cambió algún dado: quien llama vuelve a contar los éxitos.
@@ -710,10 +710,10 @@ export function doFight(opts = {}) {
         const p = est.pools[k], q = est.pools[1 - k], rival = k === 0 ? b : a;
         const ctx = T.repeticion.ctxCombate(p.crit, p.w.dmgC, p.norm, p.w.dmgN, est.vida[k].wounds,
           rival.name, q.crit, q.w.dmgC, q.norm, q.w.dmgN, est.vida[1 - k].wounds);
-        if (await repeticionDeMando(op.team, roll.dice, v => v !== 1 && (v >= cd || v >= hit), die, T.repeticion.combate, op.name, ctx, false, fijosC[k]))
-          reclasificar(k, roll, hit, w);
+        const mando = await repeticionDeMando(op.team, roll.dice, v => v !== 1 && (v >= cd || v >= hit), die, T.repeticion.combate, op.name, ctx, false, fijosC[k]);
+        if (mando) reclasificar(k, roll, hit, w);
         if (aplicarSellos(op, roll.dice, hit, w.rules)) reclasificar(k, roll, hit, w);   // Sellos de pureza
-        if (await ventanaCombateFellgor(op, k, roll, hit, w, die)) reclasificar(k, roll, hit, w);   // Temperamento violento, Emboscada, Marcas sangrantes
+        if (await ventanaCombateFellgor(op, k, roll, hit, w, die, new Set([...(roll.repetidos || []), ...(fijosC[k] || []), ...(mando ? [mando - 1] : [])]))) reclasificar(k, roll, hit, w);   // Temperamento violento, Emboscada, Marcas sangrantes
       }
       await ventanaArdides('combatir', { a, b, est, die });      // Asalto de choque
       await filosGiratorios(est, a, b);                      // Filos giratorios (Flujogrey)

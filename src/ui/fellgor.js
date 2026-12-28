@@ -160,10 +160,11 @@ export function textoPasosFellgor(pasos, a, b) {
 /* ---------- ventanas en un combate (solo fuera de línea) ----------
  * Después de tirar los dados de ataque, en este orden: Temperamento violento (repetir todos), Emboscada (guardar un éxito normal
  * como crítico) y Marcas sangrantes (equipo: 1 de daño para repetir un dado). `roll.dice` cambia en el
- * lugar; devuelve true si cambió algo (el llamador vuelve a clasificar). k: 0 atacante, 1 defensor. */
+ * lugar; devuelve true si cambió algo (el llamador vuelve a clasificar). k: 0 atacante, 1 defensor. ya: los dados ya repetidos o
+ * sustituidos, que no se vuelven a repetir (comentario de reglas del equipo). */
 const si_no = (titulo, quien, texto, si) => elegirOpcion({ titulo, quien, texto, porDefecto: 'no',
   opciones: [{ id: 'si', etiqueta: si }, { id: 'no', etiqueta: T.fellgor.no }] });
-export async function ventanaCombateFellgor(op, k, roll, hit, w, die) {
+export async function ventanaCombateFellgor(op, k, roll, hit, w, die, ya = new Set()) {
   if (!tray || !esFellgor(op) || !op.alive || esIA(op.team)) return false;
   const F = T.fellgor;
   let cambio = false;
@@ -173,8 +174,8 @@ export async function ventanaCombateFellgor(op, k, roll, hit, w, die) {
     const c = roll.dice.filter(v => v !== 1 && v >= cd).length, n = roll.dice.filter(v => exito(v) && v < cd).length;
     return `${F.tusDados(roll.dice, hit, c, n)} ${texto}`;
   };
-  if (activo(op.team, ARDID_F.violento) && roll.dice.length && await si_no(ARDID_F.violento, op.name, conDados(F.violentoTexto), F.violentoSi) === 'si') {
-    roll.dice = roll.dice.map(() => die());
+  if (activo(op.team, ARDID_F.violento) && roll.dice.some((v, i) => !ya.has(i)) && await si_no(ARDID_F.violento, op.name, conDados(F.violentoTexto), F.violentoSi) === 'si') {
+    roll.dice = roll.dice.map((v, i) => ya.has(i) ? v : die()); roll.dice.forEach((v, i) => ya.add(i));
     registro(F.violentoLog(op.name)); cambio = true;
   }
   if (k === 0 && activo(op.team, ARDID_F.emboscada) && !op.furia && op.embAct === (op.activaciones || 0)) {
@@ -184,7 +185,7 @@ export async function ventanaCombateFellgor(op, k, roll, hit, w, die) {
     }
   }
   if (equipo(op.team, 'marcas') && !(tray.marcas && tray.marcas[op.team] === tray.tp)) {
-    const fallo = roll.dice.findIndex(v => !exito(v));
+    const fallo = roll.dice.findIndex((v, i) => !exito(v) && !ya.has(i));
     if (fallo >= 0 && await si_no(F.marcasTitulo, op.name, conDados(F.marcasTexto), F.marcasSi) === 'si') {
       tray.marcas = tray.marcas || [null, null]; tray.marcas[op.team] = tray.tp;
       danarAgente(op, 1, die);

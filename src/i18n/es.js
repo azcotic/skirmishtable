@@ -2029,7 +2029,7 @@ export const T = {
     tusDados: (dados, hit, c, n) => { const f = dados.length - c - n;
       return `Tus dados: ${dados.join(' · ')} (impactas con ${hit}+) → ${c} ${c === 1 ? 'crítico' : 'críticos'}, ` +
         `${n} ${n === 1 ? 'normal' : 'normales'}, ${f} ${f === 1 ? 'fallo' : 'fallos'}.`; },
-    violentoTexto: 'Temperamento violento: repite todos tus dados de ataque (no puedes repetir solo algunos).',
+    violentoTexto: 'Temperamento violento: repite todos tus dados de ataque (no puedes repetir solo algunos). Los que ya repetiste se quedan como están.',
     violentoSi: 'Repetir todos los dados',
     violentoLog: n => `Temperamento violento: ${n} repite todos sus dados de ataque.`,
     emboscadaTexto: 'Emboscada: este agente está emboscado. Puedes guardar un éxito normal como crítico.',
