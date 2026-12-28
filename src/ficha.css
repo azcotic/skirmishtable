@@ -293,13 +293,29 @@ body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
 .pl-b { flex: 1 1 0; min-height: 60px; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 2px solid transparent; border-radius: 0; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; background: none; font: 800 21px/1 "Big Shoulders", sans-serif; text-transform: uppercase; color: #ecc98a; cursor: pointer; }
 .pl-b small { font: 600 14.5px/1 "Big Shoulders", sans-serif; text-transform: none; } .pl-b.oro { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; } .pl-b:disabled { filter: grayscale(.8) brightness(.6); cursor: default; } .pl-b:active:not(:disabled) { transform: translateY(2px); }
 .pl-fig .ec-baja { bottom: 26%; font-size: 40px; }
+/* las habilidades de cada uno: su icono, la etiqueta que las explica y cómo se encienden al actuar */
+.pl-habs { display: flex; gap: 3px; width: max-content; max-width: 100%; }
+.pelea .pl-hab { position: relative; flex: 0 1 44px; display: grid; place-items: center; width: 44px; height: 44px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: #ffe08a; cursor: help; touch-action: none; font: 800 17px/1 "Big Shoulders", sans-serif; }
+.pl-hab .sprite, .pl-hab .pl-ico { width: 100%; height: auto; aspect-ratio: 1; margin: 0; } .pl-invoca .sprite { width: 100%; height: 100%; margin: 0; }
+.pelea.terminada .pl-dados { display: none; }
+.pl-ico { display: grid; place-items: center; width: 100%; height: 100%; box-sizing: border-box; background: #10191a; border: 2px solid #8a6a2c; } .pl-ico svg { width: 64%; height: 64%; }
+.pelea .pl-hab.mas { background: #10191a; border: 2px solid #8a6a2c; }
+.pl-hab.abierta { outline: 2px solid #fff3c4; outline-offset: 1px; } .pl-hab.gastada { filter: grayscale(.9) brightness(.55); }
+.pl-hab.actua { z-index: 7; filter: none; animation: pl-late .38s ease-in-out infinite alternate; }
+@keyframes pl-late { from { box-shadow: 0 0 0 2px #ffd77a, 0 0 8px #ffd77a; transform: none; } to { box-shadow: 0 0 0 3px #fff3c4, 0 0 22px #ffb52e; transform: scale(1.14); } }
+.pl-invoca { position: absolute; z-index: 9; left: 50%; top: 12%; width: 84px; height: 84px; margin-left: -42px; pointer-events: none; color: #ffe08a; filter: drop-shadow(0 0 14px #ffb52e); } .pl-invoca.no { filter: grayscale(.8) brightness(.8); }
+.pelea .pl-tirado { position: absolute; z-index: 10; left: 50%; top: calc(12% + 74px); width: 62px; height: 62px; margin-left: -31px; padding: 10px; background: linear-gradient(#fff6de, #d8c79a); box-shadow: 0 4px 0 #7d6b3f, 0 8px 16px rgba(0, 0, 0, .7); pointer-events: none; } .pelea .pl-tirado i { width: 11px; height: 11px; }
+.pelea .pl-tirado.logra { background: linear-gradient(#a9f2b4, #3f9a58); box-shadow: 0 4px 0 #1d5230, 0 0 24px #5fe08a; } .pelea .pl-tirado.falla { background: linear-gradient(#b9b4a8, #77736a); box-shadow: 0 4px 0 #44413a; }
+.pl-tip { position: absolute; z-index: 20; width: max-content; max-width: min(300px, calc(100% - 16px)); max-height: 60%; overflow-y: auto; box-sizing: border-box; padding: 9px 12px; background: rgba(10, 8, 5, .97); border: 1px solid #c8942f; box-shadow: 0 6px 18px rgba(0, 0, 0, .75); font: 500 15px/1.3 "Big Shoulders", sans-serif; color: #efe6d2; touch-action: pan-y; }
+.pl-tip[hidden] { display: none; } .pl-tip p { margin: 0; } .pl-tip p + p { margin-top: 8px; } .pl-tip b { display: block; font-weight: 800; font-size: 17px; text-transform: uppercase; color: #ffd77a; }
+@media (prefers-reduced-motion: reduce) { .pl-hab.actua { animation: none; box-shadow: 0 0 0 3px #fff3c4; } }
 @media (orientation: portrait) and (max-height: 700px) { .pelea .pl-dado { width: 42px; height: 42px; padding: 6px; } .pelea .pl-dado i { width: 7px; height: 7px; } .pl-mano { gap: 5px; } .pl-dados { gap: 7px; } .pl-b { min-height: 52px; } .pl-banda { min-height: 54px; } }
 /* acostado y escritorio: tú a la izquierda, él a la derecha y la banda debajo de los dos */
 @media (orientation: landscape) {
   .pelea { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; }
   .pl-mitad.ali { grid-area: 1 / 1; } .pl-mitad.ene { grid-area: 1 / 2; } .pl-banda { grid-area: 2 / 1 / 3 / 3; min-height: 46px; padding: 6px 14px; } .pl-pie { grid-area: 3 / 1 / 4 / 3; justify-content: center; } .pl-b { max-width: 300px; min-height: 48px; }
   .pl-mitad.ali header { bottom: auto; top: 0; } .pl-mitad.ali .pl-fig, .pl-mitad.ene .pl-fig { top: 60px; bottom: 4px; } .pl-mitad.ali .pl-fig { left: auto; right: 0; } .pl-mitad.ene .pl-fig { right: auto; left: 0; }
-  .pl-mitad.ali .pl-mano { bottom: auto; top: 74px; right: auto; left: 14px; } .pl-mitad.ene .pl-mano { left: auto; right: 12px; } .pl-mitad.ene .pl-dados { justify-content: flex-end; } .pl-mitad.ene .pl-mano small { text-align: right; }
+  .pl-mitad.ali .pl-mano { bottom: auto; top: 74px; right: auto; left: 14px; } .pl-mitad.ene .pl-mano { left: auto; right: 12px; } .pl-mitad.ene .pl-dados { justify-content: flex-end; } .pl-mitad.ene .pl-habs { align-self: flex-end; } .pl-mitad.ene .pl-mano small { text-align: right; }
 }
 
 .ec-eti small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; font: 600 14px/1.1 "Big Shoulders", sans-serif; letter-spacing: 0; text-transform: none; color: #cfc4aa; }
@@ -377,4 +393,4 @@ dialog.tirada .tdeq { margin: 8px 0 2px; font: 600 15px/1.2 "Big Shoulders", san
 .parpadea { animation: parpadea 1.4s steps(2) infinite; } @keyframes parpadea { to { opacity: .15; } } @media (prefers-reduced-motion: reduce) { .parpadea { animation: none; } }
 @media (orientation: landscape) { .acciones.especial:has(.ob-carta) { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, 78px); grid-template-rows: none; grid-auto-rows: 84px; width: auto; } .mando .acciones.especial .ob-carta, .mando .acciones.especial .ob-fuera { height: auto; } }
 
-.pl-asiste { margin-left: 6px; padding: 1px 6px; font: 800 13px/1.2 "Big Shoulders", sans-serif; color: #1a1004; background: #e9b54a; border-radius: 3px; }
+.pl-asiste { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 1px 6px; font: 800 13px/1.2 "Big Shoulders", sans-serif; color: #1a1004; background: #e9b54a; border-radius: 3px; }

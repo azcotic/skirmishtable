@@ -47,7 +47,7 @@ describe('ardides de tiroteo de los Ángeles de la Muerte', () => {
     expect(c.d.ardid).toBe('Asalto de choque');
     c.d.efecto({ a: am, b: en, est });
     expect(est.pools[0].w.rules).toContain('Shock');
-    est.pools[0].norm = 3; est.pools[0].crit = 0; est.pools[1].norm = 0; est.pools[1].crit = 0; est.fin = false;
+    est.pools[0].norm = 3; est.pools[0].crit = 0; est.pools[1].norm = 0; est.pools[1].crit = 0; est.fin = false; est.turno = 0;
     const antes = en.wounds, dn = est.pools[0].w.dmgN;
     aplicarCombate(est, { tipo: 'golpe', con: 'norm' });
     expect(est.vida[1].wounds).toBe(antes - Math.min(7, dn + 1));

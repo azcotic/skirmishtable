@@ -64,6 +64,7 @@ ajustesCombate.push(est => {
     const op = est.ops && est.ops[i], q = est.pools[1 - i];
     if (!esCG(op) || !vigentePI(op.resguardo) || q.crit + q.norm === 0) continue;
     if (q.crit > 0) q.crit--; else q.norm--;
+    (est.resguardo = est.resguardo || [false, false])[i] = true;   // para el duelo en pantalla
     h.registro(C().resguardoCombate(op.name));
   }
 });

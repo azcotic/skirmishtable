@@ -4,7 +4,8 @@
  * y vibra según el arma; el que cae grita y se deshace. Al final se queda el resultado hasta que el jugador lo cierra.
  *
  * Aquí no se decide ninguna regla: panels.js da las opciones (opcionesCombate), aplica el dado (aplicarCombate) y pasa los pasos
- * que ocurrieron. Si algo falla al dibujar, panels.js sigue con la tarjeta de siempre (tirada.js, elegirCombate).
+ * que ocurrieron. Las habilidades de los dos van como iconos bajo sus dados (duelo-habilidades.js): al tocarlas dicen qué hacen y, cuando
+ * actúan, se encienden y la banda cuenta qué pasó. Si algo falla al dibujar, panels.js sigue con la tarjeta de siempre (tirada.js, elegirCombate).
  */
 import { T } from '../i18n/es.js';
 import { esAliado } from '../config.js';
@@ -13,6 +14,7 @@ import { retrato } from '../view3d/units.js';
 import { emblemaDe } from './facciones.js';
 import { escenaAbierta } from './animar.js';
 import { cargarFx, crearFx, cuerpoDe, efectoDeArma } from './fx-canvas.js';
+import { habilidadesDuelo } from './duelo-habilidades.js';
 import { sonar } from './sonido.js';
 import { vibrar } from './tacto.js';
 
@@ -35,19 +37,24 @@ export function abrirPelea({ est, ops }) {
   const abajo = esAliado(ops[0].team) || !esAliado(ops[1].team) ? 0 : 1;
   const arma = w.map(x => efectoDeArma(x.name, "fight")), cuerpo = ops.map(o => cuerpoDe(emblemaDe((KINDS[o.kind] || {}).comando), o.name));
   raiz.id = "pelea"; raiz.className = "pelea"; raiz.setAttribute("role", "dialog"); raiz.setAttribute("aria-label", P.titulo);
+  // sus habilidades: caben MAX iconos; si hay más, el último es «+N» y las cuenta todas juntas
+  const H = [0, 1].map(k => { try { return habilidadesDuelo(est, k, ops); } catch (e) { console.warn("SkirmishTable: habilidades del duelo:", e); return []; } });
+  const MAX = 4, aLaVista = k => H[k].length > MAX ? H[k].slice(0, MAX - 1) : H[k];
+  const iconos = k => !H[k].length ? "" : `<div class="pl-habs">${aLaVista(k).map(h => `<button type="button" class="pl-hab" data-hab="${esc(h.id)}" aria-label="${esc(P.verHab(h.nombre))}">${h.icono}</button>`).join("")}` +
+    (H[k].length > MAX ? `<button type="button" class="pl-hab mas" data-hab="+" aria-label="${esc(P.masHab(H[k].length - MAX + 1))}">+${H[k].length - MAX + 1}</button>` : "") + "</div>";
   const mitad = k => {
     const o = ops[k], r = retrato(o);
     return `<section class="pl-mitad ${k === abajo ? "ali" : "ene"}" data-k="${k}"><header><div><b>${esc(o.name)}</b><span><i></i></span></div><strong></strong></header>` +
       `<div class="pl-fig"><span class="pl-ped"></span>${r ? `<img src="${esc(r)}" alt="" draggable="false">` : `<em>${esc(o.id)}</em>`}</div>` +
-      `<div class="pl-mano"><small>${esc(w[k].name)}${w[k].asiste ? ` <b class="pl-asiste">${esc(P.asiste(w[k].asiste))}</b>` : ""}</small><div class="pl-dados"></div></div></section>`;
+      `<div class="pl-mano"><small>${esc(w[k].name)}${w[k].asiste ? ` <b class="pl-asiste">${esc(P.asiste(w[k].asiste))}</b>` : ""}</small><div class="pl-dados"></div>${iconos(k)}</div></section>`;
   };
   raiz.innerHTML = `${mitad(1 - abajo)}<div class="pl-banda" aria-live="polite"><b></b><span></span></div>${mitad(abajo)}` +
-    `<footer class="pl-pie oculto"><button class="pl-b oro" data-b="golpe"></button><button class="pl-b" data-b="bloqueo"></button></footer>`;
+    `<footer class="pl-pie oculto"><button class="pl-b oro" data-b="golpe"></button><button class="pl-b" data-b="bloqueo"></button></footer><div class="pl-tip" role="tooltip" hidden></div>`;
   document.body.appendChild(raiz); document.body.classList.add("en-pelea"); escenaAbierta(true);
   const q = s => raiz.querySelector(s), M = [0, 1].map(k => q(`.pl-mitad[data-k="${k}"]`)), fig = M.map(m => m.querySelector(".pl-fig")), img = M.map(m => m.querySelector("img"));
   const caja = M.map(m => m.querySelector(".pl-dados")), pie = q(".pl-pie"), bot = { golpe: q('[data-b="golpe"]'), bloqueo: q('[data-b="bloqueo"]') };
-  const fx = crearFx(raiz);
-  cargarFx([...arma.map(a => a.fx), ...cuerpo.map(c => c.sangre), ...cuerpo.map(c => c.extra).filter(Boolean), "chispas", "humo", "rayos"]);
+  const fx = crearFx(raiz), soltarTip = ponerTips();
+  cargarFx([...arma.map(a => a.fx), ...cuerpo.map(c => c.sangre), ...cuerpo.map(c => c.extra).filter(Boolean), "chispas", "humo", "rayos", ...(H.flat().some(h => h.id === "acida") ? ["icor"] : [])]);
 
   const decir = (t, s = "", cls = "") => { const b = q(".pl-banda"); b.className = "pl-banda " + cls; b.firstChild.textContent = t; b.lastChild.textContent = s; };
   const vida = k => {
@@ -57,6 +64,98 @@ export function abrirPelea({ est, ops }) {
   vida(0); vida(1);
   const vivos = (k, tipo) => [...caja[k].children].filter(d => !d.dataset.ido && (!tipo || d.dataset.tipo === tipo));
   const temblar = f => { if (!reducido()) raiz.animate([{ transform: "none" }, { transform: `translate(${f}px,${-f * .6}px)` }, { transform: `translate(${-f * .8}px,${f * .5}px)` }, { transform: `translate(${f * .4}px,${f * .3}px)` }, { transform: "none" }], { duration: 230 }); };
+
+  /* ---------- las habilidades ---------- */
+  // tocar un icono (o pasarle el ratón) explica qué hace; se va al tocar otra cosa
+  function ponerTips() {
+    const tip = q(".pl-tip"); let de = null;
+    const cerrar = () => { tip.hidden = true; if (de) de.classList.remove("abierta"); de = null; };
+    const abrir = b => {
+      const k = +b.closest(".pl-mitad").dataset.k, lista = b.dataset.hab === "+" ? H[k].slice(MAX - 1) : H[k].filter(h => h.id === b.dataset.hab);
+      cerrar(); de = b; b.classList.add("abierta");
+      tip.innerHTML = lista.map(h => `<p><b>${esc(h.nombre)}</b>${esc(h.texto)}</p>`).join(""); tip.hidden = false;
+      const f = raiz.getBoundingClientRect(), r = b.getBoundingClientRect(), arriba = r.top - f.top - tip.offsetHeight - 8;
+      tip.style.left = Math.max(8, Math.min(f.width - tip.offsetWidth - 8, r.left - f.left + r.width / 2 - tip.offsetWidth / 2)) + "px";
+      tip.style.top = Math.max(8, arriba >= 8 ? arriba : Math.min(f.height - tip.offsetHeight - 8, r.bottom - f.top + 8)) + "px";
+    };
+    raiz.addEventListener("click", ev => {
+      const b = ev.target.closest(".pl-hab");
+      if (!b) return; if (b === de && ev.pointerType !== "mouse") cerrar(); else abrir(b);
+    });
+    raiz.addEventListener("pointerdown", ev => { if (!ev.target.closest(".pl-hab")) cerrar(); });
+    raiz.addEventListener("pointerover", ev => { const b = ev.pointerType === "mouse" && ev.target.closest(".pl-hab"); if (b && b !== de) abrir(b); });
+    raiz.addEventListener("pointerout", ev => { if (ev.pointerType === "mouse" && ev.target.closest(".pl-hab")) cerrar(); });
+    return cerrar;
+  }
+  // un dado que se lanza sobre la figura del agente k: cae girando, rebota, cambia de cara y se queda en la suya; brilla si lo logra
+  let RUEDA = 900;
+  const vistas = new Set();   // la segunda vez que actúa la misma, va más rápido
+  async function rodar(k, { v, ok }, ms, dura = RUEDA) {
+    const d = nuevoDado(1 + Math.floor(Math.random() * 6), "norm", k), lado = k === abajo ? 1 : -1, quieto = reducido();
+    d.className = "mdie pl-dado pl-tirado"; d.tabIndex = -1; fig[k].appendChild(d);
+    sonar("dados"); vibrar(12);
+    if (!quieto) {
+      let cara = +d.dataset.f;
+      const caras = setInterval(() => { d.dataset.f = cara = 1 + (cara + Math.floor(Math.random() * 5)) % 6; }, 75);
+      setTimeout(() => { clearInterval(caras); d.dataset.f = v; }, dura * .72);
+      await mover(d, [{ transform: `translate(${lado * 120}px,-130px) rotate(${lado * -620}deg) scale(.6)`, opacity: 0, easing: "cubic-bezier(.4,0,.9,.6)" }, { transform: `translate(${lado * 46}px,10px) rotate(${lado * -300}deg)`, opacity: 1, offset: .38, easing: "cubic-bezier(.2,.7,.6,1)" },
+        { transform: `translate(${lado * 22}px,-44px) rotate(${lado * -130}deg)`, offset: .58, easing: "cubic-bezier(.4,0,.9,.6)" }, { transform: `translate(${lado * 6}px,4px) rotate(${lado * -14}deg)`, offset: .8 }, { transform: "none", opacity: 1 }], { duration: dura, easing: "linear" });
+    }
+    d.dataset.f = v; d.setAttribute("aria-label", T.pelea.dado(v, ok ? "norm" : "miss")); d.classList.add(ok ? "logra" : "falla"); vibrar(ok ? 30 : 10);
+    mover(d, [{ transform: "none" }, { transform: ok ? "scale(1.3)" : "scale(.94)", offset: .3 }, { transform: "none" }], { duration: 260 });
+    setTimeout(() => mover(d, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).then(() => d.remove()), Math.max(500, ms - 200));
+  }
+  // una habilidad del agente k actúa: su icono se enciende, sale grande sobre su figura y la banda dice qué pasó
+  const UNA_VEZ = new Set(["aura", "quetzl", "semilla", "maestria", "hojas", "Shock", "Sensory", "resguardo"]);
+  // tira: { antes, dados: [{ v, ok, de }] } si depende de dados: ruedan sobre la figura de cada cual antes de saberse qué pasó
+  async function actua(k, id, texto, { ok = true, ms = 1150, nombre = "", tira = null } = {}) {
+    const h = H[k].find(x => x.id === id), b = M[k].querySelector(`[data-hab="${CSS.escape(id)}"]`) || M[k].querySelector('[data-hab="+"]');
+    const repite = vistas.has(k + id); vistas.add(k + id); RUEDA = repite ? 620 : 900; if (repite) ms = Math.round(ms * .68);
+    soltarTip(); decir(h ? h.nombre : nombre, tira ? tira.antes : texto, k === abajo ? "mio" : "suyo");
+    if (b) {
+      b.classList.add("actua"); setTimeout(() => b.classList.remove("actua"), ms + (tira ? RUEDA : 0));
+      if (UNA_VEZ.has(id) && b.dataset.hab === id) b.classList.add("gastada");
+    }
+    if (h) {
+      const s = document.createElement("span"); s.className = "pl-invoca" + (ok || tira ? "" : " no"); s.innerHTML = h.icono; fig[k].appendChild(s);
+      s.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.15)", offset: .18 }, { opacity: 1, transform: "scale(1)", offset: .75 }, { opacity: 0, transform: "scale(1.1) translateY(-14px)" }], { duration: ms + (tira ? RUEDA : 0), easing: "ease-out" }).finished.catch(() => {}).then(() => s.remove());
+    }
+    if (tira) { await Promise.all(tira.dados.map(d => rodar(d.de === undefined ? k : d.de, d, ms))); q(".pl-banda").lastChild.textContent = texto; }
+    await dormir(ok ? 330 : 120);
+    return () => dormir(Math.max(200, ms - 330));   // lo que queda para leerla
+  }
+  // el daño que hace una habilidad (no un dado) al agente k
+  async function herir(k, dmg, { efecto = cuerpo[k].sangre, son = "sangre", color = "#ff6a4a", semilla = null, furia = null } = {}) {
+    const c = fx.centro(fig[k]), tam = Math.max(c.w, c.h);
+    fx.sprite(efecto, { x: c.x, y: c.y, tam: tam * 1.05, ms: 800, espejo: k !== abajo }); sonar(son); vibrar([35, 25, 50]);
+    fx.texto("−" + dmg, { x: c.x, y: c.y - c.h * .16, tam: 70, demora: 60, ms: 1100, color });
+    if (img[k]) mover(img[k], [{ filter: "brightness(2.4) saturate(0)" }, { filter: "brightness(1)" }], { duration: 220 });
+    temblar(6); vida(k);
+    if (semilla) { await dormir(350); await renacer(k, semilla); }
+    if (furia) await (await actua(k, "furia", furia === "gana" ? P.pasa.furiaGana(ops[k].name) : P.pasa.furiaCae(ops[k].name)))();
+    if (est.vida[k].alive === false && !fig[k].dataset.fuera) await morir(k, k === abajo ? -1 : 1, c, tam * 1.4);
+  }
+  // Sangre ácida: brota de quien recibió el golpe (r) y, si sale 5+, salta hasta quien lo dio (k)
+  async function salpicar(k, r, { v, ok, semilla, furia }) {
+    const fin = await actua(r, "acida", P.pasa.acida(ops[k].name, v, ok), { ok, ms: ok ? 1500 : 1100, tira: { antes: P.tira(5), dados: [{ v, ok }] } });
+    const de = fx.centro(fig[r]), a = fx.centro(fig[k]);
+    if (ok) {
+      sonar("acido");
+      for (const [i, e] of [[0, .62], [1, .5], [2, .38]]) fx.sprite("icor", { x: de.x + (i - 1) * 18, y: de.y, vx: (a.x - de.x) / .34, vy: (a.y - de.y) / .34, tam: Math.max(de.w, de.h) * e, ms: 340, demora: i * 45, desde: 2 });
+      await dormir(320); await herir(k, 1, { efecto: "icor", son: "acido", color: "#b6f04a", semilla, furia });
+    }
+    await fin();
+  }
+  // Semilla de renacimiento (tira 1D6) o Rudo veterano (sin tirar)
+  const renacer = async (k, { dado, ok }) => (await actua(k, "semilla", P.pasa.semilla(ops[k].name, dado, ok), { ok, tira: dado === null ? null : { antes: P.tira(4), dados: [{ v: dado, ok }] } }))();
+  // lo que ocurre al terminar de luchar (Mordisco, Luchadores salvajes, ¿Ez lo mejor…?, Cazacabezas)
+  async function despues(p) {
+    const k = p.quien, r = 1 - k, n = ops[r].name;
+    if (p.tipo === "cazacabezas") { const fin = await actua(k, "Headhunter", P.pasa.caza(p.d3, p.curadas), { tira: { antes: P.tiraD3, dados: [{ v: p.d3, ok: true }] } }); vida(k); return fin(); }
+    const fin = await actua(k, p.tipo, p.tipo === "mordisco" ? P.pasa.remate(n, p.dado, p.dmg) : P.pasa.dano(n, p.dmg), { ok: p.dmg > 0, ms: 1400, tira: { antes: p.tipo === "mordisco" ? P.tira(5) : P.tiraD3, dados: [{ v: p.tipo === "mordisco" ? p.dado : Math.ceil(p.dado / 2), ok: p.dmg > 0 }] } });
+    if (p.dmg > 0) await herir(r, p.dmg, { semilla: p.semilla });
+    await fin();
+  }
 
   /* ---------- la entrada: chocan miradas y caen los dados; los fallos se van ---------- */
   function caras(k) {   // los éxitos que quedaron tras las reglas, con los valores de la tirada
@@ -79,6 +178,7 @@ export function abrirPelea({ est, ops }) {
     }
     await dormir(950);
     await Promise.all(fallos.map(d => mover(d, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.4)" }], { duration: 260 }).then(() => d.remove())));
+    if (est.resguardo) for (const k of [0, 1]) if (est.resguardo[k]) await (await actua(k, "resguardo", P.pasa.resguardo(ops[1 - k].name)))();
   }
 
   /* ---------- tu turno ---------- */
@@ -173,6 +273,19 @@ export function abrirPelea({ est, ops }) {
   }
 
   async function golpear(k, paso, dado) {
+    const r = 1 - k, yo = ops[k].name, otro = ops[r].name;
+    if (paso.maestria || paso.sensorial) await actua(k, paso.maestria ? "maestria" : "Sensory", P.pasa.otroGolpe(yo));
+    const luego = async (q, id, t, op) => (await actua(q, id, t, op))();
+    // las que cambian el daño de este golpe van antes de que caiga; las demás, después
+    for (const id of ["baja", "quetzl"]) if (paso[id]) await luego(r, id, P.pasa.menos(otro, paso[id] === true ? 1 : paso[id]));
+    if (paso.asqueroso) { const { v, min, ok } = paso.asqueroso; await luego(r, "asqueroso", v === null ? P.pasa.menos(otro, 1) : P.pasa.resiste(otro, v, min, ok), { ok, tira: v === null ? null : { antes: P.tira(min), dados: [{ v, ok }] } }); }
+    if (paso.machaca) await luego(k, "Crush*", P.pasa.machaca(paso.machaca.yo, paso.machaca.rival, paso.machaca.mas), { ok: paso.machaca.mas > 0, tira: { antes: P.tiranDos, dados: [{ v: paso.machaca.yo - (paso.machaca.bono || 0), ok: paso.machaca.mas > 0 }, { v: paso.machaca.rival, ok: !paso.machaca.mas, de: r }] } });
+    await impactar(k, paso, dado);
+    if (paso.aura) await luego(r, "aura", P.pasa.aura(otro));
+    if (paso.furia) await luego(r, "furia", paso.furia === "gana" ? P.pasa.furiaGana(otro) : P.pasa.furiaCae(otro));
+    if (paso.acida) await salpicar(k, r, paso.acida);
+  }
+  async function impactar(k, paso, dado) {
     const r = 1 - k, c = fx.centro(fig[r]), yo = fx.centro(fig[k]), hacia = k === abajo ? 1 : -1, crit = paso.con === "crit", A = arma[k];
     if (dado) {   // embiste: toma impulso, se le echa encima y vuelve
       const dx = c.x - yo.x, dy = c.y - yo.y;
@@ -199,13 +312,14 @@ export function abrirPelea({ est, ops }) {
       fx.sprite("chispas", { x: c.x, y: c.y, tam: tam * .6 });
       fx.texto(paso.aura ? P.ignorado : P.sinDano, { x: c.x, y: c.y, tam: 36, color: "#cfc4aa" });
     }
-    if (paso.semilla || paso.furia === "gana") fx.texto(P.resiste, { x: c.x, y: c.y + c.h * .25, tam: 40, color: "#ffd77a", demora: 260, ms: 1300 });
+    if (paso.semilla) { await dormir(350); await renacer(r, paso.semilla); }
+    if (paso.furia === "gana" || (paso.semilla && paso.semilla.ok)) fx.texto(P.resiste, { x: c.x, y: c.y + c.h * .25, tam: 40, color: "#ffd77a", ms: 1300 });
     if (muere) return morir(r, hacia, c, tam);
     await dormir(crit ? 620 : 500);
     if (paso.choque) {   // Choque: se lleva también un éxito del rival
       const d = vivos(r, "norm")[0] || vivos(r)[0];
       if (d) {
-        decir(P.choque, "", k === abajo ? "mio" : "suyo");
+        await actua(k, "Shock", P.pasa.choque(ops[r].name), { nombre: P.choque });
         const x = fx.centro(d);
         fx.sprite("rayos", { x: x.x, y: x.y, tam: 150, ms: 420 }); fx.romper(x.x, x.y, color(d)); sonar("acero"); vibrar(30); gastar(d);
         await dormir(420);
@@ -227,7 +341,9 @@ export function abrirPelea({ est, ops }) {
     await dormir(420);
   }
   async function bloquear(k, paso, dado, contra) {
-    const r = 1 - k, caen = [];
+    const r = 1 - k, caen = [], dos = [].concat(paso.contra).length > 1;
+    if (paso.hojas) await actua(k, "hojas", P.pasa.hojas); else if (dos) await actua(k, "Shield*", P.pasa.dos);
+    else if (paso.con === "norm" && paso.contra === "crit") await actua(k, "duelista", P.pasa.duelista);
     for (const [i, t] of [].concat(paso.contra).entries()) { const d = i === 0 && contra && !contra.dataset.ido ? contra : vivos(r, t).find(x => !caen.includes(x)); if (d) caen.push(d); }
     const a = fx.centro(caen[0] || caja[r]);
     if (dado) await volar(dado, a);
@@ -254,8 +370,9 @@ export function abrirPelea({ est, ops }) {
     async mostrar(pasos, eleccion) {
       let e = eleccion || {};
       for (const p of pasos) {
+        if (p.tipo !== "golpe" && p.tipo !== "bloqueo") { await despues(p); continue; }
         const d = e.dado && !e.dado.dataset.ido ? e.dado : vivos(p.quien, p.con)[0];
-        if (p.tipo === "golpe") await golpear(p.quien, p, d); else if (p.tipo === "bloqueo") await bloquear(p.quien, p, d, e.contra);
+        if (p.tipo === "golpe") await golpear(p.quien, p, d); else await bloquear(p.quien, p, d, e.contra);
         e = {};
       }
       // si una regla cambió los éxitos por su cuenta, los dados que sobran se van
@@ -264,6 +381,7 @@ export function abrirPelea({ est, ops }) {
     // el resultado; se queda hasta que el jugador toca Continuar
     final({ resumen, reglas = [] }) {
       for (const k of [0, 1]) { const h = ops[k].alive ? ops[k].wounds : 0; if (h !== est.vida[k].wounds) { est.vida[k].wounds = h; vida(k); } for (const d of vivos(k)) d.style.opacity = .35; }
+      raiz.classList.add("terminada");
       const b = q(".pl-banda"); b.className = "pl-banda fin";
       b.innerHTML = `${reglas.length ? `<div class="ec-reglas">${reglas.map((r, i) => `<em style="--n:${i}">${esc(r)}</em>`).join("")}</div>` : ""}<p>${resumen}</p>`;
       pie.innerHTML = `<button class="pl-b oro" data-b="seguir">${T.escenaCombate.continuar}</button>`; pie.classList.remove("oculto");

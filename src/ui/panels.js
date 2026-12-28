@@ -772,7 +772,9 @@ export function doFight(opts = {}) {
         aplicarCombate(est, op);
         await enPelea(p => p.mostrar(est.pasos.slice(hechos), jugada));
       }
+      const resueltos = est.pasos.length;
       cerrarCombate(est, die);     // lo que ocurre al terminar de luchar (Mordisco)
+      if (est.pasos.length > resueltos) await enPelea(p => p.mostrar(est.pasos.slice(resueltos)));
       r = { wa: est.wa, wb: est.wb, hitA: est.hitA, hitB: est.hitB, ra: est.ra, rb: est.rb, a: est.vida[0], b: est.vida[1], pasos: est.pasos };
     }
     const vidaAntes = [a.wounds, b.wounds], lpas = [a.apl, b.apl];   // para la escena de combate
@@ -805,9 +807,10 @@ export function doFight(opts = {}) {
     line += trasCombateMX(a, b, r); anotarAtaqueMX(a, b);   // Mántifex: Veneno, Machacar y Sangre ácida; Emboscada subterránea
     sincronizarFuria(a); sincronizarFuria(b);
     a.danoHecho = (a.danoHecho || 0) + Math.max(0, vidaAntes[1] - b.wounds); b.danoHecho = (b.danoHecho || 0) + Math.max(0, vidaAntes[0] - a.wounds);
+    const envenena = o => envenenados.includes(o) || line.includes(T.plaga.ficha(o.name)) || line.includes(T.mantifex.ficha(o.name));   // Terrotoxinas, Veneno de plaga y de los Mántifex
     const datos = { tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
-      reglas: [...new Set([...sellos([r.ra.usoRegla, ...(r.ra.notes || [])].filter(Boolean), r.wa, WPN[what.wa], r.ra.dice), ...sellos([r.rb.usoRegla, ...(r.rb.notes || [])].filter(Boolean), r.wb, WPN[what.wb], r.rb.dice), (r.pasos || []).some(p => p.choque) ? T.sellos.choque : "", aturdidos.length ? T.sellos.aturde : "", envenenados.length ? T.sellos.envenena : ""].filter(Boolean))].slice(0, 6),
-      veneno: [envenenados.includes(a), envenenados.includes(b)],
+      reglas: [...new Set([...sellos([r.ra.usoRegla, ...(r.ra.notes || [])].filter(Boolean), r.wa, WPN[what.wa], r.ra.dice), ...sellos([r.rb.usoRegla, ...(r.rb.notes || [])].filter(Boolean), r.wb, WPN[what.wb], r.rb.dice), (r.pasos || []).some(p => p.choque) ? T.sellos.choque : "", aturdidos.length ? T.sellos.aturde : "", envenena(a) || envenena(b) ? T.sellos.envenena : "", ...[0, 1].map(q => { const d = (r.pasos || []).filter(p => p.quien === q && p.acida && p.acida.ok).length; return d ? T.sellos.acida((q ? b : a).name, d) : ""; })].filter(Boolean))].slice(0, 6),
+      veneno: [envenena(a), envenena(b)],
       resumen: T.escenaCombate.combate(nombreColor(a), nombreColor(b), a.wounds, b.wounds) + (!b.alive ? T.escenaCombate.incapacitado(nombreColor(b)) : "") + (!a.alive ? T.escenaCombate.incapacitado(nombreColor(a)) : "") };
     if (pelea) { registrarAtaque({ ...datos, conEscena: true }); pelea.final(datos); }
     const escena = !!pelea || escenaCombate(datos);

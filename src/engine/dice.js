@@ -479,17 +479,23 @@ export function aplicarCombate(est, op) {
   if (op.tipo === "golpe") {
     let dmg = op.con === "crit" ? p.w.dmgC : p.w.dmgN, aura = false;
     if (p.plus1 && !p.plus1Usado) { p.plus1Usado = true; dmg = Math.max(dmg, Math.min(7, dmg + 1)); }   // Asalto de choque: +1 de daño, hasta 7
+    const bajo = {}, antesBaja = dmg;   // qué regla del rival bajó el daño de este dado: lo enseña el duelo en pantalla (src/ui/pelea.js)
     if (op.con === "norm" && est.ops) dmg = Math.max(0, dmg - bajaNormal(est.ops[1 - i], dmg));   // Estandarte del rebaño
     if (op.con === "crit" && est.ops) dmg = Math.max(0, dmg - bajaCritico(est.ops[1 - i], dmg));   // Marea de Unidad
+    if (dmg < antesBaja) bajo.baja = antesBaja - dmg;
     const rr = est.rasgos ? est.rasgos[1 - i] : {}, u = est.usado || (est.usado = {});
     // Aura de hierro: ignora el daño de un dado normal, una vez por batalla
     if (rr.aura && op.aura !== false && op.con === "norm" && dmg > 0 && !u["aura" + (1 - i)]) { u["aura" + (1 - i)] = true; dmg = 0; aura = true; }
     // Asterismo Quetzl: el primer éxito normal que daña a un Saurio o Kroxigor (por PI) inflige 1 menos
-    if (rr.quetzl && op.con === "norm" && dmg > 0 && !u["quetzl" + (1 - i)]) { u["quetzl" + (1 - i)] = true; dmg -= 1; if (rr.gastarQuetzl && est.ops) rr.gastarQuetzl(est.ops[1 - i]); }
+    if (rr.quetzl && op.con === "norm" && dmg > 0 && !u["quetzl" + (1 - i)]) { u["quetzl" + (1 - i)] = true; dmg -= 1; bajo.quetzl = true; if (rr.gastarQuetzl && est.ops) rr.gastarQuetzl(est.ops[1 - i]); }
     // Asquerosamente resistentes: un dado que inflige 3 o más contra un Marine de Plaga baja 1 con 4+ en 1D6 (Robustez enfermiza: siempre)
     const cfgAsq = rr.asqueroso && typeof rr.asqueroso === "object" ? rr.asqueroso : null;
     if (rr.asqueroso && !op.asq && dmg >= 3 && (!cfgAsq || op.con === "norm")
-      && (rr.asqueroso === "siempre" || (est.die && est.die() >= (cfgAsq ? cfgAsq.umbral : 4)))) dmg -= 1;
+      && (rr.asqueroso === "siempre" || est.die)) {
+      const v = rr.asqueroso === "siempre" ? null : est.die(), min = cfgAsq ? cfgAsq.umbral : 4, ok = v === null || v >= min;
+      if (ok) dmg -= 1;
+      bajo.asqueroso = { v, min, ok };
+    }
     if (op.menos) dmg = Math.max(0, dmg - op.menos);   // un ardid baja el daño de este dado (Todo es polvo: normal; Túnicas arcanas: crítico)
     if (op.sumar) dmg += op.sumar;                     // un ardid suma daño a este golpe (Veneno agresivo)
     if (op.mas) dmg += op.mas;                         // Furia animal
@@ -500,7 +506,7 @@ export function aplicarCombate(est, op) {
       const bono = est.ops && est.ops[1 - i].maxW <= 9 ? 1 : 0;
       let x = 0, y = 0;
       for (let k = 0; k < 20 && x === y; k++) { x = est.die() + bono; y = est.die(); }
-      machaca = { yo: x, rival: y, mas: Math.max(0, Math.min(3, x - y)) };
+      machaca = { yo: x, rival: y, bono, mas: Math.max(0, Math.min(3, x - y)) };
       dmg += machaca.mas;
     }
     const semilla = danarVida(est, 1 - i, dmg, est.die, op.con), furia = est.furiaEv || null;
@@ -512,8 +518,8 @@ export function aplicarCombate(est, op) {
     }
     // Sangre ácida (equipo de los Mántifex): cada dado que le hace daño tira 1D6; con 5+, 1 de daño a quien golpeó
     let acida = null;
-    if (rr.acida && dmg > 0 && est.die) { const v = est.die(); acida = { v, ok: v >= 5 }; if (acida.ok) { danarVida(est, i, 1); est.furiaEv = null; } }
-    est.pasos.push({ quien: i, ...op, dmg, choque, aura, ...(semilla ? { semilla } : {}), ...(furia ? { furia: furia.tipo } : {}), ...(machaca ? { machaca } : {}), ...(acida ? { acida } : {}) });
+    if (rr.acida && dmg > 0 && est.die) { const v = est.die(); acida = { v, ok: v >= 5 }; if (acida.ok) { const s = danarVida(est, i, 1), f = est.furiaEv; est.furiaEv = null; if (s) acida.semilla = s; if (f) acida.furia = f.tipo; } }
+    est.pasos.push({ quien: i, ...op, dmg, choque, aura, ...bajo, ...(semilla ? { semilla } : {}), ...(furia ? { furia: furia.tipo } : {}), ...(machaca ? { machaca } : {}), ...(acida ? { acida } : {}) });
     // Cazador sensorial (Triturador): contra un agente usado, tras el primer golpe crítico de la secuencia, resuelve otro
     // éxito como golpe, antes que el rival (cuando hay un crítico guardado lo prefiere)
     if (op.con === "crit" && regla(p.w.rules, "Sensory") && est.oponenteUsado && est.oponenteUsado[i] && !u["sens" + i] && rival.alive && p.crit + p.norm > 0) {

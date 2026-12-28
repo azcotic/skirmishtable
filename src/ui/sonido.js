@@ -104,6 +104,9 @@ export const SONIDOS = {
   // acero contra acero: el bloqueo
   acero: p => { p.ruido({ dura: 0.05, f0: 5200, filtro: "highpass", vol: 0.7 }); p.ruido({ dura: 0.16, f0: 1500, f1: 520, q: 0.8, filtro: "bandpass", vol: 0.8 }); for (const [f, v, d] of [[823, 0.2, 0.7], [1377, 0.2, 0.9], [2214, 0.15, 0.75], [3391, 0.1, 0.5], [4870, 0.05, 0.35]]) p.tono({ dura: d, f0: f, f1: f * 0.992, onda: "triangle", vol: v }); },
   sangre: p => { p.ruido({ dura: 0.2, f0: 1100, f1: 260, q: 1.4, filtro: "bandpass", vol: 0.7 }); for (let i = 0; i < 5; i++) p.ruido({ en: 0.08 + i * 0.05, dura: 0.05, f0: azar(320, 900), q: 4, filtro: "bandpass", vol: 0.4 }); },
+  // ácido: salpica y chisporrotea al comerse la armadura
+  acido: p => { p.ruido({ dura: 0.14, f0: 900, f1: 300, q: 1.6, filtro: "bandpass", vol: 0.7 }); p.ruido({ en: 0.08, dura: 0.75, f0: 5200, f1: 2600, q: 0.8, filtro: "bandpass", vol: 0.55, sube: 0.06 });
+    for (let i = 0; i < 12; i++) p.ruido({ en: 0.1 + azar(0, 0.6), dura: 0.025, f0: azar(1800, 5200), q: 5, filtro: "bandpass", vol: azar(0.25, 0.5) }); },
   // los gritos. Marine: por la rejilla del casco, y la voz que se corta con estática
   gritoVox: p => { p.voz({ dura: 1.15, curva: [[0, 190], [0.16, 285], [0.6, 235], [1.1, 92]], formantes: [[720, 6, 1], [1180, 8, 0.8], [2500, 9, 0.5]], vol: 1.9, vox: true, ronco: 0.55, temblor: 23 }); p.ruido({ en: 0.85, dura: 0.42, f0: 1900, q: 1.1, filtro: "bandpass", vol: 0.32 }); for (let i = 0; i < 4; i++) p.ruido({ en: 0.92 + i * 0.08, dura: 0.025, f0: 3600, filtro: "highpass", vol: 0.4 }); },
   // bestia: un bramido grave y ancho

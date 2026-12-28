@@ -211,7 +211,9 @@ export function trasCombateMX(a, b, r) {
   for (const p of r.pasos || []) {
     const yo = p.quien ? b : a, otro = p.quien ? a : b;
     if (p.machaca) t += ' ' + N().machaca(yo.name, p.machaca.yo, p.machaca.rival, p.machaca.mas);
-    if (p.acida) t += ' ' + N().acida(otro.name, yo.name, p.acida.v, p.acida.ok);
+    if (p.acida) t += ' ' + N().acida(otro.name, yo.name, p.acida.v, p.acida.ok)
+      + (!p.acida.semilla ? '' : ' ' + (p.acida.semilla.rudo ? T.lobos.rudo(yo.name) : T.combateSL.semilla(yo.name, p.acida.semilla.dado, p.acida.semilla.ok)))
+      + (!p.acida.furia ? '' : ' ' + (p.acida.furia === 'gana' ? T.fellgor.furiaGana(yo.name) : T.fellgor.furiaCae(yo.name)));
   }
   return t;
 }

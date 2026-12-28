@@ -1069,7 +1069,7 @@ export const T = {
     camuflado: () => 'Camuflado: cobertura crítica', agilidad: v => `Agilidad aérea (${v}): un golpe ignorado`, agilidadNo: v => `Agilidad aérea (${v}): sin efecto`, sobrecarga: v => `Sobrecarga: +${v} de daño`, croma: () => 'Cromatoesporas: otra salvación',
     soulstrike: v => `Rompealmas: salva con ${v === '1' ? 'un 1' : `${v} o menos`}`, mortaja: () => 'Mortaja: una defensa guardada', oubliex: () => 'Oubliex: un golpe ignorado', pesadilla: () => 'Pesadilla inescapable: dado repetido',
     relanzo: { pesadilla: 'Pesadilla inescapable' },   // el nombre de la regla que da la repetición, si no es del arma
-    masDano: n => `+${n} de daño`, aturde: 'Aturdidora: −1 LPA', envenena: '¡Envenenado!', choque: 'Choque: el rival pierde un éxito',
+    masDano: n => `+${n} de daño`, aturde: 'Aturdidora: −1 LPA', envenena: '¡Envenenado!', choque: 'Choque: el rival pierde un éxito', acida: (n, d) => `Sangre ácida: ${n} sufre ${d}`,
   },
   // la tirada en curso, a la vista en cada decisión (src/ui/tirada.js) y en la escena de combate
   enCurso: {
@@ -1118,6 +1118,58 @@ export const T = {
     golpea: (d, q) => `Golpe de ${d}: lo deja en ${q}`, remata: d => `Golpe de ${d}: ¡lo remata!`, evita: (d, n) => n > 1 ? `Bloqueas ${n} dados: evitas ${d} de daño` : `Bloqueas su dado: evitas ${d} de daño`,
     vaAGolpear: 'Va a golpear', vaABloquear: 'Va a bloquear', bloqueado: '¡Bloqueado!', choque: 'Choque: pierde un éxito', ignorado: 'Ignorado', sinDano: 'Sin daño', resiste: '¡Resiste!',
     dado: (v, t) => `${v}, ${t === 'crit' ? 'crítico' : t === 'norm' ? 'éxito' : 'fallo'}`,
+    verHab: n => `${n}: qué hace`, masHab: n => `Ver ${n} habilidades más`,
+    // las habilidades de cada uno en el duelo (src/ui/duelo-habilidades.js)
+    hab: {
+      duelistas: 'Duelistas', resueltos: 'Resueltos',
+      estandarte: ['Estandarte del rebaño', 'Cerca de su portaicono, cada golpe normal de 3 o más le hace 1 de daño menos.'],
+      mordisco: 'Cuando combate en su activación, al terminar, si los dos siguen en pie, tira 1D6: con 5+ inflige 1 de daño al enemigo.',
+      // en el duelo las lee cualquiera de los dos jugadores: sin «tuyo»
+      texto: {
+        furia: 'La primera vez que un golpe lo iba a incapacitar, no cae: queda con 1 herida, gana una ficha y se descartan los dados que quedaban. Con la ficha, lo incapacita un golpe crítico o el segundo golpe normal.',
+        acida: 'Cada dado que le hace daño tira 1D6: con 5 o más, quien lo golpeó sufre 1 de daño.',
+        quetzl: 'El primer éxito normal que le hace daño hace 1 menos.',
+        baja: 'Cada golpe de 4 o más le hace 1 de daño menos, porque tiene cerca a otro Caballero Gris que lo ve.',
+        hojas: 'Una vez en este combate, un bloqueo suyo puede parar dos éxitos normales o, con un éxito normal, un crítico.',
+        duelista: 'Sus éxitos normales pueden bloquear éxitos críticos (salvo contra armas Brutales).',
+        luchadores: 'Al terminar de contraatacar, si sigue en pie y pegado a su enemigo, le hace 1D3+1 de daño.',
+        sinChoque: 'No le afecta la regla Choque de las armas del rival.',
+        asqueroso: 'Cuando un golpe le haría 3 o más de daño, tira 1D6: con 4 o más, sufre 1 menos.',
+      },
+      arma: {
+        'Brutal': 'Sus golpes solo se pueden bloquear con éxitos críticos.',
+        'Shock': 'Su primer golpe crítico del combate quita además un éxito sin usar al rival.',
+        'Stun': 'Si saca algún crítico, el rival pierde 1 LPA hasta el final de su siguiente activación.',
+        'Rending': 'Si saca algún crítico, uno de sus éxitos normales pasa a ser crítico.',
+        'Severe': 'Si no saca ningún crítico, uno de sus éxitos normales pasa a ser crítico.',
+        'Punishing': 'Si saca algún crítico, uno de sus fallos pasa a ser un éxito normal.',
+        'Balanced': 'Puede repetir uno de sus dados de ataque.',
+        'Ceaseless': 'Puede repetir todos sus dados que muestren un mismo número, el que elija.',
+        'Relentless': 'Puede repetir todos los dados de ataque que quiera.',
+        'Crush*': 'Con cada golpe los dos tiran 1D6 (él suma 1 si el rival tiene 9 Heridas o menos en su ficha). Si gana, hace de más la diferencia, hasta 3.',
+        'Ravener Poison*': 'Si hace daño con algún crítico, el rival gana una ficha de Veneno (si no tenía): cada vez que se active, sufre 1D3 de daño.',
+        'Shield*': 'Cada bloqueo suyo anula dos éxitos del rival en lugar de uno.',
+        'Poison': 'Si hace daño, el rival gana una ficha de Veneno (si no tenía): cada vez que se active, sufre 1 de daño.',
+        'Toxic': 'Si el rival ya tenía una ficha de Veneno al empezar, hace 1 de daño más con cada golpe.',
+        'Terrorchem*': 'Si hace daño con un crítico, el rival gana una ficha de Terrotoxinas (si no tenía): cada vez que se active, sufre 1D3 de daño.',
+      },
+    },
+    // antes de que caiga el dado de una habilidad
+    tira: min => min ? `Tira 1D6: hace falta ${min} o más` : 'Tira 1D6', tiraD3: 'Tira 1D3', tiranDos: 'Tiran 1D6 cada uno',
+    // lo que se lee cuando una habilidad actúa: quién la tiene (n), quién la sufre (r)
+    pasa: {
+      acida: (r, v, ok) => ok ? `Sale un ${v}: el ácido salpica a ${r} y le hace 1 de daño` : `Sale un ${v} y hacía falta 5 o más: no salpica a ${r}`,
+      aura: n => `${n} ignora el daño de este golpe`, menos: (n, d) => `${n} sufre ${d} de daño menos en este golpe`,
+      resiste: (n, v, min, ok) => ok ? `Sale un ${v}: ${n} sufre 1 de daño menos` : `Sale un ${v} y hacía falta ${min} o más: ${n} sufre el golpe entero`,
+      semilla: (n, v, ok) => v === null ? `${n} no cae: queda con 1 herida` : ok ? `Sale un ${v}: ${n} no cae, queda con 1 herida` : `Sale un ${v} y hacía falta 4 o más: ${n} cae`,
+      furiaGana: n => `${n} no cae: queda con 1 herida y se descartan los dados que quedaban`, furiaCae: n => `${n} ya tenía su ficha y este golpe lo incapacita`,
+      machaca: (a, b, mas) => mas ? `${a} contra ${b}: hace ${mas} de daño más` : `${a} contra ${b}: sin daño de más`,
+      choque: r => `${r} pierde uno de sus éxitos`, otroGolpe: n => `${n} golpea otra vez antes de que respondan`,
+      hojas: 'Su bloqueo vale por más', dos: 'Su bloqueo anula dos dados', duelista: 'Bloquea un crítico con un éxito normal',
+      resguardo: r => `${r} pierde un éxito antes de empezar`,
+      remate: (r, v, d) => d ? `Sale un ${v}: ${r} sufre ${d} de daño` : `Sale un ${v} y hacía falta 5 o más: ${r} no sufre daño`,
+      dano: (r, d) => `${r} sufre ${d} de daño al terminar`, caza: (d, c) => `Su Daño crítico sube ${d}${c ? ` y recupera ${c} de vida` : ''}`,
+    },
   },
   combateInt: {
     titulo: 'Combate',
