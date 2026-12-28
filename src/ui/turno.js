@@ -11,6 +11,7 @@ import { T } from '../i18n/es.js';
 import { TEAMNAME } from '../config.js';
 import { KINDS, OPS } from '../engine/world.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
+import { persecActiva, susurroBloquea } from '../game/mandragoras.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { turnoDeActivacion } from '../game/acciones.js';
 import { options } from './options.js';
@@ -41,6 +42,7 @@ export const bandoEnTurno = () => {
 export function porQueNoActua(op) {
   if (!op || !op.alive) return null;
   if (op.ready && vocogritoBloquea(op)) return T.nemesis.vocoBloqueado(`${op.id} ${queEs(op)}`);   // Vocogrito (Garra Némesis)
+  if (op.ready && susurroBloquea(op)) return T.mandragoras.susurroBloqueado(`${op.id} ${queEs(op)}`);   // Susurros atormentadores (Mandrágoras)
   if (esDeLaIA(op.team) && !control.jugando) return T.ia.esDeLaIA;      // contra la computadora
   if (!alternasObligatorias() || despliegueActivo() || !op.ready) return null;
   const g = enGrupo();
@@ -53,6 +55,12 @@ export function porQueNoActua(op) {
   if (imp && imp.activo && imp.tp === fuente.tray.tp && op.team === imp.team && op.id !== imp.sig) {
     const sig = OPS.find(o => o.id === imp.sig);
     if (sig && sig.alive && sig.ready) return T.fellgor.impulsoSolo(`${sig.id} ${queEs(sig)}`);
+  }
+  // Persecución obsesiva (Mandrágoras): la Fauces Fúnebres interrumpe; su bando solo puede activarla a ella
+  const per = persecActiva();
+  if (per && op.id !== per.sig) {
+    const sig = OPS.find(o => o.id === per.sig);
+    if (sig && sig.alive && sig.ready && sig.team === op.team) return T.mandragoras.persecSolo(`${sig.id} ${queEs(sig)}`);
   }
   const t = turnoDeActivacion(OPS, fuente.tray.ini ?? 0, fuente.ultimo());
   if (t !== null && op.team !== t) return T.turno.noEsTuTurno(TEAMNAME[t]);

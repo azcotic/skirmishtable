@@ -16,6 +16,7 @@ export const FACCION_INSIGNIA = {
   "3604255424": "Pack Leader",               // Exploradores Lobo
   "2591533422": "Grey Knight Justicar (Nemesis force sword)",   // Caballeros Grises
   "3592724257": "Geomancer",                 // Círculo Canóptico
+  "3352896702": "Nightfiend",                // Mandrágoras
 };
 /**
  * Giro extra (grados) sobre el frente que se adivina solo (frenteAuto, por dónde pesan mochila y capa) cuando la

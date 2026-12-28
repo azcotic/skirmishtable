@@ -109,6 +109,18 @@ export function clasificarDefensa(dice, save, cover) {
   return { crit, norm };
 }
 
+// Rompealmas* (Mandrágoras): el defensor no salva con su Salvación sino con su LPA: es éxito un resultado igual o menor que ella,
+// el 1 siempre es crítico y el 6 siempre falla. Tiene prioridad sobre las reglas que cambian qué dados salvan (Robustos…).
+export const esRompealmas = w => !!w && (w.rules || []).includes("Soulstrike*");
+// Cómo salva `b` contra el arma `w`: { lpa (o null: salva normal), save, exito(v), critico(v) }. Lo usan la tirada y todo lo que
+// enseña los dados de defensa (ventanas, escena de combate).
+export function salvaCon(w, b) {
+  const save = effSave(b);
+  if (!esRompealmas(w)) return { lpa: null, save, exito: v => v === 6 || (v !== 1 && v >= save), critico: v => v === 6 };
+  const lpa = Math.max(1, Math.min(5, b.apl ?? 4));
+  return { lpa, save, exito: v => v <= lpa, critico: v => v === 1 };
+}
+
 // Lo que queda sin bloquear si el defensor reparte sus éxitos para recibir el menor daño:
 // normal bloquea normal; crítico bloquea normal o crítico; dos normales bloquean un crítico.
 export function bloquear(aN, aC, dN, dC, dmgN, dmgC) {
@@ -164,7 +176,7 @@ export const repiteDefensa = [];
 // Reglas que obligan al atacante a repetir sus éxitos críticos (Tortura mental): (atacante, rival) => true
 export const repiteCriticos = [];
 // Reglas que repiten los dados de defensa de UN mismo resultado (Hiperescudos del Círculo Canóptico):
-// (defensor, dados, salvación, what) => el resultado que se repite, o null
+// (defensor, dados, salvación, what, exito(v)) => el resultado que se repite, o null
 export const repiteDefensaValor = [];
 // Rasgos de un agente en combate y defensa que dan sus reglas (tácticas, fichas): (op) => { duelista, robusto, aura }
 export const reglasOp = [];
@@ -277,20 +289,24 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   if (saturacion && what.cover) notes.push("saturate");
   const pen = numero(R, "Piercing") + (aCrit > 0 ? numero(R, "Piercing Crits") : 0);
   if (pen) notes.push("piercing:" + pen);
-  const save = effSave(b);
-  let dfn = dfnDados
-    ? { ...clasificarDefensa(dfnDados, save, cover), dice: dfnDados, cover }
-    : rollDefence(save, cover, die, Math.max(0, 3 - pen));
+  const salva = salvaCon(w, b), save = salva.save;
+  // Rompealmas: `eq` pasa cada dado a su equivalente en una defensa normal (crítico 6, éxito justo, fallo 1): así se clasifica con la
+  // misma cuenta y las reglas que miran los dados (ajustesDefensa) siguen valiendo sin conocer esta
+  const eq = salva.lpa === null ? null : v => salva.critico(v) ? 6 : salva.exito(v) ? Math.min(5, b.save) : 1;
+  const contar = dice => clasificarDefensa(eq ? dice.map(eq) : dice, save, cover);
+  if (eq) notes.push("soulstrike:" + salva.lpa);
+  const tirados = dfnDados || Array.from({length: Math.max(0, Math.max(0, 3 - pen) - (cover ? 1 : 0))}, () => die());
+  let dfn = { ...contar(tirados), dice: tirados, cover };
   // Protección del destino: todos los dados de defensa fallados se repiten (nunca empeora)
   if (!dfnDados && repiteDefensa.some(f => f(b))) {
-    const dice = dfn.dice.map(v => (v === 6 || (v !== 1 && v >= save)) ? v : die());
-    dfn = { ...clasificarDefensa(dice, save, cover), dice, cover }; notes.push("proteccionDestino");
+    const dice = dfn.dice.map(v => salva.exito(v) ? v : die());
+    dfn = { ...contar(dice), dice, cover }; notes.push("proteccionDestino");
   }
   if (!dfnDados) for (const f of repiteDefensaValor) {
-    const v = f(b, dfn.dice, save, what);
+    const v = f(b, dfn.dice, save, what, salva.exito);
     if (v == null || !dfn.dice.includes(v)) continue;
     const dice = dfn.dice.map(x => x === v ? die() : x);
-    dfn = { ...clasificarDefensa(dice, save, cover), dice, cover }; notes.push("hiperescudos:" + v);
+    dfn = { ...contar(dice), dice, cover }; notes.push("hiperescudos:" + v);
     break;
   }
   if (dfn.cover) notes.push("cover save banked");
@@ -300,7 +316,14 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     const extra = [dfn.norm + 1, dfn.crit], critico = [dfn.norm - 1, dfn.crit + 1], dano = ([n, c]) => bloquear(aNorm, aCrit, n, c, w.dmgN, w.dmgC).dmg;
     [dfn.norm, dfn.crit] = dano(critico) < dano(extra) ? critico : extra; notes.push("cobAlta");
   }
-  for (const f of ajustesDefensa) { const d = f(dfn, b, w, { aN: aNorm, aC: aCrit, what, die, save }); if (d) { Object.assign(dfn, d); if (d.nota) notes.push(d.nota); } }
+  // (nuevos: los dados se acaban de tirar; al volver a contar unos ya tirados, una regla que quitó un dado no quita otro)
+  for (const f of ajustesDefensa) {
+    const reales = [], ctx = { aN: aNorm, aC: aCrit, what, die: eq ? () => { const v = die(); reales.push(v); return eq(v); } : die, save, nuevos: !dfnDados };
+    const vistos = eq ? { ...dfn, dice: dfn.dice.map(eq) } : dfn, d = f(vistos, b, w, ctx);
+    if (!d) continue;
+    if (eq && d.dice) d.dice = d.dice.map((v, i) => v === vistos.dice[i] || !reales.length ? dfn.dice[i] : reales.shift());   // los dados que de verdad salieron
+    Object.assign(dfn, d); if (d.nota) notes.push(d.nota);
+  }
   const rest = bloquear(aNorm, aCrit, dfn.norm, dfn.crit, w.dmgN, w.dmgC);
   // Asquerosamente resistentes (Marines de Plaga): cada dado de ataque que inflige 3 o más tira 1D6 y con 4+ baja 1
   // (rasgos(b).asqueroso === "siempre": Robustez enfermiza, baja 1 sin tirar, sin dejarlo por debajo de 2)
@@ -350,7 +373,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     }
     if (semilla.ok) dmgTotal = b.wounds - 1;
   }
-  return { w, hit, atk, dfn, dmg: dmgTotal, semilla, furia, notes, selfDmg, pen, cover, hotDado: hotV, atkN: aNorm, atkC: aCrit, dev, devArea, aura: !!aura, auraPosible,
+  return { w, hit, atk, dfn, dmg: dmgTotal, semilla, furia, notes, selfDmg, pen, cover, salva, sinBloquear: { n: rest.n, c: rest.c }, hotDado: hotV, atkN: aNorm, atkC: aCrit, dev, devArea, aura: !!aura, auraPosible,
     critDano: dev > 0 || rest.c > 0 };
 }
 

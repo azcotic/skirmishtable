@@ -22,9 +22,10 @@ export const tiradaHooks = { seguir: () => {}, soltar: () => {} };
 // La tirada que se está resolviendo (panels.js la pone y la quita): toda decisión a mitad de un disparo la enseña arriba, con los dados
 // de los dos, para no decidir a ciegas. { a: {nombre, arma, dados, exito, critico}, d?: {nombre, dados, exito, cobertura, quitados}, dano?, vida? }
 export const enCurso = { tirada: null };
-export function filaDefensa({ dados, exito, cobertura, quitados }) {   // los dados que tira, los que guarda la cobertura y los que quitó la Penetración
+export function filaDefensa({ dados, exito, critico = v => v === 6, cobertura, guardados, quitados }) {   // los dados que tira, los que guarda la cobertura y los que quitó la Penetración
   const E = T.enCurso;
-  return dados.map(v => `<span class="tdado${exito(v) ? " exito" : ""}${v === 6 ? " critico" : ""}">${v}</span>`).join("") +
+  return dados.map(v => `<span class="tdado${exito(v) ? " exito" : ""}${critico(v) ? " critico" : ""}">${v}</span>`).join("") +
+    `<span class="tdado exito cob" title="${esc(E.guardado)}">${ESCUDO}<small>${esc(E.guardadoCorto)}</small></span>`.repeat(guardados || 0) +
     (cobertura ? `<span class="tdado exito cob" title="${esc(E.cobertura)}">${ESCUDO}<small>${esc(E.cobCorto)}</small></span>` : "") +
     `<span class="tdado quitado" title="${esc(E.quitado)}">✕<small>${esc(E.quitadoCorto)}</small></span>`.repeat(quitados || 0);
 }
@@ -34,7 +35,7 @@ function resumenEnCurso() {
   if (!t) return "";
   const { a, d } = t;
   return `<div class="tcurso"><div class="tc-fila"><b>${esc(a.nombre)}<small>${esc(a.arma)}</small></b><span class="tdados">${a.dados.map(v => `<span class="tdado${a.exito(v) ? " exito" : ""}${a.critico(v) ? " critico" : ""}">${v}</span>`).join("")}</span></div>` +
-    (d ? `<div class="tc-fila"><b>${esc(d.nombre)}<small>${esc(E.defiende)}</small></b><span class="tdados">${filaDefensa(d)}</span></div>` : "") +
+    (d ? `<div class="tc-fila"><b>${esc(d.nombre)}<small>${esc(E.defiende)}</small></b><span class="tdados">${filaDefensa(d)}</span></div>${d.nota ? `<p class="tc-nota">${esc(d.nota)}</p>` : ""}` : "") +
     (t.dano !== undefined ? `<p class="tc-dano">${E.dano(t.dano, t.vida)}</p>` : "") + "</div>";
 }
 let abierta = null;   // { alEsc } mientras hay una decisión pendiente
@@ -92,13 +93,13 @@ export function elegirRepeticion({ titulo, quien, dados, exito, pm, contexto = [
 
 // Repetición de una regla de arma (Incesante, Equilibrada, Implacable): enseña la tirada y ofrece qué dados repetir.
 // puede: [bool por dado]; exito: [bool por dado]. Devuelve los índices a repetir, o null si no quiere.
-export function elegirRelanzo({ regla, quien, arma, dados, exito, puede }) {
+export function elegirRelanzo({ regla, nombre, quien, arma, dados, exito, puede }) {
   const R = T.relanzo, por = new Map();
   dados.forEach((v, i) => { if (puede[i]) por.set(v, [...(por.get(v) || []), i]); });
   const grupos = [...por].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
   const opciones = regla === "Relentless" ? [[R.todos(grupos.reduce((n, g) => n + g[1].length, 0)), grupos.flatMap(g => g[1])]]
     : grupos.map(([v, is]) => regla === "Balanced" ? [R.uno(v), is.slice(0, 1)] : [R.iguales(v, is.length), is]);
-  return preguntar(`<h2>${esc(R.nombre[regla])}</h2><p class="tquien">${esc(quien)} · ${esc(arma)}</p><p>${esc(R.explica[regla])}</p>
+  return preguntar(`<h2>${esc(nombre || R.nombre[regla])}</h2><p class="tquien">${esc(quien)} · ${esc(arma)}</p><p>${esc(R.explica[regla])}</p>
     <div class="tdados">${dados.map((v, i) => `<span class="tdado${exito[i] ? " exito" : ""}" aria-label="${esc(R.dado(v, exito[i]))}">${v}</span>`).join("")}</div>
     <div class="topciones">${opciones.map(([t, is]) => `<button class="topc" data-v="${JSON.stringify(is)}">${esc(t)}</button>`).join("")}</div>
     <button class="tno" data-v="null">${R.no}</button>`, null, quien);

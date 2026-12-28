@@ -100,12 +100,12 @@ ajustesArma.push((w, a, b, modo) => {
 const cambiafasesUsado = s => !!(tray.cambiafases && tray.cambiafases[s] === tray.tp);
 
 /* ---------- Hiperescudos ---------- */
-repiteDefensaValor.push((b, dados, save, what) => {
+repiteDefensaValor.push((b, dados, save, what, exito = v => v === 6 || (v !== 1 && v >= save)) => {
   if (!tray || !C.esCC(b) || !activo(b.team, ARDID_C.hiper)) return null;
   const a = what && OPS.find(o => o.id === what.by);
   if (!protegido(a, b)) return null;
   const cuenta = {};
-  for (const v of dados) if (v === 1 || (v < save && v !== 6)) cuenta[v] = (cuenta[v] || 0) + 1;
+  for (const v of dados) if (!exito(v)) cuenta[v] = (cuenta[v] || 0) + 1;
   const mejor = Object.entries(cuenta).sort((p, q) => q[1] - p[1] || p[0] - q[0])[0];
   return mejor ? +mejor[0] : null;
 });

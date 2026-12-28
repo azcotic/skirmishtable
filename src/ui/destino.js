@@ -11,6 +11,8 @@ import { setModoEspecial } from './acciones.js';
 import { OPS } from '../engine/world.js';
 import { cancelarDestino, confirmarDestino, elegirCapa, volverRecolocar } from './input.js';
 
+// lo que otras reglas dicen del punto donde terminaría: (drag) => texto o ''
+export const notasDestino = [];
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 function resumen(d) {
@@ -22,7 +24,7 @@ function resumen(d) {
   if (!d.valid) return [D.no, T.mover.motivo[d.why] || T.mover.bloqueado];
   const pa = d.libre ? 0 : d.p1.type === "fallBack" || doble ? 2 : 1;
   return [doble ? D.doble(T.mover.nombre[d.p1.type], T.mover.nombre[d.p2.type]) : T.mover.nombre[d.p1.type],
-    [pulg(d.total), pa ? `${pa} ${G.pa.abrev}` : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : ""].filter(Boolean).join(" · ")];
+    [pulg(d.total), pa ? `${pa} ${G.pa.abrev}` : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : "", ...notasDestino.map(f => f(d))].filter(Boolean).join(" · ")];
 }
 
 export function wireDestino() {

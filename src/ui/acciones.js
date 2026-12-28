@@ -30,7 +30,8 @@ const DE_LA_PARTIDA = [["undo", "revertir"], ["endtp", "finPI"]];
 let alQuitarSeleccion = () => {};
 // 🪽 volar (Vuelo inmaterial): input.js dice si el agente seleccionado puede y si ya lo eligió
 // movRevertible: el último movimiento del agente seleccionado si aún se puede revertir ({ tipos }) o null; revertir: lo revierte (panels.js)
-export const accionesHooks = { volar: () => false, volando: () => false, porQue: () => null, movRevertible: () => null, revertir: () => {} };
+export const accionesHooks = { volar: () => false, volando: () => false, porQue: () => null, movRevertible: () => null, revertir: () => {},
+  extra: [] };   // extra: (op) => [{ id, ico, corto, title, pa?, activo?, hacer() }] botones de las reglas de un comando
 // modos que ponen sus propios botones (despliegue, reacción): { html() -> string|null, click(boton) }; el primero que devuelva html manda
 const especiales = [];
 let especial = null;
@@ -132,6 +133,7 @@ function delAgente(s) {
     lista.push(dePanel(mis.id, "mision", "ok", { corto: mis.textContent.replace(/^◎\s*/, "").split(" · ")[0], cls: ["mision"] }));
   // volar (Vuelo inmaterial): pulsa el original de input.js
   if (accionesHooks.volar()) lista.push({ id: "volar", ico: "volar", corto: T.mover.volarCorto, cls: accionesHooks.volando() ? ["active"] : [], attrs: 'data-press="volarsel"', title: T.mover.volarTitulo, estado: "ok" });
+  for (const x of accionesHooks.extra.flatMap(f => f(s))) lista.push({ id: x.id, ico: x.ico, corto: x.corto, pa: x.pa, title: x.title, cls: x.activo ? ["active"] : [], attrs: `data-extra="${x.id}"`, estado: "ok" });
   return fin ? [...lista, fin] : lista;
 }
 
@@ -184,6 +186,7 @@ export function wireAcciones(onQuitar) {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
     if (b.dataset.esp && especial) { especial.click(b); return; }
+    if (b.dataset.extra) { const x = state.sel && accionesHooks.extra.flatMap(f => f(state.sel)).find(e => e.id === b.dataset.extra); if (x) x.hacer(); return; }
     if (b.dataset.revertir) { accionesHooks.revertir(); return; }
     if (b.dataset.habilidades) { alternarHabilidades(); return; }
     if (b.dataset.sub) { sub = sub === b.dataset.sub ? null : b.dataset.sub; renderAcciones(); return; }

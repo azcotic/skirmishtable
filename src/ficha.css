@@ -337,6 +337,7 @@ body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
 .tcurso .tdado.quitado { background: #1b0f0d; color: #ff8a70; border: 1px dashed #ff8a70; }
 .tcurso .tdado small { display: none; }
 .tc-dano { margin: 0; font: 600 15px/1.2 "Big Shoulders", sans-serif; color: #ffd9d0; } .tc-dano b { color: #ff9b80; }
+.tc-nota { margin: 0; font: 500 12px/1.25 "Big Shoulders", sans-serif; color: #9ff0e6; }
 .ec-extra { position: relative; flex: none; box-sizing: border-box; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 7px; font: 800 20px/1 "Big Shoulders", sans-serif; }
 .ec-extra.cob { background: linear-gradient(#a5d8ff, #3b78a8); color: #06202f; box-shadow: 0 3px 0 #1d4663; } .ec-extra.cob svg { width: 24px; height: 24px; }
 .ec-extra.quitado { background: #1b0f0d; color: #ff8a70; border: 2px dashed #ff8a70; }

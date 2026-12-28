@@ -18,6 +18,11 @@ import { activables } from './habilidades.js';
 import { ICONO } from './iconos.js';
 import { haySprite, nombreBase, sprite } from './sprites.js';
 import { tray } from './panels.js';
+import { effSave } from '../engine/dice.js';
+import { esMD } from '../game/mandragoras.js';
+
+// iconos de estado que ponen otras reglas (Mandrágoras: ensombrecida, Fuegoimpío…): (op) => [{ k, ico, cls, titulo, texto }]
+export const estadosExtra = [];
 
 const A = T.agenteSel;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -66,7 +71,7 @@ function iconos(op, perfil) {
   const yaEsta = new Set(fuera.map(c => nombreBase(c.titulo.split(" · ")[0]).toLowerCase()));   // su acción única ya sale arriba, con su botón
   for (const [i, r] of (T.fichaDatos.reglasAgente[perfil.comando + ":" + perfil.clave] || []).entries())
     if (!yaEsta.has(nombreBase(r[0]).toLowerCase())) fuera.push({ k: "r" + i, dibujo: dibujo(r[0]), ico: tipoIcono(r[0], r[1], "calavera"), cls: "regla", titulo: r[0], texto: r[1] + (r[2] ? " " + T.fichaDatos.noImplementada : "") });
-  return [...enUso, ...fuera.sort((a, b) => !!b.dibujo - !!a.dibujo)];   // las que tienen sprite, primero
+  return [...estadosExtra.flatMap(f => f(op)), ...enUso, ...fuera.sort((a, b) => !!b.dibujo - !!a.dibujo)];   // las que tienen sprite, primero
 }
 // caben MAX iconos (menos de pie); si hay más, los primeros MAX-1 y un «+N» que abre la ficha completa (ahí están todos)
 const DE_PIE = typeof matchMedia === "function" ? matchMedia("(orientation: portrait)") : { matches: true };
@@ -109,7 +114,7 @@ export function renderAgenteSel() {
         (ics.length ? `<span class="as-ics">${ics.map(c => `<button class="as-ic ${c.cls}${c.dibujo ? " con-sprite" : ""}" data-tip="${esc(c.k)}" aria-label="${esc(c.titulo)}">${c.dibujo || `${c.ico}<i class="as-ini" aria-hidden="true">${esc(iniciales(c.titulo))}</i>`}</button>`).join("")}` +
           (resto ? `<button class="as-ic mas verficha" aria-label="${esc(A.masIconos(resto))}" title="${esc(A.masIconos(resto))}">+${resto}</button>` : "") + `</span>` : "") + `</div>` +
       `<div class="as-f3"><span class="as-st" title="${esc(G.movimiento.es)}">${ICONO.statMov}<b>${pulg(RULES.moves.primary.allow(op))}</b></span>` +
-        `<span class="as-st" title="${esc(G.salvacion.es)}">${ICONO.statSalv}<b>${op.save}+</b></span>${porPoner ? `<span class="as-st" title="${esc(G.heridas.es)}">${ICONO.statVida}<b>${op.maxW}</b></span>` : ""}${arma}` +
+        `<span class="as-st" title="${esc(G.salvacion.es)}">${ICONO.statSalv}<b>${esMD(op) && !porPoner ? effSave(op) : op.save}+</b></span>${porPoner ? `<span class="as-st" title="${esc(G.heridas.es)}">${ICONO.statVida}<b>${op.maxW}</b></span>` : ""}${arma}` +
       `</div></div>` +
     (porPoner ? (placaDespliegue.auto() ? `<button class="as-auto" data-auto="1" title="${esc(T.despliegue.restoAzarTitulo)}">${ICONO.dado}<span>${T.despliegue.auto}</span></button>` : "") :
     `<button class="as-x" data-press="quitarsel" aria-label="${esc(T.acciones.deseleccionarTitulo)}" title="${esc(T.acciones.deseleccionarTitulo)}">${ICONO.cerrar}</button>`);

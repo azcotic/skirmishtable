@@ -115,7 +115,7 @@ export const REGLAS_ARMA = {
   'Silent': 'Silenciosa', 'Stun': 'Aturdidora', 'Torrent': 'Ráfaga',
   // palabras clave y reglas propias de un comando (el * remite a su ficha)
   'Explosive*': 'Explosiva*', 'Hidden*': 'Posición oculta*',
-  'Toxic': 'Tóxica', 'Poison': 'Veneno', 'Headhunter': 'Cazacabezas*', 'Sensory': 'Cazador sensorial*', 'Demolishing': 'Golpes demoledores*', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*', 'Banishment*': 'Destierro dimensional*',
+  'Toxic': 'Tóxica', 'Poison': 'Veneno', 'Headhunter': 'Cazacabezas*', 'Sensory': 'Cazador sensorial*', 'Demolishing': 'Golpes demoledores*', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*', 'Banishment*': 'Destierro dimensional*', 'Soulstrike*': 'Rompealmas*',
 };
 // Qué hace cada regla de arma, con nuestras palabras (la ficha del agente las muestra al tocarlas). x: su número, si lo lleva.
 const QUE_HACE = {
@@ -141,6 +141,7 @@ const QUE_HACE = {
   'Shock': () => 'La primera vez que golpeas con un crítico en el combate, el rival pierde además uno de sus éxitos sin usar.',
   'Silent': () => 'Puede disparar aunque el agente tenga la orden de ocultarse.',
   'Stun': () => 'Si sacas algún crítico, el blanco pierde 1 LPA hasta el final de su siguiente activación.',
+  'Soulstrike*': () => 'Quien defiende no usa su Salvación sino su LPA: cada dado igual o menor que ella es un éxito, el 1 es siempre crítico y el 6 siempre falla.',
   'Torrent': x => `Además del blanco, puede disparar a otros enemigos a ${x} o menos de él.`,
 };
 export function queHaceRegla(r) {
@@ -440,6 +441,9 @@ export const T = {
       brechaNoPuede: 'ahora no puede hacer esa acción de movimiento',
       brechaLejos: 'no llega tan lejos (su Movimiento; 3″ si es Correr)',
       brechaEnZona: `salvo que cargue, no puede terminar en la ${G.zonaControl.es} de un enemigo`,
+      atraviesaEnemigo: `sin ${G.cargar.es.toLowerCase()} no puede pasar por la ${G.zonaControl.es} de un enemigo`,
+      filoSombra: 'para cargar con orden de ocultarse tiene que empezar o terminar ensombrecida (Filo en la oscuridad)',
+      horrorSombra: 'tiene que terminar ensombrecida',
       libreCerca: 'debe quedar a más de 3″ de los enemigos',
       oscuridadSitio: 'debe acabar con terreno pesado en su zona de control o bajo terreno aventajado',
       oscuridadCerca: 'no puede acabar más cerca de un enemigo de lo que estaba',
@@ -527,6 +531,7 @@ export const T = {
       concealed: id => `tiene orden de ocultarse 🕵️ y está a cubierto${id ? ` (${id})` : ''}`,
       escurridizo: id => `Ezkurridizo: tras cobertura${id ? ` (${id})` : ''} no es blanco válido a más de 2″`,
       capa: id => `Capa de oscuridad: con orden de ocultarse y a cubierto${id ? ` (${id})` : ''} no es blanco válido`,
+      glifo: id => `Glifo sombrío: con orden de ocultarse y a cubierto${id ? ` (${id})` : ''} no es blanco válido a más de 2″`,
       engaged: n => `en combate con ${n}`,
       hidden: 'todas las líneas están bloqueadas por muros o terreno pesado',
     },
@@ -558,6 +563,7 @@ export const T = {
         hiperescudos: `Hiperescudos: repite los ${v} de su defensa`, banishment: 'Destierro dimensional', estallido: 'Estallido de escudos: ignora un daño normal', robustos: 'Robustos: los 5+ defienden como críticos',
         fortaleza: 'Fortaleza repugnante: los 5+ defienden como críticos', asqueroso: `Asquerosamente resistentes: ${v} de daño menos`, robustez: 'Robustez enfermiza: menos daño', aura: 'Aura de hierro: un golpe ignorado',
         estandarte: 'Estandarte del rebaño: menos daño', unidad: 'Marea de Unidad: menos daño', proteccionDestino: 'Protección del destino: repite la defensa', sabotaje: 'Sabotear destino: repite los 6',
+        soulstrike: `Rompealmas: salva con ${v} o menos`, mortaja: 'Mortaja de crepúsculo: una defensa guardada', oubliex: 'Oubliex: un golpe ignorado',
         emboscada: 'Emboscada', determinacion: 'Determinación temeraria', ezkondidoz: 'Ezkondidoz', fisiologia: 'Fisiología transhumana: una salvación pasa a crítica', indomitus: 'Indomitus', ocultos: 'Ocultos en la tormenta',
         colmillo: 'Colmillo en la brecha', estrellas: 'Lector de estrellas', sigilosos: 'Sigilosos: mejor cobertura', veloCeleste: 'Velo celeste', furiaAnimal: 'Furia animal: más daño', gong: 'Tañido de gong', portento: 'Portento: un golpe ignorado',
         razguno: 'Zolo ez un razguño: un golpe ignorado', todoPolvo: 'Todo es polvo: menos daño', tunicas: 'Túnicas arcanas: menos daño',
@@ -794,6 +800,10 @@ export const T = {
     astartesCG: ["Astartes", "En su activación, cada Caballero Gris puede Disparar dos veces o Combatir dos veces. Si dispara dos veces, al menos uno de los disparos tiene que ser con un arma bólter. Puede reaccionar con orden de trabarse."],
     psiquicoColectivo: ["Psíquico Colectivo", "Al empezar cada fase de estrategia, el comando pierde los puntos psíquicos colectivos (PPC) que le quedaban y gana tantos como la mitad de sus agentes en la zona de aniquilación (redondeando hacia abajo). Un Caballero Gris puede gastar 1 PPC para usar uno de cuatro poderes (cada uno, una vez por punto de inflexión): Resguardo hexagrámico (un dado de ataque que le haría daño se ignora), Mano de martillo (sus armas de combate ganan Desgarradora e Incesante en esa activación), Resurgir psíquico (un amigo visible a 6″ o menos recupera 1D3+1 heridas) y Tortura mental (quien le dispare o combata con él repite sus críticos). Los poderes y los PPC están en las acciones de cada agente."],
     matrizNodos: ["Matriz de nodos de obeliscos", "Tienes 3 marcadores de Nodo de obeliscos. En la fase de estrategia del 1.er punto de inflexión los colocas en tu territorio; en las siguientes puedes mover cada uno hasta 3″. Dos nodos a 6″ o menos (de borde a borde) se unen con una franja recta de 20 mm, salvo que haya un muro entre ellos: los nodos unidos y esas franjas son tu matriz. Tus agentes del Círculo dentro de ella tienen Certera 1 en las armas de su ficha y +1 LPA (hasta 3). Además, cada nodo controla los marcadores de objetivo a 1″ o menos si ningún enemigo los disputa; si llegan nodos de los dos bandos, ninguno lo controla."],
+    ensombrecido: ["Ensombrecido", "Un agente está ensombrecido si tiene terreno pesado a 1″ o menos que no sea más bajo que él, si alguna parte de su peana está bajo terreno aventajado, o si hay un marcador de Portal sombrío en su zona de control. Casi todo lo que hacen las Mandrágoras depende de esto: la app marca con una luna a las que lo están y sombrea en violeta dónde quedarían."],
+    pasoSombrio: ["Paso sombrío", "Una vez por punto de inflexión, una Mandrágora ensombrecida que hace Reposicionarse puede desaparecer y volver a desplegarse en cualquier sitio donde quede ensombrecida, sin estar en la zona de control de un enemigo ni ser blanco válido para ninguno. Después no puede Disparar ni Combatir hasta el siguiente punto de inflexión. Se usa con el botón «Paso»."],
+    entesUmbrios: ["Entes umbríos", "Cuando disparan a una Mandrágora, se ignora la Penetración del arma. Mientras está ensombrecida, su Salvación mejora en 1."],
+    rompealmas: ["Rompealmas", "Contra las armas con Rompealmas no se salva con la Salvación, sino con la LPA de quien defiende: cada resultado igual o menor que ella es un éxito, el 1 siempre es crítico y el 6 siempre falla. Cuanta menos LPA tiene el enemigo, peor se defiende."],
     dones: ["Dones de Tzeentch", "Antes de la batalla, cada Hechicero recibe un Don de Tzeentch distinto, que le da una habilidad propia. Se elige en la formación: toca a un Hechicero y busca la sección Elecciones de su panel."],
   },
   // efectos de la Garra Némesis en la partida (src/ui/nemesis.js)
@@ -861,6 +871,7 @@ export const T = {
       '3604255424': { desc: 'Cinco Lobos Espaciales veteranos y un Lobo Fenrisiano que cazan ocultos en su propia tormenta.', dificultad: 'alta', estilo: 'Élite y tormenta' },
       '2591533422': { desc: 'Comando casero: seis Caballeros Grises, psíquicos de élite con armas némesis y bólter de tormenta.', dificultad: 'media', estilo: 'Élite y psíquicos' },
       '3592724257': { desc: 'Un Geomante necrón y sus constructos canópticos, potenciados por una red de nodos de obeliscos en la mesa.', dificultad: 'alta', estilo: 'Control de la mesa' },
+      '3352896702': { desc: 'Nueve criaturas de sombra: frágiles a la luz, casi intocables junto a los muros, aparecen donde nadie las espera y queman almas.', dificultad: 'alta', estilo: 'Sigilo y emboscada' },
     },
   },
   formacion: {
@@ -935,6 +946,7 @@ export const T = {
       '3464059773': 'Hombres Bestia del Caos: diez agentes frágiles pero furiosos, que no caen a la primera y arrasan en combate.',
       '3604255424': 'Lobos Espaciales de élite con un Lobo Fenrisiano: se refuerzan dentro de su Tormenta y disparan o combaten dos veces.',
       '3592724257': 'Un Geomante necrón con sus constructos canópticos: tres nodos de obeliscos en la mesa forman una matriz que los potencia.',
+      '3352896702': 'Nueve asesinas de sombra: pegadas a los muros son casi intocables, saltan de sombra en sombra y sus rayos ignoran la armadura.',
       '3272457903': 'Comando casero de los Seraphon: Saurios y Kroxigor al frente, con Eslizones de apoyo.',
       '2591533422': 'Comando casero de seis Caballeros Grises: pocos agentes, muy resistentes, con bólter de tormenta y armas némesis.',
     },
@@ -1011,11 +1023,13 @@ export const T = {
     punishing: () => 'Castigadora: un fallo pasa a éxito', rending: () => 'Desgarradora: un éxito pasa a crítico', severe: () => 'Severa: un éxito pasa a crítico',
     devastating: v => `Devastadora: ${v} de daño directo`, piercing: v => `Penetración: ${v} ${v === '1' ? 'dado menos' : 'dados menos'} de defensa`,
     saturate: () => 'Saturación: sin cobertura', hot: v => `Sobrecalentamiento: el tirador pierde ${v}`, obscured: () => 'Ofuscado: un éxito menos',
+    soulstrike: v => `Rompealmas: salva con ${v === '1' ? 'un 1' : `${v} o menos`}`, mortaja: () => 'Mortaja: una defensa guardada', oubliex: () => 'Oubliex: un golpe ignorado', pesadilla: () => 'Pesadilla inescapable: dado repetido',
+    relanzo: { pesadilla: 'Pesadilla inescapable' },   // el nombre de la regla que da la repetición, si no es del arma
     masDano: n => `+${n} de daño`, aturde: 'Aturdidora: −1 LPA', envenena: '¡Envenenado!', choque: 'Choque: el rival pierde un éxito',
   },
   // la tirada en curso, a la vista en cada decisión (src/ui/tirada.js) y en la escena de combate
   enCurso: {
-    defiende: 'defiende', cobertura: 'Cobertura: un éxito guardado sin tirar el dado', cobCorto: 'cobertura', quitado: 'La Penetración quita este dado de defensa', quitadoCorto: 'penetrado',
+    defiende: 'defiende', cobertura: 'Cobertura: un éxito guardado sin tirar el dado', cobCorto: 'cobertura', guardado: 'Un éxito guardado sin tirar el dado', guardadoCorto: 'guardado', quitado: 'La Penetración quita este dado de defensa', quitadoCorto: 'penetrado',
     dano: (d, vida) => d >= vida ? `Te entran <b>${d}</b> de daño y te quedan ${vida} heridas: <b>caes</b>` : `Te entran <b>${d}</b> de daño: te quedarían ${vida - d} de ${vida} heridas`,
   },
   // repeticiones que da una regla de arma: las decide el jugador (src/ui/tirada.js, elegirRelanzo)
@@ -1039,13 +1053,13 @@ export const T = {
     exitos: (c, dc, n, dn) => `${c} ${c === 1 ? 'crítico' : 'críticos'} (${dc} de daño) y ${n} ${n === 1 ? 'normal' : 'normales'} (${dn})`,
     ctxAtaque: (c, dc, n, dn, blanco, salv, cubierto, dados = 3) => [
       `Tus éxitos: ${T.repeticion.exitos(c, dc, n, dn)}.`,
-      `${blanco} se defiende con ${dados} ${dados === 1 ? 'dado' : 'dados'} a ${salv}+${dados < 3 ? ' (Penetración)' : ''}${cubierto ? ', y uno lo guarda la cobertura como éxito' : ', sin cobertura'}.`],
-    ctxDefensa: (atacante, c, dc, n, dn, dev, ahora, siN, siC) => [
+      `${blanco} se defiende con ${dados} ${dados === 1 ? 'dado' : 'dados'} a ${typeof salv === 'number' ? salv + '+' : salv}${dados < 3 ? ' (Penetración)' : ''}${cubierto ? ', y uno lo guarda la cobertura como éxito' : ', sin cobertura'}.`],
+    ctxDefensa: (atacante, c, dc, n, dn, dev, ahora, siN, siC, mejor = 6) => [
       `${atacante} logró ${T.repeticion.exitos(c, dc, n, dn)}${dev ? `, más ${dev} de daño de Devastadora` : ''}.`,
       `Con tu defensa actual recibes ${ahora} de daño.`,
-      siC === ahora ? 'Aunque saques un 6 recibirías lo mismo: repetir no sirve.'
-        : siN === ahora ? `Solo un 6 cambia algo: recibirías ${siC}.`
-        : `Si repites y sacas un éxito, recibirías ${siN} (con un 6: ${siC}).`],
+      siC === ahora ? `Aunque saques un ${mejor} recibirías lo mismo: repetir no sirve.`
+        : siN === ahora ? `Solo un ${mejor} cambia algo: recibirías ${siC}.`
+        : `Si repites y sacas un éxito, recibirías ${siN} (con un ${mejor}: ${siC}).`],
     ctxCombate: (c, dc, n, dn, h, rival, rc, rdc, rn, rdn, rh) => [
       `Tus éxitos: ${T.repeticion.exitos(c, dc, n, dn)}. Te quedan ${h} heridas.`,
       `${rival}: ${T.repeticion.exitos(rc, rdc, rn, rdn)}. Le quedan ${rh} heridas.`],
@@ -1179,6 +1193,23 @@ export const T = {
   },
   // Descripción propia de un ardid que otro comando tiene con el mismo nombre y otro efecto: { [id del comando]: { nombre: texto } }
   ardidDescComando: {
+    '3352896702': {
+      'Horror reptante': 'Cuando termina la activación de un enemigo, antes de la siguiente, una Mandrágora tuya con orden de ocultarse puede hacer un Correr libre si empieza y termina ensombrecida. Cada una, una vez por punto de inflexión. No se puede en el primer punto de inflexión.',
+      'Mortaja de crepúsculo': 'Cuando disparan a una Mandrágora tuya ensombrecida, guardas uno de tus dados de defensa como éxito normal sin tirarlo, además de la salvación por cobertura.',
+      'Filo en la oscuridad': 'Tus Mandrágoras pueden Cargar con orden de ocultarse (y la conservan) si empiezan o terminan ese movimiento ensombrecidas.',
+      'Pesadilla inescapable': 'Cuando una Mandrágora tuya ensombrecida dispara, combate o contraataca, puedes repetir uno de sus dados de ataque.',
+      'Desaparición sibilina': 'Al final de la activación de cualquier agente, una Mandrágora tuya ensombrecida con orden de trabarse pasa a tener orden de ocultarse. La app te lo ofrece sola.',
+      'Festín de almas': 'Cuando una Mandrágora tuya dispara, combate o contraataca contra un enemigo a 6″ o menos, al terminar de resolver los dados recupera tantas heridas como la LPA de ese enemigo por cada dado tuyo que le hizo daño. No si ella cayó.',
+      'No hay donde esconderse': 'Durante la activación de una Mandrágora tuya, al moverse: hasta el final de esa activación atraviesa el terreno como si no estuviera (al Cargar no pasa de su Movimiento) y tiene que acabar donde quepa. Se usa con el botón «Etérea» de la barra: el PM se gasta al confirmar el movimiento.',
+      'Mordisco de las sombras': 'Cuando un enemigo que cargó en esta activación combate contra una Mandrágora tuya ensombrecida, resuelves tú el primer dado, antes que él.',
+      // reglas que se ofrecen en la misma ventana
+      'Glifo sombrío': 'Una vez por punto de inflexión: hasta su siguiente activación, mientras tenga orden de ocultarse y esté a cubierto, no puede ser blanco válido a más de 2″ (ni con Buscadora ni desde terreno aventajado).',
+      'Gema de alma': 'Una vez por punto de inflexión: este disparo del rayo impío tiene Área 1″. Alcanza a todos los que estén a 1″ o menos del blanco, también a los tuyos.',
+      'Oubliex': 'El oubliex de la Nocturna está activo: tira 1D6 por cada dado que le hace daño; con 5+ ignora ese daño y el oubliex se apaga hasta que se aposte de nuevo o incapacite a alguien con el Marchitador.',
+      'Cosecha de almas': 'Gasta 1 punto de Cosecha de almas: esta Mandrágora gana +1 LPA hasta el final de la batalla o recupera 2D3 heridas.',
+      'Susurros atormentadores': 'La Nocturna está a 6″ o menos del enemigo que se va a activar: tira 1D6 y, si supera su LPA, no puede activarse hasta que tu rival active a otro.',
+      'Persecución obsesiva': 'El enemigo con tu ficha se va a activar: tu Fauces Fúnebres se activa antes que él. Tiene que disparar o combatir contra ese enemigo; si termina sin hacerlo, su activación se cancela.',
+    },
     '3604255424': {
       'Fisiología transhumana': 'Cuando disparan a un Explorador Lobo tuyo (no el Lobo Fenrisiano), al tirar la defensa: guardas uno de tus éxitos normales como éxito crítico.',
     },
@@ -1358,7 +1389,7 @@ export const T = {
     objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
     mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
     escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado', brecha: 'Brecha',
-    tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos', flujo: 'Flujo temporal',
+    tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos', flujo: 'Flujo temporal', portalSombrio: 'Portal sombrío', tinieblas: 'Tinieblas (humo de la Tejesombras)',
   },
   granadas: {
     colocaHumo: 'Toca el mapa para colocar el humo: a 6″ o menos y donde este agente pueda verlo.',
@@ -1478,6 +1509,12 @@ export const T = {
       desc: 'Psíquica. Elige un enemigo a 9″ o menos y visible. Hasta el inicio de la siguiente activación de este agente, cuando ese enemigo dispare, combata o contraataque, debe repetir los dados de ataque que saquen 6, y su LPA cuenta 1 menos para controlar un marcador.' },
     ritual: { nombre: 'Ritual de reconstitución',
       desc: 'Psíquica. Elige un agente amigo a 6″ o menos y visible: recupera hasta 2D3 heridas perdidas. Una vez por punto de inflexión para todo tu comando.' },
+    envolverFuegoimpio: { nombre: 'Envolver en Fuegoimpío',
+      desc: 'Elige un agente visible (también puede ser ella misma) sin una ficha tuya de Fuegoimpío. Si es enemigo, tus Mandrágoras le disparan con +1 a los dos Daños y Saturación; si es una Mandrágora tuya, quien le dispare tiene 1 menos en los dos Daños. Dura hasta la siguiente activación de la Abisal, hasta que caiga o hasta que la repita.' },
+    proyeccionPareidolica: { nombre: 'Proyección pareidólica',
+      desc: 'Elige un enemigo que sea blanco válido para este agente o que esté ensombrecido: sus armas impactan con 1 menos y su Movimiento baja 2″ (no se acumula con estar lesionado). Dura hasta la siguiente activación de la Fauces, hasta que caiga o hasta que la repita.' },
+    tejerTinieblas: { nombre: 'Tejer las tinieblas',
+      desc: 'Coloca (o mueve) tu marcador de tinieblas en un punto que este agente vea: hace lo mismo que una granada de humo, pero no se retira al cambiar el punto de inflexión. Se va si la Tejesombras cae.' },
     prender: { nombre: 'Prender',
       desc: 'Psíquica. Elige un enemigo visible. Hasta el inicio de la siguiente activación de este agente, las armas de tus agentes tienen Incesante al disparar, combatir o contraatacar contra él.' },
     miasmaVenenoso: { nombre: 'Miasma venenoso',
@@ -1541,6 +1578,8 @@ export const T = {
     optica: { nombre: 'Óptica',
       desc: 'Hasta el inicio de su siguiente activación, cuando dispare, sus blancos no pueden estar ofuscados. No en la zona de control de un enemigo.' },
     log: {
+      envolverFuegoimpio: (a, b) => `<b>${a}</b> envuelve a <b>${b}</b> en Fuegoimpío.`,
+      proyeccionPareidolica: (a, b) => `<b>${a}</b> atormenta a <b>${b}</b> con una proyección: impacta con 1 menos y se mueve 2″ menos.`,
       optica: a => `${a} ajusta su óptica: sus blancos no estarán ofuscados hasta su siguiente activación.`,
       flujoTemporal: (a, b) => `${a} ancla a ${b} en el flujo temporal: al final de su siguiente activación volverá al marcador.`,
       manozALaObra: (a, b) => `${a} anima a ${b}: suma 1 a su LPA hasta el final de su siguiente activación.`,
@@ -1706,6 +1745,78 @@ export const T = {
     mayalUno: (n, d3, dano, ficha) => `${n}: D3 = ${d3}, ${dano} de daño${ficha ? ' y ficha de Veneno' : ''}.`,
     logVitalidad: (a, b, d1, d2, c) => `${a} invoca la Vitalidad pútrida sobre ${b}: ${d1} y ${d2}; recupera ${c} ${c === 1 ? 'herida' : 'heridas'}.`,
     logMiasma: (a, b, tenia) => tenia ? `${a} envuelve a ${b} en un miasma venenoso: ya tenía ficha de Veneno y sufre 3 de daño.` : `${a} envuelve a ${b} en un miasma venenoso: recibe una ficha de Veneno.`,
+  },
+  // Mandrágoras (src/game/mandragoras.js, src/ui/mandragoras.js, src/ui/mandragoras-mapa.js)
+  mandragoras: {
+    nombre: 'Mandrágoras',
+    salvaCon: lpa => `${lpa === 1 ? 'solo 1' : `${lpa} o menos`}, por Rompealmas`,
+    salvaNota: lpa => ` · Rompealmas: salva con ${lpa === 1 ? 'un 1' : `${lpa} o menos`} (su LPA); el 1 es crítico`,
+    // Paso sombrío
+    paso: 'Paso sombrío', pasoCorto: 'Paso',
+    pasoTitulo: 'Paso sombrío: en lugar de caminar, desaparece y vuelve a salir en cualquier sitio donde quede ensombrecida, a salvo de los enemigos. Cuenta como Reposicionarse; después no puede disparar ni combatir hasta el siguiente punto de inflexión',
+    pasoPista: n => `Paso sombrío: toca dónde reaparece ${n}. Lo verde vale: ensombrecida, lejos de la zona de control enemiga y sin que nadie la tenga a tiro.`,
+    pasoNo: { sitio: 'Ahí no cabe', zona: 'Está en la zona de control de un enemigo', sombra: 'Ahí no quedaría ensombrecida', portal: 'Ya se usó el Paso sombrío: solo puede salir junto al otro portal', blanco: 'Un enemigo la tendría a tiro', nada: 'Ahora no puede dar un Paso sombrío' },
+    logPaso: (n, portal) => `<b>${n}</b> da un Paso sombrío${portal === true ? ' por los portales' : ''}: no puede disparar ni combatir hasta el siguiente punto de inflexión.`,
+    quedaSombra: '☾ quedará ensombrecida',
+    portalSalida: 'Portal de salida', portalLlegada: 'Portal de llegada', portalLejos: 'Tiene que quedar en su zona de control',
+    logPortales: n => `<b>${n}</b> deja abierto un Portal sombrío entre los dos sitios.`,
+    tinieblasPista: 'Toca el mapa para colocar las tinieblas: en cualquier punto que la Tejesombras pueda ver.',
+    logTinieblas: n => `<b>${n}</b> teje las tinieblas: ese humo no se retira al cambiar el punto de inflexión.`,
+    tinieblasSeVan: 'La Tejesombras cayó: sus tinieblas se disipan.',
+    // No hay donde esconderse
+    atraviesaCorto: coste => coste ? `Etérea ${coste} ${PM}` : 'Etérea',
+    atraviesaTitulo: 'No hay donde esconderse: en esta activación, sus movimientos atraviesan el terreno',
+    atraviesaPista: coste => `No hay donde esconderse: elige Mover, Correr o Cargar y toca el destino; va en línea recta a través del terreno.${coste ? ` El ${PM} se gasta al confirmar.` : ''}`,
+    atraviesaNo: 'Vuelve a moverse rodeando el terreno.',
+    logAtraviesa: n => `No hay donde esconderse: <b>${n}</b> atraviesa el terreno hasta el final de su activación.`,
+    // equipo
+    logGlifo: n => `Glifo sombrío: <b>${n}</b> se desvanece. Hasta su siguiente activación, oculta y a cubierto no es blanco válido a más de 2″.`,
+    logGema: n => `Gema de alma: el rayo impío de <b>${n}</b> tiene Área 1″ en este disparo.`,
+    logCepo: (a, b, dados, ok) => `Cepo de cadena de ${a}: ${b} intenta retroceder (${dados}) y ${ok ? '<b>no puede</b>' : 'se suelta'}.`,
+    // agentes
+    logOubliex: (n, dados, salva) => `Oubliex de <b>${n}</b>: ${dados} → ${salva ? `ignora ${salva} de daño y se apaga` : 'no lo evita'}.`,
+    oubliexVuelve: n => `El oubliex de ${n} se vuelve a encender.`,
+    logCosecha: (n, puntos, total) => `<b>${n}</b> cosecha ${puntos} ${puntos === 1 ? 'alma' : 'almas'} (Cosecha de almas: ${total}).`,
+    cosechaTexto: n => `Tienes ${n} ${n === 1 ? 'punto' : 'puntos'} de Cosecha de almas. ¿En qué gastas uno?`,
+    cosechaLpa: '+1 LPA', cosechaLpaDet: 'Hasta el final de la batalla', cosechaCurar: 'Curar 2D3',
+    logCosechaLpa: n => `Cosecha de almas: <b>${n}</b> gana +1 LPA hasta el final de la batalla.`,
+    logCosechaCura: (n, dados, c) => `Cosecha de almas: <b>${n}</b> tira 2D3 (${dados}) y recupera ${c} ${c === 1 ? 'herida' : 'heridas'}.`,
+    tagCosecha: n => `Cosecha de almas: ${n}`,
+    logParte: (a, b, dados, d) => `Cobrarse una parte: <b>${a}</b> hiere a ${b} cuando retrocede: ${dados} = <b>${d}</b> de daño.`,
+    logSusurros: (a, b, dado, lpa, ok) => `Susurros atormentadores de ${a}: saca ${dado} contra LPA ${lpa}. ${ok ? `<b>${b}</b> no puede activarse todavía: su bando tiene que elegir a otro.` : `${b} los resiste y se activa.`}`,
+    susurroBloqueado: n => `Susurros atormentadores: ${n} no puede activarse hasta que su bando active a otro agente.`,
+    // Persecución obsesiva
+    persecNombre: 'Persecución obsesiva (gambito estratégico)',
+    persecDesc: 'Gratis. Tu Fauces Fúnebres marca a un enemigo: la próxima vez que tu rival vaya a activarlo en este punto de inflexión, si ella está apostada, puedes activarla antes para dispararle o combatir contra él.',
+    persecElige: 'Elige al enemigo que se lleva la ficha de Persecución obsesiva.',
+    logPersecElige: (a, b) => `Persecución obsesiva: <b>${a}</b> marca a ${b}.`,
+    logPersec: (a, b) => `Persecución obsesiva: <b>${a}</b> se activa antes que ${b} y tiene que atacarlo.`,
+    logPersecCancela: (a, b) => `<b>${a}</b> no atacó a ${b}: su activación se cancela, vuelve a donde estaba y sigue apostada.`,
+    persecSolo: n => `Persecución obsesiva: ahora solo puede activar ${n}.`,
+    soloPresa: n => `Persecución obsesiva: antes tiene que disparar o combatir contra ${n}.`,
+    // ardides
+    logMordisco: n => `Mordisco de las sombras: <b>${n}</b> resuelve el primer dado.`,
+    logFestin: (n, dados, lpa, c) => `Festín de almas: <b>${n}</b> hirió con ${dados} ${dados === 1 ? 'dado' : 'dados'} (LPA ${lpa}) y recupera ${c} ${c === 1 ? 'herida' : 'heridas'}.`,
+    sibilinaElige: 'Elige a la Mandrágora ensombrecida que pasa a tener orden de ocultarse.',
+    logSibilina: n => `Desaparición sibilina: <b>${n}</b> pasa a tener orden de ocultarse.`,
+    horrorElige: 'Una Mandrágora oculta y ensombrecida puede hacer un Correr libre (3″) si termina ensombrecida. ¿Cuál?',
+    horrorPasa: 'Ninguna', horrorCallar: 'No preguntar más en este punto de inflexión',
+    horrorPista: n => `Horror reptante: toca dónde termina ${n} (hasta 3″, ensombrecida).`,
+    horrorPrimero: 'Horror reptante no se puede usar en el primer punto de inflexión.',
+    logHorror: (n, d) => `Horror reptante: <b>${n}</b> corre ${pulg(d)} entre las sombras.`,
+    // marcas de estado: [título, qué hace]
+    estado: {
+      sombra: ['Ensombrecida', 'Salvación 1 mejor. Puede dar un Paso sombrío y aprovechar sus ardides de sombra.'],
+      paso: ['Paso sombrío usado', 'No puede disparar ni combatir hasta el siguiente punto de inflexión.'],
+      oubliex: ['Oubliex encendido', 'Cuando un dado le hace daño, tira 1D6: con 5+ lo ignora y se apaga.'],
+      cosecha: ['Cosecha de almas', 'Puntos que puedes gastar al activar a una Mandrágora: +1 LPA o curar 2D3.'],
+      lpa: ['+1 LPA', 'Por Cosecha de almas, hasta el final de la batalla.'],
+      glifo: ['Glifo sombrío', 'Con orden de ocultarse y a cubierto, no es blanco válido a más de 2″.'],
+      fuego: ['Fuegoimpío', 'Si es enemigo de las Mandrágoras, sus disparos le hacen +1 de daño y tienen Saturación. Si es una de ellas, los disparos que recibe hacen 1 menos.'],
+      proyeccion: ['Proyección pareidólica', 'Impacta con 1 menos y se mueve 2″ menos.'],
+      persec: ['Persecución obsesiva', 'Cuando vaya a activarse, la Fauces Fúnebres puede activarse antes para atacarlo.'],
+      susurro: ['Oye los susurros', 'No puede activarse hasta que su bando active a otro agente.'],
+    },
   },
   // Expoliagores Impíos (src/game/fellgor.js, src/ui/fellgor.js)
   fellgor: {
@@ -1991,6 +2102,7 @@ export const T = {
       armasGelidas: 'Armas gélidas', colgantes: 'Colgantes rúnicos', collares: 'Collares de dientes de lobo', trofeos: 'Trofeos y talismanes',
       donEmperador: 'Don del Emperador', bendicionSanctica: 'Bendición sanctica', plataVerdadera: 'Armadura de plata verdadera',
       ataud: 'Ataúd de nanoescarabajos', cambiafases: 'Cambiafases', manipulador: 'Manipulador de matriz', nodosDespiertos: 'Nodos de obeliscos despiertos',
+      cepoMandragora: 'Cepo de cadena', glifoSombrio: 'Glifo sombrío', gemaAlma: 'Gema de alma', dardosHueso: 'Dardos de hueso',
       sellos: 'Sellos de pureza', relicarios: 'Relicarios del capítulo', escudos: 'Escudos decorativos', auspex: 'Auspex',
       puntas: 'Puntas de obsidiana', escudosEstegadon: 'Escudos de piel de estegadón', plumas: 'Plumas incandescentes', idolo: 'Ídolo de los Ancestrales', tambores: 'Tambores de guerra',
       deposito: 'Depósito de munición', alambre: 'Alambre de púas', comunicaciones: 'Aparato de comunicaciones', minas: 'Minas',
@@ -2002,6 +2114,10 @@ export const T = {
       cambiafases: 'Una vez por punto de inflexión, cuando le disparan a tu Geomante, la Penetración del arma baja 1 (Penetración 1 desaparece). La app lo usa sola la primera vez que haga falta.',
       manipulador: 'Una vez por batalla, durante la activación o reacción de un agente del Círculo, tu Geomante cuenta como un cuarto nodo de obeliscos. Sale como acción (0 PA) en los agentes del Círculo.',
       nodosDespiertos: 'Al empezar la partida tiras 1D3: puedes usar Animar nodos de obeliscos sin gastar PM ese número de veces.',
+      cepoMandragora: 'Cuando un enemigo va a Retroceder desde la zona de control de una Mandrágora tuya (y no hay más enemigos en ella), tira 2D6, o 1D6 si el enemigo tiene más Heridas: con algún 4+ no puede Retroceder en esa activación (no gasta PA) y el cepo queda usado en este punto de inflexión. La app lo usa sola.',
+      glifoSombrio: 'Una vez por punto de inflexión, al activarse una Mandrágora ensombrecida: hasta su siguiente activación, con orden de ocultarse y a cubierto no puede ser blanco válido a más de 2″.',
+      gemaAlma: 'Una vez por punto de inflexión, al disparar con un rayo impío, puedes darle Área 1″ en ese disparo.',
+      dardosHueso: 'Una vez por punto de inflexión, una Mandrágora tuya puede usar el Dardo de hueso: arma a distancia de 4 ataques, 3+, 2/4, Alcance 6″, Desgarradora y Silenciosa (dispara aunque esté oculta).',
       balas: 'Los bólteres infierno, pistolas bólter infierno y pistolas automáticas ganan Devastadora 1.',
       faucesdaemonicas: 'Las armas de combate de los Marines Rúbrica tienen +1 Ataque; al contraatacar, Certera 1.',
       tunicas: 'Una vez por punto de inflexión y agente, un dado que iba a hacer daño crítico a un Hechicero hace daño normal.',
@@ -2187,6 +2303,8 @@ export const T = {
       sinArmaDistancia: 'el arma elegida no es a distancia',
       sinBlanco: `no hay ningún ${G.blancoValido.es}`,
       sinArmaCombate: 'no tiene armas de combate',
+      pasoSombrio: 'dio un Paso sombrío: no puede disparar ni combatir hasta el siguiente punto de inflexión',
+      dardosUsados: 'tu comando ya usó los Dardos de hueso en este punto de inflexión: elige otra arma',
       berserker: 'es Berserker: no puede hacer acciones de Disparar',
       ordenFijada: 'la orden se elige al empezar la activación y ya hizo una acción',
       psiquicaRepetida: 'ya disparó con esa arma psíquica en esta activación (regla Astartes: elige otra)',
@@ -2311,6 +2429,26 @@ export const T = {
       '3466172522:combatiente': [
         ['Fortaleza repugnante', 'Cuando le disparan, los 5+ de sus dados de defensa son éxitos críticos.'],
         ['Tóxica (regla de arma)', 'Si el enemigo tenía una ficha de Veneno tuya al empezar la acción, el arma suma 1 a ambos Daños.'],
+      ],
+      '3352896702:nocturna': [
+        ['Susurros atormentadores', 'Cuando tu rival va a activar a un enemigo a 6″ o menos de ella, puedes tirar 1D6: si supera la LPA de ese enemigo, no puede activarse hasta que tu rival active a otro. Una vez por agente y punto de inflexión, y no si es el único que le queda por activar.'],
+        ['Oubliex', 'Se enciende cada vez que se aposta, o si incapacita a un enemigo con el Marchitador. Mientras está encendido, cuando un dado de ataque le hace daño puedes tirar 1D6: con 5+ ignora ese daño y el oubliex se apaga.'],
+      ],
+      '3352896702:abisal': [
+        ['Fuegoimpío', 'Tus Mandrágoras disparan con +1 a los dos Daños y Saturación contra un enemigo con tu ficha de Fuegoimpío. Quien dispara a una Mandrágora tuya con la ficha tiene 1 menos en los dos Daños (mínimo 1).'],
+      ],
+      '3352896702:catadora': [
+        ['Cosecha de almas', 'Ganas 1 punto cuando incapacita a un enemigo con el filo impío o con Cobrarse una parte (2 si tenía LPA 3 o más). Al activarse una Mandrágora tuya puedes gastar 1: +1 LPA hasta el final de la batalla, o recupera 2D3 heridas. Los puntos valen aunque la Catadora haya caído.'],
+        ['Cobrarse una parte', 'Cuando un enemigo hace Retroceder desde su zona de control, sufre 2D3 de daño antes de moverse. La app lo aplica sola.'],
+      ],
+      '3352896702:fauces': [
+        ['Persecución obsesiva', 'Gambito estratégico: marca a un enemigo. La próxima vez que tu rival vaya a activarlo en este punto de inflexión, si la Fauces está apostada puedes activarla antes; tiene que disparar o combatir contra él. Se elige en la pantalla de ardides de estrategia.'],
+      ],
+      '3352896702:tejesombras': [
+        ['Portal sombrío', 'Cuando da un Paso sombrío puede dejar un portal donde estaba y otro donde llega. Mientras estén en la mesa, cada Mandrágora tuya puede dar un Paso sombrío en cada punto de inflexión si sale junto a uno y llega junto al otro, sin gastar el del comando. Además, junto a un portal está ensombrecida.'],
+      ],
+      '3352896702:combatiente': [
+        ['Guerrera sombría', 'Mientras está ensombrecida, su filo trémulo hace 1 más de Daño crítico.'],
       ],
       '3592724257:geomante': [
         ['Matriz de nodos de obeliscos (regla de facción)', 'Tus nodos unidos forman la matriz: tus agentes dentro tienen Certera 1 y +1 LPA (hasta 3). Los nodos controlan marcadores de objetivo a 1″ o menos sin enemigos.'],

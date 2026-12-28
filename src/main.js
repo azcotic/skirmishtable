@@ -19,7 +19,7 @@ import * as grid from './engine/grid.js';
 import * as movement from './engine/movement.js';
 import * as sight from './engine/sight.js';
 import { state } from './state.js';
-import { antesDePintar, buildStatic, renderAll } from './ui/board.js';
+import { antesDePintar, buildStatic, capasMapa, marcasAgente, renderAll } from './ui/board.js';
 import { alcanceStats } from './ui/alcance.js';
 import { revisarOrdenes, tray } from './ui/panels.js';
 import { control } from './ui/control.js';
@@ -82,6 +82,10 @@ import { registrarColocaciones } from './ui/panels.js';
 import { colocacionNube } from './ui/plaga.js';
 import { colocacionMina, colocacionTormenta } from './ui/lobos.js';
 import { colocacionNodo } from './ui/canoptico.js';
+import { botonesMD, capasMD, colocacionPaso, colocacionPortal, colocacionTinieblas, iconosMD, limpiarTinieblas, marcasMD, notaDestinoMD } from './ui/mandragoras-mapa.js';
+import { notasDestino } from './ui/destino.js';
+import { accionesHooks } from './ui/acciones.js';
+import { estadosExtra } from './ui/agentesel.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
@@ -104,6 +108,9 @@ wireTacto();                      // vibración al confirmar
 wireAnclaje();                    // las decisiones de tirada, en una tarjeta junto al agente que decide
 registrarColocaciones(); registrarColocacion('nube', colocacionNube); registrarColocacion('tormenta', colocacionTormenta);
 registrarColocacion('mina', colocacionMina); registrarColocacion('canoptico', colocacionNodo);
+// Mandrágoras: Paso sombrío, portales y Tejer las tinieblas; sombreado, marcas de las fichas y botones de la barra
+registrarColocacion('pasoSombrio', colocacionPaso); registrarColocacion('portalSombrio', colocacionPortal); registrarColocacion('tinieblas', colocacionTinieblas);
+antesDePintar.push(limpiarTinieblas); marcasAgente.push(marcasMD); capasMapa.push(capasMD); notasDestino.push(notaDestinoMD); accionesHooks.extra.push(botonesMD); estadosExtra.push(iconosMD);
 wireColocar();                    // todo lo que se coloca en el mapa se confirma o se deja sin gastar nada
 wireDestino();                    // confirmar un movimiento con el dedo, y elegir piso o suelo
 wireOpMenu();
