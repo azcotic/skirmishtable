@@ -13,7 +13,7 @@ import { LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
 import { alReiniciarGestos } from '../ui/gestos.js';
 import { RULES, fmtIn } from '../rules/index.js';
 import { sombraDesde } from '../ui/sombra.js';
-import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, marcasObjetivo, rangeRings, shotEye, shotHit } from '../ui/board.js';
+import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, marcasAgente, marcasObjetivo, rangeRings, shotEye, shotHit } from '../ui/board.js';
 import { controlDe } from '../engine/objetivos.js';
 import { engagements } from '../engine/engage.js';
 import { placeMarkerAt } from '../ui/ops.js';
@@ -552,7 +552,7 @@ function dibujarMarcador3D(g, m) {
     g.add(pie); g.add(ob);
     return;
   }
-  if (m.tipo === "humo" || m.tipo === "nube") {
+  if (m.tipo === "humo" || m.tipo === "nube" || m.tipo === "tinieblas") {
     obj = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(hex, 0.5));
     obj.scale.setScalar(m.r); obj.position.set(m.x, 0.01, m.y);
   } else if (t.forma === "segmento") {
@@ -1117,6 +1117,11 @@ export function sync3DOps() {
     const wl = woundSprite(op);       // "12/15" over every model, as TTS wound counters show
     wl.position.set(op.x, 1.62, op.y);
     og.add(wl);
+    marcasAgente.flatMap(f => f(op)).forEach((m, i) => {   // estados que ponen otras reglas (Mandrágoras): en fila sobre su nombre
+      const s = cachedText(m.glifo, m.color, m.fill, 0.62);
+      s.position.set(op.x - 0.75 + i * 0.62, 2.75, op.y);
+      og.add(s);
+    });
     for (const k of lleva[op.id] || []) {   // marcadores que lleva: una chapita sobre su nombre, como en el mapa 2D
       const s = cachedText(k.glifo, k.color || "#14110e", colMarca(k.fill), 0.85);
       s.position.set(op.x, 2.9 + k.i * 0.9, op.y);

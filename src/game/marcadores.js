@@ -35,6 +35,8 @@ export const TIPOS = {
   envenenado:        { forma: 'circulo',  r: 0.95,  temporal: false, max: null, color: '#8fbf3a', i18n: 'marcadores.envenenado' },   // Envenenar objetivo (Garra Némesis): datos.objetivo = id del objetivo
   brecha:            { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#e07b39', i18n: 'marcadores.brecha' },       // Abrir brecha (Orkomandos); tamaño: confirmar con el libro
   lluvia:            { forma: 'circulo',  r: 0.394, temporal: false, max: null, color: '#f0a02e', i18n: 'marcadores.lluvia' },       // Lluvia de neutrones (Bombaceleste, src/game/vespid.js): 20 mm
+  portalSombrio:     { forma: 'circulo',  r: 0.394, temporal: false, max: 2, color: '#6d5bd0', i18n: 'marcadores.portalSombrio' }, // Portal sombrío (Mandrágoras: Tejesombras); 20 mm
+  tinieblas:         { forma: 'circulo',  r: 1,     temporal: false, max: 1, color: '#4b3a8c', i18n: 'marcadores.tinieblas' },    // Tejer las tinieblas (Mandrágoras): humo que no se retira al cambiar el punto de inflexión
   flujo:             { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#4ab0d8', i18n: 'marcadores.flujo' },        // Flujo temporal (Aquelarre Disforme, src/game/aquelarre.js): dueno = el agente que volverá
 };
 export const NOMBRES_TIPO = Object.keys(TIPOS);   // whitelist (red, guardado)

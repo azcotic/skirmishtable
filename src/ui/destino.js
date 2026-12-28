@@ -12,6 +12,8 @@ import { OPS } from '../engine/world.js';
 import { esAlado, resumenAntorcha } from './vespid.js';
 import { cancelarDestino, confirmarDestino, elegirCapa, volverRecolocar } from './input.js';
 
+// lo que otras reglas dicen del punto donde terminaría: (drag) => texto o ''
+export const notasDestino = [];
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 function resumen(d) {
@@ -27,7 +29,7 @@ function resumen(d) {
   const com = d.comunion && d.comunion.formas.length ? T.vespid.boton[d.comunion.formas[0]] : "";   // Comunión: cargar contra otro
   if (com) return [`${T.mover.nombre[d.p1.type]} · ${com}`, [pulg(d.total), T.vespid.cargaDetalle(d.comunion.cercanos.map(e => e.id).join(", "))].join(" · ")];
   return [doble ? D.doble(T.mover.nombre[d.p1.type], T.mover.nombre[d.p2.type]) : T.mover.nombre[d.p1.type],
-    [pulg(d.total), esAlado(d.op) && !d.libre ? (d.vuelo ? T.vespid.volando : T.vespid.aPie) : "", pa ? `${pa} ${G.pa.abrev}` : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : ""].filter(Boolean).join(" · ")];
+    [pulg(d.total), esAlado(d.op) && !d.libre ? (d.vuelo ? T.vespid.volando : T.vespid.aPie) : "", pa ? `${pa} ${G.pa.abrev}` : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : "", ...notasDestino.map(f => f(d))].filter(Boolean).join(" · ")];
 }
 
 export function wireDestino() {

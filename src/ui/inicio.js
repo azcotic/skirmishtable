@@ -15,6 +15,8 @@ import { repartirEquipo as repartirEquipoOrkos } from '../game/kommandos.js';
 import { bandoLobos, fenrisianoSinParar, lanzarRunasInicio, pedirSinParar, pedirTormenta } from './lobos.js';
 import { puedeAstucia } from '../game/lobos.js';
 import { alAtaque, alAtaqueUsado, puedeAlAtaque, tieneAlAtaque } from './fellgor.js';
+import { elegirPersecucion, estrategiaMDIA, persecElegida, tienePersecucion } from './mandragoras.js';
+import { repartirDardos } from '../game/mandragoras.js';
 import { MAP, MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { loadMap } from './controls.js';
@@ -75,7 +77,7 @@ import { RAPIDA, guardarUltima, leerUltima, pantallaPortada } from './portada.js
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -514,7 +516,9 @@ function contenido() {
         // Armadura de plata verdadera (Caballeros Grises): gambito, elegir el agente que la lleva
         + (bandoConPlata(lado) ? opcion("plata", sprite("plata", t.id) + esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "")
         // ¡Al ataque! (Expoliagores Impíos): gambito del Cuernoférreo, Correr libre para un grupo de Expoliagores
-        + (tieneAlAtaque(lado) ? opcion("fg:alataque", sprite("alataque", t.id) + esc(T.fellgor.alAtaqueNombre), esc(T.fellgor.alAtaqueDesc), { activa: alAtaqueUsado(lado), deshabilitada: !mio || !puedeAlAtaque(lado) }) : "");
+        + (tieneAlAtaque(lado) ? opcion("fg:alataque", sprite("alataque", t.id) + esc(T.fellgor.alAtaqueNombre), esc(T.fellgor.alAtaqueDesc), { activa: alAtaqueUsado(lado), deshabilitada: !mio || !puedeAlAtaque(lado) }) : "")
+        // Persecución obsesiva (Mandrágoras): gambito de la Fauces Fúnebres, marcar a un enemigo
+        + (tienePersecucion(lado) ? opcion("md:persec", sprite("Persecución obsesiva", t.id) + esc(T.mandragoras.persecNombre), esc(T.mandragoras.persecDesc), { activa: persecElegida(lado), deshabilitada: !mio }) : "");
       const c = comandoPorId(t && t.id);
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardides");
@@ -713,6 +717,12 @@ function elegir(v) {
         const antes = huellaMesa();
         return alAtaque(lado).then(() => { if (huellaMesa() === antes && tray.alAtaque) tray.alAtaque[lado] = null; renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
+      if (v === "md:persec") {              // Persecución obsesiva (Mandrágoras): elegir al enemigo
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        snapshot(); cerrar();                 // con la mesa a la vista: la tarjeta y los enemigos
+        return elegirPersecucion(lado, TEAMNAME[lado]).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v === "cc:escabullirse") {        // Escabullirse incesantemente: un Combatiente vuelve a su zona de descenso
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -820,6 +830,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     hint(T.canoptico.animarTurno); return;
   } else if (puedeUsarArdid(tray.cp, tray[clave], lado, n, coste)) {
     if (n === ARDID_P.nurgletes && !objetivosNurgletes(lado).length) { hint(T.plaga.sinNurgletes); return; }
+    if (n === 'Horror reptante' && tray.tp <= 1) { hint(T.mandragoras.horrorPrimero); return; }   // Mandrágoras: no en el primer punto de inflexión
     if (n === ARDID_K.ssshhhh && tray.tp <= 1) { hint(T.kommandos.ssshhhhPrimero); return; }   // no en el primer punto de inflexión
     usados.push(n); tray.cp[lado] -= coste;
     if (coste < base) usarHeroico(lado, n);   // Líder heroico (Capitán)
@@ -874,7 +885,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -921,6 +932,9 @@ function empezarYa() {
   rosterInit([0, 1].flatMap(s => plantillaDefs(s, eleccion.comando[s], eleccion.plantilla[s])
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   loadMap(eleccion.mapa);
+  tray.cosecha = [0, 0]; tray.persec = [null, null]; tray.persecAct = null;   // Mandrágoras: Cosecha de almas y Persecución obsesiva
+  for (const k of ['pasoSombrio', 'glifoTP', 'gemaTP', 'dardosTP', 'cepoSombraTP', 'esconderseTP', 'horrorCallado']) tray[k] = [null, null];
+  repartirDardos(OPS, tray.equipoFaccion);        // y sus Dardos de hueso
   repartirEquipoOrkos(OPS, tray.equipoFaccion);   // Orkomandos: Rebanadoraz, Dinamita, Arpón y Culata plegable
   tray.comunion = null; tray.convergencia = [null, null];   // Aguijones Alados Véspid: los puntos salen en la fase de estrategia
   lanzarRunasInicio(TEAMNAME);                    // Exploradores Lobo: Lanzar las runas (3D6 antes de la batalla)

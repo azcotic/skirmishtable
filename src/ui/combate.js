@@ -31,7 +31,10 @@ export const nombreColor = op => `<b class="ec-n ${lado(op)}">${esc(op.id)} ${es
 // cd: desde qué valor es crítico (Letal x+)
 const resultado = (v, hit, cd = 6) => (v >= cd ? "crit" : v === 1 || v < hit ? "miss" : "hit");
 const cuenta = (dice, hit, cd = 6) => ({ crit: dice.filter(v => v >= cd).length, ok: dice.filter(v => v < cd && v !== 1 && v >= hit).length });
-const dado = (v, hit, i, cd) => `<span class="mdie ${resultado(v, hit, cd)}" data-f="${v}" style="--i:${i}">${"<i></i>".repeat(9)}</span>`;
+// contra Rompealmas se salva con resultados iguales o menores que la LPA: el 1 es crítico
+const conLpa = (v, lpa) => (v === 1 ? "crit" : v <= lpa ? "hit" : "miss");
+const dado = (v, hit, i, cd, lpa = null) => `<span class="mdie ${lpa === null ? resultado(v, hit, cd) : conLpa(v, lpa)}" data-f="${v}" style="--i:${i}">${"<i></i>".repeat(9)}</span>`;
+const ESCUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l8.4 3v6.2c0 5.2-3.5 8.8-8.4 10.8-4.9-2-8.4-5.6-8.4-10.8V5z"/></svg>';
 const pct = (w, max) => Math.max(0, Math.min(100, Math.round(100 * w / Math.max(1, max))));
 const tono = p => (p <= 33 ? "crit" : p <= 66 ? "dano" : "");
 
@@ -93,8 +96,8 @@ function mostrar(c) {
   const ba = lado(c.a), bb = lado(c.b) !== ba ? lado(c.b) : ba === "ali" ? "ene" : "ali";   // fuego amigo (Área): el blanco va enfrente igual
   // de pie es un duelo vertical: el aliado abajo y el enemigo arriba (como en el mapa), cada uno con sus dados al lado (ficha.css)
   raiz.classList.toggle("a-abajo", ba === "ali");
-  const fila = (t, eti, quien) => `<div class="ec-fila ${quien} ${quien === "a" ? ba : bb}"><span class="ec-eti">${eti}${quien === "a" && c.armas && c.armas[0] ? `<small>${esc(c.armas[0])}</small>` : ""}</span><span class="ec-dados">${t.dice.map((v, i) => dado(v, t.hit, i, t.cd)).join("")}${t.cobertura ? `<span class="ec-extra cob" title="${esc(T.enCurso.cobertura)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l8.4 3v6.2c0 5.2-3.5 8.8-8.4 10.8-4.9-2-8.4-5.6-8.4-10.8V5z"/></svg><small>${esc(T.enCurso.cobCorto)}</small></span>` : ""}${`<span class="ec-extra quitado" title="${esc(T.enCurso.quitado)}">✕</span>`.repeat(t.quitados || 0)}</span>` +
-    `<span class="ec-cuenta">${(k => E.cuenta(k.crit, k.ok + (t.cobertura ? 1 : 0)))(cuenta(t.dice, t.hit, t.cd))}</span></div>`;
+  const fila = (t, eti, quien) => `<div class="ec-fila ${quien} ${quien === "a" ? ba : bb}"><span class="ec-eti">${eti}${quien === "a" && c.armas && c.armas[0] ? `<small>${esc(c.armas[0])}</small>` : ""}</span><span class="ec-dados">${t.dice.map((v, i) => dado(v, t.hit, i, t.cd, t.lpa ?? null)).join("")}${`<span class="ec-extra cob" title="${esc(T.enCurso.guardado)}">${ESCUDO}<small>${esc(T.enCurso.guardadoCorto)}</small></span>`.repeat(t.guardados || 0)}${t.cobertura ? `<span class="ec-extra cob" title="${esc(T.enCurso.cobertura)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l8.4 3v6.2c0 5.2-3.5 8.8-8.4 10.8-4.9-2-8.4-5.6-8.4-10.8V5z"/></svg><small>${esc(T.enCurso.cobCorto)}</small></span>` : ""}${`<span class="ec-extra quitado" title="${esc(T.enCurso.quitado)}">✕</span>`.repeat(t.quitados || 0)}</span>` +
+    `<span class="ec-cuenta">${(k => E.cuenta(k.crit, k.ok + (t.cobertura ? 1 : 0) + (t.guardados || 0)))(t.lpa == null ? cuenta(t.dice, t.hit, t.cd) : { crit: t.dice.filter(v => v === 1).length, ok: t.dice.filter(v => v > 1 && v <= t.lpa).length })}</span></div>`;
   raiz.innerHTML = `<header class="ec-titulo"><span>${E.titulo[c.tipo]}</span></header>` +
     lateral(c.a, c.antes[0], c.fin[0], "izq", ba) +
     `<section class="ec-centro"><div class="ec-tapete">${fila(c.atq, f ? E.golpes : E.ataque, "a")}${fila(c.def, f ? E.golpes : E.salvacion, "b")}</div>` +

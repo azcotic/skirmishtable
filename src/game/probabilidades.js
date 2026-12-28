@@ -69,9 +69,12 @@ function ataque(arma, { certera = 0, ofuscado = false, lesionado = false } = {})
 }
 
 // Los dados de defensa: lista de {n, c, p}
-function defensa(salvacion, { cubierto = false, dados = 3, alto = false } = {}) {
-  const auto = cubierto ? 1 : 0, mejora = cubierto && alto ? 1 : 0;   // alto: cobertura mejorada (le disparan desde arriba)
-  return multinomial(Math.max(0, dados - auto), dado(salvacion)).map(o => ({ n: o.n + auto + mejora, c: o.c, p: o.p }));
+// guardados: éxitos normales que se guardan sin tirarlos además de la cobertura (Mortaja de crepúsculo); lpa: el arma tiene
+// Rompealmas y se salva con resultados iguales o menores que la LPA (1 = crítico, 6 = fallo)
+function defensa(salvacion, { cubierto = false, dados = 3, alto = false, guardados = 0, lpa = null } = {}) {
+  const cob = cubierto ? 1 : 0, mejora = cubierto && alto ? 1 : 0;   // alto: cobertura mejorada (le disparan desde arriba)
+  const auto = cob + Math.min(guardados, Math.max(0, dados - cob)), L = lpa === null ? 0 : Math.max(1, Math.min(5, lpa));
+  return multinomial(Math.max(0, dados - auto), lpa === null ? dado(salvacion) : [1 - L / 6, (L - 1) / 6, 1 / 6]).map(o => ({ n: o.n + auto + mejora, c: o.c, p: o.p }));
 }
 
 // El menor daño posible si el defensor reparte bien sus bloqueos.
@@ -89,7 +92,7 @@ export function danoTrasBloqueos(aN, aC, dN, dC, dmgN, dmgC) {
 }
 
 // Disparo: distribución del daño, daño esperado y probabilidad de incapacitar.
-// arma: {atk, hit, dmgN, dmgC, rules}; blanco: {save, heridas}; opciones: cubierto, ofuscado,
+// arma: {atk, hit, dmgN, dmgC, rules}; blanco: {save, heridas, lpa (para Rompealmas), guardados}; opciones: cubierto, ofuscado,
 // certera (dados de terreno aventajado), lesionado (el atacante, peor Impactar).
 export function disparo(arma, blanco, opciones = {}) {
   const R = arma.rules || [];
@@ -99,7 +102,7 @@ export function disparo(arma, blanco, opciones = {}) {
   const danos = new Map();
   for (const a of ataque(arma, opciones)) {
     const dados = 3 - pen - (a.c > 0 ? penCrit : 0);
-    for (const d of defensa(blanco.save, { cubierto, dados, alto: !!opciones.alto })) {
+    for (const d of defensa(blanco.save, { cubierto, dados, alto: !!opciones.alto, guardados: blanco.guardados || 0, lpa: regla(R, "Soulstrike*") ? blanco.lpa ?? 4 : null })) {
       const dano = devastadora * a.c + danoTrasBloqueos(a.n, a.c, d.n, d.c, arma.dmgN, arma.dmgC);
       sumar(danos, dano, a.p * d.p);
     }

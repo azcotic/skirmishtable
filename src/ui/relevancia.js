@@ -6,6 +6,7 @@
  * Entrada `e`:
  *   listo        el agente puede actuar (apostado)
  *   oculto       tiene la orden de ocultarse: no apunta, no dispara, no combate ni carga
+ *   ocultoPuede  aun oculto mandan las reglas (Mandrágoras: Filo en la oscuridad, combatir tras cargar oculta, Dardos de hueso)
  *   trabado      hay un enemigo en su zona de control
  *   disparaTrabado  aun trabado puede disparar (Ataque contundente: Disparar libre pendiente)
  *   legal        { reposition, dash, fallBack, charge, shoot, fight }: { ok, motivo } (accionesLegales);
@@ -42,17 +43,18 @@ export function relevancia(e) {
 
   const hay = {};
   if (mover.length) hay.mover = mover.every(m => m.estado === "atenuado") ? "atenuado" : "ok";
+  const oculto = e.oculto && !e.ocultoPuede;
   // Cargar: nunca oculto; las reglas deciden lo demás
-  if (!e.oculto && L.charge && estadoLegal(L.charge)) hay.cargar = estadoLegal(L.charge);
+  if (!oculto && L.charge && estadoLegal(L.charge)) hay.cargar = estadoLegal(L.charge);
   // Apuntar: solo si puede disparar (no oculto, con arma de distancia, sin enemigo en su zona de control salvo que una regla
   // lo permita: `disparaTrabado`, Ataque contundente del Portalacras con su Disparar libre pendiente)
-  const puedeApuntar = !e.oculto && (!e.trabado || !!e.disparaTrabado) && e.armaDistancia;
+  const puedeApuntar = (!e.oculto || (!!e.ocultoPuede && !!L.shoot && L.shoot.motivo !== "ocultarse")) && (!e.trabado || !!e.disparaTrabado) && e.armaDistancia;
   // Un solo botón a la vez: sin blanco, Apuntar; con blanco, Disparar en su lugar (tocar a otro enemigo cambia el blanco)
   if (puedeApuntar && !e.conBlanco) hay.apuntar = estadoLegal(L.shoot) || "atenuado";
   // Disparar (confirmar): solo con un blanco elegido
   if (puedeApuntar && e.conBlanco) hay.disparar = estadoLegal(L.shoot) || "atenuado";
   // Combatir: hay un enemigo al alcance y no está oculto
-  if (!e.oculto && e.trabado && L.fight) hay.combatir = estadoLegal(L.fight) || "atenuado";
+  if (!oculto && e.trabado && L.fight) hay.combatir = estadoLegal(L.fight) || "atenuado";
   if (e.orden) hay.orden = e.orden.fija ? "atenuado" : "ok";
   if (e.nArmas > 1) hay.arma = "ok";
   if (e.habilidades > 0) hay.habilidad = "ok";
