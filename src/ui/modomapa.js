@@ -67,7 +67,7 @@ export function pantallaModoMapa(estado) {
     grupos.set(g, (grupos.get(g) || '') +
       `<button class="mp-op${p.mapa === k ? ' activa' : ''}" data-a="mapa:${esc(k)}" aria-pressed="${p.mapa === k}" aria-label="${esc(nombreMapa(k))}, ${M[orientacionDe(m)]}">${miniaturaDe(k, m)}<b>${esc(m.short || m.name)}</b></button>`);
   }
-  const mapas = [...grupos].map(([g, b]) => `<h4 class="mp-grupo">${esc(g)}</h4><div class="mp-rejilla">${b}</div>`).join('');
+  const mapas = [...grupos].sort(([x], [y]) => y.localeCompare(x)).map(([g, b]) => `<h4 class="mp-grupo">${esc(g)}</h4><div class="mp-rejilla">${b}</div>`).join('');
   return {
     cuerpo: `<div class="tel-dos"><section class="tel-zona" aria-label="${M.modoTitulo}"><h3 class="tel-sec">${M.modoTitulo}</h3>${modos}</section>` +
       `<section class="tel-zona" aria-label="${M.mapaTitulo}"><h3 class="tel-sec">${M.mapaTitulo}</h3><div class="or-fila" role="group" aria-label="${M.orientacion}">${orientaciones}</div><p class="tel-nota or-nota">${M.orientacionDesc[p.orientacion]}</p>` +

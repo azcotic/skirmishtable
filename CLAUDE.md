@@ -35,7 +35,7 @@ No tocamos `src/engine/` salvo que la interfaz lo exija.
   `.claude/skills/comando-nuevo/SKILL.md`: dice de dónde bajar los PDF oficiales de GW en español y qué archivos tocar.
 - **Colocar en el mapa se confirma:** todo lo que ponga o mueva algo en la mesa usa Colocar / Volver
   (`src/ui/colocar.js`) y no gasta PM ni PA hasta confirmar. Pedido expreso del usuario.
-- **Mapas:** se ofrecen los doce de Volkus (`MAPAS_OFRECIDOS` en `src/config.js`); por defecto, orientación y mapa al azar.
+- **Mapas:** se ofrecen los dieciocho de Volkus (2024, 2025 y 2026) (`MAPAS_OFRECIDOS` en `src/config.js`); por defecto, orientación y mapa al azar.
   Comparten las mismas piezas; la foto cenital de cada uno la hace el navegador la primera vez. La mitad se despliega por el
   borde largo: usar `DROPZONES` y `geometria()`, nunca suponer los bordes cortos.
 
