@@ -15,6 +15,9 @@ import { doFight, doShoot, endActivation, refreshSight, snapshot, tray, ventanaA
 import { puedeUnica } from '../game/unicas.js';
 import { accionesDe, contextoIA, hacerAccionMision } from './misionjuego.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
+import { esMD, susurroBloquea } from '../game/mandragoras.js';
+import { planPersecucion } from './mandragoras.js';
+import { darPasoIA, pasoIA } from './mandragoras-mapa.js';
 import { esMX } from '../game/mantifex.js';
 import { esperarEmboscada } from './mantifex.js';
 import { TEXTOS_PLAN, pasoMXIA, reaccionMXIA, rematarMXIA } from './mantifex-ia.js';
@@ -49,6 +52,7 @@ export function explicar(plan) {
     case "objetivo": t = P.objetivo(op); break;
     case "cubrirse": t = P.cubrirse(op) + (r.meta && !r.meta.motivo ? P.hacia : ""); break;
     case "avanzar": t = P.avanzar(op); break;
+    case "pasoSombrio": t = P.pasoSombrio(op); break;
     default: t = TEXTOS_PLAN.includes(plan.tipo) ? P[plan.tipo](op, b) : P.esperar(op);   // Mántifex bajo tierra
   }
   const fin = plan.pasos.filter(p => p.x !== undefined).pop(), z0 = plan.op.z || 0;
@@ -165,15 +169,27 @@ export async function jugarTurnoIA() {
     }
     hint(T.ia.pensando);
     await esperar(80);                       // deja que la pista se pinte antes de pensar
-    let plan = await decidirPoco(bando);
+    let plan = planPersecucion(bando) || await decidirPoco(bando);   // Persecución obsesiva (Mandrágoras): solo puede activar a la Fauces
     if (!sigo()) return;
     // el rival humano puede responder al inicio de su activación (Vocogrito de la Garra Némesis)
     if (plan && !online()) {
       await ventanaArdides('inicioActivacion', { op: plan.op });
       if (vocogritoBloquea(plan.op)) plan = await decidirPoco(bando, [plan.op.id]);
+      // Susurros atormentadores (Mandrágoras): elige a otro, que también puede oírlos
+      for (const callados = []; plan && susurroBloquea(plan.op);) {
+        callados.push(plan.op.id);
+        plan = await decidirPoco(bando, callados);
+        if (plan && !callados.includes(plan.op.id)) await ventanaArdides('inicioActivacion', { op: plan.op });
+        if (!sigo()) return;
+      }
       if (!sigo()) return;
     }
     if (!plan) return;
+    // Paso sombrío (Mandrágoras): si no iba a atacar, reaparece junto a un objetivo lejano que su bando no controla
+    if (esMD(plan.op) && ["cubrirse", "avanzar", "esperar"].includes(plan.tipo) && !(plan.razon && plan.razon.sostiene)) {
+      const s = pasoIA(plan.op);
+      if (s) Object.assign(plan, { tipo: "pasoSombrio", orden: "conceal", pasos: [{ accion: "pasoSombrio", ...s }], razon: {} });
+    }
     await asentado();                        // lo último que hiciste tú termina de verse
     if (!sigo()) return;
     const op = plan.op, texto = explicar(plan);
@@ -194,6 +210,11 @@ export async function jugarTurnoIA() {
       if (!op.alive) break;
       if (await pasoMXIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica
         await asentado(); await esperar(control.pausa / 2);
+      } else if (paso.accion === "pasoSombrio") {
+        const ficha = mirando();
+        mostrado = op; darPasoIA(op, paso); renderAll(); if (!ficha) seguir(op);
+        volverA(ficha);
+        await esperar(control.pausa);
       } else if (paso.x !== undefined) {
         const ficha = mirando();
         mostrado = op;

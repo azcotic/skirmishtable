@@ -6,7 +6,7 @@ viejas** (p. ej. la Garra Némesis ya está hecha): comprobar en el código ante
 ## 0. Estado al 28/12/2026 (v1.29.0)
 
 - [x] Diez comandos, equipo universal (10 de 11 objetos) y los dieciocho mapas de Volkus con orientación y sorteo.
-- [ ] Comandos en curso: Aguijones Alados Véspid, Mandrágoras y Mántifex (los modelos de los tres ya están en el catálogo).
+- [x] Aguijones Alados Véspid (1.31.0) y Mandrágoras (1.32.0). [ ] En curso: Mántifex (sus modelos ya están en el catálogo).
 - [x] Mapas de Volkus de las Operaciones Aprobadas 2026 (1.30.0). Mapa 4: el escombro K, encima de la ruina C, cuenta en las reglas como si
   estuviera en el suelo (una sola altura por celda). Sus misiones nuevas no están en la app (se usa el mazo 2025).
 - [ ] Candidatos siguientes: Legión de los Condenados (mods `3862324754`, `3852513134`) y Peña de Noblez (`3851844456`, dos modelos en
@@ -234,6 +234,27 @@ Todas sus reglas tienen efecto. SUPUESTOS a revisar:
 - Los poderes y acciones psíquicas sí se pueden usar en la zona de control de un enemigo: sus reglas no lo prohíben.
 - Encuadre del retrato de la facción (la miniatura sale de espaldas): ajustarlo con la herramienta de retratos.
 - Sin probar en partida: solo se comprobó en Node la secuencia de combate (Hojas custodias, Maestría, Marea de Unidad).
+
+## Mandrágoras / Mandrakes (`src/data/teams/mandragoras.js`, `src/game/mandragoras.js`, `src/ui/mandragoras.js`, `src/ui/mandragoras-mapa.js`)
+
+Fuente: reglas de equipo en español de diciembre de 2026, con su fe de erratas (sin la prohibición de sumar LPA de la Proyección
+pareidólica, que se eliminó). Todas sus reglas tienen efecto. SUPUESTOS a revisar:
+- Ensombrecido: en el suelo cuenta cualquier muro o elemento pesado a 1″ (también la barricada pesada del equipo); en un piso, solo lo
+  que sobresale por encima de sus pies. Marcadores de Portal sombrío: 20 mm.
+- Paso sombrío: no se puede dar al reaccionar (tendría que acabar a 2″). Si acaba junto al otro portal, no gasta el del comando.
+- Susurros atormentadores y Persecución obsesiva se ofrecen la primera vez que se elige al agente que toca activar (como el Vocogrito).
+- Persecución obsesiva: si la Fauces termina sin atacar a su presa, su activación se cancela: vuelve a donde estaba y sigue apostada.
+- Cobrarse una parte y el Cepo de cadena se usan solos; el cepo se resuelve antes. El cepo solo se gasta si lo logra (fe de erratas).
+- Pesadilla inescapable se resuelve como Equilibrada: si el arma ya tenía una repetición propia, no se suma otra.
+- Oubliex: tira 1D6 por cada dado que hiere, empezando por el que más daño hace, hasta que ignora uno.
+- No hay donde esconderse: el movimiento va en línea recta; subir o bajar de un piso cuesta lo de siempre.
+- Gema de alma: se ofrece solo si hay alguien más a 1″ o menos del blanco.
+- Cosecha de almas: +1 LPA una sola vez por agente (el total de cambios de LPA no puede pasar de +1).
+- [ ] En línea no salen las ventanas (Susurros, Persecución, Glifo, Gema, oubliex, Cosecha, Festín, Mordisco, Desaparición sibilina y
+  Horror reptante); Rompealmas, Entes umbríos, Mortaja, Pesadilla, Fuegoimpío y la Proyección sí valen.
+- La computadora: marca a su presa, usa Mortaja, Horror reptante (desde el 2.º punto de inflexión) y Pesadilla, interrumpe con la
+  Persecución si ya tiene a tiro a su presa, susurra, da el Paso sombrío hacia objetivos lejanos cuando no iba a atacar y usa las
+  ventanas que le convienen. No usa Filo en la oscuridad, No hay donde esconderse ni sus acciones únicas.
 
 ## Círculo Canóptico / Canoptek Circle (`src/data/teams/circulo-canoptico.js`, `src/game/canoptico.js`, `src/ui/canoptico.js`)
 

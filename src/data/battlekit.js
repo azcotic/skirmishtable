@@ -15,6 +15,7 @@ export const BATTLEKIT = {
   '3464059773': 'fellgor-ravagers',   // Expoliagores Impíos
   '3604255424': 'wolf-scout',         // Exploradores Lobo
   '3356062570': 'vespid-stingwings',  // Aguijones Alados Véspid
+  '3352896702': 'mandrakes',          // Mandrágoras
   // Mántifex: battlekit no tiene su logo comprobado (se usa el emblema propio)
   // Caballeros Grises: comando casero (no son un equipo de Kill Team 2024), sin logo en battlekit
   // Círculo Canóptico: battlekit aún no tiene su logo (se usa el emblema propio)

@@ -22,6 +22,7 @@ import { threatAllow, threatMapPasos, threatsAt } from '../engine/threat.js';
 import { effMove, isInjured } from '../engine/dice.js';
 import { combate, disparo } from '../game/probabilidades.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
+import { DARDO, previstoCombate, previstoDisparo } from '../game/mandragoras.js';
 import { aBordeNeutral, aZona, enTerritorio } from '../game/misiones.js';
 
 export const PESOS = {
@@ -138,7 +139,8 @@ export function mejorDisparo(op, x, y, mis = null, z = op.z || 0, memo = null) {
       const w = WPN[k];
       if (armaVetada.some(f => f(op, k, x, y)) || pesadaMovida(op, w, x, y)) continue;
       if (sh.sight && sh.sight.gap > alcance(w)) continue;
-      const r = disparo(w, { save: e.save, heridas: e.wounds },
+      if (k === DARDO && !puede({ ...op, order: "engage", weapon: k }, "shoot", OPS).ok) continue;   // Dardos de hueso: una vez por punto de inflexión
+      const q = previstoDisparo(w, eye.op, e), r = disparo(q.w, q.blanco,
         { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(op) });
       const romper = valorRomper(op, e, x, y, z);
       const puntos = PESOS.dano * r.esperado + PESOS.incapacitar * r.incapacitar + (isInjured(e) ? PESOS.rematar * r.incapacitar : 0)

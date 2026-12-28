@@ -329,6 +329,22 @@ const BASE_TRAIL = "#e8822e";   // faint orange: the base's path and its outline
 const PUERTA_COL = "#d19a2e";   // ámbar: las puertas (terreno accesible) y el tramo que las cruza
 // las animaciones de la mesa (animar.js): antes de borrar las fichas y al dibujar cada una
 export const pintadoHooks = { antes: () => {}, ficha: () => {} };
+// marcas de estado que otras reglas ponen en las fichas: (op) => [{ lado: 'izq' | 'der', fill, color, d (trazo de 24 × 24), texto, glifo, titulo }]
+export const marcasAgente = [];
+// zonas que otras reglas sombrean bajo los movimientos: () => [{ d (trazo en px del mapa), fill, opacidad, borde?, nombre }]
+export const capasMapa = [];
+function pintarMarcas(op, g) {
+  const lista = marcasAgente.flatMap(f => f(op)), R = px(opR(op)), n = { izq: 0, der: 0 }, total = lista.filter(m => m.lado === 'der').length;
+  if (!lista.length) return;
+  const cx = px(op.x), cy = px(op.y), capa = derecho(el("g", {"pointer-events":"none", "data-marcas":op.id}, g), cx, cy);
+  for (const m of lista) {
+    const i = n[m.lado]++, col = Math.floor(i / 3), x = m.lado === "izq" ? cx - R - 3 : cx + R + 4 + col * 15, y = m.lado === "izq" ? cy : cy + (i % 3 - (Math.min(3, total - col * 3) - 1) / 2) * 15;
+    el("circle", {cx:x, cy:y, r:7.6, fill:m.fill, stroke:"#0b0d10", "stroke-width":1.3}, capa);
+    if (m.d) el("path", {d:m.d, fill:m.color, transform:`translate(${(x - 5).toFixed(1)} ${(y - 5).toFixed(1)}) scale(.417)`}, capa);
+    if (m.texto) el("text", {x, y:y + 4, "text-anchor":"middle", fill:m.color, "font-family":"'Big Shoulders',sans-serif", "font-size":11, "font-weight":800}, capa).textContent = m.texto;
+    capa.lastChild.appendChild(document.createElementNS(NS, "title")).textContent = m.titulo;
+  }
+}
 function renderOps() {
   pintadoHooks.antes();
   gOps.innerHTML = "";
@@ -477,6 +493,7 @@ function renderOps() {
         el("path", {d:`M ${x.toFixed(1)} ${(y0 - 3.2).toFixed(1)} l 3.2 3.2 l -3.2 3.2 l -3.2 -3.2 z`, fill: i < op.ap ? "#f0c060" : "#2a1d0c", stroke:"#14110e", "stroke-width":1}, hp);
       }
     }
+    pintarMarcas(op, g);
     pintadoHooks.ficha(op, g);
   }
 }
@@ -620,6 +637,7 @@ export function renderOverlay(cursor) {
   if (dzA) el("rect", {x:px(dzA.x)+2, y:px(dzA.y)+2, width:px(dzA.w)-4, height:px(dzA.h)-4, fill:TEAMCOL[dzA.team],
     "fill-opacity":0.14, stroke:TEAMCOL[dzA.team], "stroke-width":3, "stroke-dasharray":"10 6", "data-despliegue":dzA.team}, gOverlay);
   // colocar algo: dónde vale (objetos del equipo) y hasta dónde llega quien lo coloca
+  for (const f of capasMapa) for (const c of f()) if (c.d) el("path", {d:c.d, fill:c.fill, "fill-opacity":c.opacidad, stroke:c.borde || "none", "stroke-width":2, "stroke-dasharray":"7 5", "shape-rendering":c.borde ? "auto" : "crispEdges", "pointer-events":"none", "data-capa":c.nombre}, gOverlay);
   const vale = zonasObjeto() || zonasColocacion(), al = alcanceColocacion();
   if (vale) el("path", {d: vale.map(([x, y, w, h]) => `M${px(x)} ${px(y)}h${px(w)}v${px(h)}h${-px(w)}z`).join(""), fill:"#3fe07a", "fill-opacity":0.3, "pointer-events":"none", "shape-rendering":"crispEdges", "data-vale":vale.length}, gOverlay);
   if (al) el("circle", {cx:px(al.x), cy:px(al.y), r:px(al.r), fill:"#3fe07a", "fill-opacity":0.12, stroke:"#7dff9a", "stroke-width":2.5, "stroke-dasharray":"9 6", "pointer-events":"none"}, gOverlay);

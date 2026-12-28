@@ -50,6 +50,10 @@ export const HOJAS = {
  "av": {
   "url": "./iconos/av.webp?v=ae541c46f3",
   "filas": 5
+ },
+ "md": {
+  "url": "./iconos/md.webp?v=2ebaca0c87",
+  "filas": 5
  }
 };
 export const FONDOS = {
@@ -63,7 +67,8 @@ export const FONDOS = {
  "el": "./iconos/fondo-el.webp?v=b6e8ec86e5",
  "ad": "./iconos/fondo-ad.webp?v=20b266e35a",
  "cc": "./iconos/fondo-cc.webp?v=87605da2ba",
- "av": "./iconos/fondo-av.webp?v=151a9fedbb"
+ "md": "./iconos/fondo-md.webp?v=c7a16a3b1f",
+ "av": "./iconos/fondo-av.webp?v=7a3acfedd3"
 };
 export const SPRITES = {
  "am": {
@@ -434,5 +439,40 @@ export const SPRITES = {
   "Lluvia de neutrones": 22,
   "Instintos de combatiente": 23,
   "Bombardeo de neutrones": 24
+ },
+ "md": {
+  "Filo en la oscuridad": 0,
+  "Horror reptante": 1,
+  "Mortaja de crepúsculo": 2,
+  "Pesadilla inescapable": 3,
+  "Desaparición sibilina": 4,
+  "Festín de almas": 5,
+  "Mordisco de las sombras": 6,
+  "No hay donde esconderse": 7,
+  "cepoMandragora": 8,
+  "dardosHueso": 9,
+  "gemaAlma": 10,
+  "Gema de alma": 10,
+  "glifoSombrio": 11,
+  "Glifo sombrío": 11,
+  "ensombrecido": 12,
+  "Ensombrecido": 12,
+  "entesUmbrios": 13,
+  "Entes umbríos": 13,
+  "pasoSombrio": 14,
+  "Paso sombrío": 14,
+  "rompealmas": 15,
+  "Rompealmas": 15,
+  "envolverFuegoimpio": 16,
+  "proyeccionPareidolica": 17,
+  "tejerTinieblas": 18,
+  "Susurros atormentadores": 19,
+  "Oubliex": 20,
+  "Cosecha de almas": 21,
+  "Cobrarse una parte": 22,
+  "Persecución obsesiva": 23,
+  "Portal sombrío": 24,
+  "Guerrera sombría": 25,
+  "Fuegoimpío": 26
  }
 };

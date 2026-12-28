@@ -55,6 +55,10 @@ export const ICONO = {
   excavar: svg(`<path d="M1.8 9.4h5M17.2 9.4h5"/><path class="r" d="M12 21.8l-6-7h3.4V4.6h5.2v10.2H18z"/><path d="M3.6 13.2l2 1.4M20.4 13.2l-2 1.4"/>`),
   // alas extendidas: volar
   volar: svg(`<path class="r" d="M12 14.4c-2.6-4.4-6.6-7-10.6-7.4 1 4.2 3.6 7.4 7.4 8.6M12 14.4c2.6-4.4 6.6-7 10.6-7.4-1 4.2-3.6 7.4-7.4 8.6"/><path d="M12 14.4v4.2M5.6 11.2l3 1M18.4 11.2l-3 1"/>`),
+  // luna creciente que se desvanece en una flecha: Paso sombrío (Mandrágoras)
+  sombra: svg(`<path class="r" d="M10.6 2.6A8.6 8.6 0 1 0 17 16.4 7.2 7.2 0 0 1 10.6 2.6z"/><path d="M14.4 9.4h7.4m-2.8-2.8 2.8 2.8-2.8 2.8"/>`),
+  // un muro de ladrillo con una flecha que lo cruza: No hay donde esconderse (Mandrágoras)
+  etereo: svg(`<path d="M8 2h8v20H8zM8 7h8M8 17h8M12 2v5M12 17v5"/><path class="r" d="M1.6 10.8h15V8l6 4-6 4v-2.8h-15z"/>`),
   // calavera pequeña (adorno y bajas)
   calavera: svg(`<path class="r" d="M12 2.4c-4.8 0-8 3.2-8 7.6 0 2.4 1 4.2 2.6 5.2v3.2h2.6V20h1.4v-1.6h2.8V20h1.4v-1.6h2.6v-3.2c1.6-1 2.6-2.8 2.6-5.2 0-4.4-3.2-7.6-8-7.6z"/><circle cx="8.6" cy="10.6" r="2" fill="#120c05"/><circle cx="15.4" cy="10.6" r="2" fill="#120c05"/><path d="M12 13.2l-1 2h2z" fill="#120c05"/>`),
   // cruz de dos trazos: quitar la selección / cerrar

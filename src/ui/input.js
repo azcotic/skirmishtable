@@ -6,7 +6,7 @@
 import { state } from '../state.js';
 import { CTRL, S } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
-import { escaladaExcede, chopIncrements, clampPath, nearestFree, opLayer, placeBlocked, planRoute, useBase } from '../engine/movement.js';
+import { climbDown, climbUp, escaladaExcede, chopIncrements, clampPath, nearestFree, opLayer, placeBlocked, planRoute, useBase } from '../engine/movement.js';
 import { C_WALL, G, GRES, LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
 import { foesNear } from '../engine/engage.js';
 import { BH, BW, MAP, OPS } from '../engine/world.js';
@@ -35,6 +35,7 @@ import { colocando, tocarColocacion, volverColocacion } from './colocar.js';
 import { pisarMina } from './objetos.js';
 import { alReiniciarGestos } from './gestos.js';
 import { pagarPaso, puedePaso } from './caballeros.js';
+import { h as ayudasMD, motivoCargaOculta, pagarAtravesar, puedeAtravesar } from './mandragoras.js';
 import { decisionAbierta } from './tirada.js';   // con una decisión de tirada a la espera, la mesa solo se mira
 import { alcanceHooks } from './alcance.js';
 import { barraBajoTierra, botonesMX, tocarBajoTierra } from './mantifex-mapa.js';
@@ -177,6 +178,38 @@ function planBrecha(d, gx, gy, gl, charging, retroceso) {
     : charging && !d.foes.length ? "chargeNoFoe"
     : !charging && d.foes.length ? "brechaEnZona"
     : null;
+  d.valid = !d.why;
+  renderOverlay();
+}
+/* ---------- No hay donde esconderse (Mandrágoras) ----------
+ * El agente atraviesa el terreno como si no estuviera (state.atraviesa = su id): en línea recta hasta lo que le permite la acción (al
+ * Cargar, solo su Movimiento). Subir a un piso o bajar de él cuenta como siempre (SUPUESTO). Tiene que caber donde acaba, y sin cargar no
+ * puede pasar por la zona de control de un enemigo ni terminar en ella. */
+function planAtraviesa(d, gx, gy, gl, charging, retroceso) {
+  const op = d.op, R = opR(op), tipo = retroceso ? "fallBack" : charging ? "charge" : state.moveType === "dash" ? "dash" : "reposition";
+  const dz = layerZ(gl) - (op.z || 0), alto = dz > 0 ? climbUp(dz) : dz < 0 ? climbDown(-dz) : 0, max = tipo === "dash" ? 3 : effMove(op), llano = Math.max(0, max - alto);
+  let ex = gx, ey = gy;
+  const lejos = dist(op.x, op.y, ex, ey);
+  if (lejos > llano) {
+    ex = op.x + (ex - op.x) * llano / lejos; ey = op.y + (ey - op.y) * llano / lejos;
+    const s = nearestFree(ex, ey, op.id, gl);
+    if (s) [ex, ey] = s;
+  }
+  const largo = dist(op.x, op.y, ex, ey), total = largo + alto;
+  d.path = [[op.x, op.y, 0, 0, opLayer(op)], [ex, ey, 0, 0, gl]];
+  d.total = total; d.goal = [ex, ey]; d.clamped = lejos > llano; d.partial = false;
+  d.goalLayer = gl; d.goalZ = layerZ(gl);
+  d.p1 = { type: tipo, allow: max, climb: false }; d.p2 = null;
+  d.primAllow = max; d.secondary = null; d.secAllow = 0; d.atraviesa = true;
+  d.foes = foesNear(ex, ey, op.team, op.id, R, d.goalZ);
+  const roza = () => { for (let s = 1, n = Math.ceil(largo / 0.25); s < n; s++) if (foesNear(op.x + (ex - op.x) * s / n, op.y + (ey - op.y) * s / n, op.team, op.id, R, op.z || 0).length) return true; return false; };
+  d.why = !puede(op, tipo, OPS).ok ? "brechaNoPuede"
+    : total > max + 1e-6 || (tipo === "dash" && dz > 0) ? "brechaLejos"
+    : placeBlocked(ex, ey, op.id, gl) ? "occupied"
+    : charging && !d.foes.length ? "chargeNoFoe"
+    : !charging && d.foes.length ? "brechaEnZona"
+    : !charging && !retroceso && roza() ? "atraviesaEnemigo"
+    : charging ? motivoCargaOculta(op, { ...op, x: ex, y: ey, z: d.goalZ }) : null;
   d.valid = !d.why;
   renderOverlay();
 }
@@ -331,6 +364,7 @@ function planear(x, y, hint, up) {
   repulsionActual = 0;
   if (state.recolocar && state.recolocar.id === d.op.id) return planLibre(d, gx, gy, gl);   // Formación de los Saurios
   if (d.op.brecha) return planBrecha(d, gx, gy, gl, charging, retroceso);   // Brecha molecular (Círculo Canóptico)
+  if (state.atraviesa === d.op.id && puedeAtravesar(d.op)) return planAtraviesa(d, gx, gy, gl, charging, retroceso);
   repulsionActual = repulsionPara(d.op, gx, gy);
   // Vuelo inmaterial: en línea recta, sin rodear el terreno (Reposicionarse o Cargar); Paso disforme: Reposicionarse o Retroceder
   const paso = !tieneEfecto(d.op, "vuelo");
@@ -372,6 +406,7 @@ function planear(x, y, hint, up) {
     d.why = placeBlocked(end[0], end[1], d.op.id, d.goalLayer) ? "occupied"
       : escaladaExcede(d.op, c.path) ? "escaladaMax"      // Inmenso (Kroxigor): no escala más de 2″
       : charging && !d.foes.length ? "chargeNoFoe"
+      : charging && motivoCargaOculta(d.op, { ...d.op, x: end[0], y: end[1], z: d.goalZ }) ? "filoSombra"
       : retroceso && (d.foes.length || intoFoes) ? "fallBackEnZona"
       : !charging && (d.foes.length || intoFoes) && RULES.moves.charge ? "engagedAfterMove"
       : null;
@@ -402,6 +437,14 @@ export function moverA(op, x, y, tipo, capa = 0) {
   return true;
 }
 
+// Un movimiento libre de la computadora (Horror reptante): como el de state.recolocar, sin preguntar. true si se movió
+ayudasMD.moverLibre = (op, x, y, max, log, valida) => {
+  state.recolocar = { id: op.id, max, lejos: null, valida, log };
+  const ok = moverA(op, x, y, "dash", opLayer(op));
+  state.recolocar = null; state.sel = null;
+  return ok;
+};
+
 // Mover con toques (pantallas táctiles): con un agente propio elegido y Mover/Correr/Cargar activo en la barra, tocar un
 // punto de la mesa dibuja la ruta (vista previa, state.drag con `toque`); volver a tocar el mismo punto confirma y
 // tocar otro la cambia. Elegir otro agente, otro tipo de movimiento (replan) o Escape la deshace.
@@ -417,7 +460,7 @@ export function tocarDestino(x, y, capa) {
     if (confirmarDestino()) { state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400); }
     return true;
   }
-  if (!moveSpec(state.moveType) && state.moveType !== "fallBack") { hint(T.mover.tocaElige); return false; }
+  if (!moveSpec(state.moveType) && state.moveType !== "fallBack") { hint(T.mover.tocaElige); return false; }   // Retroceder no está en la tabla de movimientos, pero también se toca
   if (!mayControl(op)) { hint(T.mover.deOtro(op.name)); return true; }
   const noActua = porQueNoActua(op);
   if (noActua) { hint(noActua); return true; }
@@ -520,6 +563,7 @@ function landDrag(d) {
   if (d.vuelo && d.paso) { state.volar = null; logLine(pagarPaso(d.op)); }   // Paso disforme: 1 PPC
   else if (d.vuelo && esAlado(d.op)) logLine(T.vespid.vuela(d.op.name));
   else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
+  if (d.atraviesa) { const t = pagarAtravesar(d.op); if (t) logLine(t, true, true); }   // No hay donde esconderse: 1 PM la primera vez
   if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
   if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
   if (state.aPie === d.op.id) state.aPie = null;

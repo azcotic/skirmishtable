@@ -112,6 +112,15 @@ E.cc = [
   elip('necron', 32, 30, 3, 4.5),
   ...[[32, 9], [11, 47], [53, 47]].flatMap(([x, y]) => [circ('hierro', x, y, 5.5), circ('necron', x, y, 3.4)]),
 ];
+// Mandrágoras: luna creciente tras una figura encapuchada de sombra, con ojos y llamas de fuego frío
+E.md = [
+  circ('abismo', 32, 32, 30), anillo('arcano', 34, 26, 17, 24, 150, 20),
+  ...espejo('noche', [[32, 6], [22, 12], [15, 26], [17, 40], [8, 52], [6, 62], [32, 62]]),
+  ...espejo('abismo', [[32, 15], [25, 20], [22, 31], [26, 44], [32, 50]]),
+  ...espejo('arcano', [[23.5, 27], [30, 31], [29.5, 34.5], [24.5, 32]]),
+  ...espejo('arcano', [[13, 60], [11, 50], [15, 53], [15, 42], [20, 50], [21, 60]]),
+  ...espejo('hierro', [[27, 40], [28.5, 46], [30, 40]]),
+];
 
 // Aguijones Alados Véspid: insecto de caza de frente, alas tendidas, tórax acorazado, ojos y aguijón que brillan
 E.av = [

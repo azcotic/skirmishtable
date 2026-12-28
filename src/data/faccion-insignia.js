@@ -17,6 +17,7 @@ export const FACCION_INSIGNIA = {
   "2591533422": "Grey Knight Justicar (Nemesis force sword)",   // Caballeros Grises
   "3592724257": "Geomancer",                 // Círculo Canóptico
   "3356062570": "Vespid Strain Leader",      // Aguijones Alados Véspid
+  "3352896702": "Nightfiend",                // Mandrágoras
   "3499872484": "Ravener Prime",             // Mántifex
 };
 /**

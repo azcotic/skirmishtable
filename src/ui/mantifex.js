@@ -262,29 +262,29 @@ sinRepetirDefensa.push(op => M.crestaCerca(op));
 ajusteAplTotal.push((s, quienes) => quienes.some(o => M.crestaCerca(o)) ? -1 : 0);
 // Emergencia entrelazada. En línea se resuelve sola: el resultado fallado más repetido (en el TÚNEL)
 const conEmergencia = b => esMX(b) && activoMX(b.team, A.emergencia);
-const fallo = (b, v) => v !== 6 && (v === 1 || v < effSave(b));
-repiteDefensaValor.push((b, dados) => {
+repiteDefensaValor.push((b, dados, salv, what, exito = v => v === 6 || (v !== 1 && v >= salv)) => {
   if (!h.enLinea() || !conEmergencia(b) || !enTunel(b)) return null;
-  const f = dados.filter(v => fallo(b, v));
+  const f = dados.filter(v => !exito(v));
   return f.length ? f.sort((x, y) => f.filter(v => v === y).length - f.filter(v => v === x).length)[0] : null;
 });
-// Fuera de línea: el defensor ve sus dados y elige (secuenciaDisparo, panels.js). Devuelve { dados, repetidos } o null
-export async function relanzoEmergencia(b, dados, die) {
+// Fuera de línea: el defensor ve sus dados y elige (secuenciaDisparo, panels.js). salva: cómo salva (salvaCon de dice.js).
+// Devuelve { dados, repetidos } o null
+export async function relanzoEmergencia(b, dados, die, salva) {
   if (!tray || h.enLinea() || !conEmergencia(b) || M.crestaCerca(b)) return null;
   const pasos = [...(enTunel(b) ? ['Ceaseless'] : []), ...(b.excavoTP === tray.tp ? ['Balanced'] : [])], hechos = new Set(), ia = esDeLaIA(b.team);
   for (const regla of pasos) {
-    const puede = dados.map((v, i) => fallo(b, v) && !hechos.has(i));
+    const puede = dados.map((v, i) => !salva.exito(v) && !hechos.has(i));
     if (!puede.some(Boolean)) continue;
     let is;
     if (ia) {
       const libres = dados.map((v, i) => i).filter(i => puede[i]), n = v => libres.filter(i => dados[i] === v).length, v = dados[[...libres].sort((x, y) => n(dados[y]) - n(dados[x]))[0]];
       is = regla === 'Ceaseless' ? libres.filter(i => dados[i] === v) : libres.slice(0, 1);
-    } else is = await elegirRelanzo({ regla, quien: b.name, arma: A.emergencia, dados, exito: dados.map(v => !fallo(b, v)), puede });
+    } else is = await elegirRelanzo({ regla, quien: b.name, arma: A.emergencia, dados, exito: dados.map(salva.exito), puede });
     if (!Array.isArray(is) || !is.length) continue;
     const antes = [...dados];
     for (const i of is) { dados[i] = die(); hechos.add(i); }
     h.registro(N().logEmergencia(b.name, is.map(i => antes[i]).join(' '), is.map(i => dados[i]).join(' ')), true);
-    if (!ia) await celebrarRelanzo({ titulo: A.emergencia, quien: b.name, antes, dados, cuales: is, exito: v => !fallo(b, v), critico: v => v === 6 });
+    if (!ia) await celebrarRelanzo({ titulo: A.emergencia, quien: b.name, antes, dados, cuales: is, exito: salva.exito, critico: salva.critico });
   }
   return hechos.size ? { dados, repetidos: hechos } : null;
 }

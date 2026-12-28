@@ -226,6 +226,9 @@ export function cleanOps(incoming, local) {
       usos: cleanUsos(o.usos),
       // Aguijones Alados Véspid: cuándo se movió o voló, fichas de Fragmento y daños ya recibidos, Vuelo raudo y Casco de comunión
       ...Object.fromEntries(["movPI", "movAct", "voloAct", "fragmentos", "fragPI", "lluviaPI", "raudoPI", "cascoAct"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      // Mandrágoras: Paso sombrío, oubliex apagado, Susurros, Horror reptante, Cosecha de almas (+1 LPA)
+      ...Object.fromEntries(["pasoTP", "oubliexTP", "susurroTP", "horrorTP", "incorporeaTP", "incorporeaAct"].map(k => [k, Number.isInteger(o[k]) ? o[k] : undefined])),
+      cosechaLPA: o.cosechaLPA ? true : undefined,
       // Mántifex: bajo tierra, lo que excavó, saco dorsal, ficha de Veneno y marcas de la activación
       bajoTierra: o.bajoTierra ? true : undefined, saco: o.saco ? true : undefined, evasion: o.evasion ? true : undefined, golpeCav: o.golpeCav ? true : undefined,
       excavo: o.excavo === 1 || o.excavo === 2 ? o.excavo : undefined, venenoMX: o.venenoMX === 0 || o.venenoMX === 1 ? o.venenoMX : undefined,
@@ -237,7 +240,7 @@ export function cleanOps(incoming, local) {
       // dos agentes que actúan a la vez (Rebaño mutante, Control canóptico) y lo que el constructo recupera al acabar su acción libre
       grupo: typeof o.grupo === "string" && /^[a-zA-Z0-9-]{1,16}$/.test(o.grupo) ? o.grupo : undefined,
       controlCanoptico: controlCC(o.controlCanoptico),
-      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) + (o.lpaMatriz ? 1 : 0) - (o.reanimarAPL ? 1 : 0) : l.apl,
+      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) + (o.cosechaLPA ? 1 : 0) + (o.lpaMatriz ? 1 : 0) - (o.reanimarAPL ? 1 : 0) : l.apl,
       disparadas: Array.isArray(o.disparadas) ? o.disparadas.filter(k => typeof k === "string" && Object.hasOwn(WPN, k)).slice(0, 8) : [],
       base: BASE_SIZES.includes(o.base) ? o.base : undefined,
       weapon: armas.includes(o.weapon) ? o.weapon : armas.includes(l.weapon) ? l.weapon : armas[0],
@@ -295,6 +298,10 @@ export function cleanTray(t, d) {
   for (const k of ["enlaceTP", "tunelTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // Mántifex: Enlace sináptico y marcador de Túnel de este punto de inflexión
   if (Array.isArray(t.sentidosMX)) out.sentidosMX = [0, 1].map(i => !!t.sentidosMX[i]);
   for (const k of ["reanimarTP", "escabullirseTP", "heroicoTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // heroicoTP: Líder heroico (Ángeles de la Muerte)
+  // Mandrágoras (src/game/mandragoras.js): usos por punto de inflexión, puntos de Cosecha de almas y fichas de Persecución obsesiva
+  for (const k of ["pasoSombrio", "glifoTP", "gemaTP", "dardosTP", "cepoSombraTP", "esconderseTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);
+  if (Array.isArray(t.cosecha)) out.cosecha = [0, 1].map(i => Number.isInteger(t.cosecha[i]) ? Math.max(0, Math.min(40, t.cosecha[i])) : 0);
+  if (Array.isArray(t.persec)) out.persec = [0, 1].map(i => { const q = t.persec[i]; return q && Number.isInteger(q.tp) && typeof q.op === "string" && /^[A-Z]\d{1,2}$/.test(q.op) ? { tp: q.tp, op: q.op, usada: !!q.usada } : null; });
   if (Array.isArray(t.nodosDespiertos)) out.nodosDespiertos = [0, 1].map(i => Number.isInteger(t.nodosDespiertos[i]) ? Math.max(0, Math.min(3, t.nodosDespiertos[i])) : 0);
   if (Array.isArray(t.manipuladorUsado)) out.manipuladorUsado = [0, 1].map(i => !!t.manipuladorUsado[i]);
   if (t.cambiafases && typeof t.cambiafases === "object") out.cambiafases = Object.fromEntries([0, 1].filter(i => Number.isInteger(t.cambiafases[i])).map(i => [i, t.cambiafases[i]]));

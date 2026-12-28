@@ -122,6 +122,11 @@ export const UNICAS = {
   evasionSerpenteante: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, libre: true, mantifex: true },
   presagioCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['eslizon'] },
   veloCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, duradera: true, porAgente: true },
+  // Mandrágoras (src/ui/mandragoras.js): Envolver en Fuegoimpío (cualquier agente visible, también ella), Proyección pareidólica (blanco
+  // válido o ensombrecido; en zona de control solo si es el único enemigo en ella: `filtrosUnica`) y Tejer las tinieblas (marcador)
+  envolverFuegoimpio: { pa: 1, objetivo: 'cualquiera', propio: true, alcance: null, duradera: true, mandragoras: true },
+  proyeccionPareidolica: { pa: 1, objetivo: 'enemigo', alcance: null, sinVista: true, libre: true, duradera: true, mandragoras: true },
+  tejerTinieblas: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mandragoras: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
   // juegue esa operación; sus vetos (PI 1, objetivo que controla, ya hecha) los pone ops.js en vetoUnica
   misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
@@ -179,17 +184,20 @@ export const paUnica = (op, id) => Math.max(0, (id === 'abrirBrecha' ? costeBrec
 
 // Otra forma de llegar al objetivo, sin alcance ni vista (la matriz del Círculo Canóptico): (agente, objetivo, id) => true
 export const alternativasUnica = [];
+// Requisito propio de una acción sobre su objetivo: { [id]: (agente, objetivo) => bool }
+export const filtrosUnica = {};
 // Los agentes a los que se puede dirigir; `ven(a, b)` dice si a ve a b (lo presta la interfaz)
 export function objetivosUnica(op, id, ops, ven) {
   const u = UNICAS[id], r = alcanceUnica(op, id);
   const alt = o => !!u.matriz && alternativasUnica.some(f => f(op, o, id));
-  return ops.filter(o => o.alive && o.deployed !== false && o.id !== op.id
-    && (u.objetivo === 'amigo' ? o.team === op.team && (KINDS[o.kind] || {}).comando === (KINDS[op.kind] || {}).comando : o.team !== op.team)
+  return ops.filter(o => o.alive && o.deployed !== false && (u.propio || o.id !== op.id)
+    && (u.objetivo === 'cualquiera' ? true : u.objetivo === 'amigo' ? o.team === op.team && (KINDS[o.kind] || {}).comando === (KINDS[op.kind] || {}).comando : o.team !== op.team)
     && (alt(o) || ((r == null || opGap(op, o) <= r + 1e-9) && (u.sinVista || ven(op, o))))
     && (id !== 'ritual' && id !== 'vitalidadPutrida' || o.wounds < o.maxW)
     && (!u.herido || o.wounds < o.maxW)
     && !(u.excluir || []).some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p))
     && (!u.sinFuria || !o.furia)
+    && (!filtrosUnica[id] || filtrosUnica[id](op, o))
     && (!u.solo || u.solo.some(p => ((KINDS[o.kind] || {}).palabras || []).includes(p))));
 }
 

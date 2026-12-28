@@ -14,6 +14,7 @@ import { opGap } from '../engine/geometry.js';
 import { retrato } from '../view3d/units.js';
 import { disparo, combate } from '../game/probabilidades.js';
 import { SHOT_KINDS } from '../engine/shots.js';
+import { previstoCombate, previstoDisparo } from '../game/mandragoras.js';
 import { mayControl } from '../net/sync.js';
 import { control, esDeLaIA } from './control.js';
 import { porQueNoActua } from './turno.js';
@@ -48,7 +49,7 @@ function resumen(a, b) {
     const k = WPN[a.weapon] && WPN[a.weapon].type === "M" ? a.weapon : a.weapons.find(x => WPN[x].type === "M");
     if (!k) return { lineas: [D.sinArma], confirmar: null };
     const w = WPN[k], wb = b.weapons.map(x => WPN[x]).find(x => x.type === "M");
-    const r = combate(w, wb || null, { heridas: a.wounds }, { heridas: b.wounds }, { atacanteLesionado: isInjured(a), blancoLesionado: isInjured(b) });
+    const r = combate(previstoCombate(w, a, b), previstoCombate(wb, b, a, "contraataque") || null, { heridas: a.wounds }, { heridas: b.wounds }, { atacanteLesionado: isInjured(a), blancoLesionado: isInjured(b) });
     return { tipo: D.tipoCombate, lineas: [D.impactar(effHit(a, w), w.atk), D.esperado(fmt(r.alBlanco.esperado)), D.incapacitar(Math.round(100 * r.alBlanco.incapacitar)),
       D.recibe(fmt(r.alAtacante.esperado))], confirmar: { id: "fightbtn", texto: G.combatir.es } };
   }
@@ -56,7 +57,8 @@ function resumen(a, b) {
   if (!sh) return null;
   if (!SHOT_KINDS[sh.kind].valid) return { tipo: D.tipoDisparo, lineas: [T.veredicto.grande[sh.kind]], confirmar: null };
   if (!w || w.type !== "R") return { tipo: D.tipoDisparo, lineas: [D.sinArma], confirmar: null };
-  const r = disparo(w, { save: b.save, heridas: b.wounds },
+  const q = previstoDisparo(w, a, b);   // Mandrágoras: Rompealmas, Entes umbríos, Mortaja…
+  const r = disparo(q.w, q.blanco,
     { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(a) });
   return { tipo: D.tipoDisparo, lineas: [D.impactar(effHit(a, w), w.atk), D.esperado(fmt(r.esperado)), D.incapacitar(Math.round(100 * r.incapacitar)), sh.accurate ? D.arriba(sh.accurate) : sh.vantage ? D.arribaVe : ""].filter(Boolean),
     confirmar: { id: "shootbtn", texto: G.disparar.es } };

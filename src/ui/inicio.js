@@ -15,6 +15,8 @@ import { repartirEquipo as repartirEquipoOrkos } from '../game/kommandos.js';
 import { bandoLobos, fenrisianoSinParar, lanzarRunasInicio, pedirSinParar, pedirTormenta } from './lobos.js';
 import { puedeAstucia } from '../game/lobos.js';
 import { alAtaque, alAtaqueUsado, puedeAlAtaque, tieneAlAtaque } from './fellgor.js';
+import { elegirPersecucion, estrategiaMDIA, persecElegida, tienePersecucion } from './mandragoras.js';
+import { repartirDardos } from '../game/mandragoras.js';
 import { MAP, MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { loadMap } from './controls.js';
@@ -74,12 +76,13 @@ import { cargarRetrato, facciones, pantallaFaccion, precargarVecinas } from './f
 import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
 import * as FM from '../game/formacion.js';
 import { guardarEquipo } from '../game/equiposGuardados.js';
+import { acompanar, montarRuleta, pasoCorto } from './ruleta.js';
 import { RAPIDA, guardarUltima, leerUltima, pantallaPortada } from './portada.js';
 
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3499872484"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -207,25 +210,30 @@ function renderNuevo(el) {
   if (/^tfaccion/.test(paso)) {
     const t = tfac[+paso.slice(-1)], lista = facciones();
     cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx);
-    // la tira de comandos se desplaza: el elegido, centrado (solo la tira; la página no salta)
-    const mini = el.querySelector(".fc-mini.ahora"), tira = mini && mini.parentNode;
-    if (tira) tira.scrollTo({ left: mini.offsetLeft - (tira.clientWidth - mini.offsetWidth) / 2, behavior: entradaFac ? "smooth" : "auto" });
-    // la tarjeta nueva entra por el lado hacia el que se pasó
+    montarRuleta(el.querySelector(".fc-minis"), t.idx, k => pasarFaccion(t, t.idx + pasoCorto(t.idx, k, lista.length)));
+    // la tarjeta nueva ya llegó al centro con la pista (pasarFaccion): solo crece
     const centro = entradaFac && el.querySelector(".fc-tarjeta.centro");
-    if (centro) centro.classList.add(entradaFac > 0 ? "fc-entra-der" : "fc-entra-izq");
+    if (centro) centro.classList.add("fc-asienta");
     entradaFac = 0;
   }
 }
 // Cambio de comando en el carrusel (flechas, vecinas, tira o deslizar): d = +1 siguiente, -1 anterior. Entra animado y,
 // en teléfonos que lo admiten, con una vibración muy corta.
 let entradaFac = 0;
+let pasando = 0;
 function pasarFaccion(t, idx) {
   const n = facciones().length, nuevo = (idx % n + n) % n;
   if (nuevo === t.idx) return render();
-  const d = idx > t.idx ? 1 : -1;
+  const d = pasoCorto(t.idx, nuevo, n) > 0 ? 1 : -1, turno = ++pasando;
   t.idx = nuevo; entradaFac = d;
   try { if (navigator.vibrate) navigator.vibrate(8); } catch { /* sin vibración */ }
-  render();
+  // la pista termina de deslizarse hasta la vecina y entonces se pinta la nueva en el centro
+  const el = pantalla(), pista = el && el.querySelector(".fc-pista"), centro = pista && pista.querySelector(".centro"), vecina = pista && pista.querySelector(d > 0 ? ".der" : ".izq");
+  if (!centro || !vecina || matchMedia("(prefers-reduced-motion: reduce)").matches) return render();
+  const cx = e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
+  pista.style.transition = "transform .17s cubic-bezier(.3, .7, .4, 1)";
+  pista.style.transform = `translateX(${cx(centro) - cx(vecina)}px)`;
+  setTimeout(() => { if (turno === pasando && /^tfaccion/.test(paso)) render(); }, 170);
 }
 function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
@@ -521,6 +529,8 @@ function contenido() {
         + (bandoConPlata(lado) ? opcion("plata", sprite("plata", t.id) + esc(T.caballeros.plata.nombre), esc(T.caballeros.plata.desc), { activa: plataElegida(lado), deshabilitada: !mio }) : "")
         // ¡Al ataque! (Expoliagores Impíos): gambito del Cuernoférreo, Correr libre para un grupo de Expoliagores
         + (tieneAlAtaque(lado) ? opcion("fg:alataque", sprite("alataque", t.id) + esc(T.fellgor.alAtaqueNombre), esc(T.fellgor.alAtaqueDesc), { activa: alAtaqueUsado(lado), deshabilitada: !mio || !puedeAlAtaque(lado) }) : "")
+        // Persecución obsesiva (Mandrágoras): gambito de la Fauces Fúnebres, marcar a un enemigo
+        + (tienePersecucion(lado) ? opcion("md:persec", sprite("Persecución obsesiva", t.id) + esc(T.mandragoras.persecNombre), esc(T.mandragoras.persecDesc), { activa: persecElegida(lado), deshabilitada: !mio }) : "")
         // Mántifex: el siguiente marcador de Túnel y el Enlace sináptico del Primus
         + (tieneTunel(lado) ? opcion("mx:tunel", sprite("tunelMX", t.id) + esc(T.mantifex.gambitoNombre(tunelUsado(lado) ? Math.max(1, (siguienteTunel(lado) ?? 5) - 1) : siguienteTunel(lado))), esc(T.mantifex.gambitoDesc), { activa: tunelUsado(lado), deshabilitada: !mio || tunelUsado(lado) }) : "")
         + (tieneEnlace(lado) ? opcion("mx:enlace", sprite("Enlace sináptico", t.id) + esc(T.mantifex.enlaceNombre), esc(T.mantifex.enlaceDesc(tray.tp)), { activa: enlaceUsado(lado), deshabilitada: !mio || enlaceUsado(lado) }) : "");
@@ -737,6 +747,12 @@ function elegir(v) {
         const antes = huellaMesa();
         return alAtaque(lado).then(() => { if (huellaMesa() === antes && tray.alAtaque) tray.alAtaque[lado] = null; renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
+      if (v === "md:persec") {              // Persecución obsesiva (Mandrágoras): elegir al enemigo
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        snapshot(); cerrar();                 // con la mesa a la vista: la tarjeta y los enemigos
+        return elegirPersecucion(lado, TEAMNAME[lado]).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v === "cc:escabullirse") {        // Escabullirse incesantemente: un Combatiente vuelve a su zona de descenso
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -848,6 +864,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     hint(T.canoptico.animarTurno); return;
   } else if (puedeUsarArdid(tray.cp, tray[clave], lado, n, coste)) {
     if (n === ARDID_P.nurgletes && !objetivosNurgletes(lado).length) { hint(T.plaga.sinNurgletes); return; }
+    if (n === 'Horror reptante' && tray.tp <= 1) { hint(T.mandragoras.horrorPrimero); return; }   // Mandrágoras: no en el primer punto de inflexión
     if (n === ARDID_MX.sibilina && clave === "ardides" && juegaMX(lado) && !haySibilina(lado)) { hint(T.mantifex.sibilinaNadie); logLine(T.mantifex.sibilinaNadie, false, true); return; }
     if (n === ARDID_K.ssshhhh && tray.tp <= 1) { hint(T.kommandos.ssshhhhPrimero); return; }   // no en el primer punto de inflexión
     usados.push(n); tray.cp[lado] -= coste;
@@ -904,7 +921,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMXIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -951,6 +968,9 @@ function empezarYa() {
   rosterInit([0, 1].flatMap(s => plantillaDefs(s, eleccion.comando[s], eleccion.plantilla[s])
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   loadMap(eleccion.mapa);
+  tray.cosecha = [0, 0]; tray.persec = [null, null]; tray.persecAct = null;   // Mandrágoras: Cosecha de almas y Persecución obsesiva
+  for (const k of ['pasoSombrio', 'glifoTP', 'gemaTP', 'dardosTP', 'cepoSombraTP', 'esconderseTP', 'horrorCallado']) tray[k] = [null, null];
+  repartirDardos(OPS, tray.equipoFaccion);        // y sus Dardos de hueso
   repartirEquipoOrkos(OPS, tray.equipoFaccion);   // Orkomandos: Rebanadoraz, Dinamita, Arpón y Culata plegable
   prepararMX(); tray.tunelTP = [null, null];      // Mántifex
   tray.comunion = null; tray.convergencia = [null, null];   // Aguijones Alados Véspid: los puntos salen en la fase de estrategia
@@ -1189,7 +1209,7 @@ export function wireInicio() {
     if (!a || !a.horiz) return;
     trasArrastre = true; setTimeout(() => { trasArrastre = false; }, 80);
     if (pasa) { const t = tfac[+paso.slice(-1)]; return pasarFaccion(t, t.idx + (a.dx < 0 ? 1 : -1)); }
-    a.pista.style.transition = "transform .2s ease-out"; a.pista.style.transform = "";
+    a.pista.style.transition = "transform .2s ease-out"; a.pista.style.transform = ""; acompanar(tfac[+paso.slice(-1)].idx, 0);
   };
   el.addEventListener("pointerdown", ev => {
     const pista = ev.isPrimary && /^tfaccion/.test(paso) && !tfac[+paso.slice(-1)].reglas && ev.target.closest(".fc-pista");
@@ -1207,6 +1227,7 @@ export function wireInicio() {
     }
     arr.dx = dx;
     arr.pista.style.transition = "none"; arr.pista.style.transform = `translateX(${dx}px)`;
+    acompanar(tfac[+paso.slice(-1)].idx, Math.max(-1, Math.min(1, -dx / (arr.pista.clientWidth * .8))));
   });
   el.addEventListener("pointerup", ev => {
     if (!arr || ev.pointerId !== arr.id) return;
