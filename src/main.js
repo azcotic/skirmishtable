@@ -77,6 +77,11 @@ import { WPN } from './config.js';
 import { abrirEncuadres, cerrarEncuadres } from './ui/encuadres.js';
 import { wireAnclaje } from './ui/anclaje.js';
 import { wireDestino } from './ui/destino.js';
+import { registrarColocacion, wireColocar } from './ui/colocar.js';
+import { registrarColocaciones } from './ui/panels.js';
+import { colocacionNube } from './ui/plaga.js';
+import { colocacionMina, colocacionTormenta } from './ui/lobos.js';
+import { colocacionNodo } from './ui/canoptico.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
@@ -97,6 +102,9 @@ wireAnimar();                     // fichas que caminan, disparos, daño y PV qu
 wireSonido();                     // efectos sintetizados; el audio arranca con el primer toque (src/ui/sonido.js)
 wireTacto();                      // vibración al confirmar
 wireAnclaje();                    // las decisiones de tirada, en una tarjeta junto al agente que decide
+registrarColocaciones(); registrarColocacion('nube', colocacionNube); registrarColocacion('tormenta', colocacionTormenta);
+registrarColocacion('mina', colocacionMina); registrarColocacion('canoptico', colocacionNodo);
+wireColocar();                    // todo lo que se coloca en el mapa se confirma o se deja sin gastar nada
 wireDestino();                    // confirmar un movimiento con el dedo, y elegir piso o suelo
 wireOpMenu();
 wireHud();

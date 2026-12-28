@@ -18,6 +18,8 @@ import { BH, BW, TERRAIN } from './world.js';
    slots into any nook the models really have. Sight walks the same cells. */
 export const GRES = 0.1;
 export const C_FREE = 0, C_WALL = 1, C_HEAVY = 2, C_LIGHT = 3, C_STEP = 4, C_OVER = 5;
+// Objetos del equipo (barricadas, alambre; src/game/objetos.js): estorban el paso, pero la visión los trata aparte
+export const C_MUEBLE = 6;
 export const CLS_PRIO = [0, 5, 4, 3, 2, 1];                    // wall > heavy > light > step > overhead
 export const KIND_CLS = {wall: C_WALL, heavy: C_HEAVY, light: C_LIGHT, step: C_STEP};
 export const CLS_KIND = ["", "wall", "heavy", "light", "step", "overhead"];
@@ -414,10 +416,20 @@ export function clearance(open, w, h, i0, j0) {
 // and press flush against the model rather than stopping ~0.05" short.
 export const SCAN_SLACK = GRES / 2;
 export function buildClearance() {
+  huecos();
+  NAV_R = BASE_R; ZONES = null; LAYER = 0; LEVELS = [];
+}
+// el suelo de la mesa cambió (se puso o quitó una barricada): se vuelve a medir sin tocar los pisos
+export function rehacerSuelo() {
+  huecos();
+  NAV_R = BASE_R; ZONES = null; LAYER = 0;
+  for (const L of LEVELS) levelFree(L);
+}
+function huecos() {
   const {n, cls, src} = G, open = new Uint8Array(n), scan = new Uint8Array(n);
   let scanned = false;
   for (let k = 0; k < n; k++) {
-    const b = cls[k] >= 1 && cls[k] <= 3;
+    const b = (cls[k] >= 1 && cls[k] <= 3) || cls[k] === C_MUEBLE;
     open[k] = b && !src[k] ? 0 : 1;
     scan[k] = b && src[k] ? 0 : 1;
     if (b && src[k]) scanned = true;
@@ -429,7 +441,6 @@ export function buildClearance() {
   }
   G.clear.set(c);
   for (let k = 0; k < n; k++) G.free[k] = G.clear[k] >= BASE_R - FREE_EPS ? 1 : 0;
-  NAV_R = BASE_R; ZONES = null; LAYER = 0; LEVELS = [];
 }
 // clearance at any point: bilinear over cell centres, board edges exact
 export function clearAt(x, y) {

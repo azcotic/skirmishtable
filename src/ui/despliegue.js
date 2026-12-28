@@ -10,7 +10,7 @@
  */
 import { T } from '../i18n/es.js';
 import { TEAMCOL, TEAMNAME } from '../config.js';
-import { BH, BW, DROPZONES, OPS } from '../engine/world.js';
+import { BH, BW, DROPZONES, MAP, OPS } from '../engine/world.js';
 import { chocaConAgente, dentroDeEmboscada, dentroDeZona, desplegar, enDespliegue, porDesplegar, retirarParaDesplegar, turnoDespliegue } from '../engine/deploy.js';
 import { nearestFree, useBase } from '../engine/movement.js';
 import { opR } from '../engine/geometry.js';
@@ -20,6 +20,11 @@ import { snapshot, tray } from './panels.js';
 import { nuevoMarcador } from '../game/marcadores.js';
 import { TIPOS_OBJETO, objetosPorColocar } from '../game/equipo.js';
 import { renderAll } from './board.js';
+import { state } from '../state.js';
+import { proponer, registrarColocacion } from './colocar.js';
+import { sprite } from './sprites.js';
+import { ICONO } from './iconos.js';
+import { apoyarEscalera, distASegmento, extremos, motivoObjeto } from '../game/objetos.js';
 import { options } from './options.js';
 import { setModoEspecial } from './acciones.js';
 import { placaDespliegue, renderAgenteSel } from './agentesel.js';
@@ -58,7 +63,8 @@ export const turno = () => turnoDespliegue(OPS, INICIA);
  * Todo se deduce de tray.equipoUniversal y de los marcadores ya puestos (sin estado propio), así que se sincroniza en línea
  * y se puede deshacer con el botón de deshacer. Los bandos se alternan, de uno en uno, empezando por INICIA. */
 let objElegido = null, objRot = 0;   // el tipo que el jugador eligió colocar y el ángulo (rad) del próximo
-const faltantes = t => objetosPorColocar((tray.equipoUniversal || [])[t] || [], tray.marcadores, t);
+const faltantes = t => objetosPorColocar((tray.equipoUniversal || [])[t] || [], tray.marcadores, t)
+  .map(o => ({ ...o, faltan: o.faltan - ((tray.objetosFuera || [])[t] || []).filter(x => x === o.tipo).length })).filter(o => o.faltan > 0);
 const cuentaFaltan = t => faltantes(t).reduce((a, o) => a + o.faltan, 0);
 const colocados = t => (tray.marcadores || []).filter(m => m.equipo === t && TIPOS_OBJETO.has(m.tipo)).length;
 export function turnoObjetos() {
@@ -78,28 +84,67 @@ function pasoObjeto() {   // tras colocar uno: sigue el siguiente objeto o, si y
   if (colocandoObjetos()) { hint(pista()); siLeTocaALaIA(); }
   else { logLine(T.objetos.termina); anunciarAgentes(); }
 }
+const muestra = (tipo, x, y) => { const p = tipo === 'escalera' && apoyarEscalera(x, y); return p || { x, y, rot: objRot }; };
+const motivo = (tipo, p) => { const m = motivoObjeto(tipo, p.x, p.y, p.rot, turnoObjetos(), tray.marcadores); return m && T.objetos.motivo[m]; };
+// los sitios donde vale el objeto elegido, en cuadros de ½″ unidos por filas: [[x, y, ancho, alto]] (null si no toca). Se recuerda mientras nada cambie
+let valeClave = '', valeLista = null;
+export function zonasObjeto() {
+  const sel = colocandoObjetos() && objetoSiguiente(), t = turnoObjetos();
+  if (!sel || !mayControl({ team: t }) || esDeLaIA(t)) return null;
+  const clave = [MAP && MAP.name, sel.tipo, t, objRot.toFixed(2), (tray.marcadores || []).map(m => `${m.x},${m.y}`).join(';')].join('|');
+  if (clave === valeClave) return valeLista;
+  valeClave = clave; valeLista = [];
+  for (let y = 0; y < BH; y += 0.5) for (let x = 0, ini = null; x <= BW; x += 0.5) {
+    const p = x < BW ? muestra(sel.tipo, x + 0.25, y + 0.25) : null;
+    const si = !!p && !motivoObjeto(sel.tipo, p.x, p.y, p.rot, t, tray.marcadores);
+    if (si && ini === null) ini = x;
+    if (!si && ini !== null) { valeLista.push([ini, y, x - ini, 0.5]); ini = null; }
+  }
+  return valeLista;
+}
+const colocacionObjeto = {
+  tipo: () => (objetoSiguiente() || {}).tipo, nombre: () => T.marcadores[(objetoSiguiente() || {}).tipo] || '',
+  hacer: (x, y, p) => ponerObjeto(p), volver: () => {},
+  girar: () => { objRot = (objRot + Math.PI / 8) % Math.PI; }, repite: (x, y) => colocarObjeto(x, y),
+};
 function colocarObjeto(x, y) {
   const t = turnoObjetos();
   if (!mayControl({ team: t }) || esDeLaIA(t)) { hint(T.objetos.esperando(nombreEquipo(t))); return true; }
   if (!(x > 0 && x < BW && y > 0 && y < BH)) { hint(T.objetos.fuera); return true; }
   const sel = objetoSiguiente();
-  const m = sel && nuevoMarcador(sel.tipo, x, y, { equipo: t, rot: objRot }, tray.marcadores || []);
-  if (!m) return true;
+  if (!sel) return true;
+  const p = muestra(sel.tipo, x, y);
+  proponer('objeto', p.x, p.y, { rot: p.rot });
+  state.propuesta.no = motivo(sel.tipo, p); renderAll();
+  return true;
+}
+function ponerObjeto(p) {
+  const t = turnoObjetos(), sel = objetoSiguiente();
+  const m = sel && nuevoMarcador(sel.tipo, p.x, p.y, { equipo: t, rot: p.rot }, tray.marcadores || []);
+  if (!m || motivo(sel.tipo, p)) return;
   snapshot();
   tray.marcadores = [...(tray.marcadores || []), m];
   logLine(T.objetos.log(T.marcadores[sel.tipo] || sel.tipo, nombreEquipo(t)));
   objElegido = null;
   pasoObjeto();
-  return true;
+}
+// dejar un objeto fuera de la batalla (no cabe donde quieres, o cambiaste de idea)
+function dejarFuera(t, tipo) {
+  tray.objetosFuera = tray.objetosFuera || [[], []]; tray.objetosFuera[t].push(tipo);
+  logLine(T.objetos.fueraLog(T.marcadores[tipo] || tipo));
 }
 // al azar (la IA, o "Resto al azar" en solitario): dentro de la mesa, con ángulo cualquiera de 45° en 45°
 function objetoAlAzar(t) {
   const sel = faltantes(t)[0];
   if (!sel) return false;
-  for (let i = 0; i < 50; i++) {
-    const m = nuevoMarcador(sel.tipo, 3 + Math.random() * (BW - 6), 3 + Math.random() * (BH - 6), { equipo: t, rot: Math.floor(Math.random() * 4) * Math.PI / 4 }, tray.marcadores || []);
+  for (let i = 0; i < 1500; i++) {
+    objRot = Math.floor(Math.random() * 4) * Math.PI / 4;
+    const p = muestra(sel.tipo, 0.5 + Math.random() * (BW - 1), 0.5 + Math.random() * (BH - 1));
+    if (motivo(sel.tipo, p)) continue;
+    const m = nuevoMarcador(sel.tipo, p.x, p.y, { equipo: t, rot: p.rot }, tray.marcadores || []);
     if (m) { tray.marcadores = [...(tray.marcadores || []), m]; logLine(T.objetos.log(T.marcadores[sel.tipo] || sel.tipo, nombreEquipo(t))); return true; }
   }
+  dejarFuera(t, sel.tipo);
   return false;
 }
 function restoObjetosAlAzar() {
@@ -178,7 +223,7 @@ export function pista() {
   if (to !== null) {
     if (!mayControl({ team: to }) || esDeLaIA(to)) return T.objetos.esperando(nombreEquipo(to));
     const sel = objetoSiguiente();
-    return T.objetos.toca(nombreEquipo(to), T.marcadores[sel.tipo] || sel.tipo, cuentaFaltan(to));
+    return T.objetos.toca(T.marcadores[sel.tipo] || sel.tipo, T.equipo.desc[ID_EQUIPO[sel.tipo]] || '', cuentaFaltan(to));
   }
   const t = turno();
   if (t === null) return T.despliegue.terminaPista;
@@ -249,13 +294,19 @@ function nombresCortos(ops) {
   for (const n of nombres) cuantos.set(una(n), (cuantos.get(una(n)) || 0) + 1);
   return op => { const n = queEs(op); return cuantos.get(una(n)) === 1 ? una(n) : limpio(n); };
 }
+const ID_EQUIPO = { deposito: 'deposito', comunicaciones: 'comunicaciones', mina: 'minas', alambre: 'alambre', escalera: 'escaleras', barricadaLigera: 'barricadasLigeras', barricadaPesada: 'barricadaPesada', barricadaPortatil: 'barricadaPortatil' };
+// Qué es el objeto que hay en (x, y): [nombre, explicación] o null (tocarlo en la partida lo explica)
+export function objetoEn(x, y) {
+  const m = (tray.marcadores || []).find(o => ID_EQUIPO[o.tipo] && (o.largo ? distASegmento(x, y, extremos(o)) <= 0.7 : Math.hypot(o.x - x, o.y - y) <= 0.9));
+  return m ? [T.marcadores[m.tipo], T.equipo.desc[ID_EQUIPO[m.tipo]], m.equipo] : null;
+}
 function accionesObjetosHTML() {
   const t = turnoObjetos(), mio = mayControl({ team: t }) && !esDeLaIA(t), sig = objetoSiguiente();
   const lista = mio ? faltantes(t).map(o => {
     const n = T.marcadores[o.tipo] || o.tipo;
-    return `<button class="accion eq${t}${sig && o.tipo === sig.tipo ? " active" : ""}" data-esp="obj:${o.tipo}" title="${esc(T.objetos.elegirTitulo(n))}"><span class="acc-txt"><b>${esc(n)}</b><small>×${o.faltan}</small></span></button>`;
+    return `<button class="accion ob-carta${sig && o.tipo === sig.tipo ? " active" : ""}" data-esp="obj:${o.tipo}" title="${esc(T.objetos.elegirTitulo(n))}">${sprite(ID_EQUIPO[o.tipo], (KINDS[(OPS.find(q => q.team === t) || {}).kind] || {}).comando)}${o.faltan > 1 ? `<i class="ob-n">×${o.faltan}</i>` : ""}<b>${esc(T.objetos.corto[o.tipo] || n)}</b></button>`;
   }) : [];
-  if (mio) lista.push(`<button class="accion" data-esp="giro" title="${esc(T.objetos.girarTitulo)}">${esc(T.objetos.girar(Math.round(objRot * 180 / Math.PI)))}</button>`);
+  if (mio && sig) lista.push(`<button class="accion ob-fuera" data-esp="objfuera" title="${esc(T.objetos.dejarTitulo)}">${ICONO.cerrar}<b>${T.objetos.dejar}</b></button>`);
   if (!online() && control.ia === null) lista.push(`<button class="accion" data-esp="azar" title="${esc(T.objetos.restoAzarTitulo)}">${T.objetos.restoAzar}</button>`);
   return lista.join("");
 }
@@ -274,7 +325,7 @@ let tipoPuntero = "mouse";
 let presion = null;            // pulsación larga en curso: {id, x, y, timer, hecha}
 const PULSACION_LARGA = 450;   // ms
 function accionClick(b) {
-  if (b.dataset.esp === "giro") { objRot = (objRot + Math.PI / 4) % Math.PI; hint(pista()); renderAll(); return; }
+  if (b.dataset.esp === "objfuera") { const t = turnoObjetos(), s = objetoSiguiente(); if (s) { snapshot(); dejarFuera(t, s.tipo); objElegido = null; pasoObjeto(); } return; }
   if (b.dataset.esp.startsWith("obj:")) { objElegido = b.dataset.esp.slice(4); hint(pista()); renderAll(); return; }
   if (b.dataset.esp === "azar") { if (colocandoObjetos()) restoObjetosAlAzar(); else restoAlAzar(); return; }
   if (presion && presion.hecha) { presion = null; return; }   // fue una pulsación larga: ya abrió la ficha
@@ -370,6 +421,7 @@ function wirePulsacionLarga() {
 }
 
 export function wireDespliegue() {
+  registrarColocacion('objeto', colocacionObjeto);
   setModoEspecial({ html: accionesHTML, click: accionClick });
   wirePulsacionLarga();
   wireArrastre();

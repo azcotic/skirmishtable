@@ -22,8 +22,11 @@ import { transformRaiz } from './vista2d.js';
 import { fotoDe } from '../view3d/foto-cenital.js';
 import { RULES, fmtIn, moveLabel } from '../rules/index.js';
 import { T, pulg } from '../i18n/es.js';
-import { zonaActiva } from './despliegue.js';
+import { zonaActiva, zonasObjeto } from './despliegue.js';
+import { alcanceColocacion } from './colocar.js';
+import { dibujarObjeto, tieneDibujo } from './objetos-dibujo.js';
 import { blancosSecundarios, reglaArea, refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
+import { sincronizarObjetos } from '../game/objetos.js';
 import { sincronizarBrechas } from '../game/kommandos.js';
 import { TIPOS, objetivosDeMapa } from '../game/marcadores.js';
 import { ANCHO_MATRIZ, cerrarControles, matrizDe, sincronizarLPA } from '../game/canoptico.js';
@@ -347,16 +350,24 @@ function renderOps() {
   }
   // marcadores de la mesa (tray.marcadores: humo, nube, depósitos, barricadas...): un solo dibujo para todos.
   // Los objetivos del mapa se dibujan aparte (OBJECTIVES), así que aquí se saltan los de tipo 'objetivo'.
-  for (const m of tray.marcadores || []) {
+  for (const m of state.propuesta && TIPOS[state.propuesta.tipo] ? [...(tray.marcadores || []), state.propuesta] : tray.marcadores || []) {
     const t = TIPOS[m.tipo];
     if (!t || m.tipo === "objetivo" || (m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k))) continue;
     const seg = t.forma === "segmento" ? {x1:px(m.x - Math.cos(m.rot || 0) * m.largo / 2), y1:px(m.y - Math.sin(m.rot || 0) * m.largo / 2),
       x2:px(m.x + Math.cos(m.rot || 0) * m.largo / 2), y2:px(m.y + Math.sin(m.rot || 0) * m.largo / 2), "stroke-linecap":"round", "pointer-events":"none"} : null;
-    if (seg) el("line", {...seg, stroke:"#0a1418", "stroke-width":Math.max(9, px(m.r * 2) + 5)}, gOps);   // contorno oscuro: se lee sobre el mapa claro
-    const nodo = seg
+    const propio = tieneDibujo(m.tipo), colBando = m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color;
+    if (propio) dibujarObjeto(seg ? m : {...m, x:0, y:0}, px(1), colBando, seg ? gOps : el("g", {transform:`translate(${px(m.x)} ${px(m.y)})`}, derecho(el("g", {}, gOps), px(m.x), px(m.y))));
+    if (seg && !propio) el("line", {...seg, stroke:"#0a1418", "stroke-width":Math.max(9, px(m.r * 2) + 5)}, gOps);   // contorno oscuro: se lee sobre el mapa claro
+    const nodo = propio ? null : seg
       ? el("line", {...seg, stroke:m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color, "stroke-width":Math.max(5, px(m.r * 2) + 1), "stroke-dasharray":m.tipo === "escalera" ? "6 4" : null}, gOps)
       : el("circle", {cx:px(m.x), cy:px(m.y), r:px(m.r), fill:t.color, opacity:.45, stroke:t.color, "stroke-dasharray":"4 3", "pointer-events":"none"}, gOps);
-    nodo.appendChild(document.createElementNS(NS, "title")).textContent = T.marcadores[m.tipo] || m.tipo;
+    if (nodo) nodo.appendChild(document.createElementNS(NS, "title")).textContent = T.marcadores[m.tipo] || m.tipo;
+    if (m === state.propuesta) {   // lo que aún no se colocó: verde si vale ahí, rojo si no, y latiendo
+      const col = m.no ? "#ff5a48" : "#7dff9a", o = {fill:"none", stroke:col, "stroke-width":3, "pointer-events":"none", class:"propuesta"};
+      el("circle", {cx:px(m.x), cy:px(m.y), r:px(seg ? m.largo / 2 + 0.25 : Math.max(m.r, 0.5)) + 5, ...o}, gOps);
+      if (m.alcance) el("circle", {cx:px(m.x), cy:px(m.y), r:px(m.alcance), ...o, "stroke-dasharray":"7 5", "stroke-width":2}, gOps);
+      if (!seg) el("path", {d:`M${px(m.x) - 9} ${px(m.y)}h18M${px(m.x)} ${px(m.y) - 9}v18`, ...o}, gOps);
+    }
     if (m.tipo === "nodo") {   // Nodo de obeliscos: aro del color del bando y un obelisco verde encima
       const cx = px(m.x), cy = px(m.y), r = px(m.r);
       el("circle", {cx, cy, r, fill:"#0a1418", stroke:m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color, "stroke-width":2.5, "pointer-events":"none"}, gOps);
@@ -600,6 +611,10 @@ export function renderOverlay(cursor) {
   const dzA = zonaActiva();
   if (dzA) el("rect", {x:px(dzA.x)+2, y:px(dzA.y)+2, width:px(dzA.w)-4, height:px(dzA.h)-4, fill:TEAMCOL[dzA.team],
     "fill-opacity":0.14, stroke:TEAMCOL[dzA.team], "stroke-width":3, "stroke-dasharray":"10 6", "data-despliegue":dzA.team}, gOverlay);
+  // colocar algo: dónde vale (objetos del equipo) y hasta dónde llega quien lo coloca
+  const vale = zonasObjeto(), al = alcanceColocacion();
+  if (vale) el("path", {d: vale.map(([x, y, w, h]) => `M${px(x)} ${px(y)}h${px(w)}v${px(h)}h${-px(w)}z`).join(""), fill:"#3fe07a", "fill-opacity":0.3, "pointer-events":"none", "shape-rendering":"crispEdges", "data-vale":vale.length}, gOverlay);
+  if (al) el("circle", {cx:px(al.x), cy:px(al.y), r:px(al.r), fill:"#3fe07a", "fill-opacity":0.12, stroke:"#7dff9a", "stroke-width":2.5, "stroke-dasharray":"9 6", "pointer-events":"none"}, gOverlay);
   // visibility and valid shots: from the drag ghost while moving, else from the selected operative
   if (eye) renderShadows(eye);
   // alcance de movimiento del agente seleccionado (alcance.js), encima de las sombras para que no lo apaguen:
@@ -769,6 +784,7 @@ export function renderAll(cursor) {
   if (geo && geo.alive && geo.ready && state.sel && state.sel.id !== geo.id) state.sel = geo;
   if (actualizarBandos()) buildStatic();   // verde = aliado, rojo = enemigo, según quién mira (las zonas del mapa cambian de color)
   sincronizarObjetivos();
+  sincronizarObjetos(tray.marcadores);   // barricadas, alambre y escaleras del equipo
   sincronizarBrechas(tray.marcadores);   // Abrir brecha (Orkomandos): terreno accesible junto a cada marcador de Brecha
   refreshSight();               // the chosen target's call, as things stand after this change
   renderObjectives(); renderOps(); renderOverlay(cursor); renderTray(); renderCard(); renderVerdict(); renderHud();

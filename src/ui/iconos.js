@@ -31,6 +31,8 @@ export const ICONO = {
   // pistola de perfil con su cargador: cambiar de arma
   arma: svg(`<path class="r" d="M2.6 6.6h15.6l2.2 2v2.6H11l-1.2 1.2v.8l1.4 6.2H6.8l-1.2-6.2L2.6 10z"/><path d="M18.2 6.6V4.4M8 11.2h2"/>`),
   // chevron a la izquierda: volver
+  ok: svg(`<path d="M4 12.5l5.4 5.6L20 6.4"/>`),
+  girar: svg(`<path d="M19.6 12a7.6 7.6 0 1 1-2.4-5.5M17.6 2.4v4.4h-4.4"/>`),
   volver: svg(`<path d="M15 4l-8 8 8 8"/>`),
   // flecha que da la vuelta: revertir y deshacer
   revertir: svg(`<path d="M8.6 4.4L4 9l4.6 4.6"/><path d="M4.4 9h9.4a6.2 6.2 0 0 1 0 12.4H9"/>`),

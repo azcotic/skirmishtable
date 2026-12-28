@@ -141,9 +141,11 @@ export function prepararNodosDespiertos(d3) {
 /* ---------- tocar la mesa ---------- */
 let toque = null;   // { valida(x, y) -> null | motivo, resolve }
 export const esperandoToque = () => !!toque;
-function esperarToque(texto, valida) {
+export const colocacionNodo = { tipo: () => toque ? toque.tipo : 'nodo', nombre: () => toque ? toque.nombre : '', valida: (x, y) => toque ? toque.valida(x, y) : null,
+  alcance: () => toque && toque.alcance, hacer: (x, y) => toqueCanoptico(x, y), volver: () => cancelarToque(), coste: () => toque && toque.tipo !== 'nodo' ? T.colocar.pa(1) : '' };
+function esperarToque(texto, valida, nombre = T.marcadores.nodo, tipo = 'nodo', alcance = null) {
   return new Promise(resolve => {
-    toque = { valida, resolve };
+    toque = { valida, resolve, nombre, tipo, alcance };
     state.mode = 'canoptico'; pista(texto);
     aMapa2D(); redibujar();
   });
@@ -220,7 +222,7 @@ async function moverNodoA(m, max, redondear = false) {
   const r = m.r, medida = (x, y) => { const d = dist(m.x, m.y, x, y); return redondear ? Math.round(d) : d; };
   const p = await esperarToque(CN().mueveNodo(max), (x, y) =>
     !enMesa(x, y, r) ? CN().fueraMesa : medida(x, y) > max + 1e-9 ? CN().demasiadoLejos(max) : choca(x, y, r, m.id) ? CN().encima
-      : C.muroEntre(m, { x, y }) ? CN().atraviesaMuro : null);
+      : C.muroEntre(m, { x, y }) ? CN().atraviesaMuro : null, T.marcadores.nodo, 'nodo', { x: m.x, y: m.y, r: max });
   if (!p) return null;
   const d = medida(p.x, p.y);
   tray.marcadores = tray.marcadores.map(x => x.id === m.id ? { ...x, x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 } : x);
@@ -248,7 +250,7 @@ export async function animarNodos(s) {
 // La parte de las acciones del Círculo que no es "elegir un agente" (panels.js hace el resto). deps: { snapshot, rollFor, rolled,
 // fairNote, ven }. Devuelve true si la acción se hizo.
 export async function perturbacion(op, deps) {
-  const p = await esperarToque(CN().perturbacionPista, (x, y) => dist(op.x, op.y, x, y) - opR(op) > 8 + 1e-9 ? CN().perturbacionLejos : null);
+  const p = await esperarToque(CN().perturbacionPista, (x, y) => dist(op.x, op.y, x, y) - opR(op) > 8 + 1e-9 ? CN().perturbacionLejos : null, T.unicas.perturbacionGeomantica.nombre, 'brecha', { x: op.x, y: op.y, r: opR(op) + 8 });
   if (!p) { pista(T.ayuda.inicio); return false; }
   deps.snapshot();
   const what = { k: 'perturbacion', by: op.id, tp: tray.tp, n: op.activaciones || 0, x: p.x, y: p.y };

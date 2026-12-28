@@ -10,6 +10,7 @@ import { ofuscado } from '../engine/shots.js';
 import { dentroDeHumo, esGranadero, rebajarPenetracion } from '../game/granadas.js';
 import { T } from '../i18n/es.js';
 import { segmentosCobertura } from '../engine/sight.js';
+import { portatilDe } from '../game/objetos.js';
 
 let marcadoresDeMesa = () => [];
 export const conectarMarcadores = f => { marcadoresDeMesa = f; };
@@ -31,7 +32,8 @@ ajustesArma.push((w, a, b) => {
 
 // Barricadas del equipo (marcadores de tray.marcadores): dan cobertura a quien queda detrás, a 1″ o menos del blanco.
 // Ligera y portátil = terreno ligero; pesada = terreno pesado (con ocultarse, el blanco deja de ser válido).
-segmentosCobertura.push(() => marcadoresDeMesa().filter(m => TIPOS_BARRICADA[m.tipo]).map(m => {
+// La portátil solo cubre a quien está pegado a ella.
+segmentosCobertura.push((a, b) => marcadoresDeMesa().filter(m => TIPOS_BARRICADA[m.tipo] && (m.tipo !== 'barricadaPortatil' || !b || portatilDe(b, [m]))).map(m => {
   const h = (m.largo || 0) / 2, c = Math.cos(m.rot || 0), s = Math.sin(m.rot || 0);
   return { id: 'M' + m.id, nombre: (T.marcadores[m.tipo] || m.tipo).toLowerCase(), x1: m.x - c * h, y1: m.y - s * h, x2: m.x + c * h, y2: m.y + s * h, hard: TIPOS_BARRICADA[m.tipo] === 'pesada' };
 }));

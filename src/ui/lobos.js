@@ -182,9 +182,16 @@ export const trofeosVale = op => loboNoFenrisiano(op) && equipo(op.team, 'trofeo
 reglasOp.push(op => trofeosVale(op) ? { quetzl: true } : null);
 
 /* ---------- Tormenta: colocar o mover el marcador ---------- */
-let tormentaPend = null, alColocar = () => {}, desde = null;
+let tormentaPend = null, alColocar = () => {}, desde = null, alVolver = () => {};
+export const colocacionTormenta = { tipo: 'tormenta', nombre: () => T.marcadores.tormenta, coste: () => desde ? T.colocar.pa(UNICAS.llamarTormenta.pa) : '', valida: () => null,
+  hacer: (x, y) => colocarTormenta(x, y), volver: () => { cancelarTormenta(); state.mode = null; h.hint(T.ayuda.inicio); alVolver(); } };
+export const colocacionMina = { tipo: 'minaDisrupcion', nombre: () => T.unicas.colocarMina.nombre, coste: () => T.colocar.pa(UNICAS.colocarMina.pa),
+  valida: (x, y) => { const op = OPS.find(o => o.id === minaPend); return op && puedeDejarMina(op, x, y, OPS) ? null : T.lobos.minaLejos; },
+  alcance: () => { const op = OPS.find(o => o.id === minaPend); return op && { x: op.x, y: op.y, r: opR(op) + CTRL }; },
+  hacer: (x, y) => colocarMinaEn(x, y), volver: () => { minaPend = null; state.mode = null; h.hint(T.ayuda.inicio); } };
 // Pide un toque en el mapa para colocar la Tormenta de `lado`. `op`: el Sacerdote que la mueve con Llamar a la tormenta (gasta PA)
-export function pedirTormenta(lado, alTerminar, op = null) {
+export function pedirTormenta(lado, alTerminar, op = null, alCancelar = null) {
+  alVolver = alCancelar || (() => {});
   tormentaPend = lado; alColocar = alTerminar || (() => {}); desde = op ? op.id : null;
   state.mode = 'tormenta'; h.hint(T.lobos.colocaTormenta);
   h.aMapa2D();

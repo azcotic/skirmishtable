@@ -693,7 +693,7 @@ function elegir(v) {
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
         cerrar();
-        return pedirTormenta(lado, () => { tray.tormentaPI = tray.tormentaPI || [null, null]; tray.tormentaPI[lado] = tray.tp; const el = pantalla(); if (el) el.hidden = false; render(); });
+        return pedirTormenta(lado, () => { tray.tormentaPI = tray.tormentaPI || [null, null]; tray.tormentaPI[lado] = tray.tp; const el = pantalla(); if (el) el.hidden = false; render(); }, null, () => { const el = pantalla(); if (el) el.hidden = false; render(); });
       }
       if (v === "sinparar") {           // Sin parar (Lobo Fenrisiano): elegir la acción y arrastrarlo en el mapa
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
@@ -706,7 +706,8 @@ function elegir(v) {
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado }) || !puedeAlAtaque(lado)) return;
         snapshot(); cerrar();
-        return alAtaque(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+        const antes = huellaMesa();
+        return alAtaque(lado).then(() => { if (huellaMesa() === antes && tray.alAtaque) tray.alAtaque[lado] = null; renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
       if (v === "cc:escabullirse") {        // Escabullirse incesantemente: un Combatiente vuelve a su zona de descenso
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
@@ -786,6 +787,8 @@ function costesArdid(lado, n, clave) {
   const base = clave === "ardides" ? costeEstrategia(lado, n, COSTE_ARDID) : n === ARDID_C.animar ? costeAnimar(lado) : COSTE_ARDID;
   return [base, costeHeroico(lado, n, base, clave === "ardidesT")];
 }
+// dónde está todo en la mesa: para saber si algo se movió o se colocó
+const huellaMesa = () => OPS.map(o => `${o.x},${o.y},${o.z}`).join(";") + JSON.stringify((tray.marcadores || []).map(m => [m.tipo, m.x, m.y]));
 function alternarArdid(lado, n, clave = "ardides") {
   if (!mayControl({ team: lado })) return;
   tray[clave] = tray[clave] || [[], []];
@@ -811,18 +814,24 @@ function alternarArdid(lado, n, clave = "ardides") {
     usados.push(n); tray.cp[lado] -= coste;
     if (coste < base) usarHeroico(lado, n);   // Líder heroico (Capitán)
     tray.costeArdid = { ...(tray.costeArdid || {}), [lado + n]: coste };
-    if (n === ARDID_C.respuesta && clave === "ardidesT") { cerrar(); respuestaNodal(lado).then(() => renderAll()); }
+    // volver atrás en el mapa sin haber movido ni colocado nada devuelve los PM
+    const abre = () => { const el = pantalla(); if (el) el.hidden = false; }, antes = huellaMesa(), devolver = () => alternarArdid(lado, n, clave), oDevolver = () => { abre(); if (huellaMesa() === antes) devolver(); else render(); };
+    if (n === ARDID_C.respuesta && clave === "ardidesT") { cerrar(); respuestaNodal(lado).then(ok => { if (!ok) devolver(); renderAll(); }); }
     if (n === ARDID_C.animar) {   // Animar nodos de obeliscos: en lugar de activar, mover los nodos; luego activa el rival
       if (coste === 0) gastarAnimar(lado);
       cerrar();
       animarNodos(lado).then(() => {
+        if (huellaMesa() === antes) {   // no movió ningún nodo: no gasta nada ni pierde el turno
+          if (coste === 0 && tray.nodosDespiertos) tray.nodosDespiertos[lado] += 1;
+          devolver(); renderAll(); return;
+        }
         if (coste === 0) tray.ardidesT[lado] = tray.ardidesT[lado].filter(x => x !== n);   // Nodos despiertos: se puede volver a usar
         pasarTurno(lado); renderAll(); hint(pistaDeTurno() || T.ayuda.inicio); control.alTerminarActivacion();
       });
     }
-    if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
-    if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
-    if (n === ARDID_K.ssshhhh) { cerrar(); pedirSsshhhh(lado, () => { const el = pantalla(); if (el) el.hidden = false; render(); }); }
+    if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { abre(); render(); }, () => { abre(); devolver(); }); }
+    if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, oDevolver); }
+    if (n === ARDID_K.ssshhhh) { cerrar(); pedirSsshhhh(lado, oDevolver); }
     if (n === ARDID_P.nurgletes) usarNurgletes(lado).then(() => { renderAll(); render(); });
     if (n === ARDID.doctrina) { elegirDoctrina(lado, "devastadora"); if (guerraDoctrinas(lado, "devastadora")) logLine(T.doctrinas.guerra(TEAMNAME[lado])); }
     logLine(T.estrategia.logArdid(TEAMNAME[lado], n));

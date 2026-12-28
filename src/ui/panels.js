@@ -8,6 +8,8 @@ import { numero, aplicarCombate, bloquear, cerrarCombate, effSave, certera, clas
   armaPara, distanciaRegla, isInjured, meleeKey, opcionesCombate, resolverDisparo, rollAttack, shootRoll } from '../engine/dice.js';
 import { enCurso, celebrarRelanzo, elegirCombate, elegirDestino, elegirRelanzo, elegirRepeticion, elegirSigilosos, ofrecerArdides, preguntarHabilidad } from './tirada.js';
 import { activar, candidatos, costeDe, silenciado, silenciar } from '../game/disparadores.js';
+import { proponer, registrarColocacion } from './colocar.js';
+import { cubreLaPortatil, usarUnicaEquipo } from './objetos.js';
 import { conectarHumo, conectarMarcadores } from './unicas.js';
 import './plaga.js';
 import { conectarPlaga, ventilacionDe } from './plaga.js';
@@ -394,6 +396,7 @@ async function disparosSecundarios(a, what, lista, caido = false, regla = "") {
     const w2 = { k: "shoot", by: a.id, at: b.id, w: what.w, acc: s.acc, obsc: s.obsc, cover: s.cover, sec: what.at, ...(s.alto ? { alto: true } : {}) };
     await new Promise(fin => {
       const why = rollFor(w2, async (die, done, n) => {
+        b.tras = false;
         const r = n != null || online() ? shootRoll(w2, a, b, die) : await secuenciaDisparo(w2, a, b, die);
         if (!r) { fin(); return; }
         const vidaAntes = [a.wounds, b.wounds];
@@ -507,7 +510,7 @@ export async function doShoot() {
   if (!state.sel || !state.target) return;
   // what is rolled for: the shot as this table judges it, fixed before the dice are known
   const what = {k: "shoot", by: state.sel.id, at: state.target.id, w: state.sel.weapon,
-                acc: Math.min(shot.accurate, w.atk), obsc: !!shot.obscured && !auspexVale(state.sel, state.target), cover: !!shot.save, ...(shot.vantage ? {alto: true} : {})};
+                acc: Math.min(shot.accurate, w.atk), obsc: !!shot.obscured && !auspexVale(state.sel, state.target), cover: !!shot.save, ...(shot.vantage ? {alto: true} : {}), ...(cubreLaPortatil(shot, state.target) ? {tras: true} : {})};
   // Área / Ráfaga: quiénes más reciben el disparo, decidido al apuntar
   const secundarios = blancosSecundarios(state.sel, state.target, w, shot);
   if (secundarios.length) logLine(T.disparo.secundarios(distanciaRegla(w.rules, "Blast") ? "area" : "rafaga",
@@ -525,6 +528,7 @@ export async function doShoot() {
       renderAll(); terminar(); return;
     }
     snapshot();
+    b.tras = !!what.tras;   // la barricada portátil le mejora la Salvación
     let r;
     if (n != null || online()) r = shootRoll(what, a, b, die);   // en línea: sin decisiones a mitad de tirada
     else {
@@ -1084,6 +1088,11 @@ function filaUnicas(op) {
   return `<div class="btnrow unicas">${mision}${botones}</div>`;
 }
 let humoPend = null;      // agente que está colocando una granada de humo
+// ¿Por qué no se puede ahí? null si vale (colocar.js)
+const motivoHumo = (x, y) => {
+  const op = OPS.find(o => o.id === humoPend);
+  return !op ? " " : !alcanzaHumo(op, x, y) ? T.granadas.humoLejos : !ven(op, { x, y, z: 0, base: 25, team: -1, id: "humo" }) ? T.granadas.humoNoVisible : null;
+};
 // Toque en el mapa con el modo "humo": coloca el marcador si está a 6″ o menos y el agente lo ve
 export function colocarHumo(x, y) {
   const op = humoPend && OPS.find(o => o.id === humoPend);
@@ -1105,6 +1114,36 @@ export function colocarHumo(x, y) {
   return true;
 }
 let ganchoPend = null;    // Kanijo que está eligiendo dónde lanzar el Gancho pa' trepar
+const motivoGancho = (x, y) => {
+  const op = OPS.find(o => o.id === ganchoPend), t = terrenoEn(x, y);
+  if (!op || !t) return T.kommandos.ganchoSinTerreno;
+  const d = Math.hypot(op.x - t.x, op.y - t.y) || 1;
+  if (!ven(op, { x: t.x + (op.x - t.x) / d * 0.3, y: t.y + (op.y - t.y) / d * 0.3, z: 0, base: 25, team: -1, id: "gancho" })) return T.kommandos.ganchoNoVisible;
+  return sitioGancho(op, t.x, t.y) ? null : T.kommandos.ganchoSinSitio;
+};
+// Abrir brecha: propone el terreno más cercano; se puede tocar otro punto de terreno de su zona de control
+let brechaPend = null;
+function colocarBrecha(x, y) {
+  const op = OPS.find(o => o.id === brechaPend), t = terrenoEn(x, y);
+  brechaPend = null; state.mode = null;
+  if (!op || !t || !puedeUnica(op, "abrirBrecha", OPS, tray).ok) return;
+  snapshot();
+  const coste = costeBrecha(op);
+  op.ap -= coste; op.used.push("unica:abrirBrecha");
+  const m = nuevoMarcador("brecha", t.x, t.y, { equipo: op.team, dueno: op.id }, tray.marcadores || []);
+  if (m) tray.marcadores = [...(tray.marcadores || []), m];
+  logLine(T.kommandos.logBrecha(op.name, coste)); hint(HINT0);
+}
+const motivoBrecha = (x, y) => {
+  const op = OPS.find(o => o.id === brechaPend), t = terrenoEn(x, y);
+  return op && t && Math.hypot(op.x - t.x, op.y - t.y) <= opR(op) + CTRL + 0.1 ? null : T.unicas.motivo.sinTerreno;
+};
+export function registrarColocaciones() {
+  const pa = id => () => { const op = OPS.find(o => o.id === (humoPend || ganchoPend || brechaPend)); return op ? T.colocar.pa(paUnica(op, id)) : ""; };
+  registrarColocacion("humo", { tipo: "humo", nombre: () => T.unicas.granadaHumo.nombre, coste: pa("granadaHumo"), valida: motivoHumo, alcance: () => { const op = OPS.find(o => o.id === humoPend); return op && { x: op.x, y: op.y, r: opR(op) + 6 }; }, hacer: colocarHumo, volver: cancelMode });
+  registrarColocacion("gancho", { tipo: "brecha", nombre: () => T.unicas.ganchoPaTrepar.nombre, coste: pa("ganchoPaTrepar"), valida: motivoGancho, hacer: colocarGancho, volver: cancelMode });
+  registrarColocacion("brecha", { tipo: "brecha", nombre: () => T.unicas.abrirBrecha.nombre, coste: pa("abrirBrecha"), valida: motivoBrecha, hacer: colocarBrecha, volver: cancelMode });
+}
 // Toque en el mapa con el modo "gancho": un punto visible de un elemento de terreno; se redespliega a 1″ o menos de él
 export function colocarGancho(x, y) {
   const op = ganchoPend && OPS.find(o => o.id === ganchoPend);
@@ -1154,6 +1193,7 @@ async function usarUnica(op, id) {
     humoPend = op.id; state.mode = "humo"; hint(T.granadas.colocaHumo); vista.aMapa2D();   // el toque solo se recoge en el mapa 2D
     return;
   }
+  if (UNICAS[id].equipo) { usarUnicaEquipo(op, id); return; }   // depósito de munición y barricada portátil (objetos.js)
   if (id === "optica") {             // Óptica (Francotirador Eliminador): sus blancos no están ofuscados hasta su siguiente activación
     snapshot();
     op.ap -= UNICAS[id].pa; op.used.push("unica:" + id); ponerEfecto(op, id, op, OPS);
@@ -1164,13 +1204,7 @@ async function usarUnica(op, id) {
   if (id === "abrirBrecha") {        // Abrir brecha (Orkoriete): marcador de Brecha junto al terreno de su zona de control
     const pos = puntoBrecha(op);
     if (!pos) { hint(T.unicas.motivo.sinTerreno); return; }
-    snapshot();
-    const coste = costeBrecha(op);
-    op.ap -= coste; op.used.push("unica:" + id);
-    const m = nuevoMarcador("brecha", pos.x, pos.y, { equipo: op.team, dueno: op.id }, tray.marcadores || []);
-    if (m) tray.marcadores = [...(tray.marcadores || []), m];
-    logLine(T.kommandos.logBrecha(op.name, coste));
-    renderAll();
+    brechaPend = op.id; state.mode = "brecha"; vista.aMapa2D(); proponer("brecha", pos.x, pos.y);
     return;
   }
   if (id === "ganchoPaTrepar") {     // Gancho pa' trepar (Kanijo): se elige el punto de terreno con un toque en el mapa
@@ -1531,7 +1565,7 @@ export function setIncapacitated(op, down) {
   }
   cancelMode(); refreshSight(); renderAll();
 }
-export function cancelMode() { humoPend = null; ganchoPend = null; state.mode = null; state.drag = null; state.rulerPts = []; hint(HINT0); }
+export function cancelMode() { humoPend = null; ganchoPend = null; brechaPend = null; state.propuesta = null; state.mode = null; state.drag = null; state.rulerPts = []; hint(HINT0); }
 // Judge the shot at the chosen target from where the selected operative stands.
 export function refreshSight() {
   state.lastShot = state.sel && state.target && state.target.alive

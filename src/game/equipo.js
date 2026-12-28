@@ -8,14 +8,14 @@ export const MAX_EQUIPO = 4;
 
 // Universal (todos los comandos). `cant`: cuántos elementos trae la opción.
 export const UNIVERSAL = [
-  { id: 'deposito', pendiente: true },
-  { id: 'alambre', pendiente: true },
-  { id: 'comunicaciones', pendiente: true },
-  { id: 'minas', pendiente: true },
-  { id: 'barricadasLigeras', cant: 2, pendiente: true },
-  { id: 'barricadaPesada', pendiente: true },
-  { id: 'barricadaPortatil', pendiente: true },
-  { id: 'escaleras', cant: 2, pendiente: true },
+  { id: 'deposito' },
+  { id: 'alambre' },
+  { id: 'comunicaciones' },
+  { id: 'minas' },
+  { id: 'barricadasLigeras', cant: 2 },
+  { id: 'barricadaPesada' },
+  { id: 'barricadaPortatil' },
+  { id: 'escaleras', cant: 2 },
   { id: 'granadasEspeciales', cant: 2 },
   { id: 'granadasExplosivas', cant: 2 },
   { id: 'cargaDemolicion', pendiente: true },
@@ -59,9 +59,9 @@ export const separar = (comando, elegidos) => ({
 });
 
 // Objetos del equipo universal que se colocan en la mesa como marcadores, ANTES de desplegar a los agentes:
-// id de la opción -> [tipo de marcador (src/game/marcadores.js), cuántos]. Las minas son PROVISIONALES (confirmar con el libro).
+// id de la opción -> [tipo de marcador (src/game/marcadores.js), cuántos].
 export const OBJETOS_EQUIPO = {
-  deposito: [['deposito', 1]], alambre: [['alambre', 1]], comunicaciones: [['comunicaciones', 1]], minas: [['mina', 2]],
+  deposito: [['deposito', 1]], alambre: [['alambre', 1]], comunicaciones: [['comunicaciones', 1]], minas: [['mina', 1]],
   barricadasLigeras: [['barricadaLigera', 2]], barricadaPesada: [['barricadaPesada', 1]], barricadaPortatil: [['barricadaPortatil', 1]],
   escaleras: [['escalera', 2]],
 };

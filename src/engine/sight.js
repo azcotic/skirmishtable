@@ -90,7 +90,7 @@ export function sightAnalysis(a, b) {
   const aPts = perimeterPts(a, 16, rA - INSET), bPts = perimeterPts(b, 24, rB - INSET);
   const gap = opGap(a, b), half = GRES / 2, nx = G.nx;
   const { cover } = RULES, far = gap > cover.voidWithin, obscure = far && RULES.obscure;
-  const segs = far ? segmentosCobertura.flatMap(f => f()) : [], segPorId = new Map(segs.map(s => [s.id, s]));
+  const segs = far ? segmentosCobertura.flatMap(f => f(a, b)) : [], segPorId = new Map(segs.map(s => [s.id, s]));
   const alto = conAltura(a, b), za = a.z || 0, zb = b.z || 0, La = alto ? plantaDe(a) : null, Lb = alto ? plantaDe(b) : null;
   // el terreno pesado unido al piso en el que está cualquiera de los dos no ofusca
   const unidos = [La, Lb].filter(Boolean).map(L => FEATS[L.fid]), unido = fid => { const f = FEATS[fid]; return !!f && unidos.some(u => u && (u === f || (u.pi !== undefined && u.pi === f.pi))); };

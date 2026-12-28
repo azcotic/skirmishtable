@@ -242,3 +242,12 @@ Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes ga
 - [x] Movimientos libres (Reanimar y los de otros comandos) con toques en 2D y 3D; tocar otro agente los omite.
 - [x] Probado en el navegador (7-dic-2026): Manipulador, Esclavo, Reanimar con su Correr, Repulsión, Respuesta nodal, Centinela
   armado y la computadora con el Círculo.
+
+## Equipo universal (`src/game/objetos.js`, `src/ui/objetos.js`, `src/ui/objetos-dibujo.js`; 27/12/2026)
+
+- [x] Barricadas ligeras, pesada y portátil, alambre, escaleras, mina, depósito y comunicaciones: colocación con sus reglas, terreno en el motor de rutas y efecto en la partida.
+- [x] Todo lo que se coloca en el mapa se confirma o se deja sin gastar nada (`src/ui/colocar.js`).
+- [ ] Carga de demolición: abarata la acción de Brecha de la Tumba necrona, que no está en la app.
+- [ ] La computadora no lleva equipo ni esquiva minas a propósito. En línea: la Salvación de la portátil y el depósito no se han probado.
+- SUPUESTOS: medidas de las piezas; junto a una escalera se escala por 1″ (sin el mínimo de 2″); la portátil solo la mueve su bando; la mina también explota a mitad del recorrido.
+- Ponerse en guardia es solo de zonas de pasillos cerrados (Tumba necrona, Gallowdark) y del búnker del complejo Volkus: no hace falta en las mesas de Volkus.

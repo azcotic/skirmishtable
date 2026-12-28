@@ -26,7 +26,7 @@ export const TIPOS = {
   barricadaLigera:   { forma: 'segmento', r: 0.1, largo: 2, temporal: false, max: 2, color: '#8d6e63', i18n: 'marcadores.barricadaLigera' },   // confirmar con el libro
   barricadaPesada:   { forma: 'segmento', r: 0.1, largo: 4, temporal: false, max: null, color: '#5d4037', i18n: 'marcadores.barricadaPesada' }, // confirmar con el libro
   barricadaPortatil: { forma: 'segmento', r: 0.1, largo: 2, temporal: false, max: null, color: '#a1887f', i18n: 'marcadores.barricadaPortatil' }, // confirmar con el libro
-  escalera:          { forma: 'segmento', r: 0.1, largo: 2, temporal: false, max: 2, color: '#b0bec5', i18n: 'marcadores.escalera' },       // confirmar con el libro
+  escalera:          { forma: 'segmento', r: 0.1, largo: 1.2, temporal: false, max: 2, color: '#b0bec5', i18n: 'marcadores.escalera' },       // confirmar con el libro
   alambre:           { forma: 'segmento', r: 0.1, largo: 3, temporal: false, max: null, color: '#78909c', i18n: 'marcadores.alambre' },     // confirmar con el libro
   ficha:             { forma: 'circulo',  r: 0.4,   temporal: false, max: null, color: '#ffffff', i18n: 'marcadores.ficha' },
   tormenta:          { forma: 'circulo',  r: 6,     temporal: false, max: 1, color: '#5f8fb5', i18n: 'marcadores.tormenta' },        // Tormenta elemental (Exploradores Lobo): 6″

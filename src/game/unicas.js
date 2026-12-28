@@ -30,6 +30,9 @@ import { hayVisionario, objetivosEnvenenables, puntosClarividencia, usadaEsePI }
 import { KACHIVACHEZ, costeBrecha, esOrkorraso, kachivacheLibre, puntoBrecha } from './kommandos.js';
 
 export const UNICAS = {
+  // Equipo universal (src/ui/objetos.js): Reabastecerse en el depósito (0 PA) y Mover con la barricada portátil (1 PA)
+  reabastecer: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, equipo: true },
+  moverBarricada: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, equipo: true },
   proteccionDestino: { pa: 1, objetivo: 'amigo', alcance: null, duradera: true },
   saboteaDestino: { pa: 1, objetivo: 'enemigo', alcance: 9, duradera: true },
   ritual: { pa: 1, objetivo: 'amigo', alcance: 6, unaPorPI: true },
@@ -96,8 +99,8 @@ export const UNICAS = {
   // esté en la matriz de nodos de obeliscos del bando si el agente también lo está (alternativasUnica). `solo: ['canoptico']`:
   // solo constructos (no el Geomante).
   perturbacionGeomantica: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, canoptico: true },
-  controlCanoptico: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, solo: ['canoptico'], noReaccion: true, canoptico: true },
-  brechaMolecular: { pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, canoptico: true },
+  controlCanoptico: { apoyo: true, pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, solo: ['canoptico'], noReaccion: true, canoptico: true },
+  brechaMolecular: { apoyo: true, pa: 1, objetivo: 'amigo', alcance: 6, matriz: true, canoptico: true },
   // Manipulador de matriz (equipo): 0 PA, también en zona de control (`libre`); la ofrecen unicasExtra a los agentes del Círculo
   manipuladorMatriz: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, libre: true, canoptico: true },
   sobrecarga: { pa: 1, objetivo: 'amigo', alcance: 3, matriz: true, solo: ['canoptico'], canoptico: true },
@@ -137,13 +140,15 @@ export const unicasExtra = [];
 // Kachivachez táktikoz: el Orkorraso tiene siempre las dos granadas especiales (una vez por punto de inflexión cada una, gratis)
 export const unicasDe = op => [...new Set([...unicasExtra.flatMap(f => f(op) || []), ...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
   ...(esOrkorraso(op) ? KACHIVACHEZ : []), ...(bombaViruelas(op) ? ['granadaAturdidora'] : [])])];   // Bomba de viruelas (Putrecuerno)
+// lo que otras reglas suman al alcance (aparato de comunicaciones, a las acciones de Apoyo): (agente, id) => pulgadas
+export const alcanceExtra = [];
 // el alcance de la acción: Maestro del Immaterium suma 3″ a los requisitos de distancia psíquicos
 export function alcanceUnica(op, id) {
   const base = UNICAS[id].alcance;
   if (base == null) return null;
   // Asterismo Tepok: las acciones de 1 PA de los Sacerdotes suben 3″
   const tepok = UNICAS[id].sacerdote && asterismoActivo(op.team, 'tepok') ? 3 : 0;
-  return base + tepok + opcionesDe(op).reduce((s, o) => s + (o.distanciaPsiquica || 0), 0);
+  return base + tepok + alcanceExtra.reduce((n, f) => n + (f(op, id) || 0), 0) + opcionesDe(op).reduce((s, o) => s + (o.distanciaPsiquica || 0), 0);
 }
 
 // Lo que cuesta ahora en PA (Abrir brecha: 1 menos durante un movimiento)

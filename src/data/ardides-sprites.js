@@ -103,11 +103,13 @@ export const SPRITES = {
   "barricadaPesada": 8,
   "escaleras": 9,
   "deposito": 10,
+  "reabastecer": 10,
   "cargaDemolicion": 11,
   "comunicaciones": 12,
   "sellos": 13,
   "barricadasLigeras": 14,
   "barricadaPortatil": 15,
+  "moverBarricada": 15,
   "granadasExplosivas": 16
  },
  "fg": {

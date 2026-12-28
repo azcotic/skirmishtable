@@ -24,7 +24,7 @@
 import { ajustesArma, ajustesDefensa, d6, danarVida, empeoraImpactar, ignoraLesion, reduceMove, reglasOp } from '../engine/dice.js';
 import { aturdir, danarAgente, quitarAturdido } from '../engine/efectos.js';
 import { opGap } from '../engine/geometry.js';
-import { OPS, DROPZONES } from '../engine/world.js';
+import { BH, BW, OPS, DROPZONES } from '../engine/world.js';
 import { distanciaAZona } from '../engine/deploy.js';
 import { ofuscado } from '../engine/shots.js';
 import { registrarDisparador } from '../game/disparadores.js';
@@ -128,9 +128,13 @@ export function costeEstrategia(lado, nombre, porDefecto = 1) {
 /* ---------- Nube de moscas ---------- */
 // ofusca a un Marine de Plaga amigo entero dentro de una nube frente a un tirador a más de 3″
 ofuscado.push((ojo, blanco, gap) => gap > 3 && esPlaga(blanco) && dentroDeHumo(blanco, marcadoresDe('nube', tray && tray.marcadores).filter(n => n.equipo === blanco.team)));
-let nubePend = null, alColocar = () => {};
+let nubePend = null, alColocar = () => {}, alVolver = () => {};
+export const colocacionNube = { tipo: 'nube', nombre: ARDID_P.nube, coste: () => T.colocar.pm(1), valida: (x, y) => x < 0 || y < 0 || x > BW || y > BH ? T.colocar.fuera : null,
+  hacer: (x, y) => colocarNube(x, y), volver: () => { nubePend = null; state.mode = null; hint(T.ayuda.inicio); alVolver(); } };
 export const nubeEnCurso = () => nubePend;
-export function pedirNube(lado, alTerminar) {
+// alCancelar: volvió atrás sin colocarla (quien la pidió devuelve los PM)
+export function pedirNube(lado, alTerminar, alCancelar) {
+  alVolver = alCancelar || (() => {});
   nubePend = lado; alColocar = alTerminar || (() => {});
   state.mode = 'nube'; hint(T.plaga.colocaNube);
   aMapa2D();

@@ -8,7 +8,8 @@ import { chopIncrements } from '../engine/movement.js';
 import { T, G, pulg } from '../i18n/es.js';
 import { ICONO } from './iconos.js';
 import { setModoEspecial } from './acciones.js';
-import { cancelarDestino, confirmarDestino, elegirCapa } from './input.js';
+import { OPS } from '../engine/world.js';
+import { cancelarDestino, confirmarDestino, elegirCapa, volverRecolocar } from './input.js';
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -28,6 +29,11 @@ export function wireDestino() {
   setModoEspecial({
     html() {
       const d = state.drag;
+      if ((!d || !d.active) && state.recolocar && !state.mode) {   // un ardid o habilidad mueve a un agente: tocar el destino, o dejarlo donde está
+        const op = OPS.find(o => o.id === state.recolocar.id);
+        return `<div class="de-fila"><div class="de-info" aria-live="polite"><b>${esc(op ? op.name : "")}</b><small>${esc(T.colocar.mueveHasta(pulg(state.recolocar.max)))}</small></div>` +
+          `<button class="accion de-no de-ancho" data-esp="dejar">${ICONO.volver}<small>${esc(T.colocar.noMover)}</small></button></div>`;
+      }
       if (!d || !d.toque || !d.active) return null;
       const D = T.mover.destino, [titulo, detalle] = resumen(d), mal = !d.valid || !d.path || (d.capa && (d.goalLayer || 0) !== d.capa);
       const capas = (d.capas || []).length > 1 ? `<div class="de-capas" role="group" aria-label="${esc(D.capas)}">` + [...d.capas].sort((a, b) => layerZ(b) - layerZ(a)).map(l =>
@@ -37,7 +43,8 @@ export function wireDestino() {
         `<button class="accion de-si" data-esp="si"${mal ? " disabled" : ""}>${ICONO.mover}<b>${esc(D.confirmar)}</b></button></div>`;
     },
     click(b) {
-      if (b.dataset.esp === "si") confirmarDestino();
+      if (b.dataset.esp === "dejar") volverRecolocar();
+      else if (b.dataset.esp === "si") confirmarDestino();
       else if (b.dataset.esp === "no") cancelarDestino();
       else if (b.dataset.esp === "capa") elegirCapa(+b.dataset.capa);
     },

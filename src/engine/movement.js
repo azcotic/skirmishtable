@@ -4,7 +4,7 @@
  */
 import { CTRL } from '../config.js';
 import { dist, opR } from './geometry.js';
-import { COSTE_ACCESIBLE, C_LIGHT, C_WALL, FEATS, G, GRES, LEVELS, NAV_R, ZONES, clearAt, floorAt, gridWalk, layerAt, layerBox, layerZ, layerZq,
+import { COSTE_ACCESIBLE, C_LIGHT, C_MUEBLE, C_WALL, FEATS, G, GRES, LEVELS, NAV_R, ZONES, clearAt, floorAt, gridWalk, layerAt, layerBox, layerZ, layerZq,
          onLayer, ptFree, segFree, setLayer, setNavRadius, setZones, startTol, zoneFree, zoneSegFree, zqHeight } from './grid.js';
 import { BH, BW, OPS } from './world.js';
 import { RULES, legCost } from '../rules/index.js';
@@ -63,6 +63,11 @@ export function nearestFree(x, y, excludeId, l = 0, maxR = 1.5) {
    and the ruleset's free drop (Kill Team: 2") is shared by every drop in one action. */
 export const climbUp = h => RULES.climbUp(h);
 export const climbDown = h => RULES.climbDown(h);
+// Escaleras del equipo (src/game/objetos.js): trepar con una en la zona de control durante toda la escalada cuesta 1″
+let ESCALERAS = [];
+export function setEscaleras(lista) { ESCALERAS = lista || []; }
+export const conEscalera = (ax, ay, bx, by) => ESCALERAS.some(e => dist(e.x, e.y, ax, ay) <= NAV_R + CTRL && dist(e.x, e.y, bx, by) <= NAV_R + CTRL);
+const subir = (h, ax, ay, bx, by) => ESCALERAS.length && conEscalera(ax, ay, bx, by) ? Math.min(1, climbUp(h)) : climbUp(h);
 export const climbCost = h => h > 0 ? climbUp(h) + climbDown(h) : 0;   // walking legs: no climb, no cost
 // Un tramo de ruta por terreno accesible (una puerta, una Brecha) lleva este valor en el campo de
 // altura del punto: no se trepa, se atraviesa directo y cuesta COSTE_ACCESIBLE pulgadas más.
@@ -89,7 +94,7 @@ export function crossingZq(ax, ay, bx, by) {
   for (const s of [0, -1, 1]) {
     gridWalk(ax + qx * s, ay + qy * s, bx + qx * s, by + qy * s, k => {
       const c = G.cls[k];
-      if (c < C_WALL || c > C_LIGHT || G.acc[k]) return false;   // lo accesible no se trepa: se atraviesa (crossingAcc)
+      if (((c < C_WALL || c > C_LIGHT) && c !== C_MUEBLE) || G.acc[k]) return false;   // lo accesible no se trepa: se atraviesa (crossingAcc)
       const f = FEATS[G.fid[k]];
       if (f && f.noclimb) { bad = true; return true; }
       if (G.zq[k] > zq) zq = G.zq[k];
@@ -111,7 +116,7 @@ export function crossingAcc(ax, ay, bx, by) {
   for (const s of [0, -1, 1]) {
     gridWalk(ax + qx * s, ay + qy * s, bx + qx * s, by + qy * s, k => {
       const c = G.cls[k];
-      if (c < C_WALL || c > C_LIGHT) return false;
+      if ((c < C_WALL || c > C_LIGHT) && c !== C_MUEBLE) return false;
       if (G.acc[k]) { if (!s) any = true; return false; }
       bad = true; return true;
     });
@@ -400,7 +405,7 @@ export function buildField(sx, sy, lo, hi, bound, sl = 0) {
       const door = P.z === Z_PUERTA;        // terreno accesible: en cualquier movimiento, sin esperar ni trepar
       if (!closed[mate] && (!epOK || epOK[e >> 1]) && (door || drop || hi >= 0)) {
         const base = door || drop ? g[k] : Math.max(g[k], lo);
-        const c = base + P.len + (door ? COSTE_ACCESIBLE : !P.lvl ? climbCost(P.z) : drop ? climbDown(P.z) : climbUp(P.z));
+        const c = base + P.len + (door ? COSTE_ACCESIBLE : !P.lvl ? subir(P.z, P.ax, P.ay, P.bx, P.by) + climbDown(P.z) : drop ? climbDown(P.z) : subir(P.z, P.ax, P.ay, P.bx, P.by));
         if ((door || drop || c <= hi + 1e-9) && c < g[mate] - 1e-9) {
           g[mate] = c; par[mate] = k; vz[mate] = P.z;
           vpad[mate] = Math.max(0, Math.ceil(base - g[k] - 1e-9));
@@ -507,7 +512,7 @@ export function optimizeIncrements(p, tol, lo, hi) {
         z = p[k][2];
         const base = up ? Math.max(C[a], lo) : C[a];
         pad = base - C[a];
-        c = base + legCost(L) + (up ? climbUp(z) : climbDown(z));
+        c = base + legCost(L) + (up ? subir(z, A.x, A.y, B.x, B.y) : climbDown(z));
         if (up && c > hi + 1e-9) continue;
       } else if (p[firstOf[B.sec]][2] === Z_PUERTA) {
         // por terreno accesible: un cruce recto que solo toque lo accesible, +COSTE_ACCESIBLE
@@ -525,7 +530,7 @@ export function optimizeIncrements(p, tol, lo, hi) {
         if (!isFinite(z) || z <= 0 || !zoneSegFree(A.x, A.y, B.x, B.y)) continue;
         const base = Math.max(C[a], lo);
         pad = base - C[a];
-        c = base + legCost(L) + climbCost(z);
+        c = base + legCost(L) + subir(z, A.x, A.y, B.x, B.y) + climbDown(z);
         if (c > hi + 1e-9) continue;
       }
       const lx = Lx[a] + L;
@@ -637,7 +642,7 @@ export function legCosts(path) {
       if (free0 === undefined) down = climbDown(fall);
       else { const f = Math.min(free, fall); down = fall - f; free -= f; }
     }
-    const up = rise ? climbUp(rise) : 0, c = {walk, up, down, pad, rise, fall, cost: walk + up + down + pad};
+    const up = rise ? subir(rise, a[0], a[1], b[0], b[1]) : 0, c = {walk, up, down, pad, rise, fall, cost: walk + up + down + pad};
     run += c.cost; out.push(c);
   }
   return out;

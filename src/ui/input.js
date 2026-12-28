@@ -14,16 +14,14 @@ import { RULES, fmtIn, moveSpec } from '../rules/index.js';
 import { renderAll, renderOverlay } from './board.js';
 import { animarMovimiento } from './animar.js';
 import { vibrar } from './tacto.js';
-import { HINT0, hint, logLine, svg } from './dom.js';
+import { HINT0, aviso, hint, logLine, svg } from './dom.js';
 import { T } from '../i18n/es.js';
 import { lienzo } from './dom.js';
-import { colocarEn, despliegueActivo } from './despliegue.js';
+import { colocarEn, despliegueActivo, objetoEn } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
 import { esDeLaIA } from './control.js';
-import { colocarNube } from './plaga.js';
-import { cancelarToque, repulsionPara, toqueCanoptico } from './canoptico.js';
-import { colocarMinaEn, colocarTormenta } from './lobos.js';
-import { colocarGancho, colocarHumo, cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot } from './panels.js';
+import { cancelarToque, repulsionPara } from './canoptico.js';
+import { cancelMode, defaultMoveType, refreshSight, registrarMovimiento, snapshot } from './panels.js';
 import { mayControl } from '../net/sync.js';
 import { cancelMarker, placeMarkerAt } from './ops.js';
 import { openOpMenu } from './opmenu.js';
@@ -33,6 +31,8 @@ import { alMover, cargarOculto, puede, vetosRetroceder } from '../game/acciones.
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { ganchos } from './saurios-plan.js';
 import { guardianTrasCarga } from './saurios-combate.js';
+import { colocando, tocarColocacion, volverColocacion } from './colocar.js';
+import { pisarMina } from './objetos.js';
 import { alReiniciarGestos } from './gestos.js';
 import { pagarPaso, puedePaso } from './caballeros.js';
 import { decisionAbierta } from './tirada.js';   // con una decisión de tirada a la espera, la mesa solo se mira
@@ -78,6 +78,7 @@ function aterrizarLibre(d) {
   d.op.x = d.goal[0]; d.op.y = d.goal[1]; d.op.z = d.goalZ || 0;
   const rc = state.recolocar;
   state.recolocar = null;
+  pisarMina(d.op, d.path);
   logLine(rc && rc.log ? rc.log(d.op.name, d.total) : T.saurios.recoloca(d.op.name, d.total));
   hint(HINT0);
   if (rc && rc.alAterrizar) rc.alAterrizar(d.op, d.path || []);
@@ -86,6 +87,7 @@ function aterrizarLibre(d) {
 }
 // Se acaba la recolocación sin hacerla (otra selección o Esc): quien la pidió sigue donde estaba
 // Con el dedo no hay Esc: tocar otro agente omite el movimiento libre pendiente (mapa 2D y mesa 3D)
+export function volverRecolocar() { if (!state.recolocar) return; state.drag = null; cancelarRecolocar(); hint(HINT0); renderAll(); }
 export function omitirRecolocar(oid) { if (state.recolocar && state.recolocar.id !== oid) { cancelarRecolocar(); state.drag = null; } }
 function cancelarRecolocar() { const rc = state.recolocar; state.recolocar = null; if (rc && rc.alTerminar) rc.alTerminar(); }
 
@@ -387,6 +389,11 @@ export function confirmarDestino() {
   hint(noSube ? T.mover.destino.noSube : T.mover.tocaNoLlega(d.why && d.why !== "blocked" && d.why !== "occupied" ? T.mover.motivo[d.why] : ""));
   return false;
 }
+function proponerLibre(d) {
+  const p = {...d, toque: true, active: true, pid: -1, from3d: false, lx: d.goal[0], ly: d.goal[1]};
+  p.replan = () => { state.drag = p; planDrag(p.lx, p.ly, p.capa, false); renderAcciones(); };
+  state.drag = p; renderAll();
+}
 // Movimiento libre pendiente (state.recolocar: Reanimar, Formaciones de los Saurios...) en pantalla táctil: el primer toque
 // traza la ruta y el segundo en el mismo sitio la confirma, igual que tocarDestino; tocar otro agente lo omite (clickOp).
 function tocarRecolocar(x, y, capa) {
@@ -409,6 +416,8 @@ function tocarRecolocar(x, y, capa) {
 }
 // pointerup after an active drag: land the operative and log the move
 function landDrag(d) {
+  // el movimiento de un ardid o una habilidad se confirma en la barra también si se arrastró: soltar solo lo propone
+  if (d.libre && !d.toque && !d.directo && d.valid && d.path && d.goal) { proponerLibre(d); return; }
   if (!d.valid || !d.path || !d.goal) {
     hint(d.why && d.why !== "blocked" && d.why !== "occupied"
       ? T.mover.sinLlegada(T.mover.motivo[d.why])
@@ -466,6 +475,7 @@ function landDrag(d) {
     hint(TM.ambosUsados(d.op.name));
   }
   renderAll();
+  pisarMina(d.op, d.path);                  // Minas del equipo universal
   for (const f of alMover) f(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type], primera);   // Venimos a por vosotros
   if (charged) guardianTrasCarga(d.op);      // Guardián inquebrantable (Saurios de Lustria): reacción de un amigo cercano
 }
@@ -506,7 +516,7 @@ export function wireInput() {
      around terrain; pointerup lands the operative. Token groups set touch-action:none
      so the browser doesn't turn the gesture into a page scroll. */
   svg.addEventListener("pointerdown", ev => {
-    if (!ev.isPrimary || ev.button !== 0) return;
+    if (!ev.isPrimary || ev.button !== 0 || colocando()) return;   // al colocar algo, tocar una ficha también cuenta como tocar ese punto
     const gEl = ev.target.closest && ev.target.closest("[data-oid]");
     if (!gEl) return;
     if (armDrag(OPS.find(o => o.id === gEl.getAttribute("data-oid")), ev)) ev.preventDefault();
@@ -567,12 +577,7 @@ export function wireInput() {
     if (state.suppressClick || decisionAbierta()) return;
     const [x, y] = svgPoint(ev);
     if (state.mode === "marker" && placeMarkerAt(x, y)) return;
-    if (state.mode === "humo" && colocarHumo(x, y)) return;
-    if (state.mode === "gancho" && colocarGancho(x, y)) return;   // Gancho pa' trepar (Orkomandos)
-    if (state.mode === "nube" && colocarNube(x, y)) return;
-    if (state.mode === "tormenta" && colocarTormenta(x, y)) return;   // Tormenta elemental / Llamar a la tormenta
-    if (state.mode === "mina" && colocarMinaEn(x, y)) return;          // Mina de disrupción
-    if (state.mode === "canoptico" && toqueCanoptico(x, y)) return;   // nodos de obeliscos, Perturbación geomántica
+    if (tocarColocacion(x, y)) return;   // humo, nube, minas, nodos, tormenta…: se propone el sitio y se confirma en la barra (colocar.js)
     if (state.mode === "ruler") {
       if (state.rulerPts.length >= 2) state.rulerPts = [];
       state.rulerPts.push([x, y]);
@@ -584,6 +589,10 @@ export function wireInput() {
     if (!oid && ev.pointerType === "touch" && tocarDestino(x, y)) return;   // táctil: tocar el destino del movimiento
     if (oid && ev.pointerType === "touch") omitirRecolocar(oid);   // táctil: tocar otro agente omite el movimiento libre
     if (oid) clickOp(oid);
+    else if (!state.sel && !state.mode && !despliegueActivo()) {   // sin agente elegido, tocar un objeto dice qué es
+      const o = objetoEn(x, y);
+      if (o) aviso(`<span><b>${o[0]}.</b> ${o[1]}</span>`, false, { siempre: true, ms: 6000, clave: "explica" });
+    }
   });
   // right-click (or long-press) a token: its menu (opmenu.js)
   svg.addEventListener("contextmenu", ev => {
@@ -593,6 +602,6 @@ export function wireInput() {
     opMenuAt(OPS.find(o => o.id === gEl.getAttribute("data-oid")), ev);
   });
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") { cancelarToque(); if (state.drag && state.drag.toque) state.drag = null; cancelarRecolocar(); cancelMarker(); cancelMode(); renderAll(); }
+    if (ev.key === "Escape") { if (volverColocacion()) return; if (state.drag && state.drag.toque) state.drag = null; cancelarRecolocar(); cancelMarker(); cancelMode(); renderAll(); }
   });
 }
