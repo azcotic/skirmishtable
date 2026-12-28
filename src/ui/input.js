@@ -599,7 +599,7 @@ function landDrag(d) {
   renderAll();
   pisarMina(d.op, d.vuelo && esAlado(d.op) ? d.path.slice(-1) : d.path);   // Minas del equipo universal (volando, solo donde cae)
   for (const f of alMover) f(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type], primera);   // Venimos a por vosotros
-  trasMoverEnemigo(d.op, chained ? d.total - d.primAllow : d.total);   // Emboscada subterránea de la Guadaña trémula (Mántifex)
+  if (!d.vuelo && !d.brecha) trasMoverEnemigo(d.op, chained ? d.total - d.primAllow : d.total);   // Emboscada subterránea de la Guadaña trémula (Mántifex)
   if (charged) guardianTrasCarga(d.op);      // Guardián inquebrantable (Saurios de Lustria): reacción de un amigo cercano
 }
 

@@ -770,13 +770,13 @@ const routeIn = (z, sx, sy, gx, gy, lo, hi, cap, sl, gl) => withZones(z, () => {
   const p = findPath(sx, sy, gx, gy, lo, hi, cap, sl, gl);
   return p && straightenIncrements(p);
 });
+// Reglas por las que quien Carga estando trabado puede salir de la zona de control en la que empieza (Evasión serpenteante): (op) => true
+export const saleCargando = [];
 // Route `op` (from where it stands, with the nav radius set by useBase) to (gx, gy) on
 // layer gl (default: the one it stands on) under the control range rules, increments
 // straightened; arguments as findPath. charge = the move is a Charge. Control ranges
 // are kept per layer: an enemy on an upper floor doesn't fence off the table beneath it.
 // sinZonas: the route may cross enemy control ranges (Torbellino de cuchillas); where it ends is the caller's business.
-// Reglas por las que quien Carga estando trabado puede salir de la zona de control en la que empieza (Evasión serpenteante): (op) => true
-export const saleCargando = [];
 export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false) {
   const sx = op.x, sy = op.y, R = NAV_R, sl = opLayer(op);
   if (gl === undefined) gl = sl;

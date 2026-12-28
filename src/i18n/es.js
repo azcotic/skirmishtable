@@ -1770,7 +1770,7 @@ export const T = {
     sentidosNombre: 'Sentidos agudizados: repetir tu dado', sentidosDesc: (b, v) => `${b} sacó ${v}. Una vez por batalla: tienes a alguien bajo tierra y un enemigo a 5″ o menos de tu túnel.`,
     logSentidos: (b, a, v) => `Sentidos agudizados: ${b} repite su dado de iniciativa: ${a} → ${v}.`,
     logSepultado: n => `<b>${n}</b> seguía bajo tierra al final de la batalla: queda incapacitado.`,
-    reaccionBajo: 'Bajo tierra: puede salir', reaccionBajoSin: 'Bajo tierra: sin salida libre',
+    reaccionBajo: 'Puede salir', reaccionBajoSin: 'Sin salida libre',
     reaccionPista: 'Puedes cambiar su orden antes, y Excavar gratis además de su acción.',
   },
   // Aguijones Alados Véspid (src/game/vespid.js, src/ui/vespid.js)

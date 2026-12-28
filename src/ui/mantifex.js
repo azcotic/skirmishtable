@@ -246,11 +246,11 @@ export function comprobarMX() {   // renderCard (panels.js), como los demás ven
 // terreno aventajado (what.alto). what.croma: esos dados ya vienen sin el guardado
 ajustesDefensa.push((dfn, b, w, ctx) => {
   if (!esMX(b) || !w || w.type !== 'R' || !dfn.cover || ctx.what.alto || !equipoMX(b.team, 'cromatoesporas')) return null;
-  if (ctx.what.croma) return { norm: dfn.norm + 1, nota: 'croma' };
+  if (ctx.what.croma) return { norm: dfn.norm + 1, guardados: (dfn.guardados || 0) + 1, nota: 'croma' };
   if (!(dfn.dice || []).length) return null;
   ctx.what.croma = true;
   const fuera = clasificarDefensa(dfn.dice.slice(-1), effSave(b), false);
-  return { dice: dfn.dice.slice(0, -1), crit: dfn.crit - fuera.crit, norm: dfn.norm - fuera.norm + 1, nota: 'croma' };
+  return { dice: dfn.dice.slice(0, -1), crit: dfn.crit - fuera.crit, norm: dfn.norm - fuera.norm + 1, guardados: (dfn.guardados || 0) + 1, nota: 'croma' };
 });
 // Acechadores desde el túnel: a más de 2″ de quien dispara, en el TÚNEL está tras cobertura (como terreno ligero)
 camuflaje.push((b, gap) => esMX(b) && gap > 2 + 1e-9 && activoMX(b.team, A.acechadores) && enTunel(b));

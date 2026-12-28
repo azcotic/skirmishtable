@@ -991,7 +991,7 @@ function empezarYa() {
   renderMinis();
   cerrarHoja();
   if (eleccion.modo === "linea" && !online()) { hostGame(); ir("invitar"); return; }
-  if (!despliegueActivo()) { cerrar(); colocarTunel0().then(abrirFaseEstrategia); }   // al azar: no hay despliegue, empieza ya el PI 1
+  if (!despliegueActivo()) { if (faltaTunel0().length) { cerrar(); colocarTunel0().then(abrirFaseEstrategia); } else abrirFaseEstrategia(); }   // al azar: no hay despliegue, empieza ya el PI 1
   else cerrar();
 }
 
@@ -1180,7 +1180,7 @@ export function wireInicio() {
     }
     if (b.id === "pantardidesok") { if (paso === "ardidesA") irArdides("ardidesB"); else aTiroteo(); return; }
     if (b.id === "pantdeshacer") {                 // vuelve al despliegue: se retira el último agente
-      cerrar(); doUndo(); if (despliegueActivo()) hint(pista()); else colocarTunel0().then(abrirListo); return;
+      cerrar(); doUndo(); if (despliegueActivo()) hint(pista()); else if (faltaTunel0().length) colocarTunel0().then(abrirListo); return;
     }
     if (b.id === "pantcopiar") {
       const inp = document.getElementById("pantlink");
@@ -1239,7 +1239,7 @@ export function wireInicio() {
   window.addEventListener("hashchange", () => {
     if (volviendoDeHerramienta && !/^#\/?encuadres/.test(location.hash)) { volviendoDeHerramienta = false; el.hidden = false; }
   });
-  setAlTerminarDespliegue(() => { colocarTunel0().then(abrirListo); });   // Mántifex: el marcador de Túnel 0, al acabar el despliegue
+  setAlTerminarDespliegue(() => { if (faltaTunel0().length) colocarTunel0().then(abrirListo); else abrirListo(); });   // Mántifex: el marcador de Túnel 0, al acabar el despliegue
   // fin de la batalla: los PV de la operación de bajas (con el punto extra tras el 4.º PI)
   control.alFinBatalla = motivo => { puntuarKillOp(motivo === "pi"); abrirFin(); };
   control.alComprobarFin = comprobarFin;

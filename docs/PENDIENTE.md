@@ -6,7 +6,7 @@ viejas** (p. ej. la Garra Némesis ya está hecha): comprobar en el código ante
 ## 0. Estado al 28/12/2026 (v1.29.0)
 
 - [x] Diez comandos, equipo universal (10 de 11 objetos) y los dieciocho mapas de Volkus con orientación y sorteo.
-- [x] Aguijones Alados Véspid (1.31.0) y Mandrágoras (1.32.0). [ ] En curso: Mántifex (sus modelos ya están en el catálogo).
+- [x] Aguijones Alados Véspid (1.31.0) y Mandrágoras (1.32.0). [x] Mántifex: comando completo; faltan sus iconos.
 - [x] Mapas de Volkus de las Operaciones Aprobadas 2026 (1.30.0). Mapa 4: el escombro K, encima de la ruina C, cuenta en las reglas como si
   estuviera en el suelo (una sola altura por celda). Sus misiones nuevas no están en la app (se usa el mazo 2025).
 - [ ] Candidatos siguientes: Legión de los Condenados (mods `3862324754`, `3852513134`) y Peña de Noblez (`3851844456`, dos modelos en
@@ -234,6 +234,21 @@ Todas sus reglas tienen efecto. SUPUESTOS a revisar:
 - Los poderes y acciones psíquicas sí se pueden usar en la zona de control de un enemigo: sus reglas no lo prohíben.
 - Encuadre del retrato de la facción (la miniatura sale de espaldas): ajustarlo con la herramienta de retratos.
 - Sin probar en partida: solo se comprobó en Node la secuencia de combate (Hojas custodias, Maestría, Marea de Unidad).
+
+## Mántifex / Raveners (`src/data/teams/mantifex.js`, `src/game/mantifex.js`, `src/ui/mantifex.js`, `src/ui/mantifex-mapa.js`, `src/ui/mantifex-ia.js`)
+
+Todas sus reglas tienen efecto. Supuestos y límites:
+
+- Bajo tierra (`op.bajoTierra`): el agente sigue vivo y se guarda lejos de la mesa; ninguna distancia lo alcanza y vista, amenazas y dibujo lo saltan.
+- Marcadores de Túnel de 20 mm (en el ejemplo oficial miden la mitad de una peana de 40 mm); no pueden quedar sobre terreno.
+- Veneno: basta con que el arma haga algún daño (PDF en español); el texto inglés de Wahapedia pide un crítico. Una ficha por agente como mucho.
+- Muerte desde abajo: solo cuando el Mántifex ataca, no al contraatacar.
+- Emboscada subterránea: en un movimiento doble (Reposicionarse y Correr) se ofrece al terminar; no salta con los movimientos libres de los
+  ardides ni con quien se retira y se vuelve a colocar (volar, teletransportarse). Si la Guadaña termina sin atacar a quien la provocó, vuelve a estar como estaba (el PM de Golpe cavador no se devuelve).
+- Sentidos agudizados repite el dado de iniciativa: en un mismo teléfono la iniciativa se elige sin tirar, así que solo sale en línea.
+- En línea no hay ventanas a mitad de activación: ni Emboscada subterránea, ni Golpe cavador, ni Horror subterráneo, ni Frenesí de muerte. Emergencia
+  entrelazada repite sola el fallo más repetido (en el túnel).
+- La computadora despliega tres en la mesa y dos bajo tierra, y desde el 3.er punto de inflexión saca a todos.
 
 ## Mandrágoras / Mandrakes (`src/data/teams/mandragoras.js`, `src/game/mandragoras.js`, `src/ui/mandragoras.js`, `src/ui/mandragoras-mapa.js`)
 
