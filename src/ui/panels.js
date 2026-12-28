@@ -1600,6 +1600,7 @@ export function toggleOrder(oid) {
   snapshot();
   const antesOrden = o.order, previa = ordenElegida.get(o.id), act = o.activaciones || 0;
   o.order = nueva;
+  if (o.reaccion && o.ecosActivo) o.ecosUsado = true;   // Ecos de la Disformidad: una vez por batalla
   soltarOrdenes(o);
   ordenElegida.set(o.id, { tp: tray.tp, act, antes: previa && previa.tp === tray.tp && previa.act === act ? previa.antes : antesOrden, nueva });
   recordarOrden(o, antesOrden);          // Emboscada (Expoliagores Impíos)

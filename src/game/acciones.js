@@ -126,6 +126,13 @@ export function puede(op, accion, ops) {
   // ¡Dakka a toda mecha!, Ataque contundente: un Disparar o un Combatir gratis, aunque ya lo hubiera hecho
   const libreD = (accion === "shoot" && op.gratisDisparar) || (accion === "fight" && op.gratisCombatir);
   if (!libreD && yaHecha(op, accion)) return no("yaHecha");
+  // reaccionando, cada acción es de 1 PA; si una regla da una segunda, no pueden ser Disparar y Combatir, y el tope de 2″ es para
+  // las dos juntas (SUPUESTO: por eso solo se mueve una vez)
+  if (!libreD && op.reaccion) {
+    const hizo = a => (op.used || []).includes(a);
+    if (costeAccion(op, accion) > 1 || (accion === "shoot" && hizo("fight")) || (accion === "fight" && hizo("shoot"))
+      || (MOVIMIENTOS.includes(accion) && MOVIMIENTOS.some(hizo))) return no("reaccionNo");
+  }
   if (!libreD && (op.ap ?? op.apl) < costeAccion(op, accion)) return no(costeAccion(op, accion) > COSTE[accion] ? "sinPAExtra" : "sinPA");
   const usado = a => (op.used || []).includes(a);
   const trabado = enZonaDeControl(op, ops).length > 0;

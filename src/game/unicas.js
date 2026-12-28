@@ -197,6 +197,8 @@ export function puedeUnica(op, id, ops, tray) {
   if (op.furia && !unicaConFuria(id)) return no('furia');          // Furia asesina: solo el Golpe circular
   if (u.noOcultarse && op.order === 'conceal') return no('ocultarse');
   if ((op.ap ?? op.apl) < paUnica(op, id)) return no('sinPA');
+  if (op.reaccion && paUnica(op, id) > 1) return no('sinPA');   // reaccionando, solo acciones de 1 PA
+  if (op.reaccion && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // y distintas
   if (u.combate) {   // Mayal giratorio: cuenta como Combatir (se puede en zona de control, no con orden de ocultarse; Astartes: hasta 2)
     if (op.order === 'conceal') return no('ocultarse');
     const n = (op.used || []).filter(x => x === 'fight').length;

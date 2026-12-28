@@ -42,14 +42,17 @@ export function ventanaReaccion() {
 export function iniciarReaccion(op) {
   snapshot();
   Object.assign(op, { ready: true, ap: 1, used: [], disparadas: [], reaccion: true, reacciono: true });
-  // Ecos de la Disformidad (una vez por batalla): puede cambiar su orden y hacer una acción
-  // de 1 PA más, gratis, distinta de la primera
-  if (tieneEfecto(op, "ecos") && !op.ecosUsado) Object.assign(op, { ap: 2, ecosUsado: true, ecosActivo: true });
+  // Hechicero del Aquelarre (regla Astartes, errata de noviembre de 2026): una acción de 1 PA más, gratis y distinta
+  const base = KINDS[op.kind] || {}, doble = base.comando === "3348897103" && (base.palabras || []).includes("hechicero");
+  if (doble) op.ap = 2;
+  // Ecos de la Disformidad (una vez por batalla): puede cambiar su orden antes; se gasta al cambiarla (panels.js, toggleOrder)
+  if (tieneEfecto(op, "ecos") && !op.ecosUsado) op.ecosActivo = true;
   state.sel = op; state.target = null;
   logLine(T.reaccion.log(op.name));
+  if (doble) logLine(T.reaccion.doble(op.name));
   if (op.ecosActivo) logLine(T.reaccion.ecos(op.name));
   renderAll();
-  hint(T.reaccion.empieza(op.name));
+  hint((doble ? T.reaccion.empiezaDoble : T.reaccion.empieza)(op.name) + (op.ecosActivo ? " " + T.reaccion.ecosPista : ""));
   if (!online() && !esDeLaIA(op.team)) ventanaArdides('reaccion', { op }).then(() => renderAll());   // Ira de venganza
 }
 export function pasar(s) {

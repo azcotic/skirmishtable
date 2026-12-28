@@ -30,13 +30,13 @@ import { elegirOpcion } from './tirada.js';
 import { UNICAS, unicasDe } from '../game/unicas.js';
 import { ajustesArma, ajustesDefensa, bloquear, bonoCarga, bonoCorrer, clasificarAtaque, critDesde, d6, ignoraLesion, ignoraSaturacion, isInjured, reduceCritico, reduceMove, reduceNormal, reglasOp } from '../engine/dice.js';
 import { ignoraAturdir } from '../engine/efectos.js';
-import { ajustesCoste, cargarTrabado, enZonaDeControl } from '../game/acciones.js';
+import { ajustesCoste, buscadoraAplica, cargarTrabado, enZonaDeControl } from '../game/acciones.js';
 import { registrarDisparador } from '../game/disparadores.js';
 import { comandoPorId, esArmaBolter, opcionesDe } from '../data/teams/index.js';
 import { KINDS, OPS, ajustarAgente } from '../engine/world.js';
 import { opGap } from '../engine/geometry.js';
 import { sightAnalysis } from '../engine/sight.js';
-import { camuflaje, ofuscado } from '../engine/shots.js';
+import { camuflaje, judgeShot, ofuscado } from '../engine/shots.js';
 import { conectarLogPlan, conectarPlan } from './saurios-plan.js';
 import './saurios-combate.js';   // Saurios de Lustria: semilla de renacimiento, mordisco, barrido, guardián, escurridizos...
 
@@ -268,6 +268,14 @@ registrarDisparador({
     if (id === 'correr') { op.gratisCorrer = true; ctx.seguir = true; registro(P.logCorrer(op.name)); }
     else { op.order = op.order === 'conceal' ? 'engage' : 'conceal'; registro(P.logOrden(op.name)); }
   },
+});
+
+// Bombardeo astral con un arma que ya tiene Buscadora (Ligero): en cada disparo vale una de las dos. Buscadora solo si hace falta
+// para que el blanco sea válido; si no, Devastadora 1, que siempre conviene más.
+ajustesArma.push((w, a, b, modo) => {
+  if (!w || modo !== 'disparo' || !b || !aquelarre(a) || !tiene(w, 'PSYCHIC') || !w.rules.includes('Seek Light') || !w.rules.includes('Devastating 1')) return w;
+  const quita = buscadoraAplica(w, judgeShot({ x: a.x, y: a.y, z: a.z || 0, team: a.team, op: a }, b)) ? 'Devastating 1' : 'Seek Light';
+  return { ...w, rules: w.rules.filter(r => r !== quita) };
 });
 
 // Cábala psíquica: al activarse un Hechicero, toma prestada un arma psíquica a distancia de otro

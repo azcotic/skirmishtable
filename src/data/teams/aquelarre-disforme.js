@@ -24,7 +24,7 @@ export default {
     proyectilCondenacion: R("Proyectil de condenación", 4, 3, 4, 2, ["PSYCHIC", "Devastating 2", "Lethal 5+"]),
     descargaFlujo:        R("Descarga de flujo", 4, 3, 3, 4, ["PSYCHIC", 'Blast 2"', "Rending"]),
     tormentaFuego:        R("Tormenta de fuego", 5, 4, 2, 3, ["PSYCHIC", "Saturate", "Seek Light", 'Torrent 2"']),
-    quemarMente:          R("Quemar mente", 5, 4, 1, 1, ["PSYCHIC", "Lethal 5+", "Saturate", "Seek", "Mindburn*"]),
+    quemarMente:          R("Quemar mente", 5, 4, 1, 1, ["PSYCHIC", "Lethal 5+", "Saturate", "Seek Light", "Mindburn*"]),
     pistolaBolterInfierno: R("Pistola bólter infierno", 4, 3, 3, 4, ['Range 8"', "Piercing 1"]),
     pistolaLlamas:        R("Pistola de llamas disformes", 4, 2, 3, 3, ['Range 6"', "Piercing 1", 'Torrent 1"']),
     canonConcentrado:     R("Cañón cosechaalmas (concentrado)", 5, 3, 4, 5, ["Piercing 1"]),
