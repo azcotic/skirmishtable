@@ -325,7 +325,9 @@ export function conexionLenta() {
 export const urlsDeModelo = modelo => [modelo.base, ...(modelo.parts || [])]
   .flatMap(x => x ? Object.values(x).filter(v => typeof v === "string" && /^https?:/.test(v)) : []);
 const giroDe = (id, m) => (modeloInsignia(id) || {}).clave === m.clave ? GIRO_INSIGNIA[id] || 0 : 0;   // solo la insignia
-const claveCuerpo = (id, m) => hash(`faccion|${id}|${m.clave}|cuerpo3${giroDe(id, m) ? '|g' + giroDe(id, m) : ''}`);
+// un modelo cambiado por otro y repintado (repintar.js) no reutiliza la imagen guardada del anterior
+const marcaDe = m => { const e = m.modelo && [m.modelo.base, ...(m.modelo.parts || [])].find(x => x && /#\w+$/.test(x.tex || '')); return e ? '|' + (e.obj || '').slice(-9) + e.tex.split('#')[1] + 3 : ''; };
+const claveCuerpo = (id, m) => hash(`faccion|${id}|${m.clave}|cuerpo3${giroDe(id, m) ? '|g' + giroDe(id, m) : ''}${marcaDe(m)}`);
 const fallos = new Set();               // figuras cuyo modelo no se pudo bajar (no se reintenta solo)
 let cola = Promise.resolve();           // un solo modelo a la vez: no se sostienen dos texturas grandes a la vez
 // La figura de un agente del comando para su retrato de cuerpo entero: { equipo, modelo, clave } o null (sin modelo en

@@ -84,11 +84,10 @@ MAPEOS['3592724257'] = { nombre: 'Canoptek Circle', agentes: {
 MAPEOS['3499872484'] = { nombre: 'Raveners', agentes: {
   'E {21/21} Ravener Prime': [['Ravener Prime', 19]],
   'E {20/20} Felltalon': [['Felltalon', 18]],
-  // la Guadaña trémula del mod es el mismo escaneo que el primer Combatiente
   'E {20/20} Venomspitter': [['Venomspitter', 18]],
-  'E {20/20} Warrior': [['Ravener Warrior', 18], ['Tremorscythe', 18, [0]]],
+  'E {20/20} Warrior': [['Tremorscythe', 18, [0]]],   // el mod no trae Combatiente: usa ahí los de los demás, y el primero es la Guadaña trémula
   'E {20/20} Wrecker': [['Wrecker', 18]],
-} };
+}, mezclar: [{ id: '3295693597', agentes: { 'Ravener': [['Ravener Warrior', 18, [2]]] }, pinta: '#mantifex' }] };   // el Combatiente: el Ravener clásico de cuatro guadañas (Seaborne), repintado como los demás
 TEAMS.push(...Object.keys(MAPEOS));
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
@@ -182,8 +181,10 @@ for (const d of await details(TEAMS)) {
   // modelos sueltos de otros mods (mezclar: [{ id, agentes }]), para agentes que el mod principal no trae
   for (const x of (mapeo && mapeo.mezclar) || []) {
     const [dx] = x.url ? [{ publishedfileid: 'externo', result: 1, file_url: x.url, time_updated: 'web' }] : await details([x.id]);
+    const antes = models.length;
     if (dx.result === 1 && dx.file_url) recorrer(await save(dx), nick => x.agentes[nick] || null);
     else console.log(`  mezclar: ${x.id || x.url} no disponible`);
+    if (x.pinta) for (const m of models.slice(antes)) for (const e of [m.base, ...m.parts]) if (e.tex) { e.tex += x.pinta; delete e.color; }   // src/view3d/repintar.js
   }
   const ok = [];
   for (const m of models) {

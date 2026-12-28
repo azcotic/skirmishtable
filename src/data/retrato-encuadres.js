@@ -8,6 +8,9 @@
  * Clave: id del mod en el catálogo de Steam y nombre del agente.
  */
 export const ENCUADRES = {
+ "3499872484": {
+  "Combatiente Mántifex": { "p": [0,0.85,1.6], "t": [0,0.68,0], "g": 0 }
+ },
  "2272196183": {
   "Granadero Intercesor de Asalto": { "p": [0.688,0.328,-2.173], "t": [0,0.66,0], "g": 178 },
   "Sargento Intercesor de Asalto": { "p": [0.574,0.981,-2.208], "t": [0,0.66,0], "g": 180 },
