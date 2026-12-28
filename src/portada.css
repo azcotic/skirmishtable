@@ -100,3 +100,21 @@
   .pt-sec-t span { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .inicio .pt-boton { transition: none; } }
+
+/* elegir mapa (modomapa.js): orientación y miniaturas de las mesas */
+.or-fila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.inicio-nuevo :is(.or-op, .mp-op) { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 6px; background: none; border: 2px solid transparent; border-radius: 0;
+  border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; color: #f0d9a4; cursor: pointer; }
+.inicio-nuevo :is(.or-op, .mp-op) b { font: 700 17px/1 "Big Shoulders", sans-serif; letter-spacing: .02em; }
+.inicio-nuevo :is(.or-op, .mp-op).activa { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; background: none; }
+.inicio-nuevo :is(.or-op, .mp-op):focus-visible { outline: 3px solid #ffe08a; outline-offset: 1px; }
+.or-mesa { flex: none; width: 26px; height: 38px; } .or-mesa .m { fill: #17140f; stroke: #8a7038; stroke-width: 1.5; } .or-mesa text { fill: #ffd98a; font: 800 22px "Big Shoulders", sans-serif; text-anchor: middle; }
+.or-mesa .a { fill: #58c46a; } .or-mesa .e { fill: #e0564c; }
+.inicio-nuevo .or-nota { margin: 6px 2px 10px; font-size: 14px; color: #cdbd9c; }
+.inicio-nuevo .mp-azar { width: 100%; } .mp-dado { display: grid; place-items: center; width: 30px; height: 30px; font: 800 22px/1 "Big Shoulders", sans-serif; color: #ffd98a; background: #17140f; border: 2px solid #8a7038; border-radius: 6px; }
+.mp-grupo { margin: 12px 0 6px; font: 700 15px/1 "Big Shoulders", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #cdbd9c; }
+.mp-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.inicio-nuevo .mp-rejilla .mp-op { flex-direction: column; gap: 4px; padding: 8px; }
+.mp-mini { position: relative; display: block; width: 100%; aspect-ratio: 22 / 30; background: #2c2a26; overflow: hidden; }
+.mp-mini > * { position: absolute; inset: 0; width: 100%; height: 100%; } .mp-mini img { object-fit: fill; }
+.mp-mini .a { fill: #58c46a; opacity: .3; } .mp-mini .e { fill: #e0564c; opacity: .3; } .mp-mini circle { fill: #ffd15c; stroke: #17140f; stroke-width: .3; }

@@ -45,10 +45,9 @@ const bando = (id, quien) => {
 // hayPartida: muestra «Continuar partida»
 export function pantallaPortada(e, { propia = false, hayPartida = false } = {}) {
   const P = T.portada, nombre = id => (comandoPorId(id) || {}).nombre || id;
-  const mapa = e.mapa && MAPS[e.mapa] ? MAPS[e.mapa].name : '';
   const rival = e.modo === 'ia' ? P.computadora : e.modo === 'linea' ? P.amigoLinea : P.amigoAqui;
   const titulo = e.modo === 'ia' ? P.jugarIA : e.modo === 'linea' ? P.jugarLinea : P.jugarSolo;
-  const detalle = [mapa, e.despliegue === 'azar' ? P.despliegueAzar : P.despliegueTurnos].filter(Boolean).join(' · ');
+  const detalle = [e.detalleMapa, e.despliegue === 'azar' ? P.despliegueAzar : P.despliegueTurnos].filter(Boolean).join(' · ');
   const sec = (a, ico, t, d, extra = '') => `<button class="pt-sec" data-a="${a}"${extra}>${icono(ico)}<span class="pt-sec-t"><b>${t}</b><span>${d}</span></span>${/disabled/.test(extra) ? `<i class="pt-pronto">${P.pronto}</i>` : ''}</button>`;
   return {
     cuerpo: `<div class="pt">

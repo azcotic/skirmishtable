@@ -594,11 +594,6 @@ dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
 /* modo + mapa */
 .tel-dos { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 700px), (orientation: landscape) and (max-height: 500px) { .tel-dos { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; } }
-.tel-mapa { flex-direction: row; align-items: center; gap: 12px; }
-.tel-mapa-t { display: flex; flex-direction: column; gap: 2px; }
-.mm-cenital { flex: none; width: 120px; height: 88px; border-radius: 6px; background: #0b121c; }
-.mm-mesa { fill: #17202c; } .mm-terreno { fill: #4a5b70; opacity: .85; } .mm-obj { fill: #ffd15c; }
-.mm-zona.a { fill: var(--ali); opacity: .28; } .mm-zona.e { fill: var(--ene); opacity: .28; }
 
 /* carrusel de facciones */
 .fac-escena { height: calc(100% - 28px); min-height: 0; display: flex; align-items: stretch; gap: 8px; }

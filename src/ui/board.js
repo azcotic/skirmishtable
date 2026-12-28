@@ -81,9 +81,10 @@ export function buildStatic() {
   for (const dz of DROPZONES) {
     el("rect", {x:px(dz.x), y:px(dz.y), width:px(dz.w), height:px(dz.h),
       fill: TEAMCOL[dz.team], opacity: foto ? 0.17 : 0.14}, gStatic);
-    // en vertical (vista2d.js) el rótulo va al centro de la zona, a lo ancho de la pantalla
-    const rotuloY = lienzo.girarTextos && MAP && MAP.dropEdge !== "long" ? px(BH/2) : dz.y < BH/2 ? px(Math.min(1.1, dz.y+dz.h-0.4)) : px(BH-0.5);
-    el("text", {x:px(dz.x+dz.w/2), y: rotuloY,
+    // de pie (vista2d.js) el rótulo va al centro de la zona: a lo ancho, o a lo alto si la zona es un borde largo
+    const aLoAlto = lienzo.girarTextos && MAP && MAP.dropEdge === "long";
+    const rotuloY = aLoAlto ? px(dz.y+dz.h/2)+5 : lienzo.girarTextos ? px(BH/2) : dz.y < BH/2 ? px(Math.min(1.1, dz.y+dz.h-0.4)) : px(BH-0.5);
+    el("text", {x:px(dz.x+dz.w/2), y: rotuloY, ...(aLoAlto ? {transform:"rotate(0)"} : {}),
       "text-anchor":"middle", ...(foto ? {stroke:"#0b0d10", "stroke-width":3, "paint-order":"stroke"} : {}), fill: foto ? TEAMCOL_LT[dz.team] : !esquemaTelefono() ? (dz.team===0?"#b4571f":"#4a7a8c") : esAliado(dz.team) ? COLOR_ALIADO.txt : COLOR_ENEMIGO.txt,
       "font-family":"'Big Shoulders',sans-serif", "font-size":15, "font-weight":700,
       "letter-spacing":"2"}, gStatic).textContent = T.terreno.zonaDescenso(TEAMNAME[dz.team]);

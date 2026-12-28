@@ -643,7 +643,7 @@ export const T = {
   // tooltips y rótulos del mapa 2D
   terreno: {
     trepar: (up, down, acciones) => `${pulg(up)} de subida + ${pulg(down)} de bajada + lo que cruza (solo ${acciones.join('/')})`,
-    zonaDescenso: equipo => `ZONA DE DESCENSO ${equipo.toUpperCase()}`,
+    zonaDescenso: () => 'ZONA DE DESCENSO',
     escalon: 'Escalón de tiro · plataforma de terreno aventajado (insignificante, expuesta): no bloquea el movimiento ni la visión',
     puerta: z => `🚪 Puerta · ${pulg(z)} de alto · terreno accesible: puedes atravesarla directo, sin abrirla, pagando 1″ extra de movimiento · para la visión y los disparos es terreno pesado, nada pasa a través · Pelea en la puerta: si terminas un movimiento pegado a ella, puedes combatir a un enemigo a 2″ o menos al otro lado`,
     escotilla: 'Marco de escotilla · la abertura entre los tramos es un punto de acceso abierto',
@@ -753,7 +753,10 @@ export const T = {
   // flujo de inicio (src/ui/inicio.js, modomapa.js, facciones.js, formacion.js): modo + mapa, facción, formación, aviso
   modoMapa: {
     titulo: 'Prepara la partida', modoTitulo: 'Modo de juego', mapaTitulo: 'Zona de aniquilación', pronto: 'Pronto',
-    peso: mb => `≈${mb} MB`, pesoNota: 'Se descarga una sola vez; después queda en tu dispositivo.',
+    orientacion: 'Orientación', azar: 'Al azar', vertical: 'Vertical', horizontal: 'Horizontal',
+    orientacionDesc: { azar: 'Cualquiera de los doce mapas.', vertical: 'Bordes cortos: empiezan lejos, uno en cada punta de la mesa.', horizontal: 'Bordes largos: empiezan más cerca y con todo el ancho de la mesa.' },
+    azarMapa: 'Mapa al azar', nombre: (n, ed) => `Volkus ${n} (${ed})`, azarDetalle: o => `Volkus al azar${o ? `, ${o.toLowerCase()}` : ''}`,
+    pesoNota: 'Los mapas comparten las mismas piezas: se descargan una sola vez (≈62 MB) y quedan en tu dispositivo.',
     continuar: 'Continuar',
   },
   // formación de equipo, diseño de pedestales (src/ui/formacion.js, docs/FICHAS-PANTALLAS.md §2-4)

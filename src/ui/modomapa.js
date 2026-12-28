@@ -1,60 +1,77 @@
 /**
- * Pantalla "Modo de juego + zona de aniquilación" del flujo de inicio para teléfono (docs/SELECCION-EQUIPO.md §2):
- * a la izquierda (horizontal) o arriba (vertical) el modo; a la derecha o abajo el mapa, que ya viene escogido
- * (el último usado, y la primera vez Volkus 1) y se cambia tocando otra tarjeta. Solo se ofrecen los mapas que
- * deja ver `mapaVisible` (config.js: SOLO_UN_MAPA / MAPA_UNICO). El mapa se recuerda en localStorage.
+ * Pantalla "Modo de juego + zona de aniquilación" del flujo de inicio (docs/SELECCION-EQUIPO.md §2). El mapa se elige en dos
+ * pasos: la orientación (qué bordes se despliegan) y uno de los mapas que deja ver `mapaVisible` (config.js). Los dos empiezan
+ * «al azar»: el sorteo se hace al continuar y no repite el último mapa jugado. La preferencia se recuerda en este navegador.
  */
 import { T } from '../i18n/es.js';
 import { MAPS } from '../engine/world.js';
-import { MAPA_UNICO, mapaVisible } from '../config.js';
+import { mapaVisible } from '../config.js';
+import { miniaturaDe } from './miniatura-mapa.js';
 
-export const CLAVE_MAPA = 'skirmishtable.mapa';
+const CLAVE_PREF = 'skirmishtable.mapaPref', CLAVE_ULTIMO = 'skirmishtable.mapa';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-// los mapas que se ofrecen: [[clave, mapa], ...]
-export const mapasOfrecidos = () => Object.entries(MAPS).filter(([k, m]) => m && !/^imp/.test(k) && mapaVisible(k, m));
+// vertical: cada comando en un borde corto; horizontal: en un borde largo (así se ve con el teléfono de pie)
+export const orientacionDe = m => (m.dropEdge === 'long' ? 'horizontal' : 'vertical');
+export const nombreMapa = k => { const m = MAPS[k]; return !m ? k : /^Volkus 20/.test(m.group || '') ? T.modoMapa.nombre(m.short, m.group.slice(-4)) : m.name; };
+// los mapas que se ofrecen con esa orientación: [[clave, mapa], ...]
+export const mapasOfrecidos = (orientacion = 'azar') => Object.entries(MAPS)
+  .filter(([k, m]) => m && !/^imp/.test(k) && mapaVisible(k, m) && (orientacion === 'azar' || orientacionDe(m) === orientacion));
 
-// El mapa marcado de entrada: el último usado (si todavía se ofrece) o, la primera vez, Volkus 1
-export function mapaRecordado() {
-  const of = mapasOfrecidos();
-  try {
-    const k = localStorage.getItem(CLAVE_MAPA);
-    if (k && of.some(([x]) => x === k)) return k;
-  } catch (e) { /* sin almacenamiento: se usa el de siempre */ }
-  return of.some(([k]) => k === MAPA_UNICO) ? MAPA_UNICO : (of[0] || [])[0] || null;
+// La preferencia { orientacion, mapa }, siempre válida: lo que ya no se ofrece vuelve a «al azar»
+export function prefValida(p) {
+  const orientacion = p && ['vertical', 'horizontal'].includes(p.orientacion) ? p.orientacion : 'azar';
+  return { orientacion, mapa: p && mapasOfrecidos(orientacion).some(([k]) => k === p.mapa) ? p.mapa : 'azar' };
 }
-export function recordarMapa(k) { try { localStorage.setItem(CLAVE_MAPA, k); } catch (e) { /* ventana privada */ } }
-
-// Cuánto se descarga (MB, ver docs/SELECCION-EQUIPO.md §1): Volkus ≈59, Gallowdark ≈17
-export const pesoMapaMB = m => /gallow/i.test((m && m.group) || '') ? 17 : 59;
-
-// Vista cenital esquemática: tablero, zonas de descenso, terreno (si el mapa lo trae como rectángulos) y objetivos
-function cenital(m) {
-  const w = m.w || 30, h = m.h || 22, d = m.dropDepth || 6, largo = m.dropEdge === 'long';
-  const num = n => Number.isFinite(n);
-  const rects = (m.terrain || []).filter(t => t && num(t.x) && num(t.y) && num(t.w) && num(t.h))
-    .map(t => `<rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" class="mm-terreno"/>`).join('');
-  const objs = (m.objectives || []).filter(o => num(o.x) && num(o.y)).map(o => `<circle cx="${o.x}" cy="${o.y}" r="0.9" class="mm-obj"/>`).join('');
-  const z = largo
-    ? `<rect x="0" y="0" width="${w}" height="${d}" class="mm-zona a"/><rect x="0" y="${h - d}" width="${w}" height="${d}" class="mm-zona e"/>`
-    : `<rect x="0" y="0" width="${d}" height="${h}" class="mm-zona a"/><rect x="${w - d}" y="0" width="${d}" height="${h}" class="mm-zona e"/>`;
-  return `<svg class="mm-cenital" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect width="${w}" height="${h}" class="mm-mesa"/>${z}${rects}${objs}</svg>`;
+export function prefRecordada() {
+  try { return prefValida(JSON.parse(localStorage.getItem(CLAVE_PREF))); } catch (e) { return prefValida(null); }
 }
+export function recordarPref(p) { try { localStorage.setItem(CLAVE_PREF, JSON.stringify(p)); } catch (e) { /* ventana privada */ } }
+// El mapa de la partida según la preferencia
+export function sortearMapa(p) {
+  const pref = prefValida(p);
+  let k = pref.mapa;
+  if (k === 'azar') {
+    let ultimo = null; try { ultimo = localStorage.getItem(CLAVE_ULTIMO); } catch (e) { /* sin almacenamiento */ }
+    const todos = mapasOfrecidos(pref.orientacion).map(([x]) => x), otros = todos.filter(x => x !== ultimo), de = otros.length ? otros : todos;
+    k = de[Math.floor(Math.random() * de.length)];
+  }
+  try { localStorage.setItem(CLAVE_ULTIMO, k); } catch (e) { /* ventana privada */ }
+  return k;
+}
+// «Volkus al azar», «Volkus al azar, vertical» o «Volkus 4»
+export const textoPref = p => { const q = prefValida(p); return q.mapa !== 'azar' ? nombreMapa(q.mapa) : T.modoMapa.azarDetalle(q.orientacion === 'azar' ? '' : T.modoMapa[q.orientacion]); };
+
+// Dibujo de cada orientación: la mesa de pie, tu zona en verde y la del rival en rojo
+const mesita = o => {
+  const z = o === 'vertical' ? ['<rect x="2" y="29" width="22" height="7" class="a"/>', '<rect x="2" y="2" width="22" height="7" class="e"/>']
+    : ['<rect x="2" y="2" width="5" height="34" class="a"/>', '<rect x="19" y="2" width="5" height="34" class="e"/>'];
+  return `<svg class="or-mesa" viewBox="0 0 26 38" aria-hidden="true"><rect x="1" y="1" width="24" height="36" class="m"/>${o === 'azar' ? '<text x="13" y="27">?</text>' : z.join('')}</svg>`;
+};
 
 const MODOS = [['ia', 'contraIA', 'contraIADesc'], ['solo', 'solo', 'soloDesc'], ['linea', 'linea', 'lineaDesc']];
 
-// El cuerpo de la pantalla: { cuerpo, pie }. estado: { modo, mapa }
+// El cuerpo de la pantalla: { cuerpo, pie }. estado: { modo, pref: { orientacion, mapa } }
 export function pantallaModoMapa(estado) {
   const I = T.inicio, M = T.modoMapa;
   const modos = MODOS.map(([id, t, d]) =>
     `<button class="tel-card tel-modo${estado.modo === id ? ' activa' : ''}" data-a="modo:${id}" aria-pressed="${estado.modo === id}"><b>${I[t]}</b><span>${I[d]}</span></button>`).join('') +
     `<button class="tel-card tel-modo" disabled><b>${I.aprender}</b><span>${I.aprenderDesc}</span><i class="tel-pronto">${M.pronto}</i></button>`;
-  const mapas = mapasOfrecidos().map(([k, m]) =>
-    `<button class="tel-card tel-mapa${estado.mapa === k ? ' activa' : ''}" data-a="mapa:${esc(k)}" aria-pressed="${estado.mapa === k}">${cenital(m)}` +
-    `<span class="tel-mapa-t"><b>${esc(m.name || k)}</b><small>${M.peso(pesoMapaMB(m))}</small></span></button>`).join('');
+  const p = prefValida(estado.pref);
+  const orientaciones = ['azar', 'vertical', 'horizontal'].map(o =>
+    `<button class="or-op${p.orientacion === o ? ' activa' : ''}" data-a="orient:${o}" aria-pressed="${p.orientacion === o}">${mesita(o)}<b>${o === 'azar' ? M.azar : M[o]}</b></button>`).join('');
+  const azar = `<button class="mp-op mp-azar${p.mapa === 'azar' ? ' activa' : ''}" data-a="mapa:azar" aria-pressed="${p.mapa === 'azar'}"><span class="mp-dado" aria-hidden="true">?</span><b>${M.azarMapa}</b></button>`;
+  const grupos = new Map();   // edición -> sus mapas
+  for (const [k, m] of mapasOfrecidos(p.orientacion)) {
+    const g = m.group || T.partida.importados;
+    grupos.set(g, (grupos.get(g) || '') +
+      `<button class="mp-op${p.mapa === k ? ' activa' : ''}" data-a="mapa:${esc(k)}" aria-pressed="${p.mapa === k}" aria-label="${esc(nombreMapa(k))}, ${M[orientacionDe(m)]}">${miniaturaDe(k, m)}<b>${esc(m.short || m.name)}</b></button>`);
+  }
+  const mapas = [...grupos].map(([g, b]) => `<h4 class="mp-grupo">${esc(g)}</h4><div class="mp-rejilla">${b}</div>`).join('');
   return {
     cuerpo: `<div class="tel-dos"><section class="tel-zona" aria-label="${M.modoTitulo}"><h3 class="tel-sec">${M.modoTitulo}</h3>${modos}</section>` +
-      `<section class="tel-zona" aria-label="${M.mapaTitulo}"><h3 class="tel-sec">${M.mapaTitulo}</h3>${mapas}<p class="tel-nota">${M.pesoNota}</p></section></div>`,
+      `<section class="tel-zona" aria-label="${M.mapaTitulo}"><h3 class="tel-sec">${M.mapaTitulo}</h3><div class="or-fila" role="group" aria-label="${M.orientacion}">${orientaciones}</div><p class="tel-nota or-nota">${M.orientacionDesc[p.orientacion]}</p>` +
+      `<div role="group" aria-label="${M.mapaTitulo}">${azar}${mapas}</div><p class="tel-nota">${M.pesoNota}</p></section></div>`,
     pie: `<button class="tel-principal" data-a="continuar">${M.continuar}</button>`,
   };
 }

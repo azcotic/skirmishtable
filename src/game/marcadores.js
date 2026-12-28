@@ -20,9 +20,9 @@ export const TIPOS = {
   objetivo:          { forma: 'circulo',  r: 0.787, temporal: false, max: null, color: '#e0b030', i18n: 'marcadores.objetivo' },
   humo:              { forma: 'circulo',  r: 1,     temporal: true,  max: null, color: '#9aa0a6', i18n: 'marcadores.humo' },
   nube:              { forma: 'circulo',  r: 1,     temporal: false, hastaPI: true, max: null, color: '#7fb069', i18n: 'marcadores.nube' },          // confirmar con el libro
-  deposito:          { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#c98a3c', i18n: 'marcadores.deposito' },      // confirmar con el libro
-  comunicaciones:    { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#4aa3d8', i18n: 'marcadores.comunicaciones' }, // confirmar con el libro
-  mina:              { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#d8504a', i18n: 'marcadores.mina' },          // confirmar con el libro
+  deposito:          { forma: 'circulo',  r: 0.394,  temporal: false, max: null, color: '#c98a3c', i18n: 'marcadores.deposito' }, // 20 mm
+  comunicaciones:    { forma: 'circulo',  r: 0.394,  temporal: false, max: null, color: '#4aa3d8', i18n: 'marcadores.comunicaciones' }, // 20 mm
+  mina:              { forma: 'circulo',  r: 0.394,  temporal: false, max: null, color: '#d8504a', i18n: 'marcadores.mina' }, // 20 mm
   barricadaLigera:   { forma: 'segmento', r: 0.1, largo: 2, temporal: false, max: 2, color: '#8d6e63', i18n: 'marcadores.barricadaLigera' },   // confirmar con el libro
   barricadaPesada:   { forma: 'segmento', r: 0.1, largo: 4, temporal: false, max: null, color: '#5d4037', i18n: 'marcadores.barricadaPesada' }, // confirmar con el libro
   barricadaPortatil: { forma: 'segmento', r: 0.1, largo: 2, temporal: false, max: null, color: '#a1887f', i18n: 'marcadores.barricadaPortatil' }, // confirmar con el libro

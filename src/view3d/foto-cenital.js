@@ -30,13 +30,32 @@ export function fotoDe(map = MAP) {
   }
   return listas.get(map.name);
 }
+// La foto en pequeño y de pie, para la pantalla de elegir mapa: solo si ya está hecha
+const claveMini = map => `mini|v${VERSION}|${map.name}`;
+export async function leerMini(map) {
+  const b = await leerMesa("fichas", claveMini(map));
+  if (b instanceof Blob) return b;
+  const foto = await leerMesa("fichas", clave(map));       // hecha antes de que hubiera miniaturas
+  if (!(foto instanceof Blob)) return null;
+  const im = await createImageBitmap(foto); await guardarMini(map, im); im.close();
+  return leerMesa("fichas", claveMini(map));
+}
+async function guardarMini(map, lienzo) {
+  const c = document.createElement("canvas"), k = 12; c.width = map.h * k; c.height = map.w * k;
+  const g = c.getContext("2d"); g.translate(0, c.height); g.rotate(-Math.PI / 2); g.imageSmoothingQuality = "high"; g.drawImage(lienzo, 0, 0, c.height, c.width);
+  const b = await new Promise(ok => c.toBlob(ok, "image/webp", 0.8));
+  if (b) await guardarMesa("fichas", claveMini(map), b);
+}
 function publicar(map, blob) { listas.set(map.name, URL.createObjectURL(blob)); for (const fn of oyentes) fn(map); }
 
 // ¿Se puede hacer sin gastar datos? (la escenografía ya está bajada, o el jugador ya aceptó bajarla)
-let haciendo = null;
+let haciendo = Promise.resolve();       // de una en una: si se cambia de mapa a mitad, la del nuevo espera su turno
+const enCola = new Map();
 export function intentar(map = MAP, { permitirDescarga = false } = {}) {
   if (!map || !map.models3d || !window.THREE || listas.get(map.name)) return Promise.resolve(false);
-  return haciendo ||= (async () => {
+  if (enCola.has(map.name)) return enCola.get(map.name);
+  const p = haciendo.then(async () => {
+    if (map !== MAP && !permitirDescarga) { listas.delete(map.name); return false; }      // ya se cambió de mapa: se hará cuando se juegue
     if (!permitirDescarga && !steamRemembered() && await faltaDelMapa(map) > 0) return false;
     const m = await ensureManifest();
     if (!m) useSteamSource();
@@ -45,7 +64,9 @@ export function intentar(map = MAP, { permitirDescarga = false } = {}) {
     await guardarMesa("fichas", clave(map), blob);
     publicar(map, blob);
     return true;
-  })().catch(e => { console.warn("SkirmishTable: no se pudo hacer la foto del mapa:", e); return false; }).finally(() => { haciendo = null; });
+  }).catch(e => { console.warn("SkirmishTable: no se pudo hacer la foto del mapa:", e); return false; }).finally(() => { enCola.delete(map.name); });
+  enCola.set(map.name, p); haciendo = p;
+  return p;
 }
 
 async function fotografiar(map) {
@@ -74,6 +95,7 @@ async function fotografiar(map) {
     cam.position.set(BW / 2, 60, BH / 2); cam.up.set(0, 0, -1); cam.lookAt(BW / 2, 0, BH / 2);
     await calma();
     r.render(escena, cam);
+    await guardarMini(map, r.domElement).catch(() => {});
     return await new Promise(ok => r.domElement.toBlob(ok, "image/webp", 0.86));
   } finally {
     r.dispose(); if (r.forceContextLoss) r.forceContextLoss();

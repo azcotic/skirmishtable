@@ -64,7 +64,7 @@ import { bandoEnTurno, enActivacion, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
-import { mapaRecordado, pantallaModoMapa, recordarMapa } from './modomapa.js';
+import { nombreMapa, orientacionDe, pantallaModoMapa, prefRecordada, prefValida, recordarPref, sortearMapa, textoPref } from './modomapa.js';
 import { cargarRetrato, facciones, pantallaFaccion, precargarVecinas } from './facciones.js';
 import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
 import * as FM from '../game/formacion.js';
@@ -143,7 +143,7 @@ const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antigu
 let flujo = false;
 const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "mision", "resumen"];
 const PASOS_NUEVOS = /^t(portada|modo|faccion|formacion|aviso|carga)\d?$/;
-const tmodo = { modo: "ia", mapa: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
+const tmodo = { modo: "ia", pref: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
 const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
 const avisoUI = [{ guardar: false, nombre: "", error: "" }, { guardar: false, nombre: "", error: "" }];
 const ctxPlan = { saurios: { asterismos: ASTERISMOS, formaciones: FORMACIONES } };
@@ -184,7 +184,7 @@ function renderNuevo(el) {
   if (paso === "tportada") {   // pantalla de inicio (src/ui/portada.js): su propia composición, sin cabecera de pasos
     const u = leerUltima(), e = u || eleccionRecomendada();
     el.classList.add("inicio-nuevo");
-    el.innerHTML = `<div class="tel tel-portada" data-paso="tportada">${pantallaPortada({ ...e, mapa: e.mapa || mapaRecordado() }, { propia: !!u, hayPartida: partidaIniciada }).cuerpo}</div>`;
+    el.innerHTML = `<div class="tel tel-portada" data-paso="tportada">${pantallaPortada({ ...e, detalleMapa: textoPref(prefRecordada()) }, { propia: !!u, hayPartida: partidaIniciada }).cuerpo}</div>`;
     return;
   }
   const c = contenidoNuevo();
@@ -233,11 +233,14 @@ function accionNuevo(btn) {
       return;
     case "tmodo":
       if (a.startsWith("modo:")) { tmodo.modo = a.slice(5); return render(); }
-      if (a.startsWith("mapa:")) { tmodo.mapa = a.slice(5); return render(); }
+      if (a.startsWith("orient:")) { tmodo.pref = prefValida({ ...tmodo.pref, orientacion: a.slice(7) }); return render(); }
+      if (a.startsWith("mapa:")) { tmodo.pref = prefValida({ ...tmodo.pref, mapa: a.slice(5) }); return render(); }
       if (a === "herr:puertas") { location.href = location.pathname + "?editor=puertas"; return; }
       if (a === "herr:retratos") { const el = pantalla(); if (el) el.hidden = true; volviendoDeHerramienta = true; location.hash = "#/encuadres"; return; }
       if (a === "continuar") {
-        eleccion.modo = tmodo.modo; eleccion.mapa = tmodo.mapa; if (tmodo.mapa) recordarMapa(tmodo.mapa);
+        eleccion.modo = tmodo.modo; recordarPref(tmodo.pref);
+        // el sorteo se hace una vez: volver atrás y continuar sin cambiar la preferencia no saca otro mapa
+        if (tmodo.sorteo !== JSON.stringify(tmodo.pref)) { eleccion.mapa = sortearMapa(tmodo.pref); tmodo.sorteo = JSON.stringify(tmodo.pref); }
         return ir("tfaccion0");
       }
       return;
@@ -302,7 +305,6 @@ const bando = s => { const t = teamOf(s); return t ? `${TEAMNAME[s]} · ${t.name
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const pantalla = () => document.getElementById("inicio");
 const nombreComando = id => id ? (TTS_TEAMS.find(t => t.id === id) || {}).name || id : T.inicio.fichasSimples;
-const nombreMapa = k => MAPS[k] ? MAPS[k].name : k;
 
 // una opción grande: título, descripción y valor
 // la pantalla de ardides: la carta elegida (data-v) y la pestaña abierta (null: la que haga falta)
@@ -455,7 +457,7 @@ function contenido() {
     case "resumen": return { titulo: I.resumenTitulo, sub: "", html:
       `<dl class="pant-resumen">` +
       `<dt>${I.rModo}</dt><dd>${eleccion.modo === "linea" ? I.linea : eleccion.modo === "ia" ? I.contraIA : I.solo}</dd>` +
-      `<dt>${I.rMapa}</dt><dd>${esc(nombreMapa(eleccion.mapa))}</dd>` +
+      `<dt>${I.rMapa}</dt><dd>${esc(nombreMapa(eleccion.mapa))}${MAPS[eleccion.mapa] ? ` · ${T.modoMapa[orientacionDe(MAPS[eleccion.mapa])]}` : ""}</dd>` +
       `<dt>${I.rComando}</dt><dd>${esc(nombreComando(eleccion.comando[0]))}${eleccion.config[0] ? ` · ${esc(eleccion.config[0])}` : ""}</dd>` +
       `<dt>${I.rRival}</dt><dd>${esc(nombreComando(eleccion.comando[1]))}${eleccion.config[1] ? ` · ${esc(eleccion.config[1])}` : ""}</dd>` +
       [0, 1].map(s => { const z = (eleccion.saurios || [])[s];
@@ -881,7 +883,7 @@ export function precargarPartida() {
     if (!c || !agentes) continue;
     for (const k of new Set(agentes)) { const mo = modeloDeAgente(c.id, k); if (mo) precargar(urlsDeModelo(mo)); }
   }
-  const m = MAPS[eleccion.mapa || tmodo.mapa];
+  const m = MAPS[eleccion.mapa];
   if (m) precargarMapa(m);
 }
 // "¡A jugar!": la partida no espera al 3D (docs/PLAN-2.0.md, 1.2). Lo que falte se sigue bajando de fondo y la mesa 3D se
@@ -936,7 +938,7 @@ function empezarYa() {
 const eleccionVacia = () => ({ modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } });
 // La partida de «Jugar» la primera vez: contra la computadora, con un equipo recomendado de cada comando (src/data/teams)
 function eleccionRecomendada() {
-  const e = { ...eleccionVacia(), modo: "ia", mapa: mapaRecordado(), despliegue: "turnos" };
+  const e = { ...eleccionVacia(), modo: "ia", despliegue: "turnos" };
   [FM.borradorInicial(RAPIDA.tuyo), FM.recomendadoAlAzar(RAPIDA.rival)].forEach((b, s) => FM.aplicarAEleccion(b, e, s, b.nombre));
   return e;
 }
@@ -944,7 +946,7 @@ function eleccionRecomendada() {
 function jugarRapido() {
   const u = leerUltima();
   Object.assign(eleccion, eleccionVacia(), u ? JSON.parse(JSON.stringify(u)) : eleccionRecomendada());
-  if (!eleccion.mapa || !MAPS[eleccion.mapa]) eleccion.mapa = mapaRecordado();
+  eleccion.mapa = sortearMapa(prefRecordada());   // «al azar» sale otro mapa en cada partida
   if (!eleccion.despliegue) eleccion.despliegue = "turnos";
   borrador[0] = borrador[1] = null;
   finMostrado = false; sinAgentesAvisado = false;
@@ -954,7 +956,7 @@ function jugarRapido() {
 function prepararPersonalizar() {
   const u = leerUltima(), lista = facciones();
   Object.assign(eleccion, eleccionVacia());
-  Object.assign(tmodo, { modo: (u && u.modo) || "ia", mapa: (u && u.mapa && MAPS[u.mapa] && u.mapa) || mapaRecordado() });
+  Object.assign(tmodo, { modo: (u && u.modo) || "ia", pref: prefRecordada(), sorteo: null });
   [0, 1].forEach(s => { const k = u ? lista.indexOf(u.comando[s]) : -1; tfac[s].idx = k >= 0 ? k : s; tfac[s].reglas = null; });
   borrador[0] = borrador[1] = null;
   uiForm[0] = nuevoEstadoUI(); uiForm[1] = nuevoEstadoUI();
