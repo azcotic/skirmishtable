@@ -15,6 +15,7 @@ import { KINDS, OPS } from '../engine/world.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { enZonaDeControl, puedeReaccionar } from '../game/acciones.js';
 import { tieneEfecto } from '../data/teams/index.js';
+import { esMX, sitiosSalida } from '../game/mantifex.js';
 import { state } from '../state.js';
 import { mayControl, online } from '../net/sync.js';
 import { pasarTurno, snapshot, ventanaArdides } from './panels.js';
@@ -52,7 +53,7 @@ export function iniciarReaccion(op) {
   if (doble) logLine(T.reaccion.doble(op.name));
   if (op.ecosActivo) logLine(T.reaccion.ecos(op.name));
   renderAll();
-  hint((doble ? T.reaccion.empiezaDoble : T.reaccion.empieza)(op.name) + (op.ecosActivo ? " " + T.reaccion.ecosPista : ""));
+  hint((doble ? T.reaccion.empiezaDoble : T.reaccion.empieza)(op.name) + (op.ecosActivo ? " " + T.reaccion.ecosPista : "") + (esMX(op) ? " " + T.mantifex.reaccionPista : ""));
   if (!online() && !esDeLaIA(op.team)) ventanaArdides('reaccion', { op }).then(() => renderAll());   // Ira de venganza
 }
 export function pasar(s) {
@@ -70,7 +71,8 @@ function opciones(op) {
   if (memo.v[op.id]) return memo.v[op.id];
   const cerca = enZonaDeControl(op, OPS);
   let r;
-  if (op.order === "conceal") r = T.reaccion.soloMover;
+  if (op.bajoTierra) r = sitiosSalida(op).length ? T.mantifex.reaccionBajo : T.mantifex.reaccionBajoSin;
+  else if (op.order === "conceal" && !esMX(op)) r = T.reaccion.soloMover;
   else if (cerca.length) r = T.reaccion.combate(cerca.map(o => o.id).join(", "));
   else {
     const n = op.weapons.some(k => WPN[k] && WPN[k].type === "R")

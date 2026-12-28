@@ -8,6 +8,7 @@ import { BASE_SIZES, WPN } from "../config.js";
 import { limpiar as limpiarMarcadores } from "../game/marcadores.js";
 import { OCULTO, limpiarMision, ocultarSecretos } from "../game/misiones.js";
 import { ARMA_ARPON, ARMA_DINAMITA, ARMA_REBANADORA, COMANDO as COMANDO_ORKOS, KACHIVACHEZ } from "../game/kommandos.js";
+import { armasMX } from "../game/mantifex.js";
 import { DEFAULT_ROSTER, KINDS, MAX_SIDE, ajustarAgente, mkOp, opName } from "../engine/world.js";
 
 // room codes: no 0/O, 1/I/L, so they survive being read out loud
@@ -158,6 +159,7 @@ const cleanUsos = u => {
 // con el agente, pero solo las de su perfil y esas
 const EXTRAS_ORKOS = [ARMA_DINAMITA, ARMA_ARPON, ARMA_REBANADORA, "ok.piztolaCulata", "ok.piztolaKalambrazoCulata"];
 const armasDe = (o, l) => {
+  if (l.kind === "mx.escupeveneno") return armasMX({ ...l, saco: !!o.saco });   // Saco dorsal distendido (Mántifex)
   if ((KINDS[l.kind] || {}).comando !== COMANDO_ORKOS || !Array.isArray(o.weapons)) return l.weapons;
   const base = (KINDS[l.kind] || {}).weapons || l.weapons;
   const w = o.weapons.filter(k => typeof k === "string" && Object.hasOwn(WPN, k) && (base.includes(k) || l.weapons.includes(k) || EXTRAS_ORKOS.includes(k))).slice(0, 8);
@@ -224,6 +226,10 @@ export function cleanOps(incoming, local) {
       usos: cleanUsos(o.usos),
       // Aguijones Alados Véspid: cuándo se movió o voló, fichas de Fragmento y daños ya recibidos, Vuelo raudo y Casco de comunión
       ...Object.fromEntries(["movPI", "movAct", "voloAct", "fragmentos", "fragPI", "lluviaPI", "raudoPI", "cascoAct"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      // Mántifex: bajo tierra, lo que excavó, saco dorsal, ficha de Veneno y marcas de la activación
+      bajoTierra: o.bajoTierra ? true : undefined, saco: o.saco ? true : undefined, evasion: o.evasion ? true : undefined, golpeCav: o.golpeCav ? true : undefined,
+      excavo: o.excavo === 1 || o.excavo === 2 ? o.excavo : undefined, venenoMX: o.venenoMX === 0 || o.venenoMX === 1 ? o.venenoMX : undefined,
+      ...Object.fromEntries(["excavoTP", "venenoMXTP", "retroTP", "carneTP"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -286,6 +292,8 @@ export function cleanTray(t, d) {
     .filter(k => t.kachivache[i] && Number.isInteger(t.kachivache[i][k])).map(k => [k, t.kachivache[i][k]])));
   // Círculo Canóptico (src/ui/canoptico.js): usos por bando y punto de inflexión, Manipulador de matriz activo
   const tpPar = v => [0, 1].map(i => Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 && v[i] < 100 ? v[i] : null);
+  for (const k of ["enlaceTP", "tunelTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // Mántifex: Enlace sináptico y marcador de Túnel de este punto de inflexión
+  if (Array.isArray(t.sentidosMX)) out.sentidosMX = [0, 1].map(i => !!t.sentidosMX[i]);
   for (const k of ["reanimarTP", "escabullirseTP", "heroicoTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // heroicoTP: Líder heroico (Ángeles de la Muerte)
   if (Array.isArray(t.nodosDespiertos)) out.nodosDespiertos = [0, 1].map(i => Number.isInteger(t.nodosDespiertos[i]) ? Math.max(0, Math.min(3, t.nodosDespiertos[i])) : 0);
   if (Array.isArray(t.manipuladorUsado)) out.manipuladorUsado = [0, 1].map(i => !!t.manipuladorUsado[i]);

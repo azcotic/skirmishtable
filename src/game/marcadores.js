@@ -36,6 +36,7 @@ export const TIPOS = {
   brecha:            { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#e07b39', i18n: 'marcadores.brecha' },       // Abrir brecha (Orkomandos); tamaño: confirmar con el libro
   lluvia:            { forma: 'circulo',  r: 0.394, temporal: false, max: null, color: '#f0a02e', i18n: 'marcadores.lluvia' },       // Lluvia de neutrones (Bombaceleste, src/game/vespid.js): 20 mm
   flujo:             { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#4ab0d8', i18n: 'marcadores.flujo' },        // Flujo temporal (Aquelarre Disforme, src/game/aquelarre.js): dueno = el agente que volverá
+  tunel:             { forma: 'circulo',  r: 0.394, temporal: false, max: 5,    color: '#c24a8a', i18n: 'marcadores.tunel' },        // Túnel de los Mántifex (src/game/mantifex.js): 20 mm, datos.n = su número (0…4)
 };
 export const NOMBRES_TIPO = Object.keys(TIPOS);   // whitelist (red, guardado)
 export const MAX_MARCADORES = 60;

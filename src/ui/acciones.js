@@ -24,6 +24,8 @@ import { pintarBotonDados } from './dadounico.js';
 import { renderAgenteSel } from './agentesel.js';
 import { ICONO } from './iconos.js';
 import { botonDisparo } from './vespid.js';
+import { barraBajoTierra } from './mantifex-mapa.js';
+import { esMX } from '../game/mantifex.js';
 
 // sin selección: [id del botón original, icono]; el primero es el FIN de la barra
 const DE_LA_PARTIDA = [["undo", "revertir"], ["endtp", "finPI"]];
@@ -31,7 +33,8 @@ const DE_LA_PARTIDA = [["undo", "revertir"], ["endtp", "finPI"]];
 let alQuitarSeleccion = () => {};
 // 🪽 volar (Vuelo inmaterial): input.js dice si el agente seleccionado puede y si ya lo eligió
 // movRevertible: el último movimiento del agente seleccionado si aún se puede revertir ({ tipos }) o null; revertir: lo revierte (panels.js)
-export const accionesHooks = { volarTitulo: () => null, volar: () => false, volando: () => false, porQue: () => null, movRevertible: () => null, revertir: () => {} };
+export const accionesHooks = { volarTitulo: () => null, volar: () => false, volando: () => false, porQue: () => null, movRevertible: () => null, revertir: () => {},
+  extra: [] };   // extra: (op) => [{ id, ico, corto, title, pa?, activo?, hacer() }] botones de las reglas de un comando
 // modos que ponen sus propios botones (despliegue, reacción): { html() -> string|null, click(boton) }; el primero que devuelva html manda
 const especiales = [];
 let especial = null;
@@ -81,7 +84,7 @@ function delAgente(s) {
   const ord = RULES.orders && ordSrc ? { fija: ordSrc.classList.contains("fijada") } : null;
   const enMano = s.weapons.filter(k => WPN[k] && !WPN[k].rules.includes("Skytorch*"));   // la antorcha celeste solo sale con su acción
   const r = relevancia({
-    listo: !!s.ready, oculto: !!ord && s.order === "conceal", trabado: enZonaDeControl(s, OPS).length > 0, disparaTrabado: !!(s.contundente && s.gratisDisparar), legal,
+    listo: !!s.ready, oculto: !!ord && s.order === "conceal", ocultoPuede: esMX(s), trabado: enZonaDeControl(s, OPS).length > 0, disparaTrabado: !!(s.contundente && s.gratisDisparar), legal,
     armaDistancia: s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target,
     nArmas: enMano.length, habilidades: activables().length, objetos: 0, orden: ord });
   const B = T.acciones.abanico;
@@ -134,6 +137,7 @@ function delAgente(s) {
     lista.push(dePanel(mis.id, "mision", "ok", { corto: mis.textContent.replace(/^◎\s*/, "").split(" · ")[0], sub: mis.textContent.split(" · ")[2] || "", cls: ["mision"] }));
   // volar (Vuelo inmaterial): pulsa el original de input.js
   if (accionesHooks.volar()) lista.push({ id: "volar", ico: "volar", corto: T.mover.volarCorto, cls: accionesHooks.volando() ? ["active"] : [], attrs: 'data-press="volarsel"', title: accionesHooks.volarTitulo() || T.mover.volarTitulo, estado: "ok" });
+  for (const x of accionesHooks.extra.flatMap(f => f(s))) lista.push({ id: x.id, ico: x.ico, corto: x.corto, pa: x.pa, title: x.title, cls: x.activo ? ["active"] : [], attrs: `data-extra="${x.id}"`, estado: "ok" });
   return fin ? [...lista, fin] : lista;
 }
 
@@ -163,7 +167,7 @@ export function renderAcciones() {
   const botones = conAgente ? delAgente(state.sel) : deLaPartida();
   // un carril que se desliza con las acciones y, fuera de él, FIN: ningún botón queda debajo de FIN
   const hay = botones.filter(Boolean), esFin = b => (b.cls || []).includes("fin");
-  const html = `<div class="ac-carril">${hay.filter(b => !esFin(b)).map(boton).join("")}</div>${hay.filter(esFin).map(boton).join("")}`;
+  const html = `<div class="ac-carril">${conAgente ? "" : barraBajoTierra.html()}${hay.filter(b => !esFin(b)).map(boton).join("")}</div>${hay.filter(esFin).map(boton).join("")}`;
   bar.classList.toggle("con-agente", conAgente);
   if (bar._html !== html) {
     const antes = bar.querySelector(".ac-carril"), x = antes ? antes.scrollLeft : 0, mismo = bar._agente === (conAgente ? state.sel.id : null);
@@ -186,6 +190,8 @@ export function wireAcciones(onQuitar) {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
     if (b.dataset.esp && especial) { especial.click(b); return; }
+    if (b.dataset.extra) { const x = state.sel && accionesHooks.extra.flatMap(f => f(state.sel)).find(e => e.id === b.dataset.extra); if (x) x.hacer(); return; }
+    if (b.dataset.bajo) { accionesHooks.elegir(b.dataset.bajo); return; }   // un Mántifex bajo tierra
     if (b.dataset.revertir) { accionesHooks.revertir(); return; }
     if (b.dataset.habilidades) { alternarHabilidades(); return; }
     if (b.dataset.sub) { sub = sub === b.dataset.sub ? null : b.dataset.sub; renderAcciones(); return; }

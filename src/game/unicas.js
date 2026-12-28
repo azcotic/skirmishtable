@@ -114,6 +114,12 @@ export const UNICAS = {
   asaltoAntorcha: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, vespid: true },
   ocelos: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, libre: true, vespid: true },
   vueloRaudo: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, vespid: true },
+  // Mántifex (src/game/mantifex.js, src/ui/mantifex.js). Excavar: salir del TÚNEL o bajar a él (también en zona de control);
+  // Evasión serpenteante: ardid de tiroteo (1 PM) que sale como botón
+  excavar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, libre: true, mantifex: true },
+  embestidaToxica: { pa: 1, objetivo: null, alcance: 2, sinObjetivo: true, libre: true, mantifex: true },
+  sacoDorsal: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mantifex: true },
+  evasionSerpenteante: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, libre: true, mantifex: true },
   presagioCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['eslizon'] },
   veloCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, duradera: true, porAgente: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se

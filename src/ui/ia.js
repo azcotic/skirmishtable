@@ -15,6 +15,10 @@ import { doFight, doShoot, endActivation, refreshSight, snapshot, tray, ventanaA
 import { puedeUnica } from '../game/unicas.js';
 import { accionesDe, contextoIA, hacerAccionMision } from './misionjuego.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
+import { esMX } from '../game/mantifex.js';
+import { esperarEmboscada } from './mantifex.js';
+import { TEXTOS_PLAN, pasoMXIA, reaccionMXIA, rematarMXIA } from './mantifex-ia.js';
+import { enZonaDeControl, puede } from '../game/acciones.js';
 import { online } from '../net/sync.js';
 import { moverA } from './input.js';
 import { iniciarReaccion, pasar, reaccionables, pistaReaccion, ventanaReaccion } from './reaccion.js';
@@ -45,7 +49,7 @@ export function explicar(plan) {
     case "objetivo": t = P.objetivo(op); break;
     case "cubrirse": t = P.cubrirse(op) + (r.meta && !r.meta.motivo ? P.hacia : ""); break;
     case "avanzar": t = P.avanzar(op); break;
-    default: t = P.esperar(op);
+    default: t = TEXTOS_PLAN.includes(plan.tipo) ? P[plan.tipo](op, b) : P.esperar(op);   // Mántifex bajo tierra
   }
   const fin = plan.pasos.filter(p => p.x !== undefined).pop(), z0 = plan.op.z || 0;
   if (fin && (fin.z || 0) > z0) t += P.sube(fin.z);
@@ -145,9 +149,11 @@ export async function jugarTurnoIA() {
         const d = mejorDisparo(o, o.x, o.y);
         if (d && d.puntos >= 3 && (!mejor || d.puntos > mejor.d.puntos)) mejor = { o, d };
       }
-      if (!mejor) { pasar(bando); return; }
+      const atacarMX = async (o, e) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 2); await atacarCon(o, e, doFight); };
+      if (!mejor) { if (!(await reaccionMXIA(reaccionables(bando), iniciarReaccion, atacarMX))) pasar(bando); return; }   // Mántifex: salir y combatir
       iniciarReaccion(mejor.o);
       mejor.o.weapon = mejor.d.arma;
+      if (esMX(mejor.o)) mejor.o.order = "engage";   // Instintos de depredador: puede cambiarla al reaccionar
       mostrado = mejor.o;                    // iniciarReaccion ya lo eligió
       mostrar(mejor.o, mejor.d.blanco); renderAll();
       hint(T.ia.activa(nombre(mejor.o), T.reaccion.iaDispara(nombre(mejor.d.blanco))));
@@ -186,13 +192,21 @@ export async function jugarTurnoIA() {
     }
     for (const paso of plan.pasos) {
       if (!op.alive) break;
-      if (paso.x !== undefined) {
+      if (await pasoMXIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica
+        await asentado(); await esperar(control.pausa / 2);
+      } else if (paso.x !== undefined) {
         const ficha = mirando();
         mostrado = op;
         const ok = moverA(op, paso.x, paso.y, paso.accion, paso.capa || 0);
         if (ok && !ficha) seguir(op);           // con zoom, el mapa lo acompaña
         volverA(ficha);
         await asentado();
+        if (await esperarEmboscada()) {        // la Guadaña trémula lo interrumpió: ya terminó, y él sigue si puede
+          control.jugando = true; await asentado();
+          if (!sigo()) return;
+          const e = op.alive && enZonaDeControl(op, OPS)[0];
+          if (e) { if (puede(op, "fight", OPS).ok) { mostrar(op, e); await atacarCon(op, e, doFight); } break; }
+        }
         await esperar(control.pausa / 2);
         if (!ok) break;
       } else if (paso.accion === "shoot" || paso.accion === "fight") {
@@ -204,6 +218,7 @@ export async function jugarTurnoIA() {
         await esperar(control.pausa / 3);
       }
     }
+    await rematarMXIA(op, async (o, e) => { mostrar(o, e); renderAll(); await atacarCon(o, e, doFight); });   // Mántifex: segundo Combatir y volver bajo tierra
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda
     // mientras le queden PA (heurística sencilla: siempre valen la pena; nunca deja lo que lleva)
     for (let n = 0; n < 3 && op.alive && op.ready; n++) {

@@ -107,7 +107,7 @@ export function revisarOrientacion() {
 
 // Con zoom, lleva la vista a un agente que quedó fuera (la jugada de la computadora): se desliza, no salta. No interrumpe tus dedos.
 export function seguir(op) {
-  if (vista.s <= 1.001 || punteros.size || impulso || !op) return;
+  if (vista.s <= 1.001 || punteros.size || impulso || !op || op.bajoTierra) return;
   medirCaja();
   const k = encaje() * vista.s, u = vista.vertical ? [px(op.y), px(BW - op.x)] : [px(op.x), px(op.y)];
   const dx = (u[0] - vista.cx) * k, dy = (u[1] - vista.cy) * k;
@@ -125,7 +125,7 @@ export function seguir(op) {
 
 // Señala a un agente en el mapa (al tocar su nombre en el registro): lo acerca si hace falta y late un anillo sobre él
 export function enfocar(op, color) {
-  if (!hoja.offsetWidth) return;                    // en la mesa 3D no hay mapa que mover
+  if (!hoja.offsetWidth || op.bajoTierra) return;   // en la mesa 3D no hay mapa que mover (ni bajo tierra)
   medirCaja();
   const c = aVistaMesa(op.x, op.y);
   if (Math.min(caja.w, caja.total) < 700) vista.s = Math.max(1.5, vista.s);

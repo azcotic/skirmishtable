@@ -20,6 +20,7 @@ import { placeMarkerAt } from '../ui/ops.js';
 import { TTS_OPS } from '../data/tts-ops.js';
 import { esTactil, hint } from '../ui/dom.js';
 import { T } from '../i18n/es.js';
+import { tramosTunel } from '../ui/mantifex-mapa.js';
 import { armDrag, clickOp, omitirRecolocar, opMenuAt, setBoardPicker, tocarDestino } from '../ui/input.js';
 import { colocarEn, despliegueActivo } from '../ui/despliegue.js';
 import { closeOpMenu } from '../ui/opmenu.js';
@@ -223,7 +224,7 @@ function tokenAt(ev) {
   const reach = ev.pointerType === "touch" ? 28 : 14;
   let best = null, bd = reach;
   for (const op of OPS) {
-    if (!op.alive) continue;
+    if (!op.alive || op.bajoTierra) continue;
     const p = boardToScreen(op.x, op.y, (op.z || 0) + 0.35);
     const d = Math.hypot(p.x - ev.clientX, p.y - ev.clientY);
     if (d < bd) { bd = d; best = op; }
@@ -591,6 +592,18 @@ export function sync3DOverlay() {
     banda.rotation.set(-Math.PI / 2, Math.atan2(b.x - a.x, b.y - a.y), 0, "YXZ");
     banda.position.set((a.x + b.x) / 2, 0.045, (a.y + b.y) / 2);
     g.add(banda);
+  }
+  // el TÚNEL de los Mántifex: una franja de tierra oscura entre sus marcadores
+  for (const t of tramosTunel()) {
+    const L = Math.hypot(t.x2 - t.x1, t.y2 - t.y1);
+    if (L < 1e-6) continue;
+    for (const [ancho, hex, op, alto] of [[t.ancho, 0x1d0d17, 0.75, 0.035], [t.ancho * 0.55, 0x8a2560, 0.6, 0.042]]) {
+      const banda = new THREE.Mesh(geo("trailbox", () => new THREE.PlaneGeometry(1, 1)), flatMat(hex, op));
+      banda.scale.set(ancho, L, 1);
+      banda.rotation.set(-Math.PI / 2, Math.atan2(t.x2 - t.x1, t.y2 - t.y1), 0, "YXZ");
+      banda.position.set((t.x1 + t.x2) / 2, alto, (t.y1 + t.y2) / 2);
+      g.add(banda);
+    }
   }
   const d = state.drag, eye = shotEye();
   if (eye) sightShade(g, eye);
@@ -1034,7 +1047,7 @@ export function sync3DOps() {
   const animOn = animacionMiniaturas(), elegidoOp = op => !!(state.sel && state.sel.id === op.id);
   let anim = false, idle = false, clave = "";   // clave: where everything that casts a shadow stands
   for (const op of OPS) {
-    if (!op.alive) continue;
+    if (!op.alive || op.bajoTierra) continue;
     const og = new THREE.Group();     // everything of this operative's, lifted onto the floor it stands on
     og.position.y = op.z || 0; og.userData.lift = true; og.userData.ficha = op.id;
     const des = desfase.get(op.id);      // va de camino (mover3D)

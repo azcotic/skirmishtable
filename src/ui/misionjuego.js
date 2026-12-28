@@ -10,7 +10,7 @@
 import { T } from '../i18n/es.js';
 import { CTRL, TEAMNAME } from '../config.js';
 import { OPS, OBJECTIVES, BW, BH, DROPZONES } from '../engine/world.js';
-import { aplExtraObjetivo, controlDeTodos, controlForzado, enRangoDe, enRangoMision, controlDe, excluidoDeObjetivos } from '../engine/objetivos.js';
+import { aplExtraObjetivo, totalApl, controlDeTodos, controlForzado, enRangoDe, enRangoMision, controlDe, excluidoDeObjetivos } from '../engine/objetivos.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { sightAnalysis } from '../engine/sight.js';
 import { enZonaDeControl } from '../game/acciones.js';
@@ -41,10 +41,14 @@ export const nombreObjetivo = id => { const p = papel()[id]; return M().objNombr
 // quién controla un marcador de misión en (x, y) (como un objetivo, con su tamaño); el que lo lleva, su bando
 export function controlMarcador(c) {
   if (c.lleva) { const o = opPorId(c.lleva); return { apl: [0, 0], controla: o ? o.team : null }; }
-  const apl = [0, 0];
+  let apl = [0, 0];
+  const quienes = [[], []];
   // las mismas reglas que con los objetivos (Portaicono, LPA 1 de la Furia asesina, Arrancadle la piel: src/engine/objetivos.js)
-  for (const o of OPS) if (enMesa(o) && !excluidoDeObjetivos.some(f => f(o)) && dist(o.x, o.y, c.x, c.y) - opR(o) - R_MARCADOR <= CTRL + 1e-9)
+  for (const o of OPS) if (enMesa(o) && !excluidoDeObjetivos.some(f => f(o)) && dist(o.x, o.y, c.x, c.y) - opR(o) - R_MARCADOR <= CTRL + 1e-9) {
+    quienes[o.team].push(o);
     apl[o.team] += (o.apl || 0) + aplExtraObjetivo.reduce((s, f) => s + (f(o) || 0), 0);
+  }
+  apl = totalApl(apl, quienes);
   return { apl, controla: apl[0] > apl[1] ? 0 : apl[1] > apl[0] ? 1 : null };
 }
 const cargaDeObjetivo = id => (misionActual().cargas || []).find(c => c.tipo === 'obj' && c.obj === id) || null;

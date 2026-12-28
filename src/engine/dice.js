@@ -30,6 +30,8 @@ export const armaPara = (w, a, b, modo) => ajustesArma.reduce((x, f) => f(x, a, 
 export const sinRepetirUnos = [];
 // Reglas por las que un atacante no puede repetir NINGÚN dado de ataque (Aullador de la Garra Némesis): (atacante, rival) => true
 export const sinRepetirTodo = [];
+// Reglas por las que un defensor no puede repetir sus dados de defensa (Cresta neurodepredadora del Primus): (defensor) => true
+export const sinRepetirDefensa = [];
 
 // Una regla de arma de la lista: true si está sin número, su número si lo tiene, o null.
 // "Piercing" no coincide con "Piercing Crits 1" ni "Seek" con "Seek Light".
@@ -286,11 +288,12 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     ? { ...clasificarDefensa(dfnDados, save, cover), dice: dfnDados, cover }
     : rollDefence(save, cover, die, Math.max(0, 3 - pen));
   // Protección del destino: todos los dados de defensa fallados se repiten (nunca empeora)
-  if (!dfnDados && repiteDefensa.some(f => f(b))) {
+  const repiteD = !dfnDados && !sinRepetirDefensa.some(f => f(b));
+  if (repiteD && repiteDefensa.some(f => f(b))) {
     const dice = dfn.dice.map(v => (v === 6 || (v !== 1 && v >= save)) ? v : die());
     dfn = { ...clasificarDefensa(dice, save, cover), dice, cover }; notes.push("proteccionDestino");
   }
-  if (!dfnDados) for (const f of repiteDefensaValor) {
+  if (repiteD) for (const f of repiteDefensaValor) {
     const v = f(b, dfn.dice, save, what);
     if (v == null || !dfn.dice.includes(v)) continue;
     const dice = dfn.dice.map(x => x === v ? die() : x);
@@ -446,6 +449,16 @@ export function aplicarCombate(est, op) {
     if (op.menos) dmg = Math.max(0, dmg - op.menos);   // un ardid baja el daño de este dado (Todo es polvo: normal; Túnicas arcanas: crítico)
     if (op.sumar) dmg += op.sumar;                     // un ardid suma daño a este golpe (Veneno agresivo)
     if (op.mas) dmg += op.mas;                         // Furia animal
+    // Machacar* (Demoledor de los Mántifex): cada golpe, desempate con 1D6; con 1 más si el rival tiene 9 Heridas o menos en su ficha.
+    // Si gana, suma la diferencia (3 como mucho)
+    let machaca = null;
+    if (regla(p.w.rules, "Crush*") && est.die) {
+      const bono = est.ops && est.ops[1 - i].maxW <= 9 ? 1 : 0;
+      let x = 0, y = 0;
+      for (let k = 0; k < 20 && x === y; k++) { x = est.die() + bono; y = est.die(); }
+      machaca = { yo: x, rival: y, mas: Math.max(0, Math.min(3, x - y)) };
+      dmg += machaca.mas;
+    }
     const semilla = danarVida(est, 1 - i, dmg, est.die, op.con), furia = est.furiaEv || null;
     est.furiaEv = null;
     let choque = false;
@@ -453,7 +466,10 @@ export function aplicarCombate(est, op) {
       p.shock = true; choque = true;
       if (q.norm > 0) q.norm--; else if (q.crit > 0) q.crit--;
     }
-    est.pasos.push({ quien: i, ...op, dmg, choque, aura, ...(semilla ? { semilla } : {}), ...(furia ? { furia: furia.tipo } : {}) });
+    // Sangre ácida (equipo de los Mántifex): cada dado que le hace daño tira 1D6; con 5+, 1 de daño a quien golpeó
+    let acida = null;
+    if (rr.acida && dmg > 0 && est.die) { const v = est.die(); acida = { v, ok: v >= 5 }; if (acida.ok) { danarVida(est, i, 1); est.furiaEv = null; } }
+    est.pasos.push({ quien: i, ...op, dmg, choque, aura, ...(semilla ? { semilla } : {}), ...(furia ? { furia: furia.tipo } : {}), ...(machaca ? { machaca } : {}), ...(acida ? { acida } : {}) });
     // Cazador sensorial (Triturador): contra un agente usado, tras el primer golpe crítico de la secuencia, resuelve otro
     // éxito como golpe, antes que el rival (cuando hay un crítico guardado lo prefiere)
     if (op.con === "crit" && regla(p.w.rules, "Sensory") && est.oponenteUsado && est.oponenteUsado[i] && !u["sens" + i] && rival.alive && p.crit + p.norm > 0) {

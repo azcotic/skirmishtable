@@ -33,6 +33,7 @@ const FACCION = {
   '2591533422': [{ id: 'donEmperador' }, { id: 'bendicionSanctica' }, { id: 'plataVerdadera' }, { id: 'sellos' }],   // Caballeros Grises
   '3592724257': [{ id: 'ataud' }, { id: 'cambiafases' }, { id: 'manipulador' }, { id: 'nodosDespiertos' }],   // Círculo Canóptico
   '3356062570': [{ id: 'neuroestimulante' }, { id: 'convergencia' }, { id: 'acelerador' }, { id: 'agresividad' }],   // Aguijones Alados Véspid
+  '3499872484': [{ id: 'cromatoesporas' }, { id: 'sentidosAgudizados' }, { id: 'sangreAcida' }, { id: 'carneMetamorfica' }],   // Mántifex
   '2272196183': [{ id: 'sellos' }, { id: 'relicarios' }, { id: 'escudos' }, { id: 'auspex' }],                              // Ángeles de la Muerte
 };
 

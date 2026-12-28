@@ -27,7 +27,7 @@ import { cancelMarker, placeMarkerAt } from './ops.js';
 import { openOpMenu } from './opmenu.js';
 import { effMove } from '../engine/dice.js';
 import { tieneEfecto } from '../data/teams/index.js';
-import { alMover, cargarOculto, puede, vetosRetroceder } from '../game/acciones.js';
+import { alMover, cargarOculto, costeAccion, puede, vetosRetroceder } from '../game/acciones.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { ganchos } from './saurios-plan.js';
 import { guardianTrasCarga } from './saurios-combate.js';
@@ -37,6 +37,9 @@ import { alReiniciarGestos } from './gestos.js';
 import { pagarPaso, puedePaso } from './caballeros.js';
 import { decisionAbierta } from './tirada.js';   // con una decisión de tirada a la espera, la mesa solo se mira
 import { alcanceHooks } from './alcance.js';
+import { barraBajoTierra, botonesMX, tocarBajoTierra } from './mantifex-mapa.js';
+import { trasMoverEnemigo } from './mantifex.js';
+import { esMX } from '../game/mantifex.js';
 import { alcanceVuelo, anotarCarga, cobrar, conectarMuros, esAlado, formasDePago, pagoCarga, trasMover } from './vespid.js';
 
 /* ---------- Recolocación libre (Formaciones Eterna y Acechadora de los Saurios de Lustria) ----------
@@ -76,7 +79,7 @@ function planLibre(d, gx, gy, gl) {
     : rc.cargar ? (d.foes.length ? (rc.valida ? rc.valida(aqui, op) : null) : "chargeNoFoe")
     : d.foes.length ? "libreEnZona"
     : rc.lejos && OPS.some(o => o.alive && o.team !== op.team && o.deployed !== false && opGap(aqui, o) <= rc.lejos + 1e-9) ? "libreCerca"
-    : rc.valida ? rc.valida(aqui, op) : null;
+    : rc.valida ? rc.valida(aqui, op, d.goalZ) : null;
   d.valid = !d.why;
   renderOverlay();
 }
@@ -248,7 +251,7 @@ const measuring = () => T.mover.medida(RULES.increment);
 // pointerdown on a token: arm a drag (it activates once the pointer moves a little)
 export function armDrag(op, ev, from3d = false) {
   if (decisionAbierta()) return false;
-  if (!op || !op.alive || state.mode === "ruler" || state.mode === "target" || state.mode === "canoptico" || despliegueActivo()) return false;   // canoptico: tocar la mesa (nodos), aunque sea sobre un agente
+  if (!op || !op.alive || op.bajoTierra || state.mode === "ruler" || state.mode === "target" || state.mode === "canoptico" || despliegueActivo()) return false;   // canoptico: tocar la mesa (nodos), aunque sea sobre un agente
   if (ev.pointerType === "touch") return false;   // con el dedo no se arrastra: se toca la ficha y luego el destino (tocarDestino)
   if (state.recolocar && state.recolocar.id !== op.id) cancelarRecolocar();
   state.drag = {op, sx: op.x, sy: op.y, cx0: ev.clientX, cy0: ev.clientY, pid: ev.pointerId, from3d,
@@ -408,6 +411,7 @@ export function tocarDestino(x, y, capa) {
   if (state.recolocar && !state.mode && !despliegueActivo()) return tocarRecolocar(x, y, capa);
   const op = state.sel;
   if (!op || !op.alive || state.mode || despliegueActivo() || state.recolocar) return false;
+  if (op.bajoTierra) return tocarBajoTierra(op, x, y);   // Mántifex bajo tierra: por dónde sale
   const prev = state.drag && state.drag.toque ? state.drag : null;
   if (prev && prev.op === op && dist(x, y, prev.lx, prev.ly) <= 1.0) {   // segundo toque en el mismo sitio: confirma
     if (confirmarDestino()) { state.suppressClick = true; setTimeout(() => { state.suppressClick = false; }, 400); }
@@ -512,7 +516,7 @@ function landDrag(d) {
     logLine(T.orden.pasaATrabarse(d.op.name));
   }
   const libre = (d.p1.type === "dash" && d.op.gratisCorrer && !chained) || (d.p1.type === "charge" && d.op.gratisCargar && !chained);   // Plan caprichoso, Predisposición homicida
-  if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA
+  if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" && esMX(d.op) ? costeAccion(d.op, "fallBack") : d.p1.type === "fallBack" || chained ? 2 : 1;   // Retroceder cuesta 2 PA (Evasión serpenteante de los Mántifex: 1)
   if (d.vuelo && d.paso) { state.volar = null; logLine(pagarPaso(d.op)); }   // Paso disforme: 1 PPC
   else if (d.vuelo && esAlado(d.op)) logLine(T.vespid.vuela(d.op.name));
   else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
@@ -551,6 +555,7 @@ function landDrag(d) {
   renderAll();
   pisarMina(d.op, d.vuelo && esAlado(d.op) ? d.path.slice(-1) : d.path);   // Minas del equipo universal (volando, solo donde cae)
   for (const f of alMover) f(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type], primera);   // Venimos a por vosotros
+  trasMoverEnemigo(d.op, chained ? d.total - d.primAllow : d.total);   // Emboscada subterránea de la Guadaña trémula (Mántifex)
   if (charged) guardianTrasCarga(d.op);      // Guardián inquebrantable (Saurios de Lustria): reacción de un amigo cercano
 }
 
@@ -563,7 +568,7 @@ export function clickOp(oid) {
   // tocar a un rival lo marca como blanco solo si el elegido es tuyo y puede actuar: con un agente de la computadora (o sin
   // turno) elegido, se elige al que tocas
   if (state.sel && o.team !== state.sel.team && mayControl(state.sel) && !esDeLaIA(state.sel.team) && !porQueNoActua(state.sel)
-      && (state.mode === "target" || state.mode === null)) {
+      && (state.mode === "target" || state.mode === null) && !o.bajoTierra) {
     state.target = o; refreshSight(); renderAll();
     if (state.mode === "target") hint(T.seleccion.evaluado);
     return;
@@ -572,6 +577,9 @@ export function clickOp(oid) {
   hint(T.seleccion.elegido(o.name, !!RULES.orders));
   renderAll();
 }
+
+accionesHooks.extra.push(botonesMX);
+accionesHooks.elegir = id => clickOp(id);
 
 // Open an operative's right-click menu. A long press arms a drag first: drop it.
 export function opMenuAt(op, ev) {

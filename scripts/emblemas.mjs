@@ -125,6 +125,17 @@ E.av = [
   ...espejo('rojo', [[30, 22], [24, 20], [25.5, 15.5], [30, 18]]),
 ];
 
+// Mántifex: cresta de quitina con guadañas que se cierran, fauces de agujas y ojos que brillan, saliendo de la tierra
+E.mx = [
+  circ('abismo', 32, 32, 29),
+  ...espejo('hueso', [[27, 34], [12, 26], [5, 12], [8, 7], [13, 19], [28, 28]]), ...espejo('hueso', [[27, 40], [10, 40], [3, 30], [5, 25], [13, 34], [28, 34]]),
+  ...espejo('rosa', [[31, 4], [24, 9], [20, 20], [22, 33], [27, 42], [31, 45]]),
+  ...espejo('abismo', [[31, 8], [28, 12], [27, 22], [31, 26]]),
+  ...espejo('rojo', [[29, 29], [23, 25], [23, 28], [28, 32]]),
+  ...espejo('hueso', [[31, 36], [28, 35], [29, 44]]), ...espejo('hueso', [[27, 36], [24.5, 35], [26, 42]]),
+  ...espejo('piedra', [[31, 50], [20, 47], [8, 52], [14, 58], [31, 61]]),
+];
+
 fs.mkdirSync(SALIDA, { recursive: true });
 let semilla = 11;
 for (const [k, formas] of Object.entries(E)) {

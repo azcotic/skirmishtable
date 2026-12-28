@@ -86,6 +86,8 @@ const plantaDe = o => { const l = o.z ? layerAt(o.x, o.y, o.z) : 0; return l ? L
 // cell by cell, so a nooked operative gets cover from the actual wall beside it, not a
 // whole building.
 export function sightAnalysis(a, b) {
+  // un agente bajo tierra (Mántifex) no está en la mesa: ni ve ni se le ve
+  if (b.bajoTierra || a.bajoTierra || (a.op && a.op.bajoTierra && a.x < -20)) return {visible: false, gap: 99, coverBy: null, obscBy: null, hardCover: false, from: [a.x, a.y], clearLine: null};
   const rA = opR(a), rB = opR(b);
   const aPts = perimeterPts(a, 16, rA - INSET), bPts = perimeterPts(b, 24, rB - INSET);
   const gap = opGap(a, b), half = GRES / 2, nx = G.nx;

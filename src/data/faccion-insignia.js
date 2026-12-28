@@ -17,6 +17,7 @@ export const FACCION_INSIGNIA = {
   "2591533422": "Grey Knight Justicar (Nemesis force sword)",   // Caballeros Grises
   "3592724257": "Geomancer",                 // Círculo Canóptico
   "3356062570": "Vespid Strain Leader",      // Aguijones Alados Véspid
+  "3499872484": "Ravener Prime",             // Mántifex
 };
 /**
  * Giro extra (grados) sobre el frente que se adivina solo (frenteAuto, por dónde pesan mochila y capa) cuando la

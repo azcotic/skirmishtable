@@ -16,6 +16,9 @@ import { dist, gap3, opR } from './geometry.js';
 //  (Arrancadle la piel del Robapieles)
 export const aplExtraObjetivo = [];
 export const excluidoDeObjetivos = [];
+// ajusteAplTotal: (bando, sus agentes que disputan el marcador) => lo que cambia el LPA total de ese bando en él (Cresta neurodepredadora)
+export const ajusteAplTotal = [];
+export const totalApl = (apl, quienes) => apl.map((n, s) => quienes[s].length ? Math.max(0, n + ajusteAplTotal.reduce((a, f) => a + (f(s, quienes[s]) || 0), 0)) : n);
 // enRangoMision: (agente, objetivo) => true si, para las acciones de misión, el agente cuenta como en su zona de control aunque
 //  no lo esté (Control de nodo de obeliscos del Geomante: mide desde uno de sus nodos)
 export const enRangoMision = [];
@@ -29,13 +32,15 @@ export const enRangoDe = (op, obj, x = op.x, y = op.y) =>
 
 // Para un objetivo: { apl: [LPA del bando 0, LPA del bando 1], controla: 0 | 1 | null }
 export function controlDe(obj, ops = OPS, mover = null) {
-  const apl = [0, 0];
+  let apl = [0, 0];
+  const quienes = [[], []];
   for (const o of ops) {
     if (!o.alive || o.deployed === false) continue;
     const m = mover && mover.id === o.id ? { ...o, ...mover } : o;
     if (excluidoDeObjetivos.some(f => f(m))) continue;
-    if (enRangoDe(m, obj, m.x, m.y)) apl[o.team] += (m.apl || 0) + aplExtraObjetivo.reduce((s, f) => s + (f(m) || 0), 0);
+    if (enRangoDe(m, obj, m.x, m.y)) { quienes[o.team].push(m); apl[o.team] += (m.apl || 0) + aplExtraObjetivo.reduce((s, f) => s + (f(m) || 0), 0); }
   }
+  apl = totalApl(apl, quienes);
   let controla = apl[0] > apl[1] ? 0 : apl[1] > apl[0] ? 1 : null;
   for (const f of controlForzado) { const c = f(obj, apl, ops); if (c !== undefined) { controla = c; break; } }
   return { apl, controla };

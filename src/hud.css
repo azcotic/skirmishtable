@@ -250,6 +250,10 @@ body { overflow: hidden; overscroll-behavior: none; }
 /* órdenes: el color de la orden */
 .mando .accion.engage .ac-ico { color: var(--ord-trabarse); } .mando .accion.conceal .ac-ico { color: var(--ord-ocultarse); }
 .mando .accion.mision { color: var(--h-oro-claro); }
+/* los Mántifex bajo tierra (src/ui/mantifex-mapa.js): su cara en la barra cuando no hay nadie elegido */
+.mando .accion.bajo-carta { min-width: 56px; } .mando .accion.bajo-carta .ac-ico img { width: 38px; height: 38px; margin: -4px 0 -3px; border-radius: 50%; border: 2px solid var(--eq); background: #1d0d17; object-fit: cover; }
+.mando .accion.bajo-carta.usado .ac-ico { filter: grayscale(.9) brightness(.65); }
+.mando .acciones.especial .dp-bajo { flex-direction: column; gap: 6px; padding: 5px; } .dp-bajo svg { width: 34px; height: 34px; color: #e08abb; } .dp-bajo b { font: 800 13px/1 "Big Shoulders", sans-serif; text-align: center; }
 .mando .accion.revertir .ac-ico { color: #f08a6b; }
 /* FIN: el botón grande, siempre a la vista al final de la barra */
 .mando .acciones .accion.fin { flex: none; width: calc(var(--h-btn) + 14px); margin-left: auto;

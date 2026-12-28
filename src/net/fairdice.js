@@ -153,6 +153,21 @@ export function applyRoll(what, s, st, die, touched, sides) {
     touched.add(op.id);
     return null;
   }
+  if (what.k === "mantifex") {           // Mántifex: Carne metamórfica (recupera 1D3) y ficha de Veneno (1D3) al activarse
+    const op = st.ops.find(o => o.id === what.at);
+    if (!op || op.team !== s || !op.alive || (what.veneno && op.venenoMX !== 0 && op.venenoMX !== 1)) return "poison for an operative that has none";
+    if (what.carne) op.wounds = Math.min(op.maxW, op.wounds + Math.ceil(die() / 2));
+    if (what.veneno) danarAgente(op, Math.ceil(die() / 2), die);
+    touched.add(op.id);
+    return null;
+  }
+  if (what.k === "embestidaMX") {        // Embestida tóxica (Garravil): 1D3+2 a un enemigo
+    const a = st.ops.find(o => o.id === what.by), b = st.ops.find(o => o.id === what.at);
+    if (!a || !b || a.team !== s || b.team === s || a.kind !== "mx.garravil" || !a.alive || !b.alive) return "a lunge that can't happen";
+    danarAgente(b, Math.ceil(die() / 2) + 2, die);
+    touched.add(b.id);
+    return null;
+  }
   if (what.k === "venenoPlaga") {        // Veneno de los Marines de Plaga: 1 de daño al activarse
     const op = st.ops.find(o => o.id === what.at);
     if (!op || op.team !== s || !op.alive || !(tieneVeneno(op) || what.vent)) return "poison for an operative that has none";

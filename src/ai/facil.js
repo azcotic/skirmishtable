@@ -58,6 +58,8 @@ export const PESOS = {
 export const ajusteBlanco = [];
 export const ajusteCarga = [];
 export const vuelanSiempre = [];
+// Agentes que se piensan aparte (los Mántifex bajo tierra: src/ui/mantifex-ia.js): (op, ctx) => [planes] | null
+export const planesPropios = [];
 // un arma Pesada no dispara tras Reposicionarse (salvo «solo Reposicionarse»)
 const pesadaMovida = (op, w, x, y) => dist(op.x, op.y, x, y) > 0.05 && (w.rules || []).some(r => r.startsWith("Heavy") && r !== "Heavy (Reposition only)");
 export const armaVetada = [];     // (op, clave del arma, x, y) => true si desde (x, y) no puede usarla (Pesada, tras Reposicionarse)
@@ -127,7 +129,7 @@ export function mejorDisparo(op, x, y, mis = null, z = op.z || 0, memo = null) {
   const eye = { x, y, z, team: op.team, op: { ...op, x, y, z, order: "engage" } };
   if (foesNear(x, y, op.team, op.id, opR(op), z).length) return null;          // trabado: no dispara
   for (const e of OPS) {
-    if (!e.alive || e.team === op.team) continue;
+    if (!e.alive || e.team === op.team || e.bajoTierra) continue;
     const sh = z && memo ? tiroDesdePiso(memo, eye, e) : judgeShot(eye, e);
     if (!SHOT_KINDS[sh.kind].valid) continue;
     const resta = ajuste(ajusteBlanco, op, x, y, z, e);
@@ -470,7 +472,7 @@ function* planesPasos(op, rng, ctx) {
 export function corredoresDe(team) {
   const porGanar = OBJECTIVES.length ? controlDeTodos().filter(c => c.controla !== team).map(c => c.obj) : [];
   if (!porGanar.length) return new Set();
-  const vivos = OPS.filter(o => o.alive && o.team === team && o.deployed !== false);
+  const vivos = OPS.filter(o => o.alive && o.team === team && o.deployed !== false && !o.bajoTierra);
   const libres = vivos.filter(o => !objetivoControladoPor(o));   // los que ya sostienen uno, que lo sigan sosteniendo
   const cerca = o => Math.min(...porGanar.map(ob => dist(o.x, o.y, ob.x, ob.y)));
   const n = Math.min(porGanar.length + 1, Math.ceil(vivos.length / 2));
@@ -481,8 +483,10 @@ export const decidirActivacion = (team, rng = Math.random, excluir = [], mis = n
 function* decidirPasos(team, rng, excluir, mis) {
   let mejor = null;
   const corredores = corredoresDe(team), memo = nuevaMemo();
-  for (const op of OPS.filter(o => o.alive && o.team === team && o.ready && !excluir.includes(o.id)))
-    for (const p of yield* planesPasos(op, rng, { corredor: corredores.has(op.id), mis, memo })) if (!mejor || p.puntos > mejor.puntos) mejor = p;
+  for (const op of OPS.filter(o => o.alive && o.team === team && o.ready && !excluir.includes(o.id))) {
+    const propios = planesPropios.map(f => f(op, { mis, rng })).find(Boolean);
+    for (const p of propios || (yield* planesPasos(op, rng, { corredor: corredores.has(op.id), mis, memo }))) if (!mejor || p.puntos > mejor.puntos) mejor = p;
+  }
   return mejor;
 }
 

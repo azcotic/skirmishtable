@@ -93,7 +93,7 @@ let memo = {key: null, map: null};
 export function threatMap(mover) { const g = threatMapPasos(mover); let r; do r = g.next(); while (!r.done); return r.value; }
 // Lo mismo por pasos (generador): uno por enemigo, para quien necesite ceder el hilo entre medias (src/ai/facil.js)
 export function* threatMapPasos(mover) {
-  const foes = OPS.filter(o => o.alive && o.ready && o.team !== mover.team).slice(0, 31), r = opR(mover);
+  const foes = OPS.filter(o => o.alive && o.ready && o.team !== mover.team && !o.bajoTierra).slice(0, 31), r = opR(mover);
   const key = `${NAVVER}|${RULES.id}|${r}|${G && G.n}|` +
     foes.map(o => `${o.id}@${o.x.toFixed(3)},${o.y.toFixed(3)},${o.z || 0},${o.wounds},${o.apl},${opR(o)}`).join(";");
   if (memo.key === key && memo.map && memo.map.g === G) return memo.map;

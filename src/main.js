@@ -82,12 +82,14 @@ import { registrarColocaciones } from './ui/panels.js';
 import { colocacionNube } from './ui/plaga.js';
 import { colocacionMina, colocacionTormenta } from './ui/lobos.js';
 import { colocacionNodo } from './ui/canoptico.js';
+import { vigilarMX } from './ui/mantifex.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
 wireRegistro();
+antesDePintar.push(vigilarMX);        // Mántifex: el saco dorsal y la emboscada interrumpida
 antesDePintar.push(revisarOrdenes);   // la orden cambiada y no usada vuelve atrás si se activa a otro
 // el mapa 2D con textura (foto-cenital.js): se redibuja al tener la foto, y se intenta al volver del 3D con la mesa ya bajada
 const redibujarMapa = () => { buildStatic(); renderAll(); };

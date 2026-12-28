@@ -50,6 +50,9 @@ export const ICONO = {
   jugarIA: svg(`<circle cx="12" cy="12" r="9.6"/><path class="r" d="M9.6 7.4l7 4.6-7 4.6z"/>`),
   // objetivo: anillo con rombo (acciones de misión)
   mision: svg(`<circle cx="12" cy="12" r="9"/><path class="r" d="M12 6.4l5.6 5.6-5.6 5.6L6.4 12z"/>`),
+  // Mántifex (Excavar): la garra que abre la tierra hacia arriba (salir) y la espiral que se hunde (bajar)
+  emerger: svg(`<path d="M1.8 19.4c2-2.6 4.2-3.6 6-3.4M22.2 19.4c-2-2.6-4.2-3.6-6-3.4M4.4 21.8h15.2"/><path class="r" d="M12 2.2l6 7h-3.4v9.4H9.4V9.2H6z"/>`),
+  excavar: svg(`<path d="M1.8 9.4h5M17.2 9.4h5"/><path class="r" d="M12 21.8l-6-7h3.4V4.6h5.2v10.2H18z"/><path d="M3.6 13.2l2 1.4M20.4 13.2l-2 1.4"/>`),
   // alas extendidas: volar
   volar: svg(`<path class="r" d="M12 14.4c-2.6-4.4-6.6-7-10.6-7.4 1 4.2 3.6 7.4 7.4 8.6M12 14.4c2.6-4.4 6.6-7 10.6-7.4-1 4.2-3.6 7.4-7.4 8.6"/><path d="M12 14.4v4.2M5.6 11.2l3 1M18.4 11.2l-3 1"/>`),
   // calavera pequeña (adorno y bajas)

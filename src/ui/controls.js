@@ -30,6 +30,7 @@ import { RULES, RULESETS, fmtIn, setRuleset } from '../rules/index.js';
 import { mayControl, mayPlay, maySetUp, pump, requestUndo } from '../net/sync.js';
 import { restartRecording } from '../net/replayer.js';
 import { equipoNuevoPI, finUltimoDeber } from './ardides.js';
+import { finBatallaMX } from './mantifex.js';
 import { misionNuevoPI, puntuarFinDePI } from './ops.js';
 import { avisoFinPI, revelarSiFalta } from './misiones.js';
 import { inicioPuntoDeInflexion } from './saurios-plan.js';
@@ -154,11 +155,13 @@ export function wireControls() {
     const ganados = puntuarFinDePI(tray.tp);   // la operación crítica (y el modo sencillo) al terminar el PI
     if (tray.tp >= 4 || control.sinAgentes()) {
       for (const o of OPS) if (caeAlTerminar(o)) logLine(T.fellgor.furiaFinBatalla(o.name));   // Furia asesina: con ficha, quedan incapacitados
+      finBatallaMX();             // los Mántifex que siguen bajo tierra quedan incapacitados
       logLine(tray.tp >= 4 ? T.partida.finBatalla : T.fin.aniquilado(tray.tp)); control.alFinBatalla(tray.tp >= 4 ? "pi" : "aniquilado"); return; }
     finUltimoDeber();             // Solo en la muerte termina el deber (Caballeros Grises)
     tray.tp += 1; delete tray.impulso; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
     OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.gratisDisparar; delete o.gratisCargar; delete o.gratisCombatir; delete o.contundente; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
     OPS.forEach(o => { delete o.raudo; delete o.ocelos; });   // Aguijones Alados Véspid
+    OPS.forEach(o => { delete o.excavo; delete o.evasion; delete o.golpeCav; }); tray.emboscada = null; tray.emboscadaDebe = null;   // Mántifex
     reiniciarArpon(OPS);          // Arpón de los Orkomandos: una vez por punto de inflexión
     if ((tray.marcadores || []).some(m => m.tipo === 'nube')) logLine(T.plaga.nubeSeVa);   // Nube de moscas: se retira al empezar la siguiente fase de estrategia
     if ((tray.marcadores || []).some(m => m.tipo === 'humo')) logLine(T.granadas.humoDura);

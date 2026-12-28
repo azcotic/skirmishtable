@@ -11,6 +11,7 @@ import { T } from '../i18n/es.js';
 import { TEAMNAME } from '../config.js';
 import { KINDS, OPS } from '../engine/world.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
+import { interrumpeMX } from '../game/mantifex.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { turnoDeActivacion } from '../game/acciones.js';
 import { options } from './options.js';
@@ -26,11 +27,14 @@ const queEs = op => (KINDS[op.kind] && KINDS[op.kind].nombre) || op.name;
 export const alternasObligatorias = () => options.activaciones !== "libres";
 
 // el agente que está en plena activación (ya actuó y aún no terminó), o null
-export const enActivacion = () => OPS.find(o => o.alive && o.ready && ((o.used && o.used.length) || o.ap < o.apl)) || null;
+// (la Guadaña trémula de los Mántifex que interrumpe a otro manda mientras dure su emboscada)
+export const enActivacion = () => interrumpeMX() || OPS.find(o => o.alive && o.ready && ((o.used && o.used.length) || o.ap < o.apl)) || null;
 
 // a qué bando le toca activar (0, 1, o null si todos están usados)
 const enGrupo = () => OPS.find(o => o.alive && o.ready && o.grupo) || null;   // Rebaño mutante: dos agentes activan a la vez
 export const bandoEnTurno = () => {
+  const i = interrumpeMX();
+  if (i) return i.team;
   const g = enGrupo();
   if (g) return g.team;
   const a = enActivacion();
@@ -43,6 +47,8 @@ export function porQueNoActua(op) {
   if (op.ready && vocogritoBloquea(op)) return T.nemesis.vocoBloqueado(`${op.id} ${queEs(op)}`);   // Vocogrito (Garra Némesis)
   if (esDeLaIA(op.team) && !control.jugando) return T.ia.esDeLaIA;      // contra la computadora
   if (!alternasObligatorias() || despliegueActivo() || !op.ready) return null;
+  const i = interrumpeMX();
+  if (i) return i === op ? null : T.turno.terminaPrimero(`${i.id} ${queEs(i)}`);
   const g = enGrupo();
   if (g) return op.grupo === g.grupo ? null : T.turno.terminaPrimero(`${g.id} ${queEs(g)}`);
   const a = enActivacion();

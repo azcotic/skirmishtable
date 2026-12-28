@@ -21,6 +21,10 @@ import { conectarKommandos, noParezActivo, textoPasosK } from './kommandos.js';
 import { cobrar, colocacionLluvia, comprobarNeutrones, conectarVespid, etiquetasVespid, finDisparo, pagoDisparo, ponerLluvia, queDisparo, repeticionComunion,
   sinPuntosDisparo, trasDisparoVespid, usarUnicaVespid } from './vespid.js';
 import { esVespid } from '../game/vespid.js';
+import { anotarAtaqueMX, cancelaEmboscada, comprobarMX, conectarMantifex, debeTurnoMX, equilibradaDespues, etiquetasMX, finActivacionMX, finDisparoMX, motivoOtroMX,
+  relanzoEmergencia, trasCombateMX, trasDisparoMX, usarUnicaMX } from './mantifex.js';
+import { colocacionSalida, colocacionTunel, empezarSalida } from './mantifex-mapa.js';
+import { crestaCerca, esMX } from '../game/mantifex.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { conectarCaballeros, etiquetasCG, usarUnicaCG, ofrecerMaestria } from './caballeros.js';
 import { esCG } from '../game/caballeros.js';
@@ -45,6 +49,7 @@ import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurio
 import { UNICAS, objetivosUnica, paUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
 import { botonMision, ordenarMision, usarAccionMision } from './misiones.js';
 import { accionesDe } from './misionjuego.js';
+import { misionActual } from './ops.js';
 import { elegirOpcion } from './tirada.js';
 import { finUltimoDeber, aplicarSellos, auspexVale, automataSinHechicero, ven, quitarPrestadas, conectarRegistro, conectarArdides, dadosGuardados, gastarDestino, gastarHabilidad, habilidadDisponible, opcionesSigilosos, sostenerUltimoDeber } from './ardides.js';
 import { acechadora, ganchos, garraSolar } from './saurios-plan.js';
@@ -119,6 +124,11 @@ async function repetirPorArma(op, roll, hit, w, die, fijos = null) {
   roll.repetidos = is;
   logLine(T.relanzo.log(op.name, T.relanzo.nombre[p.regla], is.map(i => previos[i]).join(" "), is.map(i => roll.dice[i]).join(" ")), true);
   await celebrarRelanzo({ titulo: T.relanzo.nombre[p.regla], quien: op.name, antes: previos, dados: roll.dice, cuales: is, exito: v => v !== 1 && (v >= cd || v >= hit), critico: v => v !== 1 && v >= cd });
+  if (equilibradaDespues(op, p.regla, w)) {   // Muerte desde abajo (Mántifex): Incesante y, además, Equilibrada (un dado no repetido)
+    roll.porRepetir = { regla: "Balanced", puede: roll.dice.map((v, i) => !is.includes(i) && (v === 1 || (v < cd && v < hit))) };
+    await repetirPorArma(op, roll, hit, w, die, fijos);
+    delete roll.porRepetir;
+  }
   return true;
 }
 // ¿alguien tiene dados guardados con El destino es mi arma? Entonces las repeticiones del arma de la computadora esperan a que se usen
@@ -193,6 +203,9 @@ conectarVespid(tray, { registro: logLine, redibujar: () => renderAll(), hint: m 
   asentado: () => asentado(), rollFor, rolled: (n, done) => rolled(n, done), fairNote, enLinea: () => online(), controla: o => mayControl(o), pasarTurno: t => pasarTurno(t),
   quemar: async (a, w, lista, regla) => { await disparosSecundarios(a, { w, at: "antorcha", sinPrincipal: true }, lista.map(o => ({ id: o.id, acc: 0, obsc: false, cover: false })), false, regla); await revisarFinal(); },
   unica: (o, id) => ordenarMision(o, id), accionesMision: o => accionesDe(o) });
+conectarMantifex(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), snapshot: () => snapshot(), enLinea: () => online(), controla: o => mayControl(o), ventana: (m, c) => ventanaArdides(m, c),   // Mántifex
+  asentado: () => asentado(), pasarTurno: t => pasarTurno(t), revisar: () => revisarFinal(), terminar: o => endActivation(o), luchar: o => doFight(o), rollFor, rolled: (n, done) => rolled(n, done), fairNote,
+  mision: () => misionActual(), empezarSalida: o => empezarSalida(o), usarUnica: (o, id) => usarUnica(o, id) });
 conectarCombateSL({ registro: t => logLine(t), luchar: o => doFight(o), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online() });
 export const undoStack = [];
 // other modules' state that undo restores too ({get, set}; the ops & score panel)
@@ -267,7 +280,7 @@ function revisarFinal() {
     sostenerUltimoDeber();   // Solo en la muerte termina el deber (Caballeros Grises)
     for (let sq = OPS.find(debeBum); sq; sq = OPS.find(debeBum)) await bum(sq);   // ¡Bum! (Garrapato Bomba)
     for (const op of aturdidosNoParez()) await ventanaArdides('cambioLPA', { op });   // No te parez (Orkomandos)
-    for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor || esCG(op)) && !op.finalOfrecido) {
+    for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor || esCG(op) || esMX(op)) && !op.finalOfrecido) {
       op.finalOfrecido = true;
       await ventanaArdides('incapacitado', { op });
     }
@@ -368,12 +381,16 @@ async function secuenciaDisparo(what, a, b, die) {
   await ventanaArdides('antesDefensa', { a, b, w, what, atk, hit, die });     // Sello del Caos (Expoliagores Impíos)
   if (what.sello) w = sinUnaPenetracion(w);
   r = resolverDisparo(what, w, hit, atk, b, die);
+  // Emergencia entrelazada (Mántifex): el defensor ve sus dados y elige cuáles repite
+  if (esMX(b)) conDefensa();
+  const emergencia = esMX(b) ? await relanzoEmergencia(b, [...r.dfn.dice], die) : null;
+  if (emergencia) r = resolverDisparo(what, w, hit, atk, b, die, emergencia.dados, r.hotDado);
   // lo que sacó el atacante y cuánto cambiaría el daño si la repetición sale bien
   const siNormal = r.dev + bloquear(r.atkN, r.atkC, r.dfn.norm + 1, r.dfn.crit, w.dmgN, w.dmgC).dmg;
   const siCritico = r.dev + bloquear(r.atkN, r.atkC, r.dfn.norm, r.dfn.crit + 1, w.dmgN, w.dmgC).dmg;
   const ctxDfn = T.repeticion.ctxDefensa(a.name, r.atkC, w.dmgC, r.atkN, w.dmgN, r.dev, r.dmg, siNormal, siCritico);
   const dfn = [...r.dfn.dice];
-  if (dfn.length && await repeticionDeMando(b.team, dfn, v => v === 6 || (v !== 1 && v >= effSave(b)), die, T.repeticion.defensa, b.name, ctxDfn, siCritico === r.dmg))
+  if (dfn.length && !crestaCerca(b) && await repeticionDeMando(b.team, dfn, v => v === 6 || (v !== 1 && v >= effSave(b)), die, T.repeticion.defensa, b.name, ctxDfn, siCritico === r.dmg, emergencia && emergencia.repetidos))
     r = resolverDisparo(what, w, hit, atk, b, die, dfn, r.hotDado);
   conDefensa();
   // Fisiología transhumana: tras la defensa, un éxito normal se guarda como crítico
@@ -426,7 +443,7 @@ async function disparosSecundarios(a, what, lista, caido = false, regla = "") {
         let line = (reanimador ? T.canoptico.logReanimar(reanimador.name, b.name) + ' ' : '') + `${what.sinPrincipal ? "" : T.disparo.secundario + " "}` + T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
         if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; if (a.team !== b.team) alIncapacitar(a, b); }
         else if (isInjured(b)) line += T.heridas.lesionado;
-        line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die) + trasDisparoCC(a, b, r, die) + trasDisparoVespid(a, b, r);
+        line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die) + trasDisparoCC(a, b, r, die) + trasDisparoVespid(a, b, r) + trasDisparoMX(a, b, r);
         const escena = escenaDisparo(a, b, r, what, vidaAntes, line, T.escenaCombate.blanco(k + desde, total, regla));
         logLine(line + fairNote(n), r.dmg > 0, !escena);
         rolled(n, done);
@@ -458,6 +475,7 @@ function razonNoDisparar() {
   const no = cannotShoot(selEye());
   if (no) return T.disparo.noPuedeLog(a.name, noShootWhy(no));
   if (blancoFueraDeZona(a, state.target, OPS)) return T.fellgor.contundenteFuera(state.target.name);   // Ataque contundente
+  if (motivoOtroMX(a, state.target)) return motivoOtroMX(a, state.target);   // Emboscada subterránea (Mántifex)
   const shot = state.lastShot;
   if (shot) w = armaConAvistar(a, w, shot);   // Avistar la presa
   if (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot))) return T.disparo.noValido(state.target.name, shot ? shotWhy(shot) : T.disparo.sinBlanco);
@@ -476,6 +494,7 @@ function razonNoCombatir() {
   if (!a) return null;
   if (!state.target) return T.combate.eligeBlanco;
   if (!alcanzaCombate(a, state.target)) return T.combate.fueraDeZona(CTRL);
+  if (motivoOtroMX(a, state.target)) return motivoOtroMX(a, state.target);
   const pr = puede(a, "fight", OPS);
   if (!pr.ok) return T.reglas.noPuede(T.reglas.accion.fight, T.reglas.motivo[pr.motivo] || pr.motivo);
   return null;
@@ -505,6 +524,7 @@ export async function doShoot() {
   const no = auto ? null : cannotShoot(selEye());
   if (no) { explicar(T.disparo.noPuedeLog(state.sel.name, noShootWhy(no))); return; }
   if (!auto && blancoFueraDeZona(state.sel, state.target, OPS)) { explicar(T.fellgor.contundenteFuera(state.target.name)); return; }   // Ataque contundente
+  if (motivoOtroMX(state.sel, state.target)) { explicar(motivoOtroMX(state.sel, state.target)); return; }   // Emboscada subterránea (Mántifex)
   if (!auto) refreshSight();             // judge it as things stand now, not when targeted
   let shot = auto ? { kind: "clear", accurate: 0, obscured: false, save: false, range: 0 } : state.lastShot;
   if (shot && !auto) w = usarAvistar(state.sel, w, shot);   // Avistar la presa: Alcance 6″ y Buscadora si así el blanco es válido
@@ -582,6 +602,7 @@ export async function doShoot() {
     line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die);     // Devastadora con distancia, Aturdidora
     if (reanimador) line += T.canoptico.logReanimar(reanimador.name, b.name);
     line += trasDisparoVespid(a, b, r);   // Aguijones Alados Véspid: Fragmento de neutrones
+    line += trasDisparoMX(a, b, r); anotarAtaqueMX(a, b);   // Mántifex: Veneno; Emboscada subterránea
     line += trasDisparoCC(a, b, r, die);  // Círculo Canóptico: Destierro dimensional, Defensa agresiva, Cambiafases
     const escena = escenaDisparo(a, b, r, what, vidaAntes, line, secundarios.length ? T.escenaCombate.blanco(1, secundarios.length + 1, reglaArea(w)) : "");
     logLine(line + fairNote(n), r.dmg > 0, !escena);   // también en un aviso en pantalla (si no hay escena de combate)
@@ -591,6 +612,7 @@ export async function doShoot() {
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
     finDisparo(a);                        // Ocelos termina con la acción
+    finDisparoMX(a, what.w);              // Saco dorsal distendido (Mántifex): se vacía
     await ponerLluvia(a, b, r.w);         // Bombardeo de neutrones (Bombaceleste)
     // Ardides al terminar el Disparo (Escurridizos): solo fuera de línea
     if (!online() && a.alive && b.alive) { await ventanaArdides('trasAtaque', { a, b, w: r.w, r, what }); renderAll(); }
@@ -620,6 +642,7 @@ export function doFight(opts = {}) {
   }
   const gap = opGap(A, B);
   if (gap > CTRL && !opts.esclavo && !alcanzaCombate(A, B)) { explicar(T.combate.fueraDeZona(CTRL)); return; }
+  if (motivoOtroMX(A, B)) { explicar(motivoOtroMX(A, B)); return; }   // Emboscada subterránea (Mántifex)
   // ya combatió todas las veces que puede (dos, si es Astartes) o no le quedan PA
   const pr = gratis ? { ok: true } : puede(A, "fight", OPS);
   if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra"].includes(pr.motivo)) {
@@ -739,6 +762,7 @@ export function doFight(opts = {}) {
     line += textoPasos(r.pasos, a, b) + textoPasosK(r.pasos, a, b);   // Mordisco, Semilla de renacimiento y Ez lo mejor ke zabez hazer?
     line += textoPasosFellgor(r.pasos, a, b) + textoPasosL(r.pasos, a, b);   // Luchadores salvajes   // Furia asesina y Cazacabezas
     line += trasCombateCC(a, b, die);           // Defensa agresiva (Círculo Canóptico)
+    line += trasCombateMX(a, b, r); anotarAtaqueMX(a, b);   // Mántifex: Veneno, Machacar y Sangre ácida; Emboscada subterránea
     sincronizarFuria(a); sincronizarFuria(b);
     a.danoHecho = (a.danoHecho || 0) + Math.max(0, vidaAntes[1] - b.wounds); b.danoHecho = (b.danoHecho || 0) + Math.max(0, vidaAntes[0] - a.wounds);
     const datos = { tipo: "fight", a, b, atq: { dice: r.ra.dice, hit: r.hitA }, def: { dice: r.rb.dice, hit: r.hitB }, antes: vidaAntes, armas: [r.wa && r.wa.name, r.wb && r.wb.name],
@@ -886,6 +910,7 @@ export function renderCard() {
   comprobarVeneno();
   comprobarVenenoPlaga();                 // ¿alguien con terrotoxinas acaba de empezar su activación?
   comprobarNeutrones();                   // Fragmento y Lluvia de neutrones (Aguijones Alados Véspid)
+  comprobarMX();                          // Veneno y Carne metamórfica (Mántifex)
   comprobarAtaud();                       // Ataúd de nanoescarabajos (Círculo Canóptico)
   comprobarInicio();                 // ¿ardides al empezar la activación?
   const c = document.getElementById("opcard");
@@ -901,7 +926,7 @@ export function renderCard() {
   c.innerHTML = `
     <div class="opcabeza">${retratoHtml(state.sel)}
     <div class="opname" style="color:${TEAMCOL_LT[state.sel.team]}">${state.sel.id} · ${state.sel.name} ${KINDS[state.sel.kind] && KINDS[state.sel.kind].comando ? (KINDS[state.sel.kind].lider ? `<span class="tag">${T.fichaDatos.lider}</span>` : "") : `<span class="tag">${T.tipos[state.sel.kind] || state.sel.kind}</span>`}
-      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasVespid(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
+      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasVespid(state.sel)}${etiquetasMX(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
     <div class="stats">
       <div><div class="v">${state.sel.apl}</div><div class="k">${T.ficha.stat.lpa}</div></div>
       <div><div class="v">${pulg(RULES.moves.primary.allow(state.sel))}</div><div class="k">${T.ficha.stat.mov}</div></div>
@@ -1170,6 +1195,7 @@ const motivoBrecha = (x, y) => {
 export function registrarColocaciones() {
   const pa = id => () => { const op = OPS.find(o => o.id === (humoPend || ganchoPend || brechaPend)); return op ? T.colocar.pa(paUnica(op, id)) : ""; };
   registrarColocacion("humo", { tipo: "humo", nombre: () => T.unicas.granadaHumo.nombre, coste: pa("granadaHumo"), valida: motivoHumo, alcance: () => { const op = OPS.find(o => o.id === humoPend); return op && { x: op.x, y: op.y, r: opR(op) + 6 }; }, hacer: colocarHumo, volver: cancelMode });
+  registrarColocacion("salidaMX", colocacionSalida); registrarColocacion("tunelMX", colocacionTunel);   // Mántifex: salir del túnel y marcadores de Túnel
   registrarColocacion("lluvia", colocacionLluvia);   // Bombardeo de neutrones (Aguijones Alados Véspid)
   registrarColocacion("gancho", { tipo: "brecha", nombre: () => T.unicas.ganchoPaTrepar.nombre, coste: pa("ganchoPaTrepar"), valida: motivoGancho, hacer: colocarGancho, volver: cancelMode });
   registrarColocacion("brecha", { tipo: "brecha", nombre: () => T.unicas.abrirBrecha.nombre, coste: pa("abrirBrecha"), valida: motivoBrecha, hacer: colocarBrecha, volver: cancelMode });
@@ -1329,6 +1355,11 @@ async function usarUnica(op, id) {
   if (UNICAS[id].vespid) {           // Aguijones Alados Véspid: Casco de comunión, Guía aérea, Asalto con antorcha celeste, Ocelos, Vuelo raudo
     usandoUnica = true;
     try { await usarUnicaVespid(op, id); } finally { usandoUnica = false; }
+    return;
+  }
+  if (UNICAS[id].mantifex) {         // Mántifex: Excavar, Embestida tóxica, Saco dorsal distendido y Evasión serpenteante
+    usandoUnica = true;
+    try { await usarUnicaMX(op, id); } finally { usandoUnica = false; }
     return;
   }
   if (UNICAS[id].cg) {               // Caballeros Grises: poderes colectivos y acciones psíquicas (gastan PPC)
@@ -1522,7 +1553,9 @@ function comprobarInicio() {
 }
 function terminarActivacion(op) {
   if (!op || !op.alive || !op.ready) return;
-  ultimoBando = op.team;
+  if (cancelaEmboscada(op)) { cancelMode(); renderAll(); hint(pistaDeTurno() || ""); return; }   // Emboscada subterránea (Mántifex) sin atacar: como si nada
+  ultimoBando = debeTurnoMX(op) ? 1 - op.team : op.team;   // interrumpido por una emboscada: le vuelve a tocar a su bando
+  finActivacionMX(op);
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion) finUltimoDeber(op.team);   // Solo en la muerte termina el deber: al terminar la siguiente activación de su bando
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
@@ -1569,7 +1602,7 @@ export function undoActivation(op) {
   if (!canUndoActivation(op) || !mayControl(op)) return;
   const st = actStart.get(op.id), here = st && st.tp === tray.tp;
   snapshot();
-  if (here) { op.x = st.x; op.y = st.y; op.z = st.z; if (RULES.orders) op.order = st.order; }
+  if (here) { op.x = st.x; op.y = st.y; op.z = st.z; if (RULES.orders) op.order = st.order; if (op.x < -20) op.bajoTierra = true; else delete op.bajoTierra; delete op.excavo; }
   op.ready = true; op.ap = op.apl; op.used = []; op.disparadas = [];
   if (state.sel === op) state.moveType = "reposition";
   logLine(T.activacion.deshecha(op.name, here));

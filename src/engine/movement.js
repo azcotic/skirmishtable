@@ -775,6 +775,8 @@ const routeIn = (z, sx, sy, gx, gy, lo, hi, cap, sl, gl) => withZones(z, () => {
 // straightened; arguments as findPath. charge = the move is a Charge. Control ranges
 // are kept per layer: an enemy on an upper floor doesn't fence off the table beneath it.
 // sinZonas: the route may cross enemy control ranges (Torbellino de cuchillas); where it ends is the caller's business.
+// Reglas por las que quien Carga estando trabado puede salir de la zona de control en la que empieza (Evasión serpenteante): (op) => true
+export const saleCargando = [];
 export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false) {
   const sx = op.x, sy = op.y, R = NAV_R, sl = opLayer(op);
   if (gl === undefined) gl = sl;
@@ -783,7 +785,7 @@ export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false)
   const reach = o => R + opR(o) + CTRL;                           // centre distance of "within control range"
   const within = (o, x, y, l) => opLayer(o) === l && dist(x, y, o.x, o.y) <= reach(o) + 1e-9;
   const startIn = foes.filter(o => within(o, sx, sy, sl));
-  if (charge && startIn.length) {
+  if (charge && startIn.length && !saleCargando.some(f => f(op))) {
     const T = startIn.find(o => within(o, gx, gy, gl)) || startIn[0];
     return routeIn(insideOf(T), sx, sy, gx, gy, lo, hi, cap, sl, gl);
   }

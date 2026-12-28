@@ -5,7 +5,8 @@
  * Cada cosa que se coloca registra su modo (state.mode) con registrarColocacion:
  *   tipo: marcador que se dibuja (src/game/marcadores.js), o función; nombre(): cómo se llama
  *   valida(x, y): null, o el motivo por el que ahí no se puede
- *   alcance(): círculo { x, y, r } donde se puede (opcional)
+ *   alcance(): círculo { x, y, r } donde se puede (opcional); zonas(): cuadros [x, y, ancho, alto] donde vale (opcional)
+ *   ajusta(x, y): el punto exacto donde quedaría (opcional); forma(): { r… } si no mide lo de su tipo (opcional)
  *   hacer(x, y): colocarlo de verdad; volver(): dejarlo sin gastar nada; coste(): «1 PA», «1 PM»… (opcional)
  */
 import { state } from '../state.js';
@@ -22,6 +23,7 @@ const actual = () => state.propuesta ? MODOS[state.propuesta.modo] : MODOS[state
 export const colocando = () => !!actual();
 // hasta dónde se puede colocar: { x, y, r } o null (lo dibuja board.js)
 export const alcanceColocacion = () => { const m = actual(); return m && m.alcance ? m.alcance() : null; };
+export const zonasColocacion = () => { const m = actual(); return m && m.zonas ? m.zonas() : null; };
 const esc = s => String(s ?? "").replace(/<[^>]+>/g, "").replace(/&(?!\w+;)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const val = v => typeof v === "function" ? v() : v;
 
@@ -29,7 +31,8 @@ export function proponer(modo, x, y, extra = {}) {
   const m = MODOS[modo];
   if (!m) return false;
   const t = val(m.tipo), base = TIPOS[t] || {};
-  state.propuesta = { modo, tipo: t, x, y, r: base.r, largo: base.largo, ...extra };
+  if (m.ajusta) [x, y] = m.ajusta(x, y);
+  state.propuesta = { modo, tipo: t, x, y, r: base.r, largo: base.largo, ...(m.forma ? m.forma() : {}), ...extra };
   state.propuesta.no = m.valida ? m.valida(x, y) || null : null;
   renderAll();
   return true;

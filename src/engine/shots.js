@@ -123,7 +123,7 @@ export function judgeShot(eye, target) {
 // stays cheap.
 let memo = {g: null, key: null, shots: []};
 export function shotsFrom(eye) {
-  const foes = OPS.filter(o => o.alive && o.team !== eye.team);
+  const foes = OPS.filter(o => o.alive && o.team !== eye.team && !o.bajoTierra);
   const key = RULES.id + "|" + firmaSegmentos() + "|" + firmaBlancos.map(f => f()).join(",") + "|" + eye.x.toFixed(3) + "," + eye.y.toFixed(3) + "," + (eye.z || 0) + "," + (eye.op ? eye.op.id : "") + "|" +
     OPS.map(o => `${o.id}${o.alive ? "" : "x"}@${o.x.toFixed(3)},${o.y.toFixed(3)},${o.z || 0},${o.order},${o.team}`).join(";");
   if (memo.g === G && memo.key === key) return memo.shots;

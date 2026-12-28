@@ -34,6 +34,7 @@ import { modelIndex, teamOf } from '../view3d/units.js';
 import { KINDS } from '../engine/world.js';
 import { abrirFicha } from './ficha.js';
 import { control, esDeLaIA } from './control.js';
+import { convieneBajo, desplegarBajo, puedeDesplegarBajo } from '../game/mantifex.js';
 
 // qué es el agente: su perfil de la ficha del comando (p. ej. "Hechicero del Destino"); si no
 // tiene, el modelo del mod de su bando; si no, su tipo genérico ("Líder", "Francotirador"…)
@@ -204,9 +205,10 @@ function siLeTocaALaIA() {
   if (t === null || !esDeLaIA(t)) return;
   setTimeout(() => {
     if (turno() !== t) return;
-    const op = siguiente(), dz = DROPZONES.find(d => d.team === t), R = opR(op);
+    const op = siguiente(), dz = DROPZONES.find(d => d.team === t), R = opR(op), bajo = convieneBajo(op);
+    if (bajo) { snapshot(); desplegarBajo(op); logLine(T.mantifex.logDesplegarBajo(op.name)); }   // Mántifex: dos se quedan bajo tierra
     useBase(R);
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 400 && !bajo; i++) {
       const x = dz.x + R + Math.random() * Math.max(0, dz.w - 2 * R), y = dz.y + R + Math.random() * Math.max(0, dz.h - 2 * R);
       const spot = nearestFree(x, y, op.id, 0, 0.5);
       if (spot && dentroDeZona(op, spot[0], spot[1], dz) && !chocaConAgente(op, spot[0], spot[1], OPS)) {
@@ -229,7 +231,7 @@ export function pista() {
   if (t === null) return T.despliegue.terminaPista;
   if (!mayControl({ team: t }) || esDeLaIA(t)) return T.despliegue.esperando(nombreEquipo(t));
   const op = siguiente();
-  return T.despliegue.toca(nombreEquipo(t), queEs(op), op.id);
+  return T.despliegue.toca(nombreEquipo(t), queEs(op), op.id) + (puedeDesplegarBajo(op) ? T.mantifex.puedeBajo : "");
 }
 
 // Un toque en el mapa 2D durante el despliegue: coloca al siguiente agente ahí (o lo más
@@ -261,12 +263,23 @@ export function colocarEn(x, y) {
   return true;
 }
 
+// Mántifex: a partir del tercero, el agente elegido puede quedarse bajo tierra
+function dejarBajoTierra() {
+  const op = siguiente();
+  if (!op || !puedeDesplegarBajo(op) || !mayControl(op)) return;
+  snapshot(); desplegarBajo(op); elegido = null;
+  logLine(T.mantifex.logDesplegarBajo(op.name));
+  renderAll(); hint(pista());
+  if (!despliegueActivo()) alTerminar(); else siLeTocaALaIA();
+}
+
 // Solitario: coloca al azar, dentro de su zona, a todos los que faltan.
 function restoAlAzar() {
   if (online() || !despliegueActivo()) return;
   snapshot();
   let n = 0;
   for (const op of porDesplegar(OPS)) {
+    if (convieneBajo(op)) { desplegarBajo(op); n++; continue; }   // Mántifex
     const dz = DROPZONES.find(d => d.team === op.team), R = opR(op);
     useBase(R);
     for (let i = 0; i < 400; i++) {
@@ -318,7 +331,8 @@ function accionesHTML() {
   // un retrato por agente: se arrastra al mapa, o se toca y luego se toca la zona
   const faltan = mio ? porDesplegar(OPS, t) : [], corto = nombresCortos(OPS.filter(o => o.team === t));
   return faltan.map(o => `<button class="accion dp-carta${faltan.length <= 6 ? " fija" : ""}${o === sig ? " active" : ""}" data-esp="${o.id}" style="--eq:${TEAMCOL[t]}" aria-label="${esc(T.despliegue.elegirTitulo(queEs(o)))}" title="${esc(T.despliegue.verFicha)}">` +
-    `${cara(o, (KINDS[o.kind] || {}).comando)}<b${/\S{11,}/.test(corto(o)) ? ' class="larga"' : ""}>${esc(corto(o))}</b></button>`).join("");
+    `${cara(o, (KINDS[o.kind] || {}).comando)}<b${/\S{11,}/.test(corto(o)) ? ' class="larga"' : ""}>${esc(corto(o))}</b></button>`).join("")
+    + (mio && sig && puedeDesplegarBajo(sig) ? `<button class="accion dp-bajo" data-esp="bajotierra" title="${esc(T.mantifex.desplegarBajoTitulo)}">${ICONO.excavar}<b>${esc(T.mantifex.desplegarBajo)}</b></button>` : "");
 }
 // Ver la ficha de un agente: en el teléfono, pulsación larga; con ratón, doble clic.
 let ultimoToque = { id: null, t: 0 };
@@ -326,6 +340,7 @@ let tipoPuntero = "mouse";
 let presion = null;            // pulsación larga en curso: {id, x, y, timer, hecha}
 const PULSACION_LARGA = 450;   // ms
 function accionClick(b) {
+  if (b.dataset.esp === "bajotierra") { dejarBajoTierra(); return; }
   if (b.dataset.esp === "objfuera") { const t = turnoObjetos(), s = objetoSiguiente(); if (s) { snapshot(); dejarFuera(t, s.tipo); objElegido = null; pasoObjeto(); } return; }
   if (b.dataset.esp.startsWith("obj:")) { objElegido = b.dataset.esp.slice(4); hint(pista()); renderAll(); return; }
   if (b.dataset.esp === "azar") { if (colocandoObjetos()) restoObjetosAlAzar(); else restoAlAzar(); return; }
@@ -403,7 +418,7 @@ function wirePulsacionLarga() {
   bar.addEventListener("pointerdown", ev => {
     tipoPuntero = ev.pointerType || "mouse";
     const b = ev.target.closest && ev.target.closest("[data-esp]");
-    if (!b || b.dataset.esp === "azar" || b.dataset.esp === "giro" || b.dataset.esp.startsWith("obj:") || tipoPuntero === "mouse") return;
+    if (!b || b.dataset.esp === "bajotierra" || b.dataset.esp === "azar" || b.dataset.esp === "giro" || b.dataset.esp.startsWith("obj:") || tipoPuntero === "mouse") return;
     const id = b.dataset.esp;
     presion = { id, x: ev.clientX, y: ev.clientY, hecha: false, timer: setTimeout(() => {
       presion.hecha = true;

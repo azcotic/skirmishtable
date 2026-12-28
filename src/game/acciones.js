@@ -79,6 +79,10 @@ export const ordenesVetadas = [];
 // Armas cuyo blanco principal es el propio tirador (Explosiva* del Garrapato Bomba): se disparan aunque esté en la zona de
 // control de un enemigo y sin elegir blanco: (op, arma) => true
 export const disparoAutoBlanco = [];
+// Reglas que dejan reaccionar con cualquier orden (Instintos de depredador de los Mántifex): (op) => true
+export const reaccionaOculto = [];
+// y las que dejan cambiar la orden al reaccionar, antes de hacer nada: (op) => true
+export const ordenAlReaccionar = [];
 export const esAutoBlanco = (op, w = WPN[op && op.weapon]) => !!op && !!w && disparoAutoBlanco.some(f => f(op, w));
 export function costeAccion(op, accion, wk = op && op.weapon) {
   const w = WPN[wk];
@@ -203,6 +207,7 @@ export function puedeCambiarOrden(op) {
   if (!op.ready) return { ok: false, motivo: "usado" };
   // Ecos de la Disformidad: reaccionando con ese don, aún puede cambiar su orden antes de actuar
   if (op.reaccion && op.ecosActivo && !(op.used && op.used.length)) return { ok: true };
+  if (op.reaccion && !(op.used && op.used.length) && ordenAlReaccionar.some(f => f(op))) return { ok: true };
   if ((op.used && op.used.length) || (op.ap ?? op.apl) < op.apl) return { ok: false, motivo: "ordenFijada" };
   return { ok: true };
 }
@@ -218,7 +223,7 @@ export function accionesLegales(op, ops) {
 // Reaccionar: un agente usado, con orden de trabarse (un Astartes, con cualquiera), que no
 // reaccionó en este punto de inflexión.
 export const puedeReaccionar = o => o.alive && !o.ready && o.deployed !== false
-  && (o.order === "engage" || esAstartes(o)) && !o.reacciono;
+  && (o.order === "engage" || esAstartes(o) || reaccionaOculto.some(f => f(o))) && !o.reacciono;
 
 export function turnoDeActivacion(ops, ini, ultimo = null) {
   const apostados = s => ops.some(o => o.alive && o.team === s && o.ready);

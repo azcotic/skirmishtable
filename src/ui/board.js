@@ -23,7 +23,7 @@ import { fotoDe } from '../view3d/foto-cenital.js';
 import { RULES, fmtIn, moveLabel } from '../rules/index.js';
 import { T, pulg } from '../i18n/es.js';
 import { zonaActiva, zonasObjeto } from './despliegue.js';
-import { alcanceColocacion } from './colocar.js';
+import { alcanceColocacion, zonasColocacion } from './colocar.js';
 import { dibujarObjeto, tieneDibujo } from './objetos-dibujo.js';
 import { blancosSecundarios, reglaArea, refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { sincronizarObjetos } from '../game/objetos.js';
@@ -39,6 +39,7 @@ import { retrato } from '../view3d/units.js';
 import { alcanceActual } from './alcance.js';
 import { urlSombra } from './sombra.js';
 import { dibujarFragmentos, dibujarLluvia, dibujarVespid } from './vespid.js';
+import { dibujarEnterrados, dibujarTunel, dibujarVenenoMX } from './mantifex-mapa.js';
 import { filtroDibujo, fotoAjustada, opacidadPenumbra } from './terreno.js';
 import { dibujarPisos, pisoSobre, placa } from './alturas.js';
 
@@ -331,6 +332,7 @@ export const pintadoHooks = { antes: () => {}, ficha: () => {} };
 function renderOps() {
   pintadoHooks.antes();
   gOps.innerHTML = "";
+  dibujarTunel({el, g: gOps, px, derecho});   // el TÚNEL de los Mántifex, debajo de todo lo demás
   // markers placed from the Ops panel (grenades, mission tokens), under the operatives
   for (const m of tray.marcadores || []) {
     const t = m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k) ? TTS_OPS.tokens[m.datos.k] : null;
@@ -354,7 +356,7 @@ function renderOps() {
   // Los objetivos del mapa se dibujan aparte (OBJECTIVES), así que aquí se saltan los de tipo 'objetivo'.
   for (const m of state.propuesta && TIPOS[state.propuesta.tipo] ? [...(tray.marcadores || []), state.propuesta] : tray.marcadores || []) {
     const t = TIPOS[m.tipo];
-    if (!t || m.tipo === "objetivo" || (m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k))) continue;
+    if (!t || m.tipo === "objetivo" || (m.tipo === "tunel" && m !== state.propuesta) || (m.tipo === "ficha" && m.datos && Number.isInteger(m.datos.k))) continue;
     const seg = t.forma === "segmento" ? {x1:px(m.x - Math.cos(m.rot || 0) * m.largo / 2), y1:px(m.y - Math.sin(m.rot || 0) * m.largo / 2),
       x2:px(m.x + Math.cos(m.rot || 0) * m.largo / 2), y2:px(m.y + Math.sin(m.rot || 0) * m.largo / 2), "stroke-linecap":"round", "pointer-events":"none"} : null;
     const propio = tieneDibujo(m.tipo), colBando = m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color;
@@ -387,8 +389,9 @@ function renderOps() {
       "stroke-dasharray":"5 3", opacity:.8, "pointer-events":"none"}, gOps);
     for (const o of [a, b]) engageRing(gOps, o.x, o.y, opR(o));
   }
+  dibujarEnterrados({el, g: gOps, px, derecho});   // los Mántifex bajo tierra, junto a su marcador 0
   for (const op of OPS) {
-    if (!op.alive) continue;
+    if (!op.alive || op.bajoTierra) continue;
     // an expended operative's whole token (order chip and wounds too) loses most of its colour
     const g = el("g", {"data-oid": op.id, cursor:"pointer", style:"touch-action:none" + (op.ready ? "" : ";filter:grayscale(.8) brightness(.85)")}, gOps);
     const R = opR(op);
@@ -455,6 +458,7 @@ function renderOps() {
       derecho(el("path", {d:`M ${(tx-4.2).toFixed(1)} ${(ty+2.4).toFixed(1)} a 4.2 4.2 0 0 1 8.4 0 z`, fill:icon}, g), tx, ty);
     if (isInjured(op)) el("circle", {cx:px(op.x+R*0.8), cy:px(op.y+R*0.8), r:4, fill:"#d3a04a", stroke:"#14110e", "stroke-width":1}, g);
     dibujarFragmentos({el, g, px, derecho}, op);   // fichas de Fragmento de neutrones
+    dibujarVenenoMX({el, g, px, derecho}, op);     // ficha de Veneno de los Mántifex
     // la altura: arriba de un piso lleva un aro celeste y su placa; en la mesa con un piso encima, la placa dice que está debajo
     const techo = !op.z && pisoSobre(op.x, op.y);
     if (op.z) el("circle", {cx:px(op.x), cy:px(op.y), r:px(R)+4.5, fill:"none", stroke:"#8fd0ff", "stroke-width":3, "pointer-events":"none"}, g);
@@ -481,7 +485,7 @@ function renderOps() {
 export function shotEye() {
   const d = state.drag;
   if (d && d.active) return d.valid && d.path && d.goal ? {x: d.goal[0], y: d.goal[1], z: d.goalZ || 0, team: d.op.team, op: d.op, landing: true} : null;
-  return state.sel && state.sel.alive ? {x: state.sel.x, y: state.sel.y, z: state.sel.z || 0, team: state.sel.team, op: state.sel, landing: false} : null;
+  return state.sel && state.sel.alive && !state.sel.bajoTierra ? {x: state.sel.x, y: state.sel.y, z: state.sel.z || 0, team: state.sel.team, op: state.sel, landing: false} : null;
 }
 // one colour per shot judgement, on the 2D map, the 3D table and the side panel
 export const SHOT_COL = {clear: "#3f9a3a", cover: "#d79a1e", obscured: "#8d5fa8", concealed: "#a8873f", engaged: "#b5523b", hidden: "#857b70"};
@@ -616,7 +620,7 @@ export function renderOverlay(cursor) {
   if (dzA) el("rect", {x:px(dzA.x)+2, y:px(dzA.y)+2, width:px(dzA.w)-4, height:px(dzA.h)-4, fill:TEAMCOL[dzA.team],
     "fill-opacity":0.14, stroke:TEAMCOL[dzA.team], "stroke-width":3, "stroke-dasharray":"10 6", "data-despliegue":dzA.team}, gOverlay);
   // colocar algo: dónde vale (objetos del equipo) y hasta dónde llega quien lo coloca
-  const vale = zonasObjeto(), al = alcanceColocacion();
+  const vale = zonasObjeto() || zonasColocacion(), al = alcanceColocacion();
   if (vale) el("path", {d: vale.map(([x, y, w, h]) => `M${px(x)} ${px(y)}h${px(w)}v${px(h)}h${-px(w)}z`).join(""), fill:"#3fe07a", "fill-opacity":0.3, "pointer-events":"none", "shape-rendering":"crispEdges", "data-vale":vale.length}, gOverlay);
   if (al) el("circle", {cx:px(al.x), cy:px(al.y), r:px(al.r), fill:"#3fe07a", "fill-opacity":0.12, stroke:"#7dff9a", "stroke-width":2.5, "stroke-dasharray":"9 6", "pointer-events":"none"}, gOverlay);
   // visibility and valid shots: from the drag ghost while moving, else from the selected operative
