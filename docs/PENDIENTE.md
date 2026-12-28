@@ -11,8 +11,10 @@ viejas** (p. ej. la Garra Némesis ya está hecha): comprobar en el código ante
   estuviera en el suelo (una sola altura por celda). Sus misiones nuevas no están en la app (se usa el mazo 2025).
 - [ ] Candidatos siguientes: Legión de los Condenados (mods `3862324754`, `3852513134`) y Peña de Noblez (`3851844456`, dos modelos en
   formato AssetBundle). Sus reglas oficiales en español ya están publicadas.
-- [ ] Contrastar los comandos ya hechos con sus PDF vigentes (varios cambiaron en octubre y diciembre de 2026).
-- [ ] Reglas a medias: Móviles (Ángeles), Rudo veterano y mina de disrupción (Exploradores Lobo). Tormenta ejecutora espera a Ponerse en guardia.
+- [ ] Contrastar los comandos ya hechos con sus PDF vigentes (varios cambiaron en octubre y diciembre de 2026). Hechos: Garra Némesis,
+  Ángeles de la Muerte y Exploradores Lobo.
+- [ ] Tormenta ejecutora (Exploradores Lobo) espera a Ponerse en guardia. La app no tiene asistencias en el combate: cuando las tenga,
+  Especialistas en asedios (Ángeles) las anula al rival.
 - [ ] La computadora no lleva equipo y casi no usa ardides.
 - [ ] Cuatro pruebas e2e del teléfono fallan desde antes de la 1.12.0.
 
@@ -28,8 +30,8 @@ Pasa a ser el equipo principal de la app. Modelos: los azules (Ultramarines, mod
 - [x] Tácticas de capítulo (primaria y secundaria, las 8) y Tácticas flexibles. Veterano del Capítulo de los Sargentos.
 - [x] Reglas de ficha: Aura de hierro (se aplica sola con el primer dado normal), Guerra según las doctrinas, Capa de camuflaje.
 - [x] Reglas de ficha: Líder heroico (Capitán), Granadero (`esGranadero` en `src/game/granadas.js`: frag y perforante sin gastar los usos del comando, +1 a Impactar) y la acción Óptica del Francotirador (`optica` en `UNICAS`; sus disparos ignoran la ofuscación hasta el inicio de su siguiente activación, `sinOfuscar` en `src/ui/unicas.js`).
-  Supuestos: Líder heroico se aplica solo, al primer ardid que cumpla en cada punto de inflexión (Doctrina de combate en la fase de estrategia o cualquier ardid de tiroteo, en la ventana o en la pantalla de ardides); no se puede reservar para más tarde; si se devuelve el ardid, el Capitán lo recupera. "En la zona de aniquilación" = desplegado y en pie. `tray.heroicoTP` viaja en línea; el efecto de Óptica (`op.fx`) vive en el navegador de quien la usa, como el resto de acciones con efecto duradero.
-- [ ] Móviles: la acción Cargar ya se permite en zona de control, pero la ruta no sale de esa zona (movimiento).
+  Supuestos: Líder heroico ahorra los PM solo, al primer ardid que cumpla en cada punto de inflexión (uno de tiroteo sobre el propio Capitán, o Ajustar doctrina); no se puede reservar para más tarde; Doctrina de combate al activar a un agente se ofrece en una ventana y cuesta su PM. "En la zona de aniquilación" = desplegado y en pie. `tray.heroicoTP` viaja en línea; el efecto de Óptica (`op.fx`) vive en el navegador de quien la usa, como el resto de acciones con efecto duradero.
+- [x] Móviles: Cargar en zona de control, también saliendo de ella (`saleCargando`, como Evasión serpenteante).
 - [x] Sigilosos y Aura de hierro preguntan al jugador (fuera de línea y contra la computadora); en línea se aplican solas. Las habilidades con ventana se declaran en los datos del agente (`habilidades`, ver `habilidadesDe` en `src/ui/ardides.js`).
 - [x] Ardides de tiroteo del Aquelarre Disforme y de los Ángeles de la Muerte con ventana (`src/game/disparadores.js`, solo fuera de línea). Faltan los de la Garra Némesis (fotos).
 - [x] Pantalla de elección de equipo (paso `equipo0/1` de inicio.js, `src/game/equipo.js`): hasta 4 opciones, facción y universal mezcladas, sin repetir. La computadora no lleva equipo. Pergaminos de hechicería listos. Del equipo universal solo se elige: falta darle efecto (granadas, marcadores, pasivos) y el equipo de la Garra Némesis.
@@ -144,19 +146,19 @@ Fuente: reglas de equipo en español (junio de 2026). Comando de Steam `33489114
 Fuente: reglas de equipo en español (diciembre de 2026, con las erratas de agosto de 2026). Comando de Steam `3604255424` ("Wolf scouts", otro autor, mismo formato que la serie Yellowscribed); retratos y logo de battlekit (`wolf-scout`, retratos 459-466).
 
 - [x] Fichas de los 8 agentes (Jefe de Manada con 13 heridas por la errata; la tarjeta impresa dice 10), composición (1 Lobo Fenrisiano + 5, solo el Cazador se repite), recomendados.
-- [x] Tormenta elemental: gambito gratis en la pantalla de ardides de estrategia (marcador `tormenta` de 6″); Cargar con orden de ocultarse dentro de la Tormenta. Astartes a la caza: regla Astartes; el segundo disparo cuesta 1 PA más si los dos son con plasma (`astartesPlasma`).
+- [x] Tormenta elemental: gambito gratis en la pantalla de ardides de estrategia (marcador `tormenta` de 6″); Cargar con orden de ocultarse terminando dentro de la Tormenta. Astartes a la caza: regla Astartes; el segundo disparo cuesta 1 PA más si los dos son con plasma (`astartesPlasma`).
 - [x] Rudo veterano (`renaceSeguro` en dice.js), Cirugía espiritual, Temperamento fiero, Furia de la tempestad, Depredador instintivo, Lanzar las runas (3D6 al empezar: +1 PM y Repeticiones de mando gratis), Mina de disrupción y de proximidad.
 - [x] Acciones únicas: Bálsamos curativos, Sentidos de cazador, Llamar a la tormenta (mover u ofuscar), Colocar mina y Recoger mina.
 - [x] Ardides: Mordisco de la tormenta, Luchadores salvajes, Ocultos en la tormenta, Ira tempestuosa, Tocado por Lokyar, Fisiología transhumana, Sentidos aguzados.
-- [x] Equipo de facción: Armas gélidas (Letal 4+, como dice la tarjeta actual), Colgantes rúnicos (como el Sello del Caos), Collares de dientes de lobo (como los Sellos de pureza), Trofeos y talismanes (como el Asterismo Quetzl).
+- [x] Equipo de facción: Armas gélidas (Letal 5+ solo al filopuñal, como el PDF inglés vigente y Wahapedia; la carta en español dice 4+ y sus erratas anteriores, 5+ y 4+ al arma de energía del Jefe), Colgantes rúnicos (como el Sello del Caos), Collares de dientes de lobo (como los Sellos de pureza), Trofeos y talismanes (como el Asterismo Quetzl).
 - [x] Astucia lupina: botón en la tirada de iniciativa (`tray.astucia`, una vez por batalla). Solo hay tirada en línea: fuera de línea y contra la computadora la iniciativa se elige sin dados, así que no aparece; como la tirada misma, no se sincroniza entre navegadores.
-- [x] Sin parar: gambito en la pantalla de ardides de estrategia (`pedirSinParar`, `src/ui/lobos.js`); elegir Cargar / Reposicionarse (o Retroceder si está trabado) y arrastrarlo con la recolocación libre (`ganchos.recolocar`, nuevo `cargar` en `src/ui/input.js`). Supuestos: "no puede repetir esas acciones" = no repite la misma acción que hizo; el gambito solo se gasta al soltarlo; la ruta solo respeta las zonas de control (sin más reglas propias de cada acción). Fuera de línea: el −1 LPA no viaja en línea.
+- [x] Sin parar: gambito en la pantalla de ardides de estrategia (`pedirSinParar`, `src/ui/lobos.js`); elegir Cargar / Reposicionarse (o Retroceder si está trabado) y arrastrarlo con la recolocación libre (`ganchos.recolocar`, nuevo `cargar` en `src/ui/input.js`). Hasta acabar su siguiente activación no puede hacer ninguna de las tres. Supuestos: el gambito solo se gasta al soltarlo; la ruta solo respeta las zonas de control (sin más reglas propias de cada acción). Fuera de línea: el −1 LPA no viaja en línea.
 - [x] Devolver el ataque: ventana del ardid al terminar un jugador la activación de un enemigo (momento `finActivacion`) y tras cualquier Combatir enemigo (momento nuevo `trasCombatir` en `doFight`); Combatir libre de un Explorador Lobo en su zona de control contra él. Solo fuera de línea; contra la computadora, solo tras su Combatir (su fin de activación no abre ventanas).
 - [ ] Tormenta ejecutora: no existe la acción Ponerse en guardia.
-- [ ] Rudo veterano no descarta los dados de ataque que quedaban; la Mina no termina la acción del agente que la pisa; reaccionar cambiando de orden dentro de la Tormenta.
+- [x] Rudo veterano descarta los dados que quedaban; la Mina corta el movimiento de quien la activa (`cortesMovimiento`) y cae junto al Trampero incapacitado que la llevaba; reaccionar cambiando de orden dentro de la Tormenta.
 - [ ] En línea: la Mina y Lanzar las runas tiran dados locales; la Tormenta y la Mina viajan como marcadores.
 - [ ] Sin probar en el navegador más allá del carrusel y la formación.
-- Supuestos: Cargar oculto si ya está dentro de la Tormenta al empezar; Ira tempestuosa mira solo si está dentro ahora; Mordisco se aplica siempre que combaten entre sí; Ocultos repite el fallo más bajo; Lokyar repite todos los fallos; Sentidos aguzados dura hasta el final de la activación; Bálsamos no puede curarse a sí mismo; peana del Lobo Fenrisiano redonda (medida en la miniatura).
+- Supuestos: Ocultos repite el fallo más bajo; Lokyar repite todos los fallos; la mina del Trampero caído queda en el sitio permitido más cercano a un enemigo; Bálsamos no puede curarse a sí mismo; peana del Lobo Fenrisiano redonda (medida en la miniatura).
 
 ## Aguijones Alados Véspid / Vespid Stingwings (`src/data/teams/aguijones-vespid.js`, `src/game/vespid.js`, `src/ui/vespid.js`)
 

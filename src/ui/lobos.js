@@ -12,20 +12,22 @@
  * Ardides de tiroteo (src/game/disparadores.js): Tocado por Lokyar, Fisiología transhumana y Sentidos aguzados.
  * Equipo de facción (tray.equipoFaccion[bando]): Armas gélidas, Colgantes rúnicos, Collares de dientes de lobo, Trofeos y talismanes.
  *
- * SUPUESTOS (ver docs/PENDIENTE.md): Cargar con orden de ocultarse se permite si el agente ya está dentro de la Tormenta al
- * empezar la carga; Ira tempestuosa solo mira si está dentro ahora; Mordisco de la tormenta se aplica siempre que un Explorador Lobo
- * y ese enemigo combaten; Ocultos en la tormenta repite el dado de defensa fallado más bajo; Tocado por Lokyar repite todos los
- * fallos; Colgantes rúnicos se ofrece (gratis) antes de la defensa; la Mina usa dados locales (fuera de línea).
+ * SUPUESTOS (ver docs/PENDIENTE.md): Ocultos en la tormenta repite el dado de defensa fallado más bajo; Tocado por Lokyar repite todos
+ * los fallos; Colgantes rúnicos se ofrece (gratis) antes de la defensa; la Mina usa dados locales (fuera de línea) y, si el Trampero cae
+ * llevándola, la app la deja en el sitio permitido más cercano a un enemigo.
+ * Armas gélidas: Letal 5+ solo para el filopuñal, como el PDF inglés vigente; la carta en español dice 4+ (sus propias erratas, 5+).
  */
 import { CTRL, WPN } from '../config.js';
 import { ajustesArma, ajustesDefensa, clasificarDefensa, danarVida, ignoraLesion, reglasOp, renaceSeguro, trasCombate } from '../engine/dice.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
+import { avisoRudo, danarAgente } from '../engine/efectos.js';
 import { ofuscado } from '../engine/shots.js';
-import { OPS } from '../engine/world.js';
-import { accionesVetadas, alMover, cargarOculto } from '../game/acciones.js';
-import { registrarDisparador } from '../game/disparadores.js';
-import { accionesSinParar, aplicarSinParar, danoMina, enTormenta, esFenrisiano, esLobo, claveDe, finSinParar, lanzarRunas, loboNoFenrisiano, minaDe,
-  objetivosBalsamos, ponerTormenta, puedeDejarMina, puedeSinParar, quienActivaMina, totalMina, COMANDO } from '../game/lobos.js';
+import { BH, BW, OPS } from '../engine/world.js';
+import { accionesVetadas, alMover, alcanceArma, blancoConArdid, blancoValidoCon, cargarOculto, cortesMovimiento, ordenAlReaccionar, vetoAccion } from '../game/acciones.js';
+import { activar, registrarDisparador } from '../game/disparadores.js';
+import { puedeUsarArdid } from '../game/fases.js';
+import { ACCIONES_SIN_PARAR, accionesSinParar, aplicarSinParar, cruceMina, danoMina, enTormenta, esFenrisiano, esLobo, claveDe, finSinParar, lanzarRunas, loboNoFenrisiano, minaDe,
+  objetivosBalsamos, ponerTormenta, puedeDejarMina, puedeSinParar, quienActivaMina, sitioMinaCaida, tormentaDe, totalMina, COMANDO } from '../game/lobos.js';
 import { nuevoMarcador } from '../game/marcadores.js';
 import { UNICAS, efectoEn, ponerEfecto, vetoUnica } from '../game/unicas.js';
 import { RULES } from '../rules/index.js';
@@ -43,7 +45,7 @@ export const ARDID_L = {
 export const PENDIENTES_L = [];
 
 // ayudas de la interfaz que presta panels.js (sin importarlo: evita ciclos)
-let tray = null, h = { registro: () => {}, redibujar: () => {}, hint: () => {}, aMapa2D: () => {}, snapshot: () => {}, ven: () => true };
+let tray = null, h = { registro: () => {}, redibujar: () => {}, hint: () => {}, aMapa2D: () => {}, snapshot: () => {}, ven: () => true, enLinea: () => false, esIA: () => false };
 export const conectarLobos = (t, ayudas) => { tray = t; Object.assign(h, ayudas || {}); };
 const M = () => (tray && tray.marcadores) || [];
 const activo = (s, n) => !!(tray && tray.ardides && (tray.ardides[s] || []).includes(n));
@@ -51,13 +53,19 @@ const equipo = (s, id) => !!(tray && tray.equipoFaccion && (tray.equipoFaccion[s
 const dentro = op => esLobo(op) && enTormenta(op, op.team, M());
 const tiene = (w, r) => w.rules.some(x => x === r || x.startsWith(r + ' '));
 const conRegla = (w, r) => tiene(w, r.split(' ')[0]) ? w : { ...w, rules: [...w.rules, r] };
+const conAguzados = w => ({ ...conRegla({ ...w, rules: [...w.rules.filter(r => !/^Range /.test(r)), `Range ${Math.min(6, alcanceArma(w))}"`] }, 'Seek Light'), sinOfuscar: true });
 const d3 = () => 1 + Math.floor(Math.random() * 3);
 const d6 = () => 1 + Math.floor(Math.random() * 6);
 // ¿El comando incluye un Portacolmillos? (Cirugía espiritual: vale aunque esté incapacitado)
 const hayPortacolmillos = s => OPS.some(o => o.team === s && esLobo(o) && claveDe(o) === 'portacolmillos');
 
 /* ---------- reglas de facción y de ficha ---------- */
-cargarOculto.push(op => esFenrisiano(op) || dentro(op));                                // Depredador instintivo; Tormenta elemental
+cargarOculto.push(op => esFenrisiano(op) || (esLobo(op) && !!tormentaDe(op.team, M())));   // Depredador instintivo; Tormenta elemental
+// Tormenta elemental: esa carga tiene que terminar completamente dentro de la Tormenta (la usa input.js al trazar la ruta): null o el motivo
+export const motivoCargaTormenta = (op, aqui) => esLobo(op) && !esFenrisiano(op) && op.order === 'conceal' && !enTormenta(aqui, op.team, M()) ? 'cargaTormenta' : null;
+ordenAlReaccionar.push(op => esLobo(op) && dentro(op));                                 // Astartes a la caza: al reaccionar dentro de la Tormenta
+const psiquica = k => !!WPN[k] && WPN[k].type === 'R' && WPN[k].rules.includes('PSYCHIC');
+vetoAccion.push((op, accion) => accion === 'shoot' && esLobo(op) && psiquica(op.weapon) && (op.disparadas || []).some(psiquica) ? 'dosPsiquicas' : null);
 accionesVetadas.push((op, accion) => esFenrisiano(op) && accion === 'shoot');           // Depredador instintivo: sin Disparar
 ignoraLesion.push(op => loboNoFenrisiano(op) && hayPortacolmillos(op.team));            // Cirugía espiritual
 renaceSeguro.push(op => esLobo(op) && claveDe(op) === 'jefeManada');                     // Rudo veterano (una vez: op.semillaUsada)
@@ -87,13 +95,13 @@ ajustesArma.push((w, a, b, modo) => {
     const sc = k === 'ojogelido' && w.name === 'Carabina bólter instigador' && efectoEn(a, 'sentidosCazador', OPS);
     if (sc && sc.opcion === 'severa') w = conRegla(w, 'Severe');                                              // Sentidos de cazador
     if (sc && sc.opcion === 'saturacion') w = { ...conRegla(w, 'Saturate'), sinOfuscar: true };
-    if (w.type === 'M' && activo(a.team, ARDID_L.ira) && dentro(a)) w = conRegla(w, 'Balanced');               // Ira tempestuosa
+    if (w.type === 'M' && activo(a.team, ARDID_L.ira) && (dentro(a) || (a.tormentaInicio && !a.reaccion))) w = conRegla(w, 'Balanced');               // Ira tempestuosa
     if (w.name === 'Filopuñal' && equipo(a.team, 'armasGelidas') && dentro(a))                                // Armas gélidas
-      w = { ...w, rules: [...w.rules.filter(r => !/^Lethal /.test(r)), 'Lethal 4+'] };
-    if (w.type === 'R' && aguzadoVale(a, b)) w = { ...conRegla(w, 'Seek Light'), sinOfuscar: true };          // Sentidos aguzados
+      w = { ...w, rules: [...w.rules.filter(r => !/^Lethal /.test(r)), 'Lethal 5+'] };
+    if (w.type === 'R' && aguzadoVale(a, b)) w = conAguzados(w);                                              // Sentidos aguzados
   }
-  // Mordisco de la tormenta: el enemigo dentro de la Tormenta pierde 1 Ataque en combate contra un Explorador Lobo (mínimo 3)
-  if (b && esLobo(b) && a && a.team !== b.team && w.type === 'M' && w.atk > 3 && activo(b.team, ARDID_L.mordisco) && enTormenta(a, b.team, M()))
+  // Mordisco de la tormenta: cuando un Explorador Lobo combate, el enemigo dentro de la Tormenta contraataca con 1 Ataque menos (mínimo 3)
+  if (modo === 'contraataque' && b && esLobo(b) && a && a.team !== b.team && w.type === 'M' && w.atk > 3 && activo(b.team, ARDID_L.mordisco) && enTormenta(a, b.team, M()))
     w = { ...w, atk: w.atk - 1 };
   return w;
 });
@@ -122,6 +130,7 @@ ajustesDefensa.push((dfn, b, w, ctx) => ctx && ctx.what && ctx.what.fisiologiaLo
 // Luchadores salvajes: al terminar de contraatacar un Explorador Lobo que sigue en pie y en la zona de control del enemigo, 1D3+1
 trasCombate.push((est, die) => {
   const lobo = est.ops && est.ops[1], rival = est.ops && est.ops[0];
+  if (est.rudo && est.rudo[1]) return;   // Rudo veterano: al final de esa acción no hay Luchadores salvajes
   if (!esLobo(lobo) || !activo(lobo.team, ARDID_L.luchadores) || !est.vida[1].alive || !est.vida[0].alive) return;
   if (opGap(lobo, rival) > CTRL + 1e-9) return;
   const dado = die(), dmg = Math.ceil(dado / 2) + 1;
@@ -141,16 +150,36 @@ registrarDisparador({
   condicion: ctx => loboNoFenrisiano(ctx.b) && ctx.w.type === 'R' && ctx.r.dfn.norm > 0,
   efecto: ctx => { ctx.what.fisiologiaLobo = true; h.registro(T.lobos.logFisiologia(ctx.b.name)); },
 });
-// Sentidos aguzados: al elegir blanco a 6″ o menos, sus armas a distancia tienen Buscadora (Ligero) y el blanco no está ofuscado
-// (hasta el final de esa acción; en la app, hasta el final de su activación)
+// Sentidos aguzados: al elegir blanco a 6″ o menos, sus armas a distancia tienen Alcance 6″ y Buscadora (Ligero) y el blanco no está
+// ofuscado, hasta el final de esa acción de Disparar (finAguzados, desde doShoot de panels.js)
+export const finAguzados = op => { if (op) delete op.aguzado; };
 const aguzadoVale = (a, b) => !!a && !!a.aguzado && !!tray && a.aguzado.tp === tray.tp && a.aguzado.act === (a.activaciones || 0)
   && (!b || opGap(a, b) <= 6 + 1e-9);
 registrarDisparador({
   id: 'aguzados', ardid: ARDID_L.aguzados, momento: 'elegirBlanco', coste: () => COSTE_ARDID_LOBOS,
   quien: ctx => ctx.a.team,
   condicion: ctx => esLobo(ctx.a) && opGap(ctx.a, ctx.b) <= 6 + 1e-9 && !aguzadoVale(ctx.a),
-  efecto: ctx => { ctx.a.aguzado = { tp: tray.tp, act: ctx.a.activaciones || 0 }; h.registro(T.lobos.logAguzados(ctx.a.name)); },
+  efecto: ctx => aguzar(ctx.a),
 });
+function aguzar(op) { op.aguzado = { tp: tray.tp, act: op.activaciones || 0 }; h.registro(T.lobos.logAguzados(op.name)); }
+// El arma con Sentidos aguzados si eso hace válido un blanco (oculto tras terreno ligero) que sin el ardid no lo sería
+export function armaConAguzados(op, w, shot) {
+  if (!tray || !op || !w || !shot || w.type !== 'R' || !esLobo(op) || h.enLinea() || h.esIA(op.team) || blancoValidoCon(w, shot)) return w;
+  if (!aguzadoVale(op) && !puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], op.team, ARDID_L.aguzados, COSTE_ARDID_LOBOS)) return w;
+  const w2 = conAguzados(w);
+  return blancoValidoCon(w2, shot) ? w2 : w;
+}
+blancoConArdid.push((op, w, shot) => armaConAguzados(op, w, shot) !== w);
+// Lo mismo al disparar: pregunta antes de gastar el PM. Devuelve el arma, o null si el jugador dijo que no
+export async function usarAguzados(op, w, shot) {
+  const w2 = armaConAguzados(op, w, shot);
+  if (w2 === w || aguzadoVale(op)) return w2;
+  const V = T.ventanaArdid, id = await elegirOpcion({ titulo: ARDID_L.aguzados, quien: op.name, texto: T.lobos.aguzadosTexto(op.name), porDefecto: 'no',
+    opciones: [{ id: 'si', etiqueta: V.activar(COSTE_ARDID_LOBOS, tray.cp[op.team]) }, { id: 'no', etiqueta: V.noActivar }] });
+  if (id !== 'si' || !activar(tray, op.team, ARDID_L.aguzados, false, COSTE_ARDID_LOBOS)) return null;
+  aguzar(op);
+  return w2;
+}
 // Tocado por Lokyar: al combatir (no al contraatacar) a más de 5″ de todo otro amigo, repite sus dados de ataque fallados
 registrarDisparador({
   id: 'lokyar', ardid: ARDID_L.lokyar, momento: 'trasAtaqueCombate', coste: () => COSTE_ARDID_LOBOS,
@@ -201,6 +230,7 @@ export function colocarTormenta(x, y) {
   const lista = ponerTormenta(tormentaPend, x, y, M());
   if (!lista) return true;
   h.snapshot();
+  marcarInicioLobos();
   const op = desde && OPS.find(o => o.id === desde);
   if (op) { op.ap -= UNICAS.llamarTormenta.pa; op.used.push('unica:llamarTormenta'); op.psiPI = [...(op.psiPI || []), 'u:llamarTormenta']; }
   tray.marcadores = lista;
@@ -213,6 +243,10 @@ export const hayTormentaPendiente = () => tormentaPend != null;
 export const cancelarTormenta = () => { tormentaPend = null; desde = null; };
 // ¿El bando juega con Exploradores Lobo? (para ofrecer el gambito en la pantalla de ardides)
 export const bandoLobos = lado => OPS.some(o => o.team === lado && esLobo(o));
+
+// Ira tempestuosa: quién está dentro de su Tormenta cuando nadie está a mitad de una activación (es decir, al empezar la siguiente).
+// Se llama en cada pintado sin activación en curso (panels.js)
+export function marcarInicioLobos() { for (const o of OPS) if (esLobo(o)) o.tormentaInicio = o.alive && dentro(o); }
 
 /* ---------- Mina de disrupción ---------- */
 let minaPend = null;
@@ -230,8 +264,22 @@ export function colocarMinaEn(x, y) {
   revisarMina(); h.redibujar();
   return true;
 }
-// La primera vez que la mina queda en la zona de control de otro agente: se retira, −1 LPA y 2D3+3 de daño (1D3+6 cerca de la Tormenta)
-export function revisarMina() {
+// Un movimiento que mete la mina en su zona de control se corta ahí (input.js, landDrag)
+cortesMovimiento.push((op, ruta) => tray ? cruceMina(op, ruta, M()) : null);
+// El Trampero que cae llevando la mina la deja a su lado; si no cabe en ningún sitio permitido, se retira con él
+export function soltarMinaCaidos() {
+  if (!tray) return;
+  for (const o of OPS) {
+    if (o.alive || o.deployed === false || o.minaUsada || !esLobo(o) || claveDe(o) !== 'maestroTrampero' || minaDe(o.team, M())) continue;
+    const s = sitioMinaCaida(o, OPS, BW, BH);
+    const m = s && nuevoMarcador('minaDisrupcion', s[0], s[1], { equipo: o.team, dueno: o.id, datos: { trampero: o.id } }, M());
+    if (m) tray.marcadores = [...M(), m]; else o.minaUsada = true;
+    h.registro(m ? T.lobos.logMinaCae(o.name) : T.lobos.logMinaPierde(o.name));
+  }
+}
+// La primera vez que la mina queda en la zona de control de otro agente: se retira, −1 LPA y 2D3+3 de daño (1D3+6 cerca de la Tormenta).
+// `movido`: quien acaba de moverse; si es él y aguanta, su acción termina ahí
+export function revisarMina(movido = null) {
   if (!tray) return;
   for (const mina of M().filter(m => m.tipo === 'minaDisrupcion')) {
     const quien = quienActivaMina(mina, OPS);
@@ -245,12 +293,14 @@ export function revisarMina() {
       quien.minaLPA = (quien.activaciones || 0) + (activo ? 1 : 0);
       quien.apl = Math.max(1, quien.apl - 1); quien.ap = Math.min(quien.ap, quien.apl);
     }
-    quien.wounds = Math.max(0, quien.wounds - total);
-    if (!quien.wounds) quien.alive = false;
-    h.registro(T.lobos.logMinaExplota(quien.name, tirada.dados, total, tirada.cerca) + (quien.alive ? '' : T.heridas.incapacitado));
+    danarAgente(quien, total, d6);
+    h.registro(T.lobos.logMinaExplota(quien.name, tirada.dados, total, tirada.cerca) + (!quien.alive ? T.heridas.incapacitado : quien === movido ? T.lobos.minaTermina : ''));
+    h.redibujar();
+    if (!quien.alive) h.revisar();
   }
 }
-alMover.push(() => revisarMina());
+alMover.push(op => revisarMina(op));
+avisoRudo.push(op => { if (OPS.includes(op)) h.registro(T.lobos.rudo(op.name)); });
 // Al terminar la activación de un agente: la Mina le quita el −1 LPA al acabar su siguiente activación
 export function trasActivacionLobos(op) {
   if (op && op.minaLPA != null && (op.activaciones || 0) > op.minaLPA) { op.apl += 1; delete op.minaLPA; }
@@ -262,7 +312,7 @@ export function trasActivacionLobos(op) {
  * gambito). Cargar: hasta Movimiento + 2″ y debe acabar en la zona de control de un enemigo; Reposicionarse y Retroceder: hasta
  * su Movimiento, fuera de las zonas de control enemigas. SIMPLIFICACIÓN: no usa las restricciones de ruta de cada acción más allá
  * de las de la carga. En línea, el −1 LPA no viaja (solo fuera de línea). */
-accionesVetadas.push((op, accion) => !!op.sinParar && op.sinParar.accion === accion);   // no repite esa acción hasta acabar
+accionesVetadas.push((op, accion) => !!op.sinParar && ACCIONES_SIN_PARAR.includes(accion));   // ninguna de las tres hasta acabar
 export const fenrisianoSinParar = lado => OPS.find(o => o.team === lado && puedeSinParar(o)) || null;
 export async function pedirSinParar(lado, alTerminar) {
   const op = fenrisianoSinParar(lado), fin = () => { if (alTerminar) alTerminar(); };
@@ -289,7 +339,7 @@ const lobosContra = e => !e || !e.alive ? [] : OPS.filter(o => o.alive && o.depl
 for (const momento of ['finActivacion', 'trasCombatir']) registrarDisparador({
   id: 'devolver-' + momento, ardid: ARDID_L.devolver, momento, coste: () => COSTE_ARDID_LOBOS,
   quien: ctx => 1 - ctx.op.team,
-  condicion: ctx => !!luchar && lobosContra(ctx.op).length > 0,
+  condicion: ctx => !!luchar && lobosContra(ctx.op).length > 0 && !(ctx.rudo || []).includes(1 - ctx.op.team),   // Rudo veterano: no al final de esa acción
   efecto: async ctx => {
     const e = ctx.op, cands = lobosContra(e);
     let op = cands[0];

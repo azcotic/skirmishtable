@@ -11,15 +11,15 @@
  *    falta: si sin ella el blanco no sería válido y con ella sí (armaConAvistar / usarAvistar).
  * De tiroteo (1 PM):
  *  - Muerte al falso emperador: tras tirar sus dados de ataque contra un enemigo IMPERIUM, repite todos los fallados
- *    (Implacable; todos los IMPERIUM de la app son también ADEPTUS ASTARTES).
+ *    (Implacable; todos los IMPERIUM de la app son también ADEPTUS ASTARTES: Ángeles, Caballeros Grises y Exploradores Lobo).
  *  - Predisposición homicida: tras incapacitar a un enemigo en su zona de control, un Cargar (hasta 3″) o un Correr gratis.
  *  - Luchador rastrero: al contraatacar, resuelve uno de sus éxitos antes del orden normal y ningún otro (golpea primero con
  *    un solo éxito).
  * Habilidades de los agentes (más abajo): Clarividencia del Visionario (Premonición, Corazonada y Portento), Envenenar objetivo
  * del Siembramiedos, Arrancadle la piel del Robapieles e Imitación desconcertante del Ventrilokar. Las pasivas (Aullador, Apetito
  * por la crueldad, Atormentador cruel, Tirano de los pozos de desollado, Portaicono) están en src/game/nemesis.js.
- * Sin programar todavía: Vocogrito (bloquea una activación del rival) y Volver a la oscuridad (movimiento libre en medio de
- * otra activación): necesitan tocar el orden de activaciones.
+ * El Vocogrito cuesta siempre 1 PM: el encarecimiento por cada uso solo sale entre las erratas anteriores del PDF de octubre de 2026,
+ * y la carta vigente (español e inglés) ya no lo tiene.
  */
 import { T } from '../i18n/es.js';
 import { registrarDisparador } from '../game/disparadores.js';
@@ -30,7 +30,8 @@ import { marcadoresDe, nuevoMarcador } from '../game/marcadores.js';
 import { foesNear } from '../engine/engage.js';
 import { opGap, opR } from '../engine/geometry.js';
 import { OBJECTIVES, OPS } from '../engine/world.js';
-import { alMover, alcanceArma, blancoValidoCon, vetosRetroceder } from '../game/acciones.js';
+import { alMover, alcanceArma, blancoConArdid, blancoValidoCon, vetosRetroceder } from '../game/acciones.js';
+import { UNICAS, vetoUnica } from '../game/unicas.js';
 import { activacionesDe, bajoAventajado, cepoDeCadena, cercaDeTerrenoPesado, conectarReglasNemesis, esAgenteGN, esGarraNemesis, esImperium, fallos, ganaTrofeo, gastarClarividencia, marcarUsadaEsePI, objetivosEnvenenables, puntosClarividencia, repetirFallos, unosFijos, usadaEsePI, vocogritoBloquea } from '../game/nemesis.js';
 import { ven } from './ardides.js';
 import { ganchos } from './saurios-plan.js';
@@ -124,6 +125,7 @@ export function armaConAvistar(op, w, shot) {
   const w2 = conAvistar(w);
   return blancoValidoCon(w2, shot) ? w2 : w;
 }
+blancoConArdid.push((op, w, shot) => armaConAvistar(op, w, shot) !== w);
 // Lo mismo, y lo anota: el arma queda con Avistar hasta que haga ese disparo
 export function usarAvistar(op, w, shot) {
   const w2 = armaConAvistar(op, w, shot);
@@ -277,7 +279,8 @@ export async function envenenarObjetivo(op) {
   refrescar();
   return true;
 }
-// Un enemigo sin ficha de Terrotoxinas de ese bando que disputa un objetivo envenenado: gana la ficha y recibe 2D3 de daño
+// Un enemigo sin ficha de Terrotoxinas de ese bando que disputa un objetivo envenenado: gana esa ficha (el marcador deja de estar
+// envenenado) y recibe 2D3 de daño
 alMover.push(op => {
   if (!tray || !op.alive) return;
   for (const m of marcadoresDe('envenenado', tray.marcadores)) {
@@ -285,6 +288,7 @@ alMover.push(op => {
     const o = OBJECTIVES.find(x => x.id === m.datos.objetivo);
     if (!o || !enRangoDe(op, o) || (op.terrotoxinas && op.terroDe === m.equipo)) continue;
     op.terrotoxinas = true; op.terroDe = m.equipo;
+    tray.marcadores = tray.marcadores.filter(x => x !== m);
     const dano = Math.ceil(d6() / 2) + Math.ceil(d6() / 2);
     danarAgente(op, dano, d6);
     registro(N().logObjetivoEnvenenado(op.name, o.id, dano, !op.alive));
@@ -294,6 +298,8 @@ alMover.push(op => {
 });
 
 /* ---------- Robapieles: Arrancadle la piel ---------- */
+// El agente elegido tampoco puede recoger marcadores ni hacer acciones de misión
+vetoUnica.push((op, id) => tray && op.sinMarcadoresTP === tray.tp && UNICAS[id] && UNICAS[id].mision && id !== 'misionDejar' ? 'sinPiel' : null);
 const candidatosArrancadle = (k, victima) => OPS.filter(e => e.alive && e.deployed !== false && e.team !== k.team && e.id !== victima.id
   && (opGap(e, k) <= 6 + 1e-9 || opGap(e, victima) <= 6 + 1e-9) && ven(k, e));
 registrarDisparador({

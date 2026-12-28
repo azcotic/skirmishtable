@@ -66,6 +66,11 @@ export const vetoAccion = [];
 export const alMover = [];
 // Reglas que impiden Retroceder justo al empezar (Cepo de cadena): (op) => true si lo impide (no se gastan PA)
 export const vetosRetroceder = [];
+// Reglas que cortan un movimiento a mitad de la ruta (Mina de disrupción): (op, ruta) => { i, x, y } = el tramo y el punto donde se
+// queda, o null
+export const cortesMovimiento = [];
+// Reglas por las que un disparo que ahora no es válido lo sería con un ardid (Avistar la presa, Sentidos aguzados): (op, arma, disparo) => true
+export const blancoConArdid = [];
 // Reglas que dejan Cargar estando en la zona de control de un enemigo: (op) => true
 export const cargarTrabado = [];
 // Reglas que dejan Cargar con orden de ocultarse (Degolladorez de los Orkomandos), y entonces la orden se conserva: (op) => true
@@ -183,7 +188,7 @@ export function puede(op, accion, ops) {
         && !esArmaBolter(primerDisparo(op)) && !esArmaBolter(w)) return no("sinBolter");
       if (auto) return { ok: true };
       const todos = shotsFrom({ x: op.x, y: op.y, z: op.z || 0, team: op.team, op }).filter(s => !enZona || !blancoFueraDeZona(op, s.target, ops));
-      if (!todos.some(s => blancoValidoCon(w, s))) {
+      if (!todos.some(s => blancoValidoCon(w, s) || blancoConArdid.some(f => f(op, w, s)))) {
         // hay blancos válidos, pero ninguno al alcance del arma
         if (todos.some(s => SHOT_KINDS[s.kind].valid || buscadoraAplica(w, s))) return no("fueraDeAlcance");
         return no("sinBlanco");

@@ -35,6 +35,7 @@ import { registrarDisparador } from '../game/disparadores.js';
 import { comandoPorId, esArmaBolter, opcionesDe } from '../data/teams/index.js';
 import { KINDS, OPS, ajustarAgente } from '../engine/world.js';
 import { opGap } from '../engine/geometry.js';
+import { saleCargando } from '../engine/movement.js';
 import { sightAnalysis } from '../engine/sight.js';
 import { camuflaje, judgeShot, ofuscado } from '../engine/shots.js';
 import { conectarLogPlan, conectarPlan } from './saurios-plan.js';
@@ -99,7 +100,7 @@ ajustesArma.push((w, a, b, modo) => {
     if (modo === 'disparo' && w.type === 'R') {
       if (t.includes('asedios')) anadir('Saturate');
       const movio = (a.used || []).some(u => u === 'reposition' || u === 'charge' || u === 'fallBack');
-      if (t.includes('tiradores') && !movio && esArmaBolter(w)) anadir('Severe');
+      if (t.includes('tiradores') && !movio && esArmaBolter(w)) { anadir('Accurate 1'); anadir('Severe'); }
     }
   }
   if (a && angeles(a) && activo(a.team, ARDID.doctrina)) {
@@ -123,11 +124,12 @@ ajustesArma.push((w, a, b, modo) => {
  * del Capítulo) y el Francotirador Eliminador siempre tiene Sigilosos (Capa de camuflaje). Los
  * efectos de la misma táctica no se acumulan.
  * 1 Agresivos: armas de combate con Desgarradora. 2 Duelistas: un éxito normal bloquea un crítico
- * sin resolver. 3 Resueltos: ignora los cambios de LPA. 4 Sigilosos: contra sus disparos, una
+ * sin resolver. 3 Resueltos: ignora los cambios de LPA y la Choque del rival. 4 Sigilosos: contra sus disparos, una
  * salvación por cobertura más o una guardada como crítico. 5 Móviles: Retroceder por 1 PA menos y
- * Cargar en zona de control. 6 Robustos: 5+ en defensa son críticos y el primer daño normal de 3 o
- * más al contraatacar baja en 1. 7 Tiradores certeros: sin Cargar, Reposicionarse ni Retroceder,
- * sus armas bólter tienen Severa. 8 Especialistas en asedios: armas a distancia con Saturación. */
+ * Cargar estando en zona de control, saliendo de ella. 6 Robustos: 5+ en defensa son críticos. 7 Tiradores
+ * certeros: sin Cargar, Reposicionarse ni Retroceder, sus armas bólter tienen Certera 1 y Severa.
+ * 8 Especialistas en asedios: armas a distancia con Saturación; los enemigos no pueden asistir contra
+ * él (la app aún no tiene asistencias para nadie). */
 export function tacticasDeBando(s) {
   const t = tray && tray.tacticas && tray.tacticas[s];
   if (!t) return [];
@@ -162,12 +164,13 @@ export function gastarHabilidad(op, id) {
 }
 reglasOp.push(op => {
   if (!angeles(op)) return null;
-  return { duelista: tiene_(op, 'duelistas'), robusto: tiene_(op, 'robustos'), aura: !!habilidadDisponible(op, 'danoNormal') };
+  return { duelista: tiene_(op, 'duelistas'), sinChoque: tiene_(op, 'resueltos'), aura: !!habilidadDisponible(op, 'danoNormal') };
 });
 ignoraAturdir.push(op => tiene_(op, 'resueltos'));
 ignoraSaturacion.push(op => angeles(op) && perfil(op).clave === 'francotirador');   // Capa de camuflaje
 ajustesCoste.push((op, accion) => accion === 'fallBack' && tiene_(op, 'moviles') ? 1 : undefined);
 cargarTrabado.push(op => tiene_(op, 'moviles'));
+saleCargando.push(op => tiene_(op, 'moviles'));
 ajustesDefensa.push((dfn, b, w, ctx) => {
   if (!b || !angeles(b) || !w || w.type !== 'R') return null;
   let { crit, norm } = dfn;
@@ -397,17 +400,18 @@ reduceNormal.push(b => !!b && aquelarre(b) && es(b, 'tzaangor')
  *   capítulo y orden de trabarse, cuesta 0 PM).
  * Equipo de facción (tray.equipoFaccion[bando]): 'sellos', 'relicarios', 'escudos', 'auspex'. */
 /* ---------- Líder heroico (Capitán) ----------
- * Una vez por punto de inflexión, si el Capitán está en la zona de aniquilación (en la mesa, en pie) y fuera de la zona de
- * control de los enemigos: un ardid de tiroteo de su comando no cuesta PM, o Doctrina de combate (estrategia) no cuesta PM.
- * SUPUESTO: se aplica solo al primer ardid que cumpla (no se puede guardar para más tarde); Ajustar doctrina es de tiroteo, así
- * que también entra. tray.heroicoTP[bando] = punto de inflexión en que se usó (viaja en línea); tray.heroicoArdid[bando] = cuál. */
+ * Una vez por punto de inflexión, una de tres: un ardid de tiroteo usado sobre el propio Capitán no cuesta PM; o, con el Capitán en
+ * la zona de aniquilación (en la mesa, en pie) y fuera de la zona de control de los enemigos, Ajustar doctrina no cuesta PM, o se
+ * puede usar Doctrina de combate al activar a un Ángel, pagando su PM, si no se usó ya en este punto de inflexión.
+ * SUPUESTO: los PM se ahorran solos con el primer ardid que cumpla; la Doctrina se ofrece en una ventana. tray.heroicoTP[bando] = punto de inflexión en que se usó (viaja en línea); tray.heroicoArdid[bando] = cuál. */
 const capitanDe = s => OPS.find(o => o.alive && o.deployed !== false && o.team === s && angeles(o) && perfil(o).clave === 'capitan');
 export function heroicoDisponible(s) {
-  const c = tray && capitanDe(s);
-  return !!c && !(tray.heroicoTP && tray.heroicoTP[s] === tray.tp) && !enZonaDeControl(c, OPS).length;
+  return !!(tray && capitanDe(s)) && !(tray.heroicoTP && tray.heroicoTP[s] === tray.tp);
 }
-// Lo que cuesta un ardid con Líder heroico: los de tiroteo, cualquiera; los de estrategia, solo Doctrina de combate
-export const costeHeroico = (s, nombre, base, tiroteo) => base > 0 && (tiroteo || nombre === ARDID.doctrina) && heroicoDisponible(s) ? 0 : base;
+const capitanLibre = s => { const c = capitanDe(s); return !!c && !enZonaDeControl(c, OPS).length; };
+// Lo que cuesta un ardid de tiroteo con Líder heroico: gratis si se usa sobre el Capitán (`op`), o si es Ajustar doctrina y está libre
+export const costeHeroico = (s, nombre, base, tiroteo, op = null) => base > 0 && tiroteo && heroicoDisponible(s)
+  && ((nombre === 'Ajustar doctrina' && capitanLibre(s)) || (!!op && op === capitanDe(s))) ? 0 : base;
 export function usarHeroico(s, nombre) {
   tray.heroicoTP = tray.heroicoTP || [null, null]; tray.heroicoArdid = tray.heroicoArdid || [null, null];
   tray.heroicoTP[s] = tray.tp; tray.heroicoArdid[s] = nombre;
@@ -418,14 +422,14 @@ export function devolverHeroico(s, nombre) {
   if (!tray.heroicoTP || tray.heroicoTP[s] !== tray.tp || (tray.heroicoArdid || [])[s] !== nombre) return;
   tray.heroicoTP[s] = null; tray.heroicoArdid[s] = null;
 }
-// Los ardides de tiroteo con ventana de los Ángeles: Líder heroico los deja gratis (base: su costo normal)
-const conHeroico = (d, base = () => 1) => ({ ...d,
-  coste: ctx => costeHeroico(d.quien(ctx), d.ardid, base(ctx), true),
-  efecto: ctx => {
-    const s = d.quien(ctx);
-    if (base(ctx) > 0 && heroicoDisponible(s)) usarHeroico(s, d.ardid);
+// Los ardides de tiroteo con ventana de los Ángeles, con el costo de Líder heroico (sobre: el agente que lo recibe; base: su costo normal)
+const conHeroico = (d, sobre, base = () => 1) => {
+  const coste = ctx => costeHeroico(d.quien(ctx), d.ardid, base(ctx), true, sobre(ctx));
+  return { ...d, coste, efecto: ctx => {
+    if (base(ctx) > coste(ctx)) usarHeroico(d.quien(ctx), d.ardid);
     return d.efecto(ctx);
-  } });
+  } };
+};
 
 const ADOC = { devastadora: 'Devastadora', tactica: 'Táctica', asalto: 'Asalto' };
 for (const momento of ['inicioActivacion', 'finActivacion']) registrarDisparador(conHeroico({
@@ -440,13 +444,30 @@ for (const momento of ['inicioActivacion', 'finActivacion']) registrarDisparador
     elegirDoctrina(s, id);
     registro(A.log(ctx.op.name, ADOC[id]));
   },
-}));
+}, ctx => ctx.op));
+// Líder heroico: Doctrina de combate al activar a un Ángel (cuesta su PM), si no se usó en la fase de estrategia
+registrarDisparador({
+  id: 'heroicoDoctrina', ardid: ARDID.doctrina, momento: 'inicioActivacion',
+  quien: ctx => ctx.op.team,
+  condicion: ctx => angeles(ctx.op) && ctx.op.alive && heroicoDisponible(ctx.op.team) && capitanLibre(ctx.op.team) && !activo(ctx.op.team, ARDID.doctrina),
+  efecto: async ctx => {
+    const s = ctx.op.team, H = T.ardidesAM, cap = (capitanDe(s) || {}).name || '';
+    const id = await elegirOpcion({ titulo: ARDID.doctrina, quien: cap, texto: H.heroicoDoctrinaTexto, porDefecto: 'devastadora',
+      opciones: DOCTRINAS.map(d => ({ id: d, etiqueta: ADOC[d] })) });
+    const d = DOCTRINAS.includes(id) ? id : 'devastadora';
+    tray.ardides = tray.ardides || [[], []]; tray.ardides[s].push(ARDID.doctrina);
+    tray.heroicoTP = tray.heroicoTP || [null, null]; tray.heroicoArdid = tray.heroicoArdid || [null, null];
+    tray.heroicoTP[s] = tray.tp; tray.heroicoArdid[s] = ARDID.doctrina;
+    elegirDoctrina(s, d);
+    registro(H.heroicoDoctrina(cap, ADOC[d]));
+  },
+});
 registrarDisparador(conHeroico({
   id: 'fisiologia', ardid: 'Fisiología transhumana', momento: 'trasDefensa',
   quien: ctx => ctx.b.team,
   condicion: ctx => imperiales(ctx.b) && ctx.w.type === 'R' && ctx.r.dfn.norm > 0,
   efecto: ctx => { ctx.what.fisiologia = true; },
-}));
+}, ctx => ctx.b));
 ajustesDefensa.push((dfn, b, w, ctx) => ctx && ctx.what && ctx.what.fisiologia && imperiales(b) && dfn.norm > 0
   ? { norm: dfn.norm - 1, crit: dfn.crit + 1, nota: 'fisiologia' } : null);
 registrarDisparador(conHeroico({
@@ -458,13 +479,13 @@ registrarDisparador(conHeroico({
     if (!tiene(p.w, 'Shock')) { p.w = { ...p.w, rules: [...p.w.rules, 'Shock'] }; ctx.est.wa = p.w; }
     p.plus1 = true;
   },
-}));
+}, ctx => ctx.a));
 registrarDisparador(conHeroico({
   id: 'ira', ardid: 'Ira de venganza', momento: 'reaccion',
   quien: ctx => ctx.op.team,
   condicion: ctx => angeles(ctx.op),
   efecto: ctx => { ctx.op.ap += 1; ctx.op.iraTP = tray.tp; registro(T.ardidesAM.ira(ctx.op.name)); },
-}, ctx => equipo(ctx.op.team, 'relicarios') && ctx.op.order === 'engage' ? 0 : 1));
+}, ctx => ctx.op, ctx => equipo(ctx.op.team, 'relicarios') && ctx.op.order === 'engage' ? 0 : 1));
 
 // Sellos de pureza (una vez por PI para el comando): con 2 o más fallos entre los dados de ataque de un
 // Ángel o Caballero Gris, descarta uno y guarda otro como éxito normal. Cambia `dice` en el lugar; true si lo usó.

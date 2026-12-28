@@ -10,11 +10,14 @@
  */
 import { sightAnalysis } from './sight.js';
 import { opGap } from './geometry.js';
-import { puedeRenacer, rasgos, regla, renaceCon } from './dice.js';
+import { puedeRenacer, rasgos, regla, renaceCon, seguro } from './dice.js';
+
+// Avisos cuando un agente se salva sin tirar (Rudo veterano) de un daño que no viene de una tirada propia: (op) => void
+export const avisoRudo = [];
 
 // Quita heridas a un agente fuera de una tirada propia (Devastadora de área, veneno): si iba a quedar incapacitado y
 // puede renacer (Semilla de renacimiento), tira 1D6 con `die` (sin dado, no hay segunda oportunidad). Devuelve { dado, ok } o null.
-export function danarAgente(op, dmg, die = null) {
+export function danarAgente(op, dmg, die = null, callado = false) {
   // Furia asesina: este daño no lo incapacita. Sin ficha, si lo mataría le deja 1 herida y gana la ficha; con ficha, queda en 1
   const fr = rasgos(op).furia;
   if (fr) {
@@ -24,6 +27,11 @@ export function danarAgente(op, dmg, die = null) {
   }
   op.wounds = Math.max(0, op.wounds - dmg);
   if (op.wounds > 0) return null;
+  if (puedeRenacer(op) && seguro(op)) {   // Rudo veterano: sin tirar
+    op.semillaUsada = true; op.wounds = 1;
+    if (!callado) for (const f of avisoRudo) f(op);
+    return { dado: null, ok: true, rudo: true };
+  }
   op.alive = false;
   if (!die || !puedeRenacer(op)) return null;
   const dado = die(), ok = renaceCon(dado);
@@ -42,7 +50,7 @@ export function danoDevastadoraArea(ops, b, r, die = null) {
     if (o.id === b.id || !o.alive || o.deployed === false) continue;
     if (opGap(o, b) > r.devArea.dist + 1e-9) continue;
     if (!sightAnalysis(ojoDe(b), o).visible) continue;
-    const semilla = danarAgente(o, r.devArea.dmg, die);
+    const semilla = danarAgente(o, r.devArea.dmg, die, true);
     if (semilla) (r.devSemillas = r.devSemillas || []).push({ id: o.id, ...semilla });
     out.push(o);
   }

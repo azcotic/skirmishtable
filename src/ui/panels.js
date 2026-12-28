@@ -31,7 +31,7 @@ import { esCG } from '../game/caballeros.js';
 import { VETOS_MD, anotarAtaqueMD, cerrarPersecucion, conectarMandragoras, etiquetasMD, festinMD, hayTrasActivacionMD, horrorEnCurso, trasActivacionMD, trasCombateMD, trasDisparoMD } from './mandragoras.js';
 import { empezarTinieblas } from './mandragoras-mapa.js';
 import { claveMD, dadosQueHieren, soloContraPresa } from '../game/mandragoras.js';
-import { conectarLobos, conectarLucharL, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
+import { armaConAguzados, conectarLobos, conectarLucharL, finAguzados, marcarInicioLobos, soltarMinaCaidos, usarAguzados, gastarRepeticionGratis, repeticionesGratis, textoPasosL, trasActivacionLobos, usarUnicaLobos } from './lobos.js';
 import { ARMA_EXPLOZIVOZ, DADOS_BUM, costeBrecha, debeBum, exitoBum, gastarKachivache, kachivacheLibre, puntoBrecha, sitioGancho, terrenoEn } from '../game/kommandos.js';
 import { nuevoMarcador } from '../game/marcadores.js';
 import { flujoAlTerminar, limpiarFlujos, ponerFlujo } from '../game/aquelarre.js';
@@ -199,7 +199,7 @@ let avisadoOrden = null;
 /* ---------- state / undo / log ---------- */
 // ini: bando con la iniciativa (null antes de decidirla); ardides: los usados en este PI
 export let tray = {tp:1, cp:[2,2], vp:[0,0], ini:null, ardides:[[],[]], marcadores:[]};
-conectarArdides(tray); conectarRegistro(logLine); conectarCaballeros(tray, { snapshot: () => snapshot(), hint: m => hint(m), registro: logLine }); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarLobos(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), aMapa2D: () => vista.aMapa2D(), snapshot: () => snapshot() }); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
+conectarArdides(tray); conectarRegistro(logLine); conectarCaballeros(tray, { snapshot: () => snapshot(), hint: m => hint(m), registro: logLine }); conectarPlaga(tray, logLine, () => renderAll(), hint, () => vista.aMapa2D()); conectarKommandos(tray, logLine); conectarLobos(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), aMapa2D: () => vista.aMapa2D(), snapshot: () => snapshot(), enLinea: () => online(), esIA: s => esDeLaIA(s), revisar: () => { revisarFinal(); control.alComprobarFin(); } }); conectarFellgor(tray, logLine, s => esDeLaIA(s)); conectarSacerdotes(tray, logLine); conectarNemesis(tray, logLine, () => { renderAll(); control.alComprobarFin(); }, s => esDeLaIA(s), () => incapacitadosPlaga());                // los ardides leen qué se usó en este punto de inflexión
 conectarMandragoras(tray, { registro: logLine, hint: (t, c) => hint(t, c), snapshot: () => snapshot(), redibujar: () => renderAll(), esIA: s => esDeLaIA(s), enLinea: () => online(), controla: s => mayControl({ team: s }),
   ventana: (m, ctx) => ventanaArdides(m, ctx), asentado: () => asentado(), pasarTurno: s => pasarTurno(s), alTurno: () => control.alTerminarActivacion(), revisar: () => { revisarFinal(); control.alComprobarFin(); }, incapacitar: (k, v) => alIncapacitar(k, v),
   registrarMovimiento: (op, t) => registrarMovimiento(op, t) });   // Mandrágoras
@@ -285,6 +285,7 @@ function revisarFinal() {
   if (revisionFinal) return revisionFinal;
   revisionFinal = (async () => {
     sostenerUltimoDeber();   // Solo en la muerte termina el deber (Caballeros Grises)
+    soltarMinaCaidos();      // Mina de disrupción (Exploradores Lobo): el Trampero que cae la deja a su lado
     for (let sq = OPS.find(debeBum); sq; sq = OPS.find(debeBum)) await bum(sq);   // ¡Bum! (Garrapato Bomba)
     for (const op of aturdidosNoParez()) await ventanaArdides('cambioLPA', { op });   // No te parez (Orkomandos)
     for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor || esCG(op) || esMX(op)) && !op.finalOfrecido) {
@@ -491,7 +492,7 @@ function razonNoDisparar() {
   if (presa) return T.mandragoras.soloPresa(presa.name);   // Persecución obsesiva
   if (motivoOtroMX(a, state.target)) return motivoOtroMX(a, state.target);   // Emboscada subterránea (Mántifex)
   const shot = state.lastShot;
-  if (shot) w = armaConAvistar(a, w, shot);   // Avistar la presa
+  if (shot) w = armaConArdid(a, w, shot);   // Avistar la presa, Sentidos aguzados
   if (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot))) return T.disparo.noValido(state.target.name, shot ? shotWhy(shot) : T.disparo.sinBlanco);
   if (!blancoValidoCon(w, shot)) return T.disparo.fueraDeAlcance(state.target.name, w.name, alcanceArma(w), shot.range);
   if (agotada(a, a.weapon)) return T.disparo.agotada(w.name);
@@ -515,6 +516,7 @@ function razonNoCombatir() {
   if (!pr.ok) return T.reglas.noPuede(T.reglas.accion.fight, T.reglas.motivo[pr.motivo] || pr.motivo);
   return null;
 }
+const armaConArdid = (a, w, shot) => armaConAguzados(a, armaConAvistar(a, w, shot), shot);
 const ACCION_DE = { "mv-reposition": "reposition", "mv-dash": "dash", "mv-charge": "charge", "mv-fallBack": "fallBack" };
 // El motivo por el que el botón de la barra de acciones no se puede usar ahora (o null)
 accionesHooks.movRevertible = () => (ultimoMov && state.sel && ultimoMov.id === state.sel.id && ultimoMov.guardado === guardados ? ultimoMov : null);
@@ -546,6 +548,11 @@ export async function doShoot() {
   if (!auto) refreshSight();             // judge it as things stand now, not when targeted
   let shot = auto ? { kind: "clear", accurate: 0, obscured: false, save: false, range: 0 } : state.lastShot;
   if (shot && !auto) w = usarAvistar(state.sel, w, shot);   // Avistar la presa: Alcance 6″ y Buscadora si así el blanco es válido
+  if (shot && !auto) {                   // Sentidos aguzados: lo mismo, por 1 PM
+    const tirador = state.sel, blanco = state.target, w2 = await usarAguzados(tirador, w, shot);
+    if (!w2 || state.sel !== tirador || state.target !== blanco) { renderAll(); return; }
+    w = w2;
+  }
   if (!auto && (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot)))) {
     explicar(T.disparo.noValido(state.target.name, shot ? shotWhy(shot) : T.disparo.sinBlanco));
     renderAll(); return;
@@ -556,7 +563,7 @@ export async function doShoot() {
   if (agotada(state.sel, state.sel.weapon)) { explicar(T.disparo.agotada(w.name)); return; }
   // ya disparó todas las veces que puede, sin PA, o repite arma psíquica (regla Astartes)
   const pr = puede(state.sel, "shoot", OPS);
-  if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra", "psiquicaRepetida", "sinBolter", "vueloRaudo", "antorchaCeleste", "dronEvasivo", ...VETOS_MD].includes(pr.motivo)) {
+  if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra", "psiquicaRepetida", "dosPsiquicas", "sinBolter", "vueloRaudo", "antorchaCeleste", "dronEvasivo", ...VETOS_MD].includes(pr.motivo)) {
     explicar(T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pr.motivo])); return;
   }
   // Comunión (Aguijones Alados Véspid): un blanco que no es el más cercano cuesta 1 punto, y se confirma
@@ -580,7 +587,8 @@ export async function doShoot() {
   if (auto) state.target = null;          // el blanco era él mismo: no queda apuntado
   // la tirada puede esperar decisiones del jugador: la promesa se cumple al resolverse (la IA la espera)
   let terminar;
-  const hecho = new Promise(r => { terminar = r; });
+  const hecho = new Promise(r => { terminar = r; }), quienDispara = state.sel;
+  hecho.then(() => finAguzados(quienDispara));   // Sentidos aguzados: solo esta acción de Disparar
   const why = rollFor(what, async (die, done, n, cancel) => {
     // the dice arrive a moment after the click: judge again what they are for
     const a = OPS.find(o => o.id === what.by), b = OPS.find(o => o.id === what.at);
@@ -807,7 +815,7 @@ export function doFight(opts = {}) {
     await trasLucha(a, b, { gratis });   // Barrido del martillo, Ejemplo depredador
     await salvaje(a, gratis);             // Salvaje (Triturador)
     // Devolver el ataque (Exploradores Lobo) y Asalto despiadado (Expoliagores): una sola ventana para los dos
-    if (!online() && a.alive) { await ventanaArdides('trasCombatir', { op: a, a, b }); renderAll(); }
+    if (!online() && a.alive) { const rudo = (r.pasos || []).filter(p => p.semilla && p.semilla.rudo).map(p => (p.quien === 0 ? b : a).team); await ventanaArdides('trasCombatir', { op: a, a, b, rudo }); renderAll(); }
     terminar();
   });
   if (why) { hint(T.combate.aunNo(why)); terminar(); }
@@ -988,7 +996,7 @@ export function renderCard() {
     <div class="btnrow">${moveButtons(repoUsed, dashUsed, chargeUsed)}</div>
     <div class="btnrow">
       <button id="tgtbtn" class="${state.mode==='target'?'active':''}">${T.ficha.apuntarBoton}</button>
-      <button id="shootbtn" ${(esAutoBlanco(state.sel) ? !puede(state.sel, "shoot", OPS).ok : !state.target || !state.lastShot || !(SHOT_KINDS[state.lastShot.kind].valid || buscadoraAplica(armaConAvistar(state.sel, WPN[state.sel.weapon], state.lastShot), state.lastShot)) || cannotShoot(selEye()) || WPN[state.sel.weapon].type!=="R") ? "disabled" : ""}>${T.ficha.disparar}</button>
+      <button id="shootbtn" ${(esAutoBlanco(state.sel) ? !puede(state.sel, "shoot", OPS).ok : !state.target || !state.lastShot || !(SHOT_KINDS[state.lastShot.kind].valid || buscadoraAplica(armaConArdid(state.sel, WPN[state.sel.weapon], state.lastShot), state.lastShot)) || cannotShoot(selEye()) || WPN[state.sel.weapon].type!=="R") ? "disabled" : ""}>${T.ficha.disparar}</button>
       <button id="fightbtn" ${meleeFoes.length ? "" : "disabled"}>${T.ficha.combatir}</button>
     </div>${filaUnicas(state.sel)}`;
   c.querySelectorAll("[data-unica]").forEach(b => { b.onclick = () => usarUnica(state.sel, b.dataset.unica); });
@@ -1696,7 +1704,7 @@ function soltarOrdenes(activo) {
   }
 }
 // main.js lo engancha a cada pintado (aquí arriba no se puede: board.js aún no ha cargado)
-export const revisarOrdenes = () => { const a = ordenElegida.size && enActivacion(); if (a) soltarOrdenes(a); };
+export const revisarOrdenes = () => { const a = enActivacion(); if (a) { if (ordenElegida.size) soltarOrdenes(a); } else marcarInicioLobos(); };
 
 export function toggleOrder(oid) {
   const o = OPS.find(z => z.id === oid);
