@@ -26,6 +26,7 @@ export const MAPS = {
   },
   v1: null, v2: null, v3: null, v4: null, v5: null, v6: null,   // Approved Ops 2024, built from VOLKUS_LAYOUTS at start-up
   y1: null, y2: null, y3: null, y4: null, y5: null, y6: null,   // Approved Ops 2025
+  z1: null, z2: null, z3: null, z4: null, z5: null, z6: null,   // Approved Ops 2026
   gd1: Object.assign(GDMAPS.gd1, {group: "Gallowdark", short: "1"}),
   gd2: Object.assign(GDMAPS.gd2, {group: "Gallowdark", short: "2"}),
 };
@@ -222,7 +223,7 @@ export function buildWorld(map, roster = DEFAULT_ROSTER) {
   buildNav();
   rosterInit(roster);
 }
-// Register the built-in Volkus layouts (Approved Ops 2024 and 2025) as fine maps.
+// Register the built-in Volkus layouts (Approved Ops 2024, 2025 and 2026) as fine maps.
 // Vuelve a marcar las puertas (tras cambiarlas en el editor) sin rehacer la mesa ni los agentes: las del
 // repositorio y las del usuario por pieza, y las de MAP.puertas; rehace las listas de dibujo y las rutas.
 export function refrescarPuertas() {
@@ -235,7 +236,7 @@ export function refrescarPuertas() {
 export function initMaps() {
   for (const [key, L] of Object.entries(VOLKUS_LAYOUTS))
     MAPS[key] = Object.assign(convertVolkusBag({Nickname: L.nick, items: L.items}, L.name, "Steam Workshop 3573927734 (KT24 Killzone Mod)"),
-      {group: L.nick.startsWith("Volkus 25") ? "Volkus 2025" : "Volkus 2024", short: L.name.replace(/^.*AO /, "")});
+      {group: "Volkus 20" + L.nick.slice(7, 9), short: L.name.replace(/^.*AO /, "")});
   // Gallowdark: the walls above stay as measured (they are the rules); the mod's models are only the 3D picture
   for (const [key, L] of Object.entries(GALLOWDARK_LAYOUTS))
     if (MAPS[key]) Object.assign(MAPS[key], gallowdarkModels3d(L), {ground3d: true});

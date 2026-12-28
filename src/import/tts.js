@@ -126,6 +126,13 @@ export function findVolkusBags(root) {
 // Layouts the TTS mod stores rotated 180° relative to their printed cards (verified
 // by overlap scoring). Same map either way; this just makes them match the card.
 export const VOLKUS_CARD_TURN = {"Volkus 25 01": 180, "Volkus 25 02": 180, "Volkus 25 03": 180};
+// Piezas que el mod guarda a ~1″ de donde las pone la carta: [clave, x, z en el mod, x, z corregidas]. La J del mapa 2 se
+// contrastó con la imagen oficial del anuncio; las otras dos, con dos dibujos distintos de la carta (docs/ARCHITECTURE.md).
+export const VOLKUS_CARD_FIX = {
+  "Volkus 26 02": [["7800BDC2BED78D48", -10.9, -1.35, -10.9, -2.35]],
+  "Volkus 26 04": [["2AA481BF3BB82CD4", 5.8, 0.8, 5.8, 1.8]],
+  "Volkus 26 05": [["4D2F38A31D165FA8", 9.35, 5.75, 9.35, 6.75]],
+};
 export function convertVolkusBag(bag, label, source) {
   const P = VOLKUS_PIECES, W = 30, H = 22;
   const hashOf = u => { const p = (u || "").split("/").filter(Boolean); return (p[p.length-1] || "").slice(-16); };
@@ -146,8 +153,10 @@ export function convertVolkusBag(bag, label, source) {
                   sy: t.scaleY || t.scaleX || 1, sz: t.scaleZ || t.scaleX || 1,
                   tint: c ? [c.r ?? 1, c.g ?? 1, c.b ?? 1, c.a ?? 1] : null};
         });
-  // frame: guides at ±9 along an axis => that axis is the 30" one (6" zones); ±8 => 22" axis (3" zones)
-  let alpha = 0, edge = "short";
+  for (const [k, x, z, nx, nz] of VOLKUS_CARD_FIX[bag.Nickname] || [])
+    for (const it of items) if (it.k === k && Math.hypot(it.x - x, it.z - z) < 0.2) { it.x = nx; it.z = nz; }
+  // frame: guides at ±9 along an axis => that axis is the 30" one (6" zones; ±11 => 4" zones, 2026); ±8 => 22" axis (3" zones)
+  let alpha = 0, edge = "short", depth = 6;
   const guides = items.filter(o => o.k === P.guide).map(o => [o.x, o.z]);
   if (guides.length >= 3) {
     const rx = Math.max(...guides.map(g => g[0])) - Math.min(...guides.map(g => g[0]));
@@ -157,6 +166,7 @@ export function convertVolkusBag(bag, label, source) {
     const thirty = d > 8.5;
     alpha = ((alongX && !thirty) || (!alongX && thirty)) ? 90 : 0;
     edge = thirty ? "short" : "long";
+    depth = thirty ? Math.round(W / 2 - d) : 3;
   } else if (items.some(o => Math.abs(o.z) > 11.5)) alpha = 90;
   alpha += VOLKUS_CARD_TURN[bag.Nickname] || 0;
   const place = [], objectives = [];
@@ -170,14 +180,15 @@ export function convertVolkusBag(bag, label, source) {
     }
     if (!FINE_PIECES[it.k] && !P.templates[it.k]) continue;
     const a = alpha + 180 - it.r;                             // OBJ X-flip + z-flip = rotation by a
-    place.push({k: it.k, x: +X.toFixed(3), y: +Y.toFixed(3), a: +(((a % 360) + 360) % 360).toFixed(2), s: +(+it.s).toFixed(4)});
+    place.push({k: it.k, x: +X.toFixed(3), y: +Y.toFixed(3), a: +(((a % 360) + 360) % 360).toFixed(2), s: +(+it.s).toFixed(4),
+      ...(FINE_PIECES[it.k] && Math.abs(it.sz - it.s) > 0.02 ? {sz: +(+it.sz).toFixed(4)} : {})});
   }
   if (!place.length) throw new Error("no recognisable Volkus pieces");
   // every model exactly as TTS places it (raw transform + the board frame), for the 3D table
   const models3d = items.filter(it => it.k).map(it => ({k: it.k, p: [it.x, it.y, it.z], r: [it.rx, it.r, it.rz],
     s: [it.s, it.sy, it.sz], tint: it.tint && it.tint.some(v => Math.abs(v - 1) > 1e-3) ? it.tint : null}));
   return {name: label, source: source || "imported from TTS", w: W, h: H, fine: true,
-          dropEdge: edge, dropDepth: edge === "long" ? 3 : 6, objectives, place,
+          dropEdge: edge, dropDepth: depth, objectives, place,
           pieces: place.filter(p => FINE_PIECES[p.k]),        // decimated scans (fallback 3D view)
           models3d, frame: alpha,
           terrain: [], decor: []};

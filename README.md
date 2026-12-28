@@ -15,7 +15,7 @@ Simulator mods and are loaded by each player's browser from where the mods keep 
 What makes it more than a top-down sketch is the terrain. Every Volkus ruin is traced from its
 **Tabletop Simulator scan at 0.1"**. Walls, doorways, alcoves and the ground under upper floors
 are real space, so you can tuck ("nook") an operative into terrain wherever a 28mm base actually
-fits. All twelve Volkus Approved Ops layouts (2024 and 2025) are built in, checked against the
+fits. All eighteen Volkus Approved Ops layouts (2024, 2025 and 2026) are built in, checked against the
 official map cards. Gallowdark AO 1–2 and a hand-made Volkus map are also included, and any TTS
 save with Volkus layout bags or Gallowdark walls can be imported in the page.
 

@@ -5,7 +5,7 @@ other tools need:
   cache/workshop/<id>.bson          Tabletop Simulator saves from the Steam Workshop:
                                     the KT24 Killzone Mod (Volkus) and Gallowdark
                                     Approved Ops 1 and 2
-  cache/parsed/volkus_bags.json     the twelve Volkus Approved Ops layout bags
+  cache/parsed/volkus_bags.json     the eighteen Volkus Approved Ops layout bags
   cache/parsed/gallowdark_gdN.json  every object in each Gallowdark save
   cache/meshes/<KEY>.obj            the scanned mesh of each Volkus piece
   cache/cards/Volkus_YY_0N.img      the official map card images (for checking only)
@@ -101,7 +101,7 @@ def main():
             for v in o: find_bags(v)
         elif isinstance(o, dict):
             # the Approved Ops layouts only (the mod also has a "Map Builder" bag of spares)
-            if (o.get("Name") == "Bag" and re.fullmatch(r"Volkus 2[45] 0[1-6]", o.get("Nickname") or "")
+            if (o.get("Name") == "Bag" and re.fullmatch(r"Volkus 2[456] 0[1-6]", o.get("Nickname") or "")
                     and len(o.get("ContainedObjects") or []) >= 15):
                 bags[o["Nickname"]] = o
             for k, v in o.items():
@@ -125,7 +125,7 @@ def main():
         elif isinstance(o, dict):
             nick = o.get("Nickname") or ""
             url = (o.get("CustomImage") or {}).get("ImageURL")
-            if url and o.get("Name") != "Bag" and re.fullmatch(r"Volkus 2[45] 0[1-6]", nick):
+            if url and o.get("Name") != "Bag" and re.fullmatch(r"Volkus 2[456] 0[1-6]", nick):
                 cards[nick] = url
             for k, v in o.items():
                 if k != "LuaScript": find_cards(v)

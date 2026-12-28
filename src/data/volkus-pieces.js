@@ -1,7 +1,7 @@
 /**
  * Volkus piece keys, rubble templates measured from the map cards, and piece names.
  */
-// All twelve Volkus Approved Ops layouts (2024 and 2025) from the KT24 Killzone Mod (Steam Workshop 3573927734),
+// All eighteen Volkus Approved Ops layouts (2024, 2025 and 2026) from the KT24 Killzone Mod (Steam Workshop 3573927734),
 // kept as the mod's own piece placements: [mesh key, posX, posZ, rotY, scale] per object.
 // TTS is Unity: left-handed, OBJ imported with X negated, and from above +z points
 // UP the screen — so board = (x, -z), and each piece is a pure rotation of its raw
