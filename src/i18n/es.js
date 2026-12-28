@@ -19,6 +19,10 @@ export const num = v => {
   const r = Math.round(v * 10) / 10;
   return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',');
 };
+// Nombre en español de un elemento de terreno: «Large ruin 2» → «Ruina grande 2» (los identificadores del mapa están en inglés)
+const TERRENO = { Stronghold: 'Fortaleza', 'Large ruin': 'Ruina grande', 'Small ruin': 'Ruina pequeña', 'Light rubble': 'Escombros ligeros',
+  'Heavy rubble': 'Escombros pesados', 'Fire step': 'Escalón de tiro', 'Upper floor': 'Piso superior' };
+export const nombreTerreno = id => (id ? String(id).replace(/^[A-Z][a-z]+(?: [a-z]+)?/, x => TERRENO[x] || x) : id);
 export const pulg = v => `${num(v)}″`;
 export const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -275,7 +279,7 @@ export const T = {
     impactar: (n, ataques) => `Impactar ${n}+ · ${ataques} ataques`,
     esperado: d => `Daño esperado ${d}`,
     incapacitar: p => `Incapacitar ${p} %`,
-    recibe: d => `Recibe ${d}`, asistido: n => `+${n} por asistencia`,
+    recibe: d => `Recibe ${d}`, asistido: n => `+${n} por asistencia`, guarnecida: 'Desde su Fortaleza, resuelve primero', compacta: 'Fortaleza compacta: Letal 5+',
     arriba: n => `▲ Altura: +${n} ${n === 1 ? 'éxito' : 'éxitos'}`, arribaVe: '▲ Lo ves desde arriba',
     tipoDisparo: 'Disparo', tipoCombate: 'Combate',
     sinArma: 'Sin arma para esto',
@@ -472,6 +476,7 @@ export const T = {
     // tramos de trepar sobre el mapa 2D
     tramoSube: up => `▲ ${pulg(up)}`,
     tramoBaja: (caida, cuenta) => `▼ ${pulg(caida)}${cuenta ? ` (cuenta ${pulg(cuenta)})` : ''}`,
+    tramoSalta: down => `Salto${down ? ` ▼ ${pulg(down)}` : ''}`,
     tramoCruza: (up, down) => `▲ ${pulg(up)}${down ? ` ▼ ${pulg(down)}` : ''}`,
     tramoPuerta: (cruce, costo) => `🚪 puerta: ${pulg(cruce)} + ${pulg(1)} extra = ${pulg(costo)}`,
     tramoPuertaCorto: `Puerta +${pulg(1)}`,
@@ -484,6 +489,7 @@ export const T = {
     // registro
     trepaSube: (h, nivel, up) => `trepando ${pulg(h)} al piso superior de ${nivel} (${pulg(up)})`,
     trepaBaja: (h, nivel, down) => `bajando ${pulg(h)} de ${nivel} (cuentan ${pulg(down)})`,
+    trepaSalta: (nivel, down) => `saltando desde ${nivel}${down ? ` (la bajada cuenta ${pulg(down)})` : ''}`,
     trepaCruza: (h, up, down) => `trepando ${pulg(h)} de terreno (${pulg(up)} de subida, ${pulg(down)} de bajada)`,
     trepaPuerta: costo => `atravesando una puerta (+${pulg(1)} extra, ${pulg(costo)} el tramo)`,
     incluye: partes => `, incluye ${partes.join(', luego ')}`,
@@ -600,6 +606,7 @@ export const T = {
 
   combate: {
     asisten: (quienes, a, n) => `<b>Asistencia</b>: ${quienes} ${n === 1 ? 'ayuda' : 'ayudan'} a ${a} (+${n} a Impactar en este combate).`,
+    guarnecida: n => `<b>Fortaleza guarnecida</b>: ${n} contraataca desde dentro de una Fortaleza y resuelve primero.`,
     asistidos: (x, y) => `(Asistencia: +${x} a quien combate, +${y} a quien contraataca.)`,
     eligeBlanco: 'Primero toca Apuntar y luego al enemigo con el que quieres combatir.',
     fueraDeZona: rango => `El blanco no está en la ${G.zonaControl.es} (${pulg(rango)}).`,
@@ -667,7 +674,7 @@ export const T = {
     trepar: (up, down, acciones) => `${pulg(up)} de subida + ${pulg(down)} de bajada + lo que cruza (solo ${acciones.join('/')})`,
     zonaDescenso: () => 'ZONA DE DESCENSO',
     escalon: 'Escalón de tiro · plataforma de terreno aventajado (insignificante, expuesta): no bloquea el movimiento ni la visión',
-    puerta: z => `🚪 Puerta · ${pulg(z)} de alto · terreno accesible: puedes atravesarla directo, sin abrirla, pagando 1″ extra de movimiento · para la visión y los disparos es terreno pesado, nada pasa a través · Pelea en la puerta: si terminas un movimiento pegado a ella, puedes combatir a un enemigo a 2″ o menos al otro lado`,
+    puerta: z => `🚪 Puerta · ${pulg(z)} de alto · terreno accesible: puedes atravesarla directo, sin abrirla, pagando 1″ extra de movimiento · para la visión y los disparos es terreno pesado, nada pasa a través · Combatir en puerta: si tu peana la toca, puedes combatir a un enemigo que esté al otro lado, a 2″ o menos de ella`,
     escotilla: 'Marco de escotilla · la abertura entre los tramos es un punto de acceso abierto',
     mampara: z => `Mampara · ${pulg(z)} de alto · bloquea la visión y el movimiento · demasiado alta para trepar`,
     muro: (z, trepar) => `Muro de ruina · ${pulg(z)} de alto · bloquea la visión · trepar: ${trepar}`,
@@ -2530,9 +2537,8 @@ export const T = {
       armaPesada: 'su arma Pesada no se lo permite',
       vetada: 'su ficha no le permite esa acción (Eztúpido)',
       sinEnemigoEnZona: `no hay ningún enemigo en su ${G.zonaControl.es}`,
-      puertaSinMovimiento: 'la Pelea en la puerta pide haber terminado un movimiento pegado a la puerta',
       sinPuerta: 'su peana no toca ninguna puerta',
-      puertaSinEnemigo: 'no hay ningún enemigo a 2″ o menos al otro lado de la puerta',
+      puertaSinEnemigo: 'no hay ningún enemigo al otro lado de la puerta, a 2″ o menos de ella',
       yaSeMovio: 'ya se movió en esta activación',
       ocultarse: 'tu agente tiene orden de ocultarse 🕵️ (con esa orden no puede disparar ni cargar; la orden se elige al empezar su activación: si ya actuó, deshaz su última acción para volver a elegirla)',
       yaEnZona: `ya está en la ${G.zonaControl.es} de un enemigo`,

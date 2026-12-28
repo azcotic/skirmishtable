@@ -4,12 +4,13 @@
 import { state } from '../state.js';
 import { CTRL, TEAMCOL, TEAMCOL_LT, TEAMNAME, WPN } from '../config.js';
 import { retrato, teamOf } from '../view3d/units.js';
-import { salvaCon, numero, aplicarCombate, bloquear, cerrarCombate, effSave, certera, clasificarAtaque, critDesde, decisionCombate, effHit, empezarCombate, fightRoll,
+import { salvaCon, numero, aplicarCombate, bloquear, cerrarCombate, effSave, certera, recontar, critDesde, decisionCombate, effHit, empezarCombate, fightRoll,
   armaPara, d6, distanciaRegla, isInjured, meleeKey, opcionesCombate, resolverDisparo, rollAttack, shootRoll } from '../engine/dice.js';
 import { enCurso, celebrarRelanzo, elegirCombate, elegirDestino, elegirRelanzo, elegirRepeticion, elegirSigilosos, ofrecerArdides, preguntarHabilidad } from './tirada.js';
 import { activar, candidatos, costeDe, silenciado, silenciar } from '../game/disparadores.js';
 import { proponer, registrarColocacion } from './colocar.js';
 import { asistentes } from '../game/asistencias.js';
+import '../game/fortaleza.js';
 import { cubreLaPortatil, usarUnicaEquipo } from './objetos.js';
 import { conectarHumo, conectarMarcadores } from './unicas.js';
 import './plaga.js';
@@ -61,7 +62,7 @@ import { opGap, opR } from '../engine/geometry.js';
 import { nearestFree, opLayer, useBase } from '../engine/movement.js';
 import { SHOT_KINDS, cannotShoot, judgeShot, shotsFrom } from '../engine/shots.js';
 import { KINDS, OPS } from '../engine/world.js';
-import { danarAgente, ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
+import { finAturdido, danarAgente, ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
   veneno } from '../engine/efectos.js';
 import { SHOT_COL, renderAll, renderOverlay } from './board.js';
 import { HINT0, aviso, fmtDice, hint, logLine } from './dom.js';
@@ -76,7 +77,7 @@ import { asentado, escenaAbierta, registrarAtaque } from './animar.js';
 import { sonar } from './sonido.js';
 import { fairNote, rollFor } from '../net/roll.js';
 import { renderMinis } from './minis.js';
-import { G, T, pulg, traducirRegla } from '../i18n/es.js';
+import { nombreTerreno, G, T, pulg, traducirRegla } from '../i18n/es.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { peleaEnPuerta } from '../game/puertas.js';
 import { accionesLegales, agotada, alcanceArma, blancoFueraDeZona, blancoValidoCon, buscadoraAplica, costeAccion, esAutoBlanco, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
@@ -267,7 +268,7 @@ export function blancosSecundarios(a, b, w, shot) {
   if (area) {
     const ojo = { x: b.x, y: b.y, z: b.z || 0, team: b.team, op: b };
     return OPS.filter(o => cerca(o, area) && judgeShot(ojo, o).kind !== "hidden")
-      .map(o => ({ id: o.id, acc: 0, obsc: !!shot.obscured && !auspexVale(a, b), cover: !!shot.save }));   // a cubierto y ofuscados si lo está el principal
+      .map(o => ({ id: o.id, acc: 0, obsc: !!shot.obscured && !auspexVale(a, b), cover: !!shot.save, alto: !!shot.vantage }));   // a cubierto (también con la cobertura mejorada) y ofuscados si lo está el principal
   }
   if (rafaga) {
     const amigos = OPS.filter(o => o.alive && o.team === a.team);
@@ -368,21 +369,21 @@ async function secuenciaDisparo(what, a, b, die) {
   // fuera de línea: se puede usar Repetición de mando en el ataque y en la defensa
   let w = armaPara(WPN[what.w], a, b, "disparo");
   const hit = effHit(a, w), cd = critDesde(w.rules);
-  const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b, !esDeLaIA(a.team) || hayDestino());
+  const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b, !esDeLaIA(a.team) || hayDestino(), certera(what, w));
   const exitoAtk = v => v !== 1 && (v >= cd || v >= hit), fijos = unosFijos(a, b, atk.dice);   // Piel desollada: los 1 no se repiten
   if ((await usarDestino([{ team: a.team, nombre: a.name, dados: atk.dice, exito: exitoAtk, fijos }])).length)
-    Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
+    recontar(atk, hit, w.rules);
   // las repeticiones van después: el dado del destino se pone «antes de repetir» (reglas del Aquelarre)
-  if (await repetirPorArma(a, atk, hit, w, die, fijos)) { Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules)); usada(atk, w); }
+  if (await repetirPorArma(a, atk, hit, w, die, fijos)) { recontar(atk, hit, w.rules); usada(atk, w); }
   const salva = salvaCon(w, b), conSalva = salva.lpa === null ? salva.save : T.mandragoras.salvaCon(salva.lpa);   // su Salvación o, contra Rompealmas, su LPA
   const contexto = () => T.repeticion.ctxAtaque(atk.crit, w.dmgC, atk.norm + certera(what, w), w.dmgN, b.name, conSalva, !!what.cover, Math.max(0, 3 - numero(w.rules, "Piercing") - (atk.crit ? numero(w.rules, "Piercing Crits") : 0)));
   // Comunión (Aguijones Alados Véspid): 1 punto para repetir un dado de ataque, viendo la tirada
   if (esVespid(a) && await repeticionComunion({ a, w, what, atk, exito: exitoAtk, critico: v => v !== 1 && v >= cd, fijos, contexto: contexto(), die }))
-    Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
-  const ctxAtk = esVespid(a) ? contexto() : T.repeticion.ctxAtaque(atk.crit, w.dmgC, atk.norm, w.dmgN, b.name, conSalva, !!what.cover, Math.max(0, 3 - numero(w.rules, "Piercing") - (atk.crit ? numero(w.rules, "Piercing Crits") : 0)));
+    recontar(atk, hit, w.rules);
+  const ctxAtk = contexto();
   if (await repeticionDeMando(a.team, atk.dice, exitoAtk, die, T.repeticion.ataque, a.name, ctxAtk, false, esVespid(a) ? new Set([...(fijos || []), ...(atk.repetidos || [])]) : fijos))
-    Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));
-  if (aplicarSellos(a, atk.dice, hit, w.rules)) Object.assign(atk, clasificarAtaque(atk.dice, hit, w.rules));   // Sellos de pureza
+    recontar(atk, hit, w.rules);
+  if (aplicarSellos(a, atk.dice, hit, w.rules)) recontar(atk, hit, w.rules);   // Sellos de pureza
   // Sigilosos: el defensor elige cómo guardar su cobertura (la computadora, sola)
   // desde aquí, cada decisión enseña lo que sacó el atacante
   enCurso.tirada = { a: { nombre: a.name, arma: w.name, dados: [...atk.dice], exito: exitoAtk, critico: v => v >= cd } };
@@ -504,7 +505,7 @@ function razonNoDisparar() {
   if (!pr.ok) return T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pr.motivo] || pr.motivo);
   return null;
 }
-// ¿Llega `a` a combatir a `b`? Dentro de su zona de control, o por una puerta (Pelea en la puerta, src/game/puertas.js)
+// ¿Llega `a` a combatir a `b`? Dentro de su zona de control, o por una puerta (Combatir en puerta, src/game/puertas.js)
 const alcanzaCombate = (a, b) => opGap(a, b) <= CTRL || peleaEnPuerta(a, OPS).objetivos.includes(b);
 function razonNoCombatir() {
   const a = state.sel;
@@ -702,8 +703,9 @@ export function doFight(opts = {}) {
       const est = empezarCombate({ ...what, manual: [!esDeLaIA(a.team) || hayDestino(), !esDeLaIA(b.team) || hayDestino()] }, a, b, die);
       const lados = [[0, a, est.ra, est.hitA, est.wa], [1, b, est.rb, est.hitB, est.wb]];
       for (const [k, op, , , w] of lados) if (w.asiste) logLine(T.combate.asisten(asistentes(op, k ? a : b).map(o => o.name).join(' y '), op.name, w.asiste), true);
+      if (est.primero) logLine(T.combate.guarnecida(b.name), true);   // Fortaleza guarnecida
       const reclasificar = (k, roll, hit, w) => {
-        Object.assign(roll, clasificarAtaque(roll.dice, hit, w.rules));
+        recontar(roll, hit, w.rules);
         est.pools[k].crit = roll.crit; est.pools[k].norm = roll.norm + (est.acc[k] || 0);
       };
       // El destino es mi arma: antes de repetir, sobre los dados de cualquiera de los dos
@@ -729,7 +731,7 @@ export function doFight(opts = {}) {
       await filosGiratorios(est, a, b);                      // Filos giratorios (Flujogrey)
       const quedan = k => est.pools[k].crit + est.pools[k].norm > 0;
       est.fin = !quedan(0) && !quedan(1);
-      if (!est.fin && !quedan(0)) est.turno = 1;
+      if (!est.fin && !quedan(est.turno)) est.turno = 1 - est.turno;
       // el duelo en pantalla, si la escena de combate está encendida; si falla al dibujar, quedan las tarjetas de siempre
       const sinPelea = e => { console.warn("SkirmishTable: escena de cuerpo a cuerpo:", e); pelea = null; document.getElementById("pelea")?.remove(); document.body.classList.remove("en-pelea"); escenaAbierta(false); };
       const enPelea = async f => { if (!pelea) return null; try { return await f(pelea); } catch (e) { sinPelea(e); return null; } };
@@ -1087,7 +1089,8 @@ export function renderVerdict() {
   if (!state.sel || !state.target || !state.lastShot || !state.target.alive) {
     v.innerHTML = `<span class="hint">${T.veredicto.ayuda}</span>`; return;
   }
-  const shot = state.lastShot, s = shot.sight, c = s.coverBy, o = s.obscBy;
+  const enEs = t => t && { id: nombreTerreno(t.id) };
+  const shot = state.lastShot, s = shot.sight, c = enEs(s.coverBy), o = enEs(s.obscBy);
   let big, cls, why = [];
   const V = T.veredicto;
   big = V.grande[shot.kind];
@@ -1126,10 +1129,10 @@ const noShootWhy = n => n.why === "conceal" ? T.disparo.noPuede.conceal : T.disp
 // one short reason per judgement, for the valid-shots list and the log
 function shotWhy(s) {
   // sin terreno (coverBy u obscBy null): lo cubre u ofusca una regla (Ataviados de medianoche, humo, camuflaje…)
-  const c = s.sight.coverBy, o = s.sight.obscBy, P = T.disparo.porque, ci = c ? c.id : null;
+  const c = s.sight.coverBy, o = s.sight.obscBy, P = T.disparo.porque, ci = c ? nombreTerreno(c.id) : null;
   if (s.kind === "clear") return P.clear;
   if (s.kind === "cover") return s.vantage ? P.coverVantage(ci) : P.cover(ci, RULES.cover.range, s.accurate);
-  if (s.kind === "obscured") return P.obscured(o && o.id, ci);
+  if (s.kind === "obscured") return P.obscured(o && nombreTerreno(o.id), ci);
   if (s.kind === "concealed") return s.escurridizo === "glifo" ? P.glifo(ci || "") : s.escurridizo === "capa" ? P.capa(ci || "") : P[s.escurridizo] ? P[s.escurridizo]() : s.escurridizo ? P.escurridizo(ci) : P.concealed(ci);
   if (s.kind === "engaged") return P.engaged(s.engagedBy.name);
   return P.hidden;
@@ -1629,7 +1632,7 @@ function terminarActivacion(op) {
   if (op.aplBase) { op.apl = op.aplBase; delete op.aplBase; }   // Autómata hechizado
   snapshot();
   // Aturdidora: termina su siguiente activación (una reacción no cuenta como activación)
-  if (!op.reaccion && quitarAturdido(op)) logLine(T.disparo.recuperaLPA(op.name));
+  if (!op.reaccion && finAturdido(op)) logLine(T.disparo.recuperaLPA(op.name));
   if (!op.reaccion && op.incitado) { op.incitado = false; op.apl -= 1; logLine(T.fellgor.incitarFin(op.name)); }   // Incitar furia
   const caeFuria = caeAlTerminar(op);   // Furia asesina: con ficha, al terminar su activación o reacción queda incapacitado
   if (caeFuria) logLine(T.fellgor.furiaTermina(op.name), true, true);

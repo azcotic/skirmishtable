@@ -33,7 +33,7 @@ describe('Kill Team', () => {
   it('pays whole inches and climbs at least 2″', () => {
     expect(total(mv.findPath(10, 12, 12.4, 12, 0, 6, 9))).toBe(3);
     const p = mv.findPath(15.55, 4.25, 12.05, 4.25, 0, 6, 9);
-    expect(climbs(p)).toEqual([2]);
+    expect(climbs(p)).toEqual([1.5]);
     expect(total(p)).toBe(6);
   });
 });

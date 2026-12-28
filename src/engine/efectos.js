@@ -101,14 +101,25 @@ export const ignoraAturdir = [];
 export function aturdir(op, rules, criticos) {
   if (!regla(rules, "Stun") || !(criticos > 0) || !op.alive || op.aturdido || ignoraAturdir.some(f => f(op))) return false;
   op.aturdido = true;
-  op.apl = Math.max(1, op.apl - 1);
-  if (op.ready && !(op.used || []).length && op.ap > op.apl) op.ap = op.apl;   // aún no activó
+  const pierde = op.apl - Math.max(1, op.apl - 1);
+  op.apl -= pierde;
+  if (op.ready && (op.used || []).length) {
+    // en plena activación: solo puede gastar tantos PA como su nueva LPA (lo ya gastado, gastado está), y dura también toda la siguiente
+    op.aturdidoAct = true;
+    op.paPerdido = Math.min(pierde, Math.max(0, op.ap));
+    op.ap -= op.paPerdido;
+  } else if (op.ready && op.ap > op.apl) op.ap = op.apl;   // aún no activó
   return true;
 }
 // Al terminar su siguiente activación, recupera su LPA
 export function quitarAturdido(op) {
   if (!op.aturdido) return false;
-  op.aturdido = false;
+  op.aturdido = false; delete op.aturdidoAct; delete op.paPerdido;
   op.apl += 1;
   return true;
+}
+// Termina la activación de `op`: si quedó aturdido durante ella, aún le dura la siguiente; si no, recupera su LPA (true)
+export function finAturdido(op) {
+  if (op.aturdidoAct) { delete op.aturdidoAct; delete op.paPerdido; return false; }
+  return quitarAturdido(op);
 }

@@ -114,7 +114,7 @@ test('climbs onto an upper floor (Shift on the 2D map), then drops off it in a D
   expect(up.total).toBe(4);                      // 1" across + 3" up
   expect(up.label.some(t => t.includes(T.mover.tramoSube(3)))).toBe(true);
   expect(await kz(page, () => skirmishtable.world.OPS.find(o => o.id === 'A2').z)).toBe(3);
-  await expect(page.locator('#log p').first()).toContainText('al piso superior de Large ruin 1');
+  await expect(page.locator('#log p').first()).toContainText('al piso superior de Ruina grande 1');
   const down = await drag(page, [11.15, 17.55], [10.3, 17.55]);   // the Dash: 1" across + 1" of the 3" drop
   expect(down.total).toBe(2);
   expect(down.goalZ).toBe(0);
@@ -147,7 +147,7 @@ test('judges a nooked target as in cover', async ({ page }) => {
   p = await toScreen(page, 12.05, 4.25);
   await page.mouse.click(p.x, p.y);
   await expect(page.locator('#verdict')).toContainText(T.veredicto.grande.concealed);
-  await expect(page.locator('#verdict')).toContainText('a cubierto tras Stronghold 1');
+  await expect(page.locator('#verdict')).toContainText('a cubierto tras Fortaleza 1');
 });
 
 // two operatives alone on open ground on Volkus AO 1, everyone else out of the way

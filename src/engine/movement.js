@@ -5,7 +5,7 @@
 import { CTRL } from '../config.js';
 import { dist, opR } from './geometry.js';
 import { COSTE_ACCESIBLE, C_LIGHT, C_MUEBLE, C_WALL, FEATS, G, GRES, LEVELS, NAV_R, ZONES, clearAt, floorAt, gridWalk, layerAt, layerBox, layerZ, layerZq,
-         onLayer, ptFree, segFree, setLayer, setNavRadius, setZones, startTol, zoneFree, zoneSegFree, zqHeight } from './grid.js';
+         onLayer, ptFree, segFree, setLayer, setNavRadius, setZones, startTol, zoneFree, zoneSegFree } from './grid.js';
 import { BH, BW, OPS } from './world.js';
 import { RULES, legCost } from '../rules/index.js';
 
@@ -61,6 +61,10 @@ export function nearestFree(x, y, excludeId, l = 0, maxR = 1.5) {
    point on the floor where the whole base fits. Going up is a climb (the height, at
    least 2", only in a move that can climb); coming down is a drop, allowed in any move,
    and the ruleset's free drop (Kill Team: 2") is shared by every drop in one action. */
+// Alturas de verdad (medias pulgadas): lo que se sube y se baja en una acción se suma entero y se redondea una sola vez
+// (enteras); en los tramos sueltos de una ruta van sin redondear.
+const alto = zq => Math.max(0.5, zq / 2);
+const enteras = v => RULES.increment > 0 ? Math.ceil(v - 1e-9) : v;
 export const climbUp = h => RULES.climbUp(h);
 export const climbDown = h => RULES.climbDown(h);
 // Escaleras del equipo (src/game/objetos.js): trepar con una en la zona de control durante toda la escalada cuesta 1″
@@ -83,7 +87,7 @@ const NAVS = new Map();               // base radius -> its portals (a bigger ba
 // flanks); Infinity if any of it can't be climbed.
 export function crossingHeight(ax, ay, bx, by) {
   const zq = crossingZq(ax, ay, bx, by);
-  return isFinite(zq) ? (zq ? zqHeight(zq) : 0) : Infinity;
+  return isFinite(zq) ? (zq ? alto(zq) : 0) : Infinity;
 }
 // the same, as the tallest cell's half-inch height code (0 = nothing in the way)
 export function crossingZq(ax, ay, bx, by) {
@@ -228,7 +232,7 @@ export function findLevelPortals() {
     const add = (ax, ay, bx, by) => {
       const len = Math.hypot(bx - ax, by - ay);
       if (len > MAXD + 1e-9 || crossingZq(ax, ay, bx, by) > L.zq + 1 || dup(ax, ay, bx, by)) return;
-      const P = {ax, ay, bx, by, z: zqHeight(L.zq - layerZq(la)), len, la, lb, lvl: true, key};
+      const P = {ax, ay, bx, by, z: alto(L.zq - layerZq(la)), len, la, lb, lvl: true, key};
       PORTALS.push(P);
       const k = bk(ax, ay); let l = buckets.get(k); if (!l) buckets.set(k, l = []); l.push(P);
     };
@@ -255,6 +259,70 @@ export function findLevelPortals() {
       }
     }
     setLayer(0);
+  }
+}
+// ---------- Saltar ----------
+// Desde un terreno aventajado a más de 2″ del suelo, un agente puede avanzar hasta 4″ en línea recta desde el borde (RULES.jump) y
+// luego baja. Si cae en otro terreno, se ignora una diferencia de altura de 1″ o menos. Vale en cualquier movimiento, también al Correr.
+// El borde se mide con el centro de la peana sobre él: de centro a centro, 4″ más el radio.
+const largoSalto = () => RULES.jump ? RULES.jump.across + NAV_R : 0;
+const puedeSaltar = l => !!(RULES.jump && l && LEVELS[l - 1].vantage && LEVELS[l - 1].z > RULES.jump.from);
+const escalon = (la, lb) => (layerZq(lb) - layerZq(la)) / 2;      // pulgadas que sube (+) o baja (-) ir de un piso a otro
+// ¿Ir del piso la al lb cuenta como trepar? Saltando a otro terreno, no si está como mucho 1″ más arriba
+const sube = (la, lb) => escalon(la, lb) > 0 && !(puedeSaltar(la) && escalon(la, lb) <= RULES.jump.ignore);
+// ¿Este tramo entre pisos es un salto (y no trepar o bajar pegado al borde)?
+export const esSalto = (ax, ay, la, bx, by, lb) => la !== lb && puedeSaltar(la) && !sube(la, lb) && (lb > 0 || dist(ax, ay, bx, by) > 2 * NAV_R + 1 + 1e-9);
+// ¿Cabe el salto? Los dos puntos libres, la llegada no bajo el propio piso, y nada más alto que el borde en medio
+export function saltoOK(ax, ay, la, bx, by, lb) {
+  if (la === lb || !puedeSaltar(la) || escalon(la, lb) > RULES.jump.ignore) return false;
+  const L = LEVELS[la - 1], d = dist(ax, ay, bx, by);
+  if (d > largoSalto() + 1e-9 || underFloor(L, bx, by)) return false;
+  if (!onLayer(la, () => ptFree(ax, ay)) || !onLayer(lb, () => ptFree(bx, by)) || crossingZq(ax, ay, bx, by) > L.zq + 1) return false;
+  for (let s = 0.1; s < d; s += 0.1) {        // sin atravesar un piso más alto
+    const x = ax + (bx - ax) * s / d, y = ay + (by - ay) * s / d;
+    if (LEVELS.some(M => M.l !== lb && M.zq > L.zq + 1 && floorAt(M, x, y))) return false;
+  }
+  return true;
+}
+// Portales de salto (de un solo sentido: de b, el piso, a a, donde cae): desde cada borde, en ocho direcciones, el primer sitio libre
+// de cada otro piso y el primero del suelo detrás de algo que estorba. Donde el suelo está despejado, bajar y andar ya vale lo mismo.
+function portalesDeSalto() {
+  const STEP = 0.1, SPACING = 0.5, NEAR = 0.45, max = largoSalto(), hechos = [];
+  if (!max) return;
+  for (const L of LEVELS) {
+    if (!puedeSaltar(L.l)) continue;
+    const add = (x, y, px, py, l) => {
+      if (hechos.some(P => P.lb === L.l && P.la === l && Math.hypot(P.bx - x, P.by - y) < NEAR && Math.hypot(P.ax - px, P.ay - py) < NEAR)) return;
+      if (!saltoOK(x, y, L.l, px, py, l)) return;
+      const P = {ax: px, ay: py, bx: x, by: y, z: alto(Math.max(0, L.zq - layerZq(l))), baja: Math.max(0, -escalon(L.l, l)), len: dist(x, y, px, py), la: l, lb: L.l, lvl: true, salto: true};
+      hechos.push(P); PORTALS.push(P);
+    };
+    const X0 = L.i0 * GRES, X1 = (L.i0 + L.w) * GRES, Y0 = L.j0 * GRES, Y1 = (L.j0 + L.h) * GRES;
+    const C = [[X0, Y0], [X1, Y0], [X0, Y1], [X1, Y1]], h = Math.SQRT1_2;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [h, h], [-h, -h], [h, -h], [-h, h]]) {
+      const qx = -dy, qy = dx, os = C.map(c => c[0] * qx + c[1] * qy), ss = C.map(c => c[0] * dx + c[1] * dy);
+      const o1 = Math.max(...os), s0 = Math.min(...ss), s1 = Math.max(...ss);
+      for (let o = Math.min(...os) + SPACING / 2; o < o1; o += SPACING) {
+        let borde = null;                       // el último punto del piso antes de salirse de él
+        const saltar = b => {
+          let estorba = false; const vistos = new Set();
+          for (let t = STEP; t <= max; t += STEP) {
+            const x = b[0] + dx * t, y = b[1] + dy * t;
+            if (x < 0 || y < 0 || x > BW || y > BH) break;
+            for (const M of LEVELS) if (M !== L && !vistos.has(M.l) && onLayer(M.l, () => ptFree(x, y))) { vistos.add(M.l); add(b[0], b[1], x, y, M.l); }
+            if (underFloor(L, x, y)) continue;
+            const libre = onLayer(0, () => ptFree(x, y));
+            if (!libre) estorba = true;
+            else if (estorba) { estorba = false; if (t > 2 * NAV_R + 1) add(b[0], b[1], x, y, 0); }
+          }
+        };
+        for (let s = s0; s <= s1 + STEP; s += STEP) {
+          const x = dx * s + qx * o, y = dy * s + qy * o;
+          if (x >= 0 && y >= 0 && x <= BW && y <= BH && onLayer(L.l, () => ptFree(x, y))) borde = [x, y];
+          else if (borde) { saltar(borde); borde = null; }
+        }
+      }
+    }
   }
 }
 // Can a base climb straight from (ax, ay) on layer la up onto (bx, by) on the higher layer
@@ -302,6 +370,7 @@ function navFor(r) {
   NCELL = LOFF[LOFF.length - 1];
   onLayer(0, findPortals);
   findLevelPortals();
+  portalesDeSalto();
   const NE = PORTALS.length * 2, NC = NCELL;
   EPX = new Float64Array(NE); EPY = new Float64Array(NE); EPL = new Uint8Array(NE); EP_CELLS = []; CELL_SP = new Map();
   PORTALS.forEach((P, p) => { EPX[2 * p] = P.ax; EPY[2 * p] = P.ay; EPX[2 * p + 1] = P.bx; EPY[2 * p + 1] = P.by; EPL[2 * p] = P.la; EPL[2 * p + 1] = P.lb; });
@@ -336,7 +405,7 @@ Heap.prototype.pop = function() {
 export function buildField(sx, sy, lo, hi, bound, sl = 0) {
   const nx = G.nx, ny = G.ny, NC = NCELL, NC0 = G.n, S0 = NC, N = NC + 1 + EPX.length, NL = LOFF.length - 1;
   const g = new Float64Array(N).fill(Infinity), par = new Int32Array(N).fill(-1);
-  const vz = new Int8Array(N), vpad = new Uint8Array(N), closed = new Uint8Array(N);
+  const vz = new Float32Array(N), vpad = new Uint8Array(N), closed = new Uint8Array(N);
   // control range zones (planRoute): their own free cells, and no climb into or across one
   const FR = [];
   for (let l = 0; l < NL; l++) FR.push(ZONES ? zoneFree(l) : layerBox(l).free);
@@ -401,11 +470,11 @@ export function buildField(sx, sy, lo, hi, bound, sl = 0) {
       if (c < g[m] - 1e-9) { g[m] = c; par[m] = p; vz[m] = 0; vpad[m] = 0; H.push(c, m); }
     }
     if (k > S0) {                       // a portal endpoint: climb up (and over) to its mate, or drop
-      const e = k - NC - 1, mate = NC + 1 + (e ^ 1), P = PORTALS[e >> 1], drop = P.lvl && (e & 1);
+      const e = k - NC - 1, mate = NC + 1 + (e ^ 1), P = PORTALS[e >> 1], drop = P.lvl && (e & 1), alReves = P.salto && !drop;   // un salto no se deshace
       const door = P.z === Z_PUERTA;        // terreno accesible: en cualquier movimiento, sin esperar ni trepar
-      if (!closed[mate] && (!epOK || epOK[e >> 1]) && (door || drop || hi >= 0)) {
+      if (!closed[mate] && !alReves && (!epOK || epOK[e >> 1]) && (door || drop || hi >= 0)) {
         const base = door || drop ? g[k] : Math.max(g[k], lo);
-        const c = base + P.len + (door ? COSTE_ACCESIBLE : !P.lvl ? subir(P.z, P.ax, P.ay, P.bx, P.by) + climbDown(P.z) : drop ? climbDown(P.z) : subir(P.z, P.ax, P.ay, P.bx, P.by));
+        const c = base + P.len + (door ? COSTE_ACCESIBLE : !P.lvl ? subir(P.z, P.ax, P.ay, P.bx, P.by) + climbDown(P.z) : drop ? climbDown(P.salto ? P.baja : P.z) : subir(P.z, P.ax, P.ay, P.bx, P.by));
         if ((door || drop || c <= hi + 1e-9) && c < g[mate] - 1e-9) {
           g[mate] = c; par[mate] = k; vz[mate] = P.z;
           vpad[mate] = Math.max(0, Math.ceil(base - g[k] - 1e-9));
@@ -507,12 +576,12 @@ export function optimizeIncrements(p, tol, lo, hi) {
         // onto or off an upper floor: one straight climb or drop from any point before it
         // to any point after it that passes the level portals' test
         const k = firstOf[B.sec];
-        if ((A.v !== k - 1 || B.v !== k) && !levelHopOK(A.x, A.y, A.l, B.x, B.y, B.l)) continue;
-        const up = layerZq(B.l) > layerZq(A.l);
+        if ((A.v !== k - 1 || B.v !== k) && !levelHopOK(A.x, A.y, A.l, B.x, B.y, B.l) && !saltoOK(A.x, A.y, A.l, B.x, B.y, B.l)) continue;
+        const up = sube(A.l, B.l);
         z = p[k][2];
         const base = up ? Math.max(C[a], lo) : C[a];
-        pad = base - C[a];
-        c = base + legCost(L) + (up ? subir(z, A.x, A.y, B.x, B.y) : climbDown(z));
+        pad = Math.max(0, base - enteras(C[a]));
+        c = base + legCost(L) + (up ? subir(z, A.x, A.y, B.x, B.y) : layerZq(B.l) < layerZq(A.l) ? climbDown(z) : 0);
         if (up && c > hi + 1e-9) continue;
       } else if (p[firstOf[B.sec]][2] === Z_PUERTA) {
         // por terreno accesible: un cruce recto que solo toque lo accesible, +COSTE_ACCESIBLE
@@ -529,7 +598,7 @@ export function optimizeIncrements(p, tol, lo, hi) {
         setLayer(0);                     // climbs over terrain are on the table
         if (!isFinite(z) || z <= 0 || !zoneSegFree(A.x, A.y, B.x, B.y)) continue;
         const base = Math.max(C[a], lo);
-        pad = base - C[a];
+        pad = Math.max(0, base - enteras(C[a]));
         c = base + legCost(L) + subir(z, A.x, A.y, B.x, B.y) + climbDown(z);
         if (c > hi + 1e-9) continue;
       }
@@ -626,23 +695,26 @@ export function straightenIncrements(path) {
 // second move action starts and gets its own. Otherwise each drop costs climbDown(h).
 export function legCosts(path) {
   const out = [{walk: 0, up: 0, down: 0, pad: 0, cost: 0}], free0 = RULES.dropFree, split = path.split;
-  let free = free0, run = 0, second = split === undefined;
+  let free = free0, run = 0, second = split === undefined, vert = 0;   // vert: pulgadas en vertical de esta acción, sin redondear
   for (let i = 1; i < path.length; i++) {
-    if (!second && run >= split - 1e-9) { free = free0; second = true; }
+    if (!second && run >= split - 1e-9) { free = free0; second = true; vert = 0; }
     const a = path[i - 1], b = path[i], z = b[2] || 0, pad = b[3] || 0, la = a[4] || 0, lb = b[4] || 0;
     const walk = legCost(dist(a[0], a[1], b[0], b[1]));
     if (z === Z_PUERTA) {                 // terreno accesible: lo que cruza + COSTE_ACCESIBLE
       const c = {walk, up: 0, down: 0, pad: 0, rise: 0, fall: 0, acc: COSTE_ACCESIBLE, cost: walk + COSTE_ACCESIBLE};
       run += c.cost; out.push(c); continue;
     }
-    const rise = !z ? 0 : la === lb || layerZq(lb) > layerZq(la) ? z : 0;
+    const rise = !z ? 0 : la === lb || sube(la, lb) ? z : 0;
     const fall = !z ? 0 : la === lb || layerZq(lb) < layerZq(la) ? z : 0;
     let down = 0;
     if (fall) {
       if (free0 === undefined) down = climbDown(fall);
       else { const f = Math.min(free, fall); down = fall - f; free -= f; }
     }
-    const up = rise ? subir(rise, a[0], a[1], b[0], b[1]) : 0, c = {walk, up, down, pad, rise, fall, cost: walk + up + down + pad};
+    // lo que suma cada tramo es lo que hace crecer el total ya redondeado: así solo se redondea una vez en toda la acción
+    const v0 = enteras(vert), v1 = enteras(vert += rise ? subir(rise, a[0], a[1], b[0], b[1]) : 0), v2 = enteras(vert += down);
+    const up = v1 - v0; down = v2 - v1;
+    const c = {walk, up, down, pad, rise, fall, cost: walk + up + down + pad};
     run += c.cost; out.push(c);
   }
   return out;
@@ -722,9 +794,10 @@ export function chopIncrements(path) {
     }
     if (z) { // a climb (up and over, or onto a floor) or a drop: one indivisible step costing across + up + down (+ any burned wait)
       const c = lc[i];
-      const kind = l1 === l2 ? "over" : z2 > z1 ? "up" : "drop", level = l1 === l2 ? null : LEVELS[Math.max(l1, l2) - 1];
-      steps.push({x1, y1, x2, y2, z1, z2, climb: z, kind, up: c.up, down: c.down, rise: c.rise, fall: c.fall, level,
-                  profile: climbProfile(x1, y1, z1, x2, y2, z2, kind, level, z), pad, cost: c.cost});
+      const salto = l1 !== l2 && esSalto(x1, y1, l1, x2, y2, l2);
+      const kind = l1 === l2 ? "over" : salto ? "drop" : z2 > z1 ? "up" : "drop", level = l1 === l2 ? null : LEVELS[(salto ? l1 : Math.max(l1, l2)) - 1];
+      steps.push({x1, y1, x2, y2, z1, z2, climb: z, kind, ...(salto ? {salto: true} : {}), up: c.up, down: c.down, rise: c.rise, fall: c.fall, level,
+                  profile: salto ? [[0, z1], [0, Math.max(z1, z2)], [1, Math.max(z1, z2)], [1, z2]] : climbProfile(x1, y1, z1, x2, y2, z2, kind, level, z), pad, cost: c.cost});
       continue;
     }
     // steps of the ruleset's increment; measured-exactly rules are drawn in 1" ticks

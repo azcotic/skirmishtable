@@ -31,10 +31,13 @@ describe('reglas que cambian los resultados del ataque', () => {
   it('Desgarradora: con un crítico, un normal pasa a crítico', () => {
     expect(clasificarAtaque([6, 4], 3, ['Rending'])).toMatchObject({ crit: 2, norm: 0 });
     expect(clasificarAtaque([5, 4], 3, ['Rending'])).toMatchObject({ crit: 0, norm: 2 });
+    expect(clasificarAtaque([6, 2], 3, ['Punishing', 'Rending'])).toMatchObject({ crit: 1, norm: 1 });   // un dado solo se guarda una vez
+    expect(clasificarAtaque([6, 2], 3, ['Rending'], 1)).toMatchObject({ crit: 1, norm: 0 });             // ni los de Certera
   });
   it('Severa: sin críticos, un normal pasa a crítico; con críticos, nada', () => {
     expect(clasificarAtaque([4, 3, 2], 3, ['Severe'])).toMatchObject({ crit: 1, norm: 1 });
     expect(clasificarAtaque([6, 4], 3, ['Severe'])).toMatchObject({ crit: 1, norm: 1 });
+    expect(clasificarAtaque([2, 2], 3, ['Severe'], 1)).toMatchObject({ crit: 1, norm: -1 });              // cambia el de Certera
   });
   it('Severa no activa Castigadora ni Desgarradora', () => {
     expect(clasificarAtaque([4, 3, 2], 3, ['Severe', 'Punishing', 'Rending'])).toMatchObject({ crit: 1, norm: 1 });
@@ -161,7 +164,7 @@ describe('Área, Ráfaga, Devastadora con distancia, Aturdidora, Escudo y Quemar
     expect(r.selfDmg).toBe(0);
   });
   it('Aturdidora: con un crítico, 1 LPA menos (sin acumular) hasta terminar su siguiente activación', async () => {
-    const { aturdir, quitarAturdido } = await import('../../src/engine/efectos.js');
+    const { aturdir, finAturdido, quitarAturdido } = await import('../../src/engine/efectos.js');
     const op = { alive: true, ready: true, apl: 3, ap: 3, used: [] };
     expect(aturdir(op, ['Stun'], 0)).toBe(false);
     expect(aturdir(op, ['Stun'], 1)).toBe(true);
@@ -169,6 +172,12 @@ describe('Área, Ráfaga, Devastadora con distancia, Aturdidora, Escudo y Quemar
     expect(aturdir(op, ['Stun'], 2)).toBe(false);
     expect(quitarAturdido(op)).toBe(true);
     expect(op.apl).toBe(3);
+    const act = { alive: true, ready: true, apl: 3, ap: 1, used: ['reposition', 'fight'] };   // en plena activación
+    aturdir(act, ['Stun'], 1);
+    expect(act).toMatchObject({ apl: 2, ap: 0 });
+    expect(finAturdido(act)).toBe(false);                                                     // le dura también la siguiente
+    expect(finAturdido(act)).toBe(true);
+    expect(act.apl).toBe(3);
   });
   it('Quemar mente: con daño de un crítico, ficha e Impactar 1 peor (sin sumarse a lesionado)', async () => {
     const { quemarMente } = await import('../../src/engine/efectos.js');

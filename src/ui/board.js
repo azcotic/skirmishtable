@@ -697,7 +697,7 @@ export function renderOverlay(cursor) {
           el("line", {x1:px(st.x1), y1:px(st.y1), x2:px(st.x2), y2:px(st.y2),
             stroke: st.kind === "drop" ? "#3f7bb5" : "#b5731f", "stroke-width":3, "stroke-dasharray":"3 3"}, gOverlay);
           letreros.push([px((st.x1+st.x2)/2), px((st.y1+st.y2)/2), st.kind === "up" ? T.mover.tramoSube(st.up)
-            : st.kind === "drop" ? T.mover.tramoBaja(st.climb, st.down) : T.mover.tramoCruza(st.up, st.down), st.kind === "drop" ? "bajar" : "subir"]);
+            : st.salto ? T.mover.tramoSalta(st.down) : st.kind === "drop" ? T.mover.tramoBaja(st.climb, st.down) : T.mover.tramoCruza(st.up, st.down), st.kind === "drop" ? "bajar" : "subir"]);
           el("circle", {cx:px(st.x2), cy:px(st.y2), r:3.2, fill:"#efe8d8", stroke:"#b5731f", "stroke-width":1.5}, gOverlay);
         } else {
           el("line", {x1:px(st.x1), y1:px(st.y1), x2:px(st.x2), y2:px(st.y2),

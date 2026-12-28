@@ -14,8 +14,13 @@ viejas** (p. ej. la Garra Némesis ya está hecha): comprobar en el código ante
 - [x] Contrastados con sus PDF vigentes (28/12/2026) los comandos oficiales y el equipo universal. Ojo: «Erratas anteriores» puede ser más viejo que
   la carta; desempatan el PDF inglés y Wahapedia.
 - [ ] Tormenta ejecutora (Exploradores Lobo) espera a Ponerse en guardia.
-- [ ] Reglas básicas por ajustar: perder LPA durante la propia activación no quita PA; Castigadora y Desgarradora sobre un mismo dado; Severa no cambia
-  un dado de Certera; los secundarios de Área no heredan la cobertura mejorada; trepar suma todo y redondea una vez; saltar desde terreno aventajado.
+- [x] Reglas básicas menores (1.36.0): un dado se guarda una sola vez y Severa puede cambiar uno de Certera; perder LPA en plena activación quita PA y
+  dura también la siguiente; los secundarios de Área heredan la cobertura mejorada; lo vertical se suma y se redondea una vez; saltar; Fortaleza
+  compacta y guarnecida; Combatir en puerta con su texto vigente (no pide haberse movido); con orden de ocultarse se puede Combatir.
+- [ ] **La zona de control no mira la visibilidad**: `foesNear` y los `opGap(...) <= CTRL` cuentan solo la distancia, así que dos enemigos a 1″ con un muro
+  en medio quedan trabados. La regla pide además que sean visibles (en Volkus, las puertas no estorban). Toca movimiento, disparo, combate, IA y asistencias.
+- [ ] Terreno que falta: moverse bajo un piso alto (Techo), la muralla del borde que da cobertura a quien está arriba, y los escalones de tiro como terreno
+  aventajado. La computadora no usa Combatir en puerta.
 - [ ] Sin hacer: Reanimar e Hiperescudos se resuelven solos (Círculo Canóptico); la Brecha del Orkoriete vale para todos.
 - [ ] La computadora no lleva equipo y casi no usa ardides.
 - [ ] Cuatro pruebas e2e del teléfono fallan desde antes de la 1.12.0.

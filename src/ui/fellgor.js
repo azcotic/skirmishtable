@@ -21,7 +21,7 @@ import { T } from '../i18n/es.js';
 import { OPS } from '../engine/world.js';
 import { opGap } from '../engine/geometry.js';
 import { aplicarCombate, ajustesArma, ajustesDefensa, ajustesSalvacion, clasificarDefensa, critDesde, effSave, ignoraLesionMove,
-  opcionesCombate, reglasOp, sumaMove, trasCombate } from '../engine/dice.js';
+  opcionesCombate, primerTurno, reglasOp, sumaMove, trasCombate } from '../engine/dice.js';
 import { danarAgente, ignoraAturdir } from '../engine/efectos.js';
 import { ajustesCoste, vetoAccion } from '../game/acciones.js';
 import { disparaEnZona, firmaBlancos, sinBlancoEnCobertura } from '../engine/shots.js';
@@ -220,8 +220,7 @@ export async function filosGiratorios(est, a, b) {
     aplicarCombate(est, eleg); usado = true;
     registro(T.fellgor.filosLog(op.name));
   }
-  if (usado && !est.fin) est.turno = 0;   // luego sigue el orden normal: primero el atacante
-  else if (!est.fin) est.turno = est.pools[0].crit + est.pools[0].norm > 0 ? 0 : 1;
+  if (!est.fin) est.turno = primerTurno(est);   // luego sigue el orden normal: primero el atacante, salvo que una regla diga otra cosa
   return usado;
 }
 

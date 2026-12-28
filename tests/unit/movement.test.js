@@ -83,7 +83,7 @@ describe('Volkus AO 1 (scanned terrain)', () => {
 
   it('climbs over the low wall into the stronghold (2" up, nothing down)', () => {
     const p = mv.findPath(15.55, 4.25, 12.05, 4.25, 0, 6, 9);
-    expect(climbs(p)).toEqual([2]);
+    expect(climbs(p)).toEqual([1.5]);                                    // 1.5" high: counts as 2"
     expect(total(p)).toBe(6);
   });
 
@@ -98,7 +98,7 @@ describe('Volkus AO 1 (scanned terrain)', () => {
     const dashFirst = mv.findPath(1.9, 4.75, 6.9, 4.75, 3, 9, 9);
     expect(repoFirst.partial || total(repoFirst) > 9).toBe(true);
     expect(dashFirst.partial).toBeFalsy();
-    expect(climbs(dashFirst)).toEqual([2]);
+    expect(climbs(dashFirst)).toEqual([1.5]);
     expect(total(dashFirst)).toBe(8);
   });
 
@@ -151,6 +151,9 @@ describe('random routes on every map are legal', () => {
             for (let i = 1; i < p.length; i++) {
               const la = p[i - 1][4] || 0, lb = p[i][4] || 0;
               if (p[i][2] && la !== lb) {                                             // onto or off an upper floor
+                if (mv.esSalto(p[i - 1][0], p[i - 1][1], la, p[i][0], p[i][1], lb)) {          // un salto: en cualquier movimiento, hasta 4" del borde
+                  expect(mv.saltoOK(p[i - 1][0], p[i - 1][1], la, p[i][0], p[i][1], lb)).toBe(true); continue;
+                }
                 if (grid.layerZ(lb) > grid.layerZ(la)) expect(hi).toBeGreaterThanOrEqual(0);  // a Dash may drop, not climb
                 expect(grid.onLayer(la, () => grid.ptFree(p[i - 1][0], p[i - 1][1]))).toBe(true);
                 expect(grid.onLayer(lb, () => grid.ptFree(p[i][0], p[i][1]))).toBe(true);

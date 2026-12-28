@@ -29,7 +29,7 @@ import { CTRL, WPN } from '../config.js';
 import { T } from '../i18n/es.js';
 import { elegirOpcion } from './tirada.js';
 import { UNICAS, unicasDe } from '../game/unicas.js';
-import { ajustesArma, ajustesDefensa, bloquear, bonoCarga, bonoCorrer, clasificarAtaque, critDesde, d6, ignoraLesion, ignoraSaturacion, isInjured, reduceCritico, reduceMove, reduceNormal, reglasOp } from '../engine/dice.js';
+import { ajustesArma, ajustesDefensa, bloquear, bonoCarga, bonoCorrer, recontar, critDesde, d6, ignoraLesion, ignoraSaturacion, isInjured, reduceCritico, reduceMove, reduceNormal, reglasOp } from '../engine/dice.js';
 import { ignoraAturdir } from '../engine/efectos.js';
 import { ajustesCoste, buscadoraAplica, cargarTrabado, enZonaDeControl } from '../game/acciones.js';
 import { registrarDisparador } from '../game/disparadores.js';
@@ -517,7 +517,7 @@ registrarDisparador({
     const r = 1 - ctx.k, L = ctx.lados[r];
     const w2 = { ...L[4], rules: L[4].rules.filter(x => !/^Lethal\b|^Rending$|^Severe$/.test(x)) };
     L[4] = w2; ctx.est.pools[r].w = w2; if (r === 0) ctx.est.wa = w2; else ctx.est.wb = w2;
-    Object.assign(L[2], clasificarAtaque(L[2].dice, L[3], w2.rules));
+    recontar(L[2], L[3], w2.rules);
     ctx.est.pools[r].crit = L[2].crit; ctx.est.pools[r].norm = L[2].norm + (ctx.est.acc[r] || 0);
     registro(T.ardidesAM.escudos(ctx.angel.name));
   },

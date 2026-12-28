@@ -19,6 +19,7 @@ export default {
   climbUp: h => Math.max(2, h),          // each climb counts as at least 2″
   climbDown: h => Math.max(0, h - 2),    // the first 2″ of a drop are free
   dropFree: 2,                           // ...and those 2″ are for the whole action, shared by every drop in it
+  jump: { across: 4, from: 2, ignore: 1 },   // off a Vantage floor more than `from`″ up: up to `across`″ in one straight line, ignoring a height difference of `ignore`″ or less where it lands
   cover: { range: 1, voidWithin: 2 },    // intervening terrain within `range` of the target; no cover or obscuring inside `voidWithin`
   obscure: { fromShooter: 1, fromTarget: 1, notSameAsCover: true },  // notSameAsCover: one terrain feature gives cover or obscures, not both; sight-blocking terrain more than these from the shooter's / target's base
   orders: true,                          // Conceal/Engage: concealed in cover = not a valid target

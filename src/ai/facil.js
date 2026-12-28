@@ -10,6 +10,7 @@
  * menos el riesgo de terminar donde le pueden cargar o disparar sin cobertura, más un poco de azar.
  */
 import { conAsistencia } from '../game/asistencias.js';
+import '../game/fortaleza.js';
 import { BH, BW, OBJECTIVES, OPS } from '../engine/world.js';
 import { CTRL, WPN } from '../config.js';
 import { dist, opGap, opR, perimeterPts } from '../engine/geometry.js';

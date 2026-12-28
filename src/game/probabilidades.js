@@ -58,10 +58,13 @@ function ataque(arma, { certera = 0, ofuscado = false, lesionado = false } = {})
       ? [{ ...v, p: v.p * dist[0] }, { n: v.n + 1, c: v.c, f: v.f - 1, p: v.p * dist[1] }, { n: v.n, c: v.c + 1, f: v.f - 1, p: v.p * dist[2] }]
       : [v]);
     for (let { n, c, f, p } of variantes) {
-      if (regla(R, "Rending") && c > 0 && n > 0) { n--; c++; }          // Desgarradora
-      if (regla(R, "Punishing") && c > 0 && f > 0) { n++; }             // Castigadora
-      if (regla(R, "Severe") && c === 0 && n > 0) { n--; c++; }          // Severa
-      if (ofuscado) { n += c; c = 0; if (n > 0) n--; }                  // ofuscado
+      if (ofuscado) { n += c; c = 0; if (n > 0) n--; }                  // ofuscado: no se guarda ningún crítico, así que las demás no valen
+      else {
+        const conCrit = c > 0;
+        if (regla(R, "Rending") && conCrit && n - acc > 0) { n--; c++; }  // Desgarradora (no toca los dados de Certera)
+        if (regla(R, "Punishing") && conCrit && f > 0) { n++; }           // Castigadora
+        if (regla(R, "Severe") && !conCrit && n > 0) { n--; c++; }        // Severa (sí puede cambiar uno de Certera)
+      }
       sumar(res, n + "," + c, p);
     }
   }

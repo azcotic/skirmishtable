@@ -23,7 +23,7 @@
  */
 import { T } from '../i18n/es.js';
 import { registrarDisparador } from '../game/disparadores.js';
-import { ajustesArma, clasificarAtaque, d6 } from '../engine/dice.js';
+import { ajustesArma, recontar, d6 } from '../engine/dice.js';
 import { aturdir, danarAgente } from '../engine/efectos.js';
 import { enRangoDe } from '../engine/objetivos.js';
 import { marcadoresDe, nuevoMarcador } from '../game/marcadores.js';
@@ -63,11 +63,11 @@ function lado(ctx, k) {
     if (!roll || !w) return null;
     const hit = k === 0 ? e.hitA : e.hitB;
     return { op: k === 0 ? ctx.a : ctx.b, rival: k === 0 ? ctx.b : ctx.a, roll, hit, rules: w.rules, die: ctx.die,
-      reclasificar: () => { Object.assign(roll, clasificarAtaque(roll.dice, hit, w.rules)); e.pools[k].crit = roll.crit; e.pools[k].norm = roll.norm + ((e.acc || [])[k] || 0); } };
+      reclasificar: () => { recontar(roll, hit, w.rules); e.pools[k].crit = roll.crit; e.pools[k].norm = roll.norm + ((e.acc || [])[k] || 0); } };
   }
   if (k !== 0 || !ctx.atk || !ctx.w) return null;
   return { op: ctx.a, rival: ctx.b, roll: ctx.atk, hit: ctx.hit, rules: ctx.w.rules, die: ctx.die,
-    reclasificar: () => Object.assign(ctx.atk, clasificarAtaque(ctx.atk.dice, ctx.hit, ctx.w.rules)) };
+    reclasificar: () => recontar(ctx.atk, ctx.hit, ctx.w.rules) };
 }
 const fallados = l => fallos(l.roll.dice, l.hit, l.rules, unosFijos(l.op, l.rival, l.roll.dice));
 

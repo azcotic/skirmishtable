@@ -8,6 +8,7 @@
  *   oculto       tiene la orden de ocultarse: no apunta, no dispara, no combate ni carga
  *   ocultoPuede  aun oculto mandan las reglas (quien puede Cargar con orden de ocultarse, y combatir después; Dardos de hueso)
  *   trabado      hay un enemigo en su zona de control
+ *   enPuerta     hay un enemigo con el que Combatir en puerta (src/game/puertas.js)
  *   disparaTrabado  aun trabado puede disparar (Ataque contundente: Disparar libre pendiente)
  *   legal        { reposition, dash, fallBack, charge, shoot, fight }: { ok, motivo } (accionesLegales);
  *                una acción ausente es que las reglas de esta partida no la tienen
@@ -53,8 +54,8 @@ export function relevancia(e) {
   if (puedeApuntar && !e.conBlanco) hay.apuntar = estadoLegal(L.shoot) || "atenuado";
   // Disparar (confirmar): solo con un blanco elegido
   if (puedeApuntar && e.conBlanco) hay.disparar = estadoLegal(L.shoot) || "atenuado";
-  // Combatir: hay un enemigo al alcance y no está oculto
-  if (!oculto && e.trabado && L.fight) hay.combatir = estadoLegal(L.fight) || "atenuado";
+  // Combatir: hay un enemigo al alcance. La orden de ocultarse no lo impide (solo Disparar y Cargar)
+  if ((e.trabado || e.enPuerta) && L.fight) hay.combatir = estadoLegal(L.fight) || "atenuado";
   if (e.orden) hay.orden = e.orden.fija ? "atenuado" : "ok";
   if (e.nArmas > 1) hay.arma = "ok";
   if (e.habilidades > 0) hay.habilidad = "ok";

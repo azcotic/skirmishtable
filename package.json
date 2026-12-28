@@ -1,6 +1,6 @@
 {
   "name": "skirmishtable",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "private": true,
   "description": "Browser tabletop for skirmish wargames with pluggable rulesets (Kill Team, Infinity-style, Ashfall): a playable 3D table with terrain traced from Tabletop Simulator scans, auto-pathing movement with climbing, and line-of-sight/cover judgement.",
   "type": "module",

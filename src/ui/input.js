@@ -15,7 +15,7 @@ import { renderAll, renderOverlay } from './board.js';
 import { animarMovimiento } from './animar.js';
 import { vibrar } from './tacto.js';
 import { HINT0, aviso, hint, logLine, svg } from './dom.js';
-import { T } from '../i18n/es.js';
+import { nombreTerreno, T } from '../i18n/es.js';
 import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo, objetoEn } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
@@ -207,7 +207,7 @@ function planBrecha(d, gx, gy, gl, charging, retroceso) {
  * puede pasar por la zona de control de un enemigo ni terminar en ella. */
 function planAtraviesa(d, gx, gy, gl, charging, retroceso) {
   const op = d.op, R = opR(op), tipo = retroceso ? "fallBack" : charging ? "charge" : state.moveType === "dash" ? "dash" : "reposition";
-  const dz = layerZ(gl) - (op.z || 0), alto = dz > 0 ? climbUp(dz) : dz < 0 ? climbDown(-dz) : 0, max = tipo === "dash" ? 3 : effMove(op), llano = Math.max(0, max - alto);
+  const dz = layerZ(gl) - (op.z || 0), alto = Math.ceil(dz > 0 ? climbUp(dz) : dz < 0 ? climbDown(-dz) : 0), max = tipo === "dash" ? 3 : effMove(op), llano = Math.max(0, max - alto);
   let ex = gx, ey = gy;
   const lejos = dist(op.x, op.y, ex, ey);
   if (lejos > llano) {
@@ -596,8 +596,9 @@ function landDrag(d) {
   if (chained) d.op.used.push(d.p2.type);
   const TM = T.mover;
   const climbNote = vert.length ? TM.incluye(vert.map(st => st.door ? TM.trepaPuerta(st.cost) : st.kind === "up"
-      ? TM.trepaSube(st.climb, st.level.name, st.up)
-      : st.kind === "drop" ? TM.trepaBaja(st.climb, st.level.name, st.down)
+      ? TM.trepaSube(st.climb, nombreTerreno(st.level.name), st.up)
+      : st.salto ? TM.trepaSalta(nombreTerreno(st.level.name), st.down)
+      : st.kind === "drop" ? TM.trepaBaja(st.climb, nombreTerreno(st.level.name), st.down)
       : TM.trepaCruza(st.climb, st.up, st.down))) : "";
   const notas = climbNote + (repeat ? TM.repetida : "");
   logLine(chained

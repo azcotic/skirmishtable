@@ -204,7 +204,7 @@ export function cleanOps(incoming, local) {
       ecosUsado: o.ecosUsado ? true : undefined, ecosActivo: o.ecosActivo ? true : undefined,
       volo: o.volo ? true : undefined, habUsadas: Array.isArray(o.habUsadas) ? o.habUsadas.filter(x => typeof x === "string" && /^[a-z]{1,16}$/.test(x)).slice(0, 6) : undefined,
       // Aturdidora: 1 LPA menos hasta el final de su siguiente activación
-      aturdido: o.aturdido ? true : undefined, semillaUsada: o.semillaUsada ? true : undefined,   // Semilla de renacimiento ya gastada
+      aturdido: o.aturdido ? true : undefined, aturdidoAct: o.aturdidoAct ? true : undefined, paPerdido: o.paPerdido === 1 ? 1 : undefined, semillaUsada: o.semillaUsada ? true : undefined,   // Semilla de renacimiento ya gastada
       furia: o.furia ? true : undefined, furiaGolpes: Number.isInteger(o.furiaGolpes) ? Math.max(0, Math.min(2, o.furiaGolpes)) : undefined,   // Furia asesina
       cazaBonus: Number.isInteger(o.cazaBonus) ? Math.max(0, Math.min(8, o.cazaBonus)) : undefined, mataCombate: o.mataCombate ? true : undefined,
       terrotoxinas: o.terrotoxinas ? true : undefined, terroDe: o.terroDe === 0 || o.terroDe === 1 ? o.terroDe : undefined,

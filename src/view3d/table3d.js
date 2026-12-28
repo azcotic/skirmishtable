@@ -653,7 +653,8 @@ export function sync3DOverlay() {
           dot(g, fx, fy, fh, 0.12, col);
           const top = Math.max(...P.map(q => q[2]));
           const lab = cachedText(st.kind === "up" ? `▲${fmtIn(st.up)}″ = ${fmtIn(st.cost)}″`
-            : st.kind === "drop" ? `▼${st.climb}″ (${fmtIn(st.down)}″) = ${fmtIn(st.cost)}″`
+            : st.salto ? `${T.mover.tramoSalta(st.down)} = ${fmtIn(st.cost)}″`
+            : st.kind === "drop" ? `▼${fmtIn(st.climb)}″ (${fmtIn(st.down)}″) = ${fmtIn(st.cost)}″`
             : `▲${fmtIn(st.up)}″ ▼${fmtIn(st.down)}″ = ${fmtIn(st.cost)}″`,
             st.kind === "drop" ? "#24507a" : "#8a5414", "#fbf6ea", 0.75);
           lab.position.set(fx, top + 1.0, fy);

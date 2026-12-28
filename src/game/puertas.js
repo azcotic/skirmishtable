@@ -1,17 +1,11 @@
 /**
- * Pelea en la puerta (acción especial de mapa de Kill Zone Volkus), sin DOM.
+ * Combatir en puerta (acción de Kill Zone Volkus), sin DOM.
  *
- * Las puertas de las Fortalezas y las Ruinas grandes son terreno accesible (src/engine/grid.js,
- * G.acc): se atraviesan pagando 1″ más, pero la peana no cabe en ellas. Si hay un enemigo al otro
- * lado y no cabe una peana, el agente que ha terminado un movimiento en contacto de peana con la
- * puerta puede Combatir contra un enemigo que esté a 2″ o menos al otro lado.
+ * Las puertas de las Fortalezas y las Ruinas grandes son terreno accesible (src/engine/grid.js, G.acc): se atraviesan pagando 1″ más,
+ * pero la peana no cabe en ellas. Un agente cuya peana toca una puerta, sin enemigos en su zona de control, puede Combatir contra un
+ * enemigo que esté en el suelo, al otro lado y a 2″ o menos de esa puerta (no hace falta que se haya movido antes).
  *
- * Aquí solo está la lógica; el botón de la interfaz la consultará (ver `puede(op, "fight")` en
- * acciones.js, que ya la acepta como alternativa a la zona de control).
- *
- * Simplificaciones: "terminar un movimiento" = haber hecho Reposicionarse, Correr, Cargar o
- * Retroceder en esta activación; "no hay hueco" se da siempre, porque las celdas de la puerta
- * bloquean la peana. La distancia de 2″ se mide entre peanas, en línea recta.
+ * Aquí solo está la lógica; la barra de acciones la consulta (ver `puede(op, "fight")` en acciones.js y relevancia.js).
  */
 import { opGap, opR } from '../engine/geometry.js';
 import { CTRL } from '../config.js';
@@ -19,7 +13,6 @@ import { C_LIGHT, C_WALL, G, GRES, gridWalk } from '../engine/grid.js';
 
 export const ALCANCE_PUERTA = 2;       // ″ al otro lado de la puerta
 const CONTACTO = 0.12;                 // ″ de holgura para contar "en contacto de peana" con la puerta
-const MOVIMIENTOS = ['reposition', 'dash', 'charge', 'fallBack'];
 
 // ¿Toca la peana de `op` alguna celda de terreno accesible? -> [x, y] de la más cercana, o null
 export function puertaEnContacto(op) {
@@ -34,24 +27,32 @@ export function puertaEnContacto(op) {
     }
   return best;
 }
-// ¿La recta entre dos puntos solo atraviesa terreno accesible (y al menos una celda)?
-export function cruzaSoloPuerta(x1, y1, x2, y2) {
-  let acc = false, otro = false;
-  gridWalk(x1, y1, x2, y2, k => {
-    const c = G.cls[k];
-    if (c < C_WALL || c > C_LIGHT) return false;
-    if (G.acc[k]) { acc = true; return false; }
-    otro = true; return true;
-  });
-  return acc && !otro;
+const bloquea = k => G.cls[k] >= C_WALL && G.cls[k] <= C_LIGHT;
+// Las celdas de la puerta (accesibles y contiguas) a la que pertenece el punto [x, y]
+function celdasDePuerta([x, y]) {
+  const k0 = Math.floor(y / GRES) * G.nx + Math.floor(x / GRES), vis = new Set([k0]), pila = [k0];
+  while (pila.length) {
+    const c = pila.pop(), i = c % G.nx, j = (c / G.nx) | 0;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ii = i + di, jj = j + dj, q = jj * G.nx + ii;
+      if (ii < 0 || jj < 0 || ii >= G.nx || jj >= G.ny || !G.acc[q] || vis.has(q)) continue;
+      vis.add(q); pila.push(q);
+    }
+  }
+  return [...vis].map(k => [(k % G.nx + 0.5) * GRES, ((k / G.nx | 0) + 0.5) * GRES]);
 }
+// ¿Está `o` a 2″ o menos de la puerta, sin nada que no sea la puerta entre los dos?
+const junto = (o, celdas) => celdas.some(([x, y]) => Math.hypot(x - o.x, y - o.y) - opR(o) <= ALCANCE_PUERTA + 1e-9 && !gridWalk(o.x, o.y, x, y, k => bloquea(k) && !G.acc[k]));
+// ¿Están `a` y `b` a lados distintos?: la recta entre los dos topa con la puerta o con el muro
+const separados = (a, b) => !!gridWalk(a.x, a.y, b.x, b.y, bloquea);
 // Enemigos contra los que `op` puede pelear en la puerta -> {ok, motivo, objetivos}
 export function peleaEnPuerta(op, ops) {
   const no = motivo => ({ ok: false, motivo, objetivos: [] });
   if (!op || !G || !G.acc) return no('sinPuerta');
-  if (!(op.used || []).some(a => MOVIMIENTOS.includes(a))) return no('puertaSinMovimiento');
-  if (!puertaEnContacto(op)) return no('sinPuerta');
-  const objetivos = ops.filter(o => o.alive && o.team !== op.team && (o.z || 0) === (op.z || 0)
-    && opGap(op, o) > CTRL + 1e-9 && opGap(op, o) <= ALCANCE_PUERTA + 1e-9 && cruzaSoloPuerta(op.x, op.y, o.x, o.y));
+  const toca = puertaEnContacto(op);
+  if (!toca) return no('sinPuerta');
+  const celdas = celdasDePuerta(toca);
+  const objetivos = ops.filter(o => o.alive && o.deployed !== false && !o.bajoTierra && o.team !== op.team && !(o.z > 0)
+    && opGap(op, o) > CTRL + 1e-9 && separados(op, o) && junto(o, celdas));
   return objetivos.length ? { ok: true, objetivos } : no('puertaSinEnemigo');
 }

@@ -46,9 +46,9 @@ describe('relevancia de los botones del abanico', () => {
     expect(r.mover.map(m => m.id)).toEqual(['fallBack']);
   });
 
-  it('trabado y oculto: ni Combatir', () => {
+  it('trabado y oculto: puede Combatir (ocultarse solo impide Disparar y Cargar)', () => {
     const r = relevancia(base({ trabado: true, oculto: true, legal: { fallBack: ok, fight: ok, shoot: no('enZonaDeControl'), reposition: no('enZonaDeControl'), dash: no('enZonaDeControl') } }));
-    expect(ids(r)).not.toContain('combatir');
+    expect(ids(r)).toContain('combatir');
   });
 
   it('Mover y Correr son un solo botón con dos opciones', () => {

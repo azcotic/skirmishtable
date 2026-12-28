@@ -48,7 +48,10 @@ export const critDesde = rules => { const l = regla(rules, "Lethal"); return typ
 // el 1 siempre falla. Después, las reglas que cambian resultados (siempre convienen):
 // Castigadora (con algún crítico, un fallo pasa a normal), Desgarradora (con algún crítico, un
 // normal pasa a crítico) y Severa (sin críticos, un normal pasa a crítico).
-export function clasificarAtaque(dice, hit, rules) {
+// Un dado solo se guarda una vez: el que guardó Castigadora no lo cambia Desgarradora, y ninguna de las dos toca los de Certera.
+// Severa sí puede cambiar un dado ya guardado. acc: dados de Certera de la secuencia; si solo hay de esos, Severa cambia uno y
+// `norm` sale -1 (quien suma los de Certera a `norm` obtiene la cuenta buena).
+export function clasificarAtaque(dice, hit, rules, acc = 0) {
   const cd = critDesde(rules);
   let crit = dice.filter(v => v !== 1 && v >= cd).length;
   let norm = dice.filter(v => v !== 1 && v < cd && v >= hit).length;
@@ -56,16 +59,18 @@ export function clasificarAtaque(dice, hit, rules) {
   const notes = [];
   // Castigadora y Desgarradora piden haber guardado un crítico de la tirada; Severa, ninguno (y el
   // crítico que crea Severa no activa las otras dos)
+  const libres = norm;                     // normales que se pueden convertir: los que no guardó otra regla
   if (regla(rules, "Punishing") && crit > 0 && fail > 0) { fail--; norm++; notes.push("punishing"); }
-  if (regla(rules, "Rending") && crit > 0 && norm > 0) { norm--; crit++; notes.push("rending"); }
-  if (regla(rules, "Severe") && crit === 0 && norm > 0) { norm--; crit++; notes.push("severe"); }
+  if (regla(rules, "Rending") && crit > 0 && libres > 0) { norm--; crit++; notes.push("rending"); }
+  if (regla(rules, "Severe") && crit === 0 && norm + acc > 0) { norm--; crit++; notes.push("severe"); }
   return { crit, norm, notes };
 }
 
 // n dados de ataque, con las repeticiones del arma (Implacable: todos los fallos; Incesante:
 // todos los de un mismo resultado fallado, el más repetido; Equilibrada: un fallo).
 // manual: no repite nada; deja en `porRepetir` { regla, puede: [bool por dado] } para que lo decida el jugador
-export function rollAttack(n, hit, rules, die = d6, op = null, rival = null, manual = false) {
+// acc: los dados de Certera de la secuencia (no se tiran); quedan en la tirada para volver a contarla con `recontar`
+export function rollAttack(n, hit, rules, die = d6, op = null, rival = null, manual = false, acc = 0) {
   const cd = critDesde(rules);
   const exito = v => v !== 1 && (v >= cd || v >= hit);
   const noUnos = !!(op && rival && sinRepetirUnos.some(f => f(op, rival)));   // un 1 no se repite
@@ -94,9 +99,12 @@ export function rollAttack(n, hit, rules, die = d6, op = null, rival = null, man
     const i = dice.findIndex(repetible);
     if (i >= 0) { dice[i] = die(); rerolled.push(i); notes.push("balanced"); }
   }
-  const c = clasificarAtaque(dice, hit, rules);
-  return { dice, crit: c.crit, norm: c.norm, rerolled, notes: [...notes, ...c.notes], ...(repite && dice.some(repetible) ? { porRepetir: { regla: repite, puede: dice.map(repetible) } } : {}) };
+  const c = clasificarAtaque(dice, hit, rules, acc);
+  return { dice, crit: c.crit, norm: c.norm, acc, rerolled, notes: [...notes, ...c.notes], ...(repite && dice.some(repetible) ? { porRepetir: { regla: repite, puede: dice.map(repetible) } } : {}) };
 }
+
+// Vuelve a contar una tirada de ataque (rollAttack) cuyos dados han cambiado: repeticiones, dados del destino…
+export const recontar = (tirada, hit, rules) => Object.assign(tirada, clasificarAtaque(tirada.dice, hit, rules, tirada.acc || 0));
 
 // Dados de defensa: 3 (menos los que quite Penetración); a cubierto, uno es un éxito normal
 // guardado sin tirarlo.
@@ -174,6 +182,8 @@ export const reduceCritico = [];
 export const bajaCritico = (b, dmg) => reduceCritico.reduce((s, f) => s + (f(b, dmg) || 0), 0);
 // Reglas que cambian los dados de un combate recién tirado (Resguardo hexagrámico): (est) => void
 export const ajustesCombate = [];
+// Reglas por las que quien contraataca resuelve primero (Fortaleza guarnecida): (atacante, defensor) => true
+export const defensorPrimero = [];
 export const repiteDefensa = [];
 // Reglas que ignoran el daño de dados de ataque normales que iban a herir (Agilidad aérea): (defensor, cuántos dados normales entran, what,
 // die) => { ignora: cuántos, nota } | null. Lo que tiren se guarda en `what`, para que al volver a resolver salga lo mismo.
@@ -251,7 +261,7 @@ export function shootRoll(what, a, b, die = d6) {
   const w = WPN[what.w] && armaPara(WPN[what.w], a, b, "disparo");
   if (!w || w.type !== "R" || !a.weapons.includes(what.w)) return null;
   const hit = effHit(a, w);
-  const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b);
+  const atk = rollAttack(Math.max(0, w.atk - certera(what, w)), hit, w.rules, die, a, b, false, certera(what, w));
   // un blanco secundario (Área / Ráfaga: what.sec): Sobrecalentamiento ya se tiró en el principal
   return resolverDisparo(what, w, hit, atk, b, die, null, what.sec ? false : null);
 }
@@ -412,14 +422,21 @@ export function iniciarCombate(what, a, b, die = d6) {
   const hitA = effHit(a, wa), hitB = effHit(b, wb);
   // Certera x: x dados guardados como éxitos normales sin tirarlos (acc)
   const acc = [wa, wb].map(w => Math.min(numero(w.rules, "Accurate"), w.atk));
+  const primero = defensorPrimero.some(f => f(a, b)) ? 1 : 0;
   const m = what.manual || [];             // las repeticiones del arma las decide el jugador (fuera de línea)
-  const ra = rollAttack(wa.atk - acc[0], hitA, wa.rules, die, a, b, !!m[0]), rb = rollAttack(wb.atk - acc[1], hitB, wb.rules, die, b, a, !!m[1]);
+  const ra = rollAttack(wa.atk - acc[0], hitA, wa.rules, die, a, b, !!m[0], acc[0]), rb = rollAttack(wb.atk - acc[1], hitB, wb.rules, die, b, a, !!m[1], acc[1]);
   const rg = [rasgos(a), rasgos(b)], conFuria = (o, r) => r.furia ? { furia: !!o.furia, furiaGolpes: o.furiaGolpes || 0 } : {};
   return { wa, wb, hitA, hitB, ra, rb, acc, ops: [a, b], rasgos: rg, usado: {}, oponenteUsado: [!b.ready, !a.ready],
     vida: [{ wounds: a.wounds, alive: a.alive, ...(a.semillaUsada ? { semillaUsada: true } : {}), ...conFuria(a, rg[0]) },
            { wounds: b.wounds, alive: b.alive, ...(b.semillaUsada ? { semillaUsada: true } : {}), ...conFuria(b, rg[1]) }], die,
     pools: [{ crit: ra.crit, norm: ra.norm + acc[0], w: wa, shock: false }, { crit: rb.crit, norm: rb.norm + acc[1], w: wb, shock: false }],
-    turno: 0, pasos: [], fin: ra.crit + ra.norm + acc[0] + rb.crit + rb.norm + acc[1] === 0 };
+    turno: primero, primero, pasos: [], fin: ra.crit + ra.norm + acc[0] + rb.crit + rb.norm + acc[1] === 0 };
+}
+// Quién resuelve primero: el atacante, salvo que una regla se lo dé al defensor (est.primero = 1: Fortaleza guarnecida) o que a
+// quien le toca no le queden éxitos
+export function primerTurno(est) {
+  const k = est.primero || 0;
+  return est.pools[k].crit + est.pools[k].norm > 0 ? k : 1 - k;
 }
 // iniciarCombate con los ajustes de las reglas (Resguardo hexagrámico): lo que usa la partida
 export function empezarCombate(what, a, b, die = d6) {
@@ -428,7 +445,7 @@ export function empezarCombate(what, a, b, die = d6) {
   for (const f of ajustesCombate) f(est);
   const q = k => est.pools[k].crit + est.pools[k].norm;
   est.fin = q(0) + q(1) === 0;
-  if (!est.fin && !q(0)) est.turno = 1;
+  if (!est.fin) est.turno = primerTurno(est);
   return est;
 }
 // Lo que puede hacer el que tiene el turno: [{tipo: "golpe", con}, {tipo: "bloqueo", con, contra}]

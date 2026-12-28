@@ -123,7 +123,8 @@ registrarDisparador({
   efecto: ctx => {
     const op = ctx.op;
     op.noParezTP = tray.tp;
-    if (quitarAturdido(op) && op.ready && !(op.used || []).length) op.ap = op.apl;   // aún no activó: recupera ese PA
+    const devuelto = op.paPerdido || 0;   // en plena activación: el PA que le quitó
+    if (quitarAturdido(op) && op.ready) { if ((op.used || []).length) op.ap += devuelto; else op.ap = op.apl; }
     registro(T.kommandos.logNoParez(op.name));
   },
 });

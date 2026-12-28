@@ -18,7 +18,7 @@
  * si está libre, y la ventana deja elegir punto o casco; Sobrecarga de neutrones pide que algún crítico no se haya bloqueado.
  */
 import { CTRL, TEAMCOL, TEAMNAME, WPN } from '../config.js';
-import { ajustesArma, ajustesDefensa, bonoCarga, bonoCorrer, ignoraDadoNormal, numero, sumaMove } from '../engine/dice.js';
+import { ajustesArma, ajustesDefensa, bonoCarga, bonoCorrer, certera, ignoraDadoNormal, numero, sumaMove } from '../engine/dice.js';
 import { danarAgente } from '../engine/efectos.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
 import { opLayer, placeBlocked, planRoute, clampPath, useBase } from '../engine/movement.js';
@@ -149,7 +149,7 @@ export async function repeticionComunion({ a, w, what, atk, exito, critico, fijo
   cobrar(a, forma);
   atk.dice[i] = die();
   atk.repetidos = [...(atk.repetidos || []), i];
-  if (instinto) { what.sinCerteraArma = true; atk.dice.push(die()); }   // renuncia a Certera 1: el dado que estaba guardado se tira
+  if (instinto) { what.sinCerteraArma = true; atk.acc = certera(what, w); atk.dice.push(die()); }   // renuncia a Certera 1: el dado que estaba guardado se tira
   h.registro(X().logRep(a.name, previos[i], atk.dice[i]), true);
   if (!ia) await celebrarRelanzo({ titulo: nombre, quien: a.name, antes: previos, dados: atk.dice, cuales: [i], exito, critico });
   return true;

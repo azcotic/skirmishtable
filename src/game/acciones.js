@@ -196,7 +196,7 @@ export function puede(op, accion, ops) {
       return { ok: true };
     }
     case "fight":
-      // sin enemigo en zona de control, vale la Pelea en la puerta (mapa de Volkus; src/game/puertas.js)
+      // sin enemigo en zona de control, vale Combatir en puerta (mapa de Volkus; src/game/puertas.js)
       if (!trabado && !peleaEnPuerta(op, ops).ok) return no("sinEnemigoEnZona");
       if (!armas(op).some(w => w.type === "M")) return no("sinArmaCombate");
       return { ok: true };
