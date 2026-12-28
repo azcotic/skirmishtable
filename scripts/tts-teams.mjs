@@ -80,6 +80,15 @@ MAPEOS['3592724257'] = { nombre: 'Canoptek Circle', agentes: {
   'E {21/21} Tomb Crawler, Gauss': [['Tomb Crawler (Twin gauss reaper)', 18]],
   'E {21/21} Tomb Crawler, Isolator': [['Tomb Crawler (Transdimensional isolator)', 18]],
 } };
+// Kill Team Ravener cards and minis: los seis Mántifex. El mod trae las heridas de antes de la fe de erratas (20 y 21): van las actuales.
+MAPEOS['3499872484'] = { nombre: 'Raveners', agentes: {
+  'E {21/21} Ravener Prime': [['Ravener Prime', 19]],
+  'E {20/20} Felltalon': [['Felltalon', 18]],
+  // la Guadaña trémula del mod es el mismo escaneo que el primer Combatiente
+  'E {20/20} Venomspitter': [['Venomspitter', 18]],
+  'E {20/20} Warrior': [['Ravener Warrior', 18], ['Tremorscythe', 18, [0]]],
+  'E {20/20} Wrecker': [['Wrecker', 18]],
+} };
 TEAMS.push(...Object.keys(MAPEOS));
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
