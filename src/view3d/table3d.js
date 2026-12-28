@@ -895,7 +895,7 @@ export function build3DScene() {
       const geo = pieceGeometry(p.k);
       if (!geo) continue;
       const m = new THREE.Mesh(geo, stone);
-      m.scale.setScalar(p.s);
+      m.scale.set(p.s, p.s, p.sz || p.s);
       m.rotation.y = p.a * Math.PI / 180;
       m.position.set(p.x, 0, p.y);
       g.add(m);

@@ -241,11 +241,11 @@ export function composeFine(place) {
     const fid = FEATS.length;
     FEATS.push({id: `${base} ${count[base]}`, kind: tpl ? tpl[4] : "wall", piece: p.k, pi});
     const r = p.a * Math.PI / 180, ca = Math.cos(r), sa = Math.sin(r);
-    let eff = 1, lx0, lz0, lx1, lz1;
+    let eff = 1, efz = 1, lx0, lz0, lx1, lz1;
     if (fine) {
-      eff = p.s / fine[0];
-      lx0 = fine[1] * eff; lz0 = fine[2] * eff;
-      lx1 = (fine[1] + fine[3] * GRES) * eff; lz1 = (fine[2] + fine[4] * GRES) * eff;
+      eff = p.s / fine[0]; efz = (p.sz || p.s) / fine[0];               // sz: solo si la pieza va estirada en un eje
+      lx0 = fine[1] * eff; lz0 = fine[2] * efz;
+      lx1 = (fine[1] + fine[3] * GRES) * eff; lz1 = (fine[2] + fine[4] * GRES) * efz;
     } else {
       const [tw, th, cx, cz] = tpl;
       lx0 = (cx - tw / 2) * p.s; lx1 = (cx + tw / 2) * p.s; lz0 = (cz - th / 2) * p.s; lz1 = (cz + th / 2) * p.s;
@@ -263,7 +263,7 @@ export function composeFine(place) {
       const lx = dx * ca - dy * sa, lz = dx * sa + dy * ca;            // R(-a): board -> piece frame
       let c, zq;
       if (fine) {
-        const ix = Math.floor((lx / eff - fine[1]) / GRES), iz = Math.floor((lz / eff - fine[2]) / GRES);
+        const ix = Math.floor((lx / eff - fine[1]) / GRES), iz = Math.floor((lz / efz - fine[2]) / GRES);
         if (ix < 0 || iz < 0 || ix >= fine[3] || iz >= fine[4]) continue;
         const code = codes[iz * fine[3] + ix];
         c = code >> 4; zq = code & 15;
@@ -279,17 +279,17 @@ export function composeFine(place) {
   marcarPuertasPiezas(place);
 }
 // Marco de una pieza colocada: el tablero se pasa al marco del trazado (pulgadas a la escala s0) con la
-// rotación inversa y la escala. u = lx / eff, v = lz / eff, como en composeFine.
+// rotación inversa y la escala. u = lx / eff, v = lz / efz, como en composeFine.
 function marcoPieza(p) {
   const fine = FINE_PIECES[p.k], r = p.a * Math.PI / 180;
-  return {ca: Math.cos(r), sa: Math.sin(r), eff: fine ? p.s / fine[0] : 1};
+  return {ca: Math.cos(r), sa: Math.sin(r), eff: fine ? p.s / fine[0] : 1, efz: fine ? (p.sz || p.s) / fine[0] : 1};
 }
 export function tableroAPieza(p, x, y) {
-  const {ca, sa, eff} = marcoPieza(p), dx = x - p.x, dy = y - p.y;
-  return [(dx * ca - dy * sa) / eff, (dx * sa + dy * ca) / eff];
+  const {ca, sa, eff, efz} = marcoPieza(p), dx = x - p.x, dy = y - p.y;
+  return [(dx * ca - dy * sa) / eff, (dx * sa + dy * ca) / efz];
 }
 export function piezaATablero(p, u, v) {
-  const {ca, sa, eff} = marcoPieza(p), lx = u * eff, lz = v * eff;
+  const {ca, sa, eff, efz} = marcoPieza(p), lx = u * eff, lz = v * efz;
   return [p.x + lx * ca + lz * sa, p.y - lx * sa + lz * ca];
 }
 // Rectángulo [x0, z0, x1, z1] en el marco de la pieza que cubre un rectángulo de la mesa [x0, y0, x1, y1]

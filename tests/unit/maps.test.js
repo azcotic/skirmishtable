@@ -11,12 +11,13 @@ beforeAll(() => world.initMaps());
 const CARD_DEPLOYMENT = {
   v1: 'short', v2: 'short', v3: 'short', v4: 'long', v5: 'long', v6: 'long',
   y1: 'short', y2: 'short', y3: 'short', y4: 'long', y5: 'long', y6: 'long',
+  z1: 'long', z2: 'long', z3: 'long', z4: 'short', z5: 'short', z6: 'short',
 };
 
 describe('built-in maps', () => {
-  it('registers all twelve Volkus layouts plus the hand-made and Gallowdark maps', () => {
+  it('registers all eighteen Volkus layouts plus the hand-made and Gallowdark maps', () => {
     const keys = Object.keys(world.MAPS).filter(k => world.MAPS[k]);
-    expect(keys).toEqual(['volkus', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'gd1', 'gd2']);
+    expect(keys).toEqual(['volkus', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'gd1', 'gd2']);
   });
 
   for (const [key, edge] of Object.entries(CARD_DEPLOYMENT)) {

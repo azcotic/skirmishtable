@@ -53,10 +53,10 @@ export function asignarBandos(aliado, telefono = false) {
 export const esAliado = team => team === bando.aliado;
 export const esquemaTelefono = () => bando.telefono;   // verde/rojo, formas y colores de orden: solo con body.apaisado
 
-// Mapas que se ofrecen en la interfaz: los doce de Volkus (Operaciones aprobadas 2024 y 2025).
+// Mapas que se ofrecen en la interfaz: los dieciocho de Volkus (Operaciones aprobadas 2024, 2025 y 2026).
 // Los demás siguen en el código, ocultos (una partida guardada en ellos se abre igual); para verlos todos: `?mapas=todos` en la
 // dirección, o localStorage "skirmishtable.mapas" = "todos". Los mapas importados de TTS (sin grupo) se ven siempre.
-export const MAPAS_OFRECIDOS = ["v1", "v2", "v3", "v4", "v5", "v6", "y1", "y2", "y3", "y4", "y5", "y6"];
+export const MAPAS_OFRECIDOS = ["v1", "v2", "v3", "v4", "v5", "v6", "y1", "y2", "y3", "y4", "y5", "y6", "z1", "z2", "z3", "z4", "z5", "z6"];
 export function mapaVisible(clave, mapa) {
   if (MAPAS_OFRECIDOS.includes(clave) || (mapa && !mapa.group)) return true;
   try {

@@ -328,6 +328,12 @@ These were all verified against the official map cards (`tools/verify_maps.py`):
   guides run along TTS z, the layout sits portrait on the table, so alpha = 90.
 - Volkus 2025 layouts 1–3 are stored rotated 180° relative to their cards
   (`VOLKUS_CARD_TURN`). It's the same map either way; the turn just makes the board match the card.
+- The 2026 layouts keep their short-edge guides at ±11 (4" zones instead of 6") and stretch four
+  ruins unevenly (`sz` in a placement is the scale along the piece's own z when it differs).
+- Three 2026 objects sit about 1" away from their cards in the mod and are moved on import
+  (`VOLKUS_CARD_FIX`): rubble J in layout 2, the right-hand objective in layout 4, ruin D in layout 5.
+- Layout 4 puts rubble K on the upper floor of ruin C. The 3D model sits there, but the rules grid holds one
+  height per cell, so it counts as light terrain at ground level.
 - Objectives are mesh `2AA481BF3BB82CD4`, three per layout.
 
 **Footprint tracing** (`tools/fine_footprint.py`):

@@ -754,7 +754,7 @@ export const T = {
   modoMapa: {
     titulo: 'Prepara la partida', modoTitulo: 'Modo de juego', mapaTitulo: 'Zona de aniquilación', pronto: 'Pronto',
     orientacion: 'Orientación', azar: 'Al azar', vertical: 'Vertical', horizontal: 'Horizontal',
-    orientacionDesc: { azar: 'Cualquiera de los doce mapas.', vertical: 'Bordes cortos: empiezan lejos, uno en cada punta de la mesa.', horizontal: 'Bordes largos: empiezan más cerca y con todo el ancho de la mesa.' },
+    orientacionDesc: { azar: 'Cualquiera de los dieciocho mapas.', vertical: 'Bordes cortos: empiezan lejos, uno en cada punta de la mesa.', horizontal: 'Bordes largos: empiezan más cerca y con todo el ancho de la mesa.' },
     azarMapa: 'Mapa al azar', nombre: (n, ed) => `Volkus ${n} (${ed})`, azarDetalle: o => `Volkus al azar${o ? `, ${o.toLowerCase()}` : ''}`,
     pesoNota: 'Los mapas comparten las mismas piezas: se descargan una sola vez (≈62 MB) y quedan en tu dispositivo.',
     continuar: 'Continuar',
