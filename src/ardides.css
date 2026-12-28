@@ -137,3 +137,23 @@ dialog.tirada .tar h2::before, dialog.tirada .tar h2::after { display: none; }
 .ar-util button:focus-visible { outline: 2px solid var(--h-oro-claro); outline-offset: 1px; }
 .inicio.mirando { visibility: hidden; pointer-events: none; }
 body.mirando #menuhud { visibility: hidden; }
+.ar-util button { width: 45px; }
+@media (max-width: 480px) { .ar-fila .ar-tabs button { font-size: 14px; letter-spacing: 0; padding: 0 2px; } .ar-fila .ar-tabs { gap: 4px; } }
+/* la hoja de reglas del comando (reglascomando.js) y el menú ☰ por orden de uso */
+.rg-cab .ar-emb { width: 52px; height: 52px; } .rg-tabs { padding: 6px 10px 0; }
+body:has(#inicio:not([hidden])) dialog.ficha[open] { z-index: 105; }
+.menupanel :is(.mu-jugada, .mu-dos) { display: grid; grid-template-columns: 1fr 1fr; } .menupanel .mu-jugada { padding-top: 4px; } .menupanel .mu-jugada .mu-btn:nth-child(1):nth-last-child(odd) { grid-column: 1 / -1; }
+.menupanel .mu-dos .mu-btn { min-width: 0; padding: 0 4px; }
+.menubtn[aria-pressed=true] { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; }
+.app .franja:has(.menupanel:not([hidden])) { z-index: 61; }
+ .menupanel .mu-jugada .mu-btn, .fi-faccion { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 52px; padding: 0 10px; text-align: left; font-size: 16px; }
+.mu-jugada svg, .fi-faccion svg { flex: none; width: 22px; height: 22px; }
+.fi-cuerpo .fi-faccion { width: 100%; margin-top: 10px; justify-content: center; font: 700 16px "Big Shoulders", sans-serif; }
+.mu-terreno > summary { display: flex; align-items: center; justify-content: space-between; list-style: none; } .mu-terreno > summary::-webkit-details-marker { display: none; } .mu-terreno > summary::after { content: "▾"; } .mu-terreno[open] > summary::after { content: "▴"; }
+/* teléfono acostado: marcador y botones más estrechos, para que la placa del agente no se monte en el marcador */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app .franja { column-gap: 4px; } .app .franja .menubtn { width: 42px; } .app .hudtop::before { display: none; }
+  .app .marcador { padding: 0 4px; gap: 0; } .app .marcador::before, .app .marcador::after { display: none; } .app .mc-pi { margin: 0 2px; min-width: 34px; padding: 0 2px; }
+  .app .mc-emb { width: 24px; height: 24px; } .app .mc-lado { gap: 3px; }
+  .app .agentesel { overflow: hidden; } .app .as-gana { display: none; } .app .as-cuerpo { grid-template-columns: auto minmax(56px, 72px) minmax(0, 1fr); column-gap: 6px; }
+}

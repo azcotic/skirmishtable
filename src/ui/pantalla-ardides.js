@@ -17,7 +17,7 @@ const variantes = (titulo, lista, comando, bloqueado) => `<div class="ar-var"><h
 
 /**
  * d: { titulo, equipo, comando (id), pm, cartas: [{ v, nombre, desc, coste, base, usado, puede, extra: html | variantes }], elegida (v),
- *      gambitos (html), pestana: 'ardides' | 'gambitos', aviso (falta algo en los gambitos), pestanas: [[id, texto]] propias, sello (texto de los usados), soloVer (sin botón de usar), bloqueado, nota, botones (html del pie) }
+ *      lado (bando), gambitos (html), pestana: 'ardides' | 'gambitos', aviso (falta algo en los gambitos), pestanas: [[id, texto]] propias, sello (texto de los usados), soloVer (sin botón de usar), bloqueado, nota, botones (html del pie) }
  */
 export function pantallaArdides(d) {
   const c = d.cartas.find(x => x.v === d.elegida) || d.cartas[0], e = emblemaDe(d.comando), enGambitos = d.gambitos && d.pestana === 'gambitos';
@@ -37,7 +37,7 @@ export function pantallaArdides(d) {
     <header class="ar-cab"><span class="ar-emb${e ? ` emb-${e}` : ''}" aria-hidden="true"></span>
       <div class="ar-tit"><h2>${esc(d.titulo)}</h2><p>${esc(d.equipo)}</p></div>
       <div class="ar-pm" aria-label="${esc(E.pm(d.pm))}"><b>${d.pm}</b><small>${T.glosarioPM}</small><span aria-hidden="true">${fichas}</span></div></header>
-    <div class="ar-fila">${pestanas}<div class="ar-util">${["registro", "mapa", "regla"].map(k => `<button data-mirar="${k}" aria-label="${esc(E.util[k][1])}" title="${esc(E.util[k][1])}">${ICONO[k]}<small>${E.util[k][0]}</small></button>`).join("")}</div></div>
+    <div class="ar-fila">${pestanas}<div class="ar-util"><button data-reglas="${d.lado ?? ""}" aria-label="${esc(T.reglasComando.ver)}" title="${esc(T.reglasComando.ver)}">${ICONO.habilidad}<small>${E.util.reglas}</small></button>${["registro", "mapa", "regla"].map(k => `<button data-mirar="${k}" aria-label="${esc(E.util[k][1])}" title="${esc(E.util[k][1])}">${ICONO[k]}<small>${E.util[k][0]}</small></button>`).join("")}</div></div>
     <div class="ar-cuerpo${enGambitos ? ' gambitos' : ''}">${enGambitos ? `<div class="ar-gambitos">${d.gambitos}</div>`
     : d.cartas.length ? `<div class="ar-rejilla">${d.cartas.map(carta).join('')}</div>${detalle}` : `<p class="ar-nota">${esc(T.estrategia.sinArdides)}</p>`}</div>
     ${d.nota || enGambitos ? `<p class="ar-nota pie">${esc(enGambitos ? E.notaGambitos : d.nota)}</p>` : ''}

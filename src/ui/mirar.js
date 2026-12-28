@@ -35,8 +35,11 @@ export function dejarDeMirar() {
 export function wireMirar() {
   const M = T.mirar, b = (id, ico, txt, cls = "de-no", activa = false) =>
     `<button class="accion ${cls}${activa ? " active" : ""}" data-esp="mirar:${id}"${id === "regla" ? ` aria-pressed="${activa}"` : ""}>${ico}${cls === "de-si" ? `<b>${txt}</b>` : `<small>${txt}</small>`}</button>`;
+  const medir = document.getElementById("medirbtn");   // la regla, a un toque: junto al registro
+  if (medir) medir.onclick = regla;
   setModoEspecial({
     html() {
+      if (medir) medir.setAttribute("aria-pressed", String(midiendo()));   // se marca mientras la regla está puesta
       if (!state.mirando && !midiendo()) return null;
       const [p, q] = state.rulerPts, detalle = !midiendo() ? M.pista : p && q ? M.otra : p ? M.segundo : M.primero;
       return `<div class="de-fila"><div class="de-info" aria-live="polite"><b>${!midiendo() ? M.titulo : p && q ? pulg(Math.round(dist(p[0], p[1], q[0], q[1]) * 10) / 10) : M.regla}</b><small>${detalle}</small></div>` +

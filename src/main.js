@@ -79,6 +79,7 @@ import { wireAnclaje } from './ui/anclaje.js';
 import { wireDestino } from './ui/destino.js';
 import { registrarColocacion, wireColocar } from './ui/colocar.js';
 import { wireMirar } from './ui/mirar.js';
+import { wireReglas } from './ui/reglascomando.js';
 import { registrarColocaciones } from './ui/panels.js';
 import { colocacionNube } from './ui/plaga.js';
 import { colocacionMina, colocacionTormenta } from './ui/lobos.js';
@@ -114,6 +115,7 @@ registrarColocacion('mina', colocacionMina); registrarColocacion('canoptico', co
 // Mandrágoras: Paso sombrío, portales y Tejer las tinieblas; sombreado, marcas de las fichas y botones de la barra
 registrarColocacion('pasoSombrio', colocacionPaso); registrarColocacion('portalSombrio', colocacionPortal); registrarColocacion('tinieblas', colocacionTinieblas);
 antesDePintar.push(limpiarTinieblas); marcasAgente.push(marcasMD); capasMapa.push(capasMD); notasDestino.push(notaDestinoMD); accionesHooks.extra.push(botonesMD); estadosExtra.push(iconosMD);
+wireReglas();                     // reglas de facción y ardides de cada comando
 wireMirar();                      // ver el mapa desde los ardides, y la barra de la regla
 wireColocar();                    // todo lo que se coloca en el mapa se confirma o se deja sin gastar nada
 wireDestino();                    // confirmar un movimiento con el dedo, y elegir piso o suelo

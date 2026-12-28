@@ -78,7 +78,7 @@ export function abrirFicha(op) {
       <div class="fi-stats">${stats.map(([i, k, v]) => `<div>${i}<b>${v}</b><span>${k}</span></div>`).join("")}</div>
       ${armas.length ? `<h3>${F.armas}<small>${F.tocaRegla}</small></h3>${armas.map(arma).join("")}` : ""}
       ${habs.length ? `<h3>${F.habilidades}</h3>${habs.map(hab).join("")}` : ""}
-      ${perfil.comando ? "" : `<p class="fi-nota">${F.provisional}</p>`}
+      ${perfil.comando ? `<button class="mu-btn fi-faccion" data-reglas="${op.team}">${ICONO.habilidad}<span>${T.reglasComando.ver}</span></button>` : `<p class="fi-nota">${F.provisional}</p>`}
     </div>`;
   tocadaDesdeQueAbrio = false;
   if (!dlg.open) dlg.show();

@@ -242,7 +242,8 @@ export const T = {
   // menú único ☰ (src/ui/menuunico.js)
   menuUnico: {
     abrir: 'Menú', cerrar: 'Cerrar el menú', registro: 'Registro de la partida',
-    secciones: 'Secciones', vista: 'Vista', zoom: 'Zoom', partida: 'Partida', dados: 'Dados',
+    ardides: 'Ardides', reglas: 'Reglas de facción', mision: 'Misión', dados: 'Dados',
+    ayuda: 'Ayuda de la computadora', vista: 'Vista', partida: 'Partida', agente: 'Agente y blancos', registroCorto: 'Registro', mas: 'Puntos y partida nueva',
     acercar: 'Acercar', alejar: 'Alejar', encuadrar: 'Encuadrar',
     deshacer: 'Deshacer', descargar: 'Descargar de Steam', opciones: 'Opciones',
     dadosDe: equipo => `Dados de ${equipo}`,
@@ -729,12 +730,15 @@ export const T = {
     sinDesc: 'La app todavía no aplica este ardid: míralo en la hoja de tu comando.',
     tabArdides: 'Ardides', tabGambitos: 'Gambitos', listo: 'Empezar tiroteo', volver: 'Volver a la mesa',
     notaGambitos: `Los gambitos son gratis: no gastan ${PM}. Los ardides sí.`,
-    util: { registro: ['Registro', 'Ver el registro'], mapa: ['Mapa', 'Ver el mapa'], regla: ['Regla', 'Medir en el mapa'] },
+    util: { reglas: 'Reglas', registro: ['Registro', 'Ver el registro'], mapa: ['Mapa', 'Ver el mapa'], regla: ['Medir', 'Medir en el mapa'] },
     notaTiroteo: 'La app te los ofrece sola en el momento justo. Aquí puedes usarlos a mano.',
   },
 
+  // reglas de un comando durante la partida (src/ui/reglascomando.js)
+  reglasComando: { titulo: 'Reglas del comando', ver: 'Reglas de facción', mias: 'Las mías', rival: 'Las del rival', faccion: 'Reglas de facción', elegido: 'Elegido antes de jugar', estrategia: 'Ardides de estrategia', tiroteo: 'Ardides de tiroteo' },
+
   // mirar el mapa desde los ardides, y la regla (src/ui/mirar.js)
-  mirar: { titulo: 'Mirando el mapa', pista: 'Toca un agente para ver sus datos.', registro: 'Registro', regla: 'Regla', volver: 'Ardides', listo: 'Listo',
+  mirar: { titulo: 'Mirando el mapa', pista: 'Toca un agente para ver sus datos.', registro: 'Registro', regla: 'Medir', volver: 'Ardides', listo: 'Listo',
     primero: 'Toca el primer punto.', segundo: 'Toca el segundo punto.', otra: 'Toca otra vez para medir de nuevo.' },
 
   // fin de la batalla (src/ui/inicio.js)

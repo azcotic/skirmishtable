@@ -10,6 +10,7 @@
  */
 import { haySprite, sprite } from './sprites.js';
 import { ICONO } from './iconos.js';
+import { reglasDeComando } from './reglascomando.js';
 import { T, pulg, traducirRegla } from '../i18n/es.js';
 import { pesoAgente, puedeAnadir, recomendadosDe } from '../data/teams/index.js';
 import { equipoDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
@@ -282,8 +283,7 @@ function vistaReglas(b, ui, ctx) {
   const S = F.seccionesHabilidades(c);
   let lista = '';
   if (ui.rgTab === 'faccion') {
-    const items = (c.reglasFaccion || []).filter(id => T.reglasFaccion[id]).map(id => ({ id, nombre: T.reglasFaccion[id][0], desc: T.reglasFaccion[id][1] }));
-    if (Object.values(c.agentes).some(a => a.astartes) && !(c.reglasFaccion || []).some(id => id.startsWith('astartes'))) items.push({ id: 'astartes', nombre: T.fichaDatos.astartes, desc: c.astartesBolter ? T.fichaDatos.astartesBolterDesc : T.fichaDatos.astartesDesc });
+    const items = reglasDeComando(c);
     // lo que se elige antes de jugar va lo primero, abierto en la misma lista
     const elegir = (S.tacticas ? detalleTacticas(b, c) : '') + (S.plan ? detallePlan(b, ctx) : '');
     lista = (elegir ? `<div class="fc-elegir">${elegir}</div>` : '') + items.map(x => filaCarta({ dibujo: sprite(x.nombre, c.id), nombre: x.nombre, desc: x.desc })).join('') || `<p class="fm2-nota">${R.sinFaccion}</p>`;

@@ -75,7 +75,7 @@ function iconos(op, perfil) {
 }
 // caben MAX iconos (menos de pie); si hay más, los primeros MAX-1 y un «+N» que abre la ficha completa (ahí están todos)
 const DE_PIE = typeof matchMedia === "function" ? matchMedia("(orientation: portrait)") : { matches: true };
-const maxIconos = () => DE_PIE.matches ? 3 : 5;
+const maxIconos = () => DE_PIE.matches || innerHeight <= 500 ? 3 : 5;
 // las iniciales de una habilidad (dos palabras con peso): distinguen dos iconos del mismo tipo
 const iniciales = t => String(t).split(" · ")[0].split(/\s+/).filter(p => p.length > 2).slice(0, 2).map(p => p.charAt(0).toUpperCase()).join("") || String(t).charAt(0).toUpperCase();
 

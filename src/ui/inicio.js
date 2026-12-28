@@ -514,7 +514,7 @@ function contenido() {
         return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
-      return { propio: pantallaArdides({ titulo: ver === "tiroteo" ? E.tiroteoTitulo : E.ardidesTitulo, equipo: `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}`, comando: t && t.id, pm: tray.cp[lado], cartas, elegida: cartaAr,
+      return { propio: pantallaArdides({ titulo: ver === "tiroteo" ? E.tiroteoTitulo : E.ardidesTitulo, equipo: `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}`, comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
         pestanas: [["tiroteo", T.pantallaArdides.tabTiroteo], ["estrategia", T.pantallaArdides.tabEstrategia]], pestana: ver, soloVer: ver === "estrategia", sello: ver === "tiroteo" ? T.pantallaArdides.usado : T.pantallaArdides.activo,
         bloqueado: !mio, nota: ver === "tiroteo" ? T.pantallaArdides.notaTiroteo : T.pantallaArdides.notaEstrategia, botones: `<button id="pantmesa">${T.pantallaArdides.volver}</button>${otro}` }) };
     }
@@ -557,7 +557,7 @@ function contenido() {
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
       const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
       const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito;
-      return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, pm: tray.cp[lado], cartas, elegida: cartaAr,
+      return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
         gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
         botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
