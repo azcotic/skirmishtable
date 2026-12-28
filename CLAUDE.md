@@ -31,8 +31,13 @@ No tocamos `src/engine/` salvo que la interfaz lo exija.
 - **Solo Kill Team.** Los rulesets Infinity y Ashfall no se muestran.
 - **Dos vistas:** 3D con modelos de Steam y 2D con fichas circulares con la imagen de cada miniatura
   (estilo VTT). Las imágenes se generan en el navegador desde el modelo 3D (ver §3b del plan).
-- **Comandos de prueba:** Garra Némesis (Nemesis Claw, Night Lords) y Aquelarre Disforme (Warpcoven),
-  los dos ya están en el catálogo de mods de Steam. Ángeles de la Muerte queda para más adelante.
+- **Comandos:** hay diez jugables (`src/data/teams/index.js`). Para añadir otro o revisar una regla, seguir la skill
+  `.claude/skills/comando-nuevo/SKILL.md`: dice de dónde bajar los PDF oficiales de GW en español y qué archivos tocar.
+- **Colocar en el mapa se confirma:** todo lo que ponga o mueva algo en la mesa usa Colocar / Volver
+  (`src/ui/colocar.js`) y no gasta PM ni PA hasta confirmar. Pedido expreso del usuario.
+- **Mapas:** se ofrecen los doce de Volkus (`MAPAS_OFRECIDOS` en `src/config.js`); por defecto, orientación y mapa al azar.
+  Comparten las mismas piezas; la foto cenital de cada uno la hace el navegador la primera vez. La mitad se despliega por el
+  borde largo: usar `DROPZONES` y `geometria()`, nunca suponer los bordes cortos.
 
 ## Licencia y contenido de terceros (heredado del original, obligatorio)
 
@@ -55,6 +60,7 @@ licencia que exija aviso.
 ## Flujo de git
 
 - Trabajamos en **nuestro fork**. `upstream` apunta al repo original, solo para traer mejoras.
+- Un worktree nuevo puede nacer de una versión vieja: antes de trabajar, `git fetch origin && git merge origin/main`.
 - Una rama y un worktree por tarea (`git worktree add ../kt-<tarea> -b <tipo>/<tarea>`).
 - Por defecto, nada de commits directos a `main`: PR desde la rama a `main` del fork.
 - **Excepción:** cuando el usuario pida explícitamente subir o fusionar a `main`, se puede hacer

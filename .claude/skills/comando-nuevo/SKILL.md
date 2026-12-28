@@ -1,0 +1,46 @@
+---
+name: comando-nuevo
+description: Cómo añadir un comando (equipo de Kill Team) completo a esta app, o revisar las reglas de uno existente. Úsala al agregar una facción, sus reglas, modelos de Steam o iconos, y al comprobar una regla oficial.
+---
+
+# Añadir o revisar un comando
+
+## 1. Reglas: siempre la fuente oficial, no la memoria
+- **PDF vigentes de GW en español** (nombres oficiales, reglas y erratas). La lista sale de una consulta:
+  `curl -A "<navegador>" -H "Content-Type: application/json" -X POST https://www.warhammer-community.com/api/search/downloads/ -d '{"index":"downloads_v2","searchTerm":"","gameSystem":"kill-team","language":"spanish","hitsPerPage":300}'`
+  y cada archivo está en `https://assets.warhammer-community.com/<hits[].id.file>`. Con `"language":"english"` salen los ingleses.
+  Las páginas `/es-es/downloads/` dan 404 y los buscadores no encuentran estos PDF: usar la consulta.
+- Las **erratas del final del PDF** mandan sobre las cartas. Pueden contradecir la ficha de la primera página: comparar.
+- **Wahapedia** (`https://wahapedia.ru/kill-team3/kill-teams/<equipo>/`, con `curl` y agente de navegador; el `fetch` de Node falla) sirve para
+  desempatar dudas de redacción.
+- Las reglas de ejemplo del usuario valen como pista, pero se comprueban: si no coinciden, se le explica con un ejemplo de mesa.
+- Al repo solo van números y explicaciones con nuestras palabras. PDF, textos y capturas, solo en `cache/`.
+
+## 2. Modelos de Steam
+- `scripts/tts-teams.mjs`: los mods «Yellowscribed» se leen solos (TEAMS); los demás necesitan un MAPEOS. `npm run tts:teams` regenera el catálogo.
+- Si un agente no aparece, puede compartir malla con otro (el script descarta duplicados): asignar la misma variante a los dos nombres.
+- Poner las heridas vigentes, no las del mod. Los mods con archivos caídos se descartan solos.
+
+## 3. Dónde se conecta un comando
+`src/data/teams/<equipo>.js` (números, composición, recomendados) · `src/data/teams/index.js` · `src/game/<equipo>.js` (reglas sin DOM) ·
+`src/ui/<equipo>.js` (ganchos sobre tiradas, ardides y equipo) · `src/game/unicas.js` · `src/game/equipo.js` · `src/ui/panels.js` ·
+`src/i18n/nombres.js` y `es.js` · `src/ui/facciones.js` · `src/ui/inicio.js` (COMANDOS_PRUEBA) · `src/data/faccion-insignia.js` · `battlekit.js`.
+Modelo más completo: Expoliagores Impíos (`git grep -n "fellgor\|3464059773"`).
+Los módulos se importan en círculo: no ejecutar código de otro módulo al cargar; conectarse desde `main.js`, un `wire…` o una lista de ganchos.
+Un nombre de ardid puede repetirse entre comandos («Desaparición Sibilina»): no usarlo como clave única.
+
+## 4. Cómo debe sentirse
+- Lo que se coloca o mueve en el mapa se confirma con **Colocar / Volver** (`src/ui/colocar.js`) y no gasta PM ni PA hasta confirmar.
+- Ninguna regla actúa en silencio: sello, sonido, vibración o aviso. Las repeticiones las decide el jugador viendo sus dados.
+- Las armas de área hacen una secuencia completa por blanco y enseñan el área en el mapa.
+- Nada de rayados ni líneas invasivas sobre el mapa. La computadora tiene que poder llevar el comando sin quedarse esperando.
+
+## 5. Iconos
+Siluetas blancas sobre negro en hojas de 3×3 (`scripts/siluetas/`), hechas con Stitch; `scripts/ardides-sprites.mjs` las corta y compone. Una habilidad
+compartida usa el mismo dibujo. Pedidos cortos: Stitch rechaza los largos o con palabras violentas con un falso «The caller does not have
+permission». Pedirle siluetas rellenas, sin texto y con hueco entre dibujos, y mirar siempre la hoja antes de usarla.
+
+## 6. Si se reparte entre agentes
+- Un worktree nuevo puede nacer de una versión vieja: lo primero, `git fetch origin && git merge origin/main` y comprobar la versión.
+- Dos agentes como mucho con trabajo pesado, cada uno con su puerto. Los iconos los hace uno solo (archivo compartido).
+- Revisar capturas y tocar los botones de verdad antes de publicar: lo que un agente da por hecho se comprueba.

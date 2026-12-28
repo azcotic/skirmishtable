@@ -1,6 +1,19 @@
 # Pendiente
 
-Lo que falta, por prioridad. Actualizado el 23/11/2026. El plan general está en `PLAN.md`.
+Lo que falta, por prioridad. El plan general está en `PLAN.md`. **Las secciones numeradas son de noviembre y diciembre y tienen partes
+viejas** (p. ej. la Garra Némesis ya está hecha): comprobar en el código antes de fiarse.
+
+## 0. Estado al 28/12/2026 (v1.29.0)
+
+- [x] Diez comandos, equipo universal (10 de 11 objetos) y los doce mapas de Volkus con orientación y sorteo.
+- [ ] Comandos en curso: Aguijones Alados Véspid, Mandrágoras y Mántifex (los modelos de los tres ya están en el catálogo).
+- [ ] Mapas de Volkus de las Operaciones Aprobadas 2026: en validación. Sus misiones nuevas no están en la app (se usa el mazo 2025).
+- [ ] Candidatos siguientes: Legión de los Condenados (mods `3862324754`, `3852513134`) y Peña de Noblez (`3851844456`, dos modelos en
+  formato AssetBundle). Sus reglas oficiales en español ya están publicadas.
+- [ ] Contrastar los comandos ya hechos con sus PDF vigentes (varios cambiaron en octubre y diciembre de 2026).
+- [ ] Reglas a medias: Móviles (Ángeles), Rudo veterano y mina de disrupción (Exploradores Lobo). Tormenta ejecutora espera a Ponerse en guardia.
+- [ ] La computadora no lleva equipo y casi no usa ardides.
+- [ ] Cuatro pruebas e2e del teléfono fallan desde antes de la 1.12.0.
 
 ## 1. Ángeles de la Muerte (Angels of Death): el equipo base
 
