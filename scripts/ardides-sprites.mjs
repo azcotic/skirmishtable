@@ -38,11 +38,11 @@ const FACCIONES = {
   ad: ['#053e5e', '#087ba6', '#e2a21c', .4],     // Aquelarre Disforme: azul de Marine Rúbrica y dorado
   cc: ['#07140f', '#12382a', '#22e05a', .28],   // Círculo Canóptico: metal casi negro y verde vivo
   md: ['#1c1238', '#4a35a0', '#19c0b0', .3, 'espinas'],   // Mandrágoras: violeta frío y llama verde azulada
+  mx: ['#3a0f2e', '#8a2560', '#e6d2a6', .3, 'quitina'],   // Mántifex: morado carne y hueso
   av: ['#6b3a08', '#c07a18', '#17a3a0', .3, 'panal'],     // Aguijones Alados Véspid: ocre y azul verdoso
 };
 // colores reservados para los demás comandos de esas facciones (al añadir uno, pasar su línea a FACCIONES)
 const RESERVADOS = {
-  mx: ['#3a0f2e', '#8a2560', '#e6d2a6', .3, 'quitina'],   // Mántifex: morado carne y hueso
   rt: ['#5c4a2a', '#a88a4c', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
   xv: ['#142a3a', '#2c5c74', '#e8eef0', .3, 'panal'],     // Exoarmaduras XV26 Sigilo: azul noche y blanco
   ba: ['#24381a', '#54762a', '#e0a020', .3, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
@@ -95,6 +95,9 @@ const HOJAS = {
   'mandragoras-1': ['md:Filo en la oscuridad', 'md:Horror reptante', 'md:Mortaja de crepúsculo', 'md:Pesadilla inescapable', 'md:Desaparición sibilina', 'md:Festín de almas', 'md:Mordisco de las sombras', 'md:No hay donde esconderse', 'md:cepoMandragora'],
   'mandragoras-2': ['md:dardosHueso', 'md:gemaAlma|Gema de alma', 'md:glifoSombrio|Glifo sombrío', 'md:ensombrecido|Ensombrecido', 'md:entesUmbrios|Entes umbríos', 'md:pasoSombrio|Paso sombrío', 'md:rompealmas|Rompealmas', 'md:envolverFuegoimpio', 'md:proyeccionPareidolica'],
   'mandragoras-3': ['md:tejerTinieblas', 'md:Susurros atormentadores', 'md:Oubliex', 'md:Cosecha de almas', 'md:Cobrarse una parte', 'md:Persecución obsesiva', 'md:Portal sombrío', 'md:Guerrera sombría', 'md:Fuegoimpío'],
+  'mantifex-1': ['mx:Muerte desde abajo', 'mx:Acechadores desde el túnel', 'mx:Emergencia entrelazada', 'mx:Desaparición sibilina', 'mx:Evasión serpenteante|evasionSerpenteante', 'mx:Horror subterráneo', 'mx:Golpe cavador', 'mx:Frenesí de muerte', 'mx:cromatoesporas'],
+  'mantifex-2': ['mx:sangreAcida', 'mx:carneMetamorfica', 'mx:sentidosAgudizados', null, 'mx:tunelMX|Túnel', 'mx:instintosMX|Instintos de depredador', 'mx:embestidaToxica|Embestida tóxica', 'mx:sacoDorsal|Saco dorsal distendido', 'mx:Cresta neurodepredadora'],
+  'mantifex-3': ['mx:Enlace sináptico', 'mx:Veneno', 'mx:Emboscada subterránea', 'mx:Cazador hipersensorial', 'mx:Comportamiento instintivo', 'mx:Cascarón reforzado', 'mx:Machacar', 'mx:excavar|excavarMX|Excavar', null],
   'vespid-3': [null, 'av:Dron evasivo', 'av:Ingenio espectral', 'av:Camuflado', 'av:Fragmento de neutrones', 'av:Lluvia de neutrones', null, 'av:Instintos de combatiente', 'av:Bombardeo de neutrones'],
 };
 

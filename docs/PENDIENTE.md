@@ -6,7 +6,7 @@ viejas** (p. ej. la Garra Némesis ya está hecha): comprobar en el código ante
 ## 0. Estado al 28/12/2026 (v1.29.0)
 
 - [x] Diez comandos, equipo universal (10 de 11 objetos) y los dieciocho mapas de Volkus con orientación y sorteo.
-- [x] Aguijones Alados Véspid (1.31.0) y Mandrágoras (1.32.0). [x] Mántifex: comando completo; faltan sus iconos.
+- [x] Aguijones Alados Véspid (1.31.0), Mandrágoras (1.32.0) y Mántifex (1.33.0).
 - [x] Mapas de Volkus de las Operaciones Aprobadas 2026 (1.30.0). Mapa 4: el escombro K, encima de la ruina C, cuenta en las reglas como si
   estuviera en el suelo (una sola altura por celda). Sus misiones nuevas no están en la app (se usa el mazo 2025).
 - [ ] Candidatos siguientes: Legión de los Condenados (mods `3862324754`, `3852513134`) y Peña de Noblez (`3851844456`, dos modelos en

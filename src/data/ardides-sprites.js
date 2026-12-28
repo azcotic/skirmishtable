@@ -54,6 +54,10 @@ export const HOJAS = {
  "md": {
   "url": "./iconos/md.webp?v=2ebaca0c87",
   "filas": 5
+ },
+ "mx": {
+  "url": "./iconos/mx.webp?v=9b5a8e5968",
+  "filas": 5
  }
 };
 export const FONDOS = {
@@ -68,7 +72,8 @@ export const FONDOS = {
  "ad": "./iconos/fondo-ad.webp?v=20b266e35a",
  "cc": "./iconos/fondo-cc.webp?v=87605da2ba",
  "md": "./iconos/fondo-md.webp?v=c7a16a3b1f",
- "av": "./iconos/fondo-av.webp?v=7a3acfedd3"
+ "mx": "./iconos/fondo-mx.webp?v=4a9ac0c56f",
+ "av": "./iconos/fondo-av.webp?v=bcb5129d73"
 };
 export const SPRITES = {
  "am": {
@@ -474,5 +479,39 @@ export const SPRITES = {
   "Portal sombrío": 24,
   "Guerrera sombría": 25,
   "Fuegoimpío": 26
+ },
+ "mx": {
+  "Muerte desde abajo": 0,
+  "Acechadores desde el túnel": 1,
+  "Emergencia entrelazada": 2,
+  "Desaparición sibilina": 3,
+  "Evasión serpenteante": 4,
+  "evasionSerpenteante": 4,
+  "Horror subterráneo": 5,
+  "Golpe cavador": 6,
+  "Frenesí de muerte": 7,
+  "cromatoesporas": 8,
+  "sangreAcida": 9,
+  "carneMetamorfica": 10,
+  "sentidosAgudizados": 11,
+  "tunelMX": 12,
+  "Túnel": 12,
+  "instintosMX": 13,
+  "Instintos de depredador": 13,
+  "embestidaToxica": 14,
+  "Embestida tóxica": 14,
+  "sacoDorsal": 15,
+  "Saco dorsal distendido": 15,
+  "Cresta neurodepredadora": 16,
+  "Enlace sináptico": 17,
+  "Veneno": 18,
+  "Emboscada subterránea": 19,
+  "Cazador hipersensorial": 20,
+  "Comportamiento instintivo": 21,
+  "Cascarón reforzado": 22,
+  "Machacar": 23,
+  "excavar": 24,
+  "excavarMX": 24,
+  "Excavar": 24
  }
 };

@@ -13,7 +13,7 @@
  *   Cascarón reforzado, Machacar* (src/engine/dice.js), Veneno*, Embestida tóxica y Saco dorsal distendido.
  * Lo que pide decisiones a mitad de una tirada o de una activación solo ocurre fuera de línea, como en los demás comandos.
  *
- * SUPUESTOS: Veneno se gana si el arma hizo algún daño con sus dados (así lo dice el PDF en español; el inglés pide un crítico), y solo
+ * SUPUESTOS: Veneno se gana si un éxito crítico del arma hizo daño (texto en inglés; el PDF en español dice «algún daño con éxito», mal traducido), y solo
  *   una ficha por agente (el PDF en español dice «dos» en la Embestida tóxica, pero solo «si no tenía»). «Combatir» en Muerte desde
  *   abajo es solo cuando ataca. Emboscada subterránea: en un movimiento doble (Reposicionarse y Correr) se mira al terminar.
  */
@@ -202,11 +202,11 @@ cargarOculto.push(op => claveMX(op) === 'tremula' && !!op.excavo);              
 
 /* ---------- Veneno* ---------- */
 const POISON = 'Ravener Poison*';
-export const trasDisparoMX = (a, b, r) => esMX(a) && r.w && r.w.rules.includes(POISON) && r.dmg > 0 && darVenenoMX(a, b) ? ' ' + N().ficha(b.name) : '';
+export const trasDisparoMX = (a, b, r) => esMX(a) && r.w && r.w.rules.includes(POISON) && r.critDano && darVenenoMX(a, b) ? ' ' + N().ficha(b.name) : '';
 export function trasCombateMX(a, b, r) {
   let t = '';
   for (const [yo, rival, w, q] of [[a, b, r.wa, 0], [b, a, r.wb, 1]])
-    if (esMX(yo) && w && w.rules.includes(POISON) && (r.pasos || []).some(p => p.quien === q && p.tipo === 'golpe' && p.dmg > 0) && darVenenoMX(yo, rival)) t += ' ' + N().ficha(rival.name);
+    if (esMX(yo) && w && w.rules.includes(POISON) && (r.pasos || []).some(p => p.quien === q && p.tipo === 'golpe' && p.con === 'crit' && p.dmg > 0) && darVenenoMX(yo, rival)) t += ' ' + N().ficha(rival.name);
   for (const p of r.pasos || []) {
     const yo = p.quien ? b : a, otro = p.quien ? a : b;
     if (p.machaca) t += ' ' + N().machaca(yo.name, p.machaca.yo, p.machaca.rival, p.machaca.mas);

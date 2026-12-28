@@ -137,6 +137,9 @@ let jugada = 0;
 
 // Juega la activación de la IA si le toca a su bando.
 export async function jugarTurnoIA() {
+  // con una pantalla de inicio o de estrategia abierta no juega (se llegó a pulsar Fin PI con su turno en espera); al cerrarla se la vuelve a llamar
+  const ini = document.getElementById("inicio");
+  if (ini && !ini.hidden) return;
   const bando = bandoEnTurno();
   if (enCurso || bando === null || !esDeLaIA(bando)) return;
   enCurso = true;

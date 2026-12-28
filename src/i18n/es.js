@@ -145,7 +145,7 @@ const QUE_HACE = {
   'Stun': () => 'Si sacas algún crítico, el blanco pierde 1 LPA hasta el final de su siguiente activación.',
   'Soulstrike*': () => 'Quien defiende no usa su Salvación sino su LPA: cada dado igual o menor que ella es un éxito, el 1 es siempre crítico y el 6 siempre falla.',
   'Torrent': x => x === '0″' ? 'Cuenta como Ráfaga, pero sin elegir blancos secundarios.' : `Además del blanco, puede disparar a otros enemigos a ${x} o menos de él.`,
-  'Ravener Poison*': () => 'Si le haces algún daño, el rival gana una ficha de Veneno (si no tiene una): cada vez que se active, sufre 1D3 de daño.',
+  'Ravener Poison*': () => 'Si le haces daño con algún crítico, el rival gana una ficha de Veneno (si no tiene una): cada vez que se active, sufre 1D3 de daño.',
   'Crush*': () => 'Con cada golpe los dos tiran 1D6 (sumas 1 si el rival tiene 9 Heridas o menos en su ficha). Si ganas, haces de más la diferencia, hasta 3.',
   'Neutron Fragment*': () => 'Si el blanco sigue en pie y sufrió daño, gana una ficha de Fragmento de neutrones: cada vez que se active, sufre 1D3 por cada ficha.',
   'Neutron Bombardment*': () => 'Deja un marcador de Lluvia de neutrones junto al blanco principal: el enemigo que se active a 2″ o menos, o pase por ahí, sufre 1D3 (una vez por activación).',
