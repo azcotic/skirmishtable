@@ -1074,6 +1074,10 @@ export const T = {
   // la tirada en curso, a la vista en cada decisión (src/ui/tirada.js) y en la escena de combate
   enCurso: {
     defiende: 'defiende', cobertura: 'Cobertura: un éxito guardado sin tirar el dado', cobCorto: 'cobertura', guardado: 'Un éxito guardado sin tirar el dado', guardadoCorto: 'guardado', quitado: 'La Penetración quita este dado de defensa', quitadoCorto: 'penetrado',
+    certera: 'Certera: un éxito normal guardado sin tirar el dado', certeraCorto: 'Certera',
+    notaCertera: n => n === 1 ? 'La gota es un éxito normal que Certera guarda sin tirar el dado.' : `Las ${n} gotas son éxitos normales que Certera guarda sin tirar los dados.`,
+    notaCobertura: 'El escudo es el éxito que guarda la cobertura.', notaGuardados: n => n === 1 ? 'Otro éxito quedó guardado sin tirar.' : `Otros ${n} éxitos quedaron guardados sin tirar.`,
+    notaQuitados: n => n === 1 ? 'La ✕ es el dado que te quita la Penetración.' : `Las ${n} ✕ son dados que te quita la Penetración.`,
     dano: (d, vida) => d >= vida ? `Te entran <b>${d}</b> de daño y te quedan ${vida} heridas: <b>caes</b>` : `Te entran <b>${d}</b> de daño: te quedarían ${vida - d} de ${vida} heridas`,
   },
   // repeticiones que da una regla de arma: las decide el jugador (src/ui/tirada.js, elegirRelanzo)

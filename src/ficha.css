@@ -394,3 +394,18 @@ dialog.tirada .tdeq { margin: 8px 0 2px; font: 600 15px/1.2 "Big Shoulders", san
 @media (orientation: landscape) { .acciones.especial:has(.ob-carta) { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, 78px); grid-template-rows: none; grid-auto-rows: 84px; width: auto; } .mando .acciones.especial .ob-carta, .mando .acciones.especial .ob-fuera { height: auto; } }
 
 .pl-asiste { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 1px 6px; font: 800 13px/1.2 "Big Shoulders", sans-serif; color: #1a1004; background: #e9b54a; border-radius: 3px; }
+
+/* los dados que cuentan sin tirarse (Certera, cobertura) o que faltan (Penetración), junto a los tirados en cada decisión */
+#tirada > .tdados { align-items: flex-start; }
+#tirada > .tdados > .tdado:is(.seguro, .cob, .quitado) { box-sizing: border-box; position: relative; opacity: 1; margin-bottom: 16px; } #tirada > .tdados > .tdado svg { width: 24px; height: 24px; }
+#tirada > .tdados > .tdado small { position: absolute; left: 50%; top: calc(100% + 5px); translate: -50%; font: 700 12.5px/1 "Big Shoulders", sans-serif; color: #e8dcc0; white-space: nowrap; }
+.tdado.seguro, .ec-extra.seguro { background: linear-gradient(#8ff0a4, #2f8a50) !important; border-color: #d2ffdc !important; color: #06260f; } .ec-extra.seguro { box-shadow: 0 3px 0 #17512c; } .ec-extra.seguro svg { width: 24px; height: 24px; }
+#tirada > .tdados > .tdado.cob { background: linear-gradient(#a5d8ff, #3b78a8); border-color: #d6eeff; color: #06202f; } #tirada > .tdados > .tdado.quitado { background: #1b0f0d; border: 2px dashed #ff8a70; color: #ff8a70; }
+.tcurso .tdado.seguro svg { width: 18px; height: 18px; }
+dialog.tirada .tfuera { font: 500 14px/1.2 "Big Shoulders", sans-serif; color: #cfc4aa; text-align: center; }
+/* con la tirada del rival arriba, la tarjeta va justa de alto: dados pequeños arriba y sin la línea que repite lo que ya dice la etiqueta */
+#tirada .tcurso { padding: 4px 8px; margin: 0; } #tirada .tcurso .tdado { width: 32px; height: 32px; font-size: 18px; } #tirada .tcurso ~ .tfuera { display: none; }
+#tirada > .tno { position: sticky; bottom: 0; z-index: 2; }
+@media (orientation: landscape) { dialog.tirada.tarjeta { max-height: calc(100dvh - var(--alto-franja, 0px)); } }
+@media (orientation: landscape) and (max-height: 500px) { #tirada .tcurso ~ .tdados > .tdado { height: 34px; } #tirada .tcurso ~ .tctx { padding: 2px 8px; } }
+@media (orientation: landscape) and (max-height: 500px) { #tirada .tcurso ~ .tctx p:first-child:not(:only-child) { display: none; } #tirada { row-gap: 2px !important; padding-top: 4px !important; padding-bottom: 4px !important; } #tirada > .tno { padding-block: 4px; } }

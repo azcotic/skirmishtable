@@ -22,6 +22,15 @@ export const tiradaHooks = { seguir: () => {}, soltar: () => {} };
 // La tirada que se está resolviendo (panels.js la pone y la quita): toda decisión a mitad de un disparo la enseña arriba, con los dados
 // de los dos, para no decidir a ciegas. { a: {nombre, arma, dados, exito, critico}, d?: {nombre, dados, exito, cobertura, quitados}, dano?, vida? }
 export const enCurso = { tirada: null };
+// Los dados que cuentan pero no se tiran, al lado de los tirados. fuera: { seguros: éxitos de ataque que guarda Certera } o
+// { cobertura, guardados, quitados } de una defensa. Con `nota`, además, una línea que lo explica.
+const HERIDA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2c3.6 5 7 8.7 7 12.6A7 7 0 0 1 5 14.6C5 10.7 8.4 7 12 2z"/></svg>';
+export const dadosSeguros = n => `<span class="tdado exito seguro" role="img" aria-label="${esc(T.enCurso.certera)}" title="${esc(T.enCurso.certera)}">${HERIDA}<small>${esc(T.enCurso.certeraCorto)}</small></span>`.repeat(n || 0);
+const dadosFuera = f => (f ? dadosSeguros(f.seguros) + filaDefensa({ dados: [], cobertura: f.cobertura, guardados: f.guardados, quitados: f.quitados }) : "");
+const notaFuera = f => {
+  const E = T.enCurso, l = f ? [f.seguros ? E.notaCertera(f.seguros) : "", f.cobertura ? E.notaCobertura : "", f.guardados ? E.notaGuardados(f.guardados) : "", f.quitados ? E.notaQuitados(f.quitados) : ""].filter(Boolean) : [];
+  return l.length ? `<p class="tfuera">${l.map(esc).join(" ")}</p>` : "";
+};
 export function filaDefensa({ dados, exito, critico = v => v === 6, cobertura, guardados, quitados }) {   // los dados que tira, los que guarda la cobertura y los que quitó la Penetración
   const E = T.enCurso;
   return dados.map(v => `<span class="tdado${exito(v) ? " exito" : ""}${critico(v) ? " critico" : ""}">${v}</span>`).join("") +
@@ -34,7 +43,7 @@ function resumenEnCurso() {
   const t = enCurso.tirada, E = T.enCurso;
   if (!t) return "";
   const { a, d } = t;
-  return `<div class="tcurso"><div class="tc-fila"><b>${esc(a.nombre)}<small>${esc(a.arma)}</small></b><span class="tdados">${a.dados.map(v => `<span class="tdado${a.exito(v) ? " exito" : ""}${a.critico(v) ? " critico" : ""}">${v}</span>`).join("")}</span></div>` +
+  return `<div class="tcurso"><div class="tc-fila"><b>${esc(a.nombre)}<small>${esc(a.arma)}</small></b><span class="tdados">${a.dados.map(v => `<span class="tdado${a.exito(v) ? " exito" : ""}${a.critico(v) ? " critico" : ""}">${v}</span>`).join("")}${dadosSeguros(a.seguros)}</span></div>` +
     (d ? `<div class="tc-fila"><b>${esc(d.nombre)}<small>${esc(E.defiende)}</small></b><span class="tdados">${filaDefensa(d)}</span></div>${d.nota ? `<p class="tc-nota">${esc(d.nota)}</p>` : ""}` : "") +
     (t.dano !== undefined ? `<p class="tc-dano">${E.dano(t.dano, t.vida)}</p>` : "") + "</div>";
 }
@@ -80,43 +89,43 @@ function preguntar(html, porDefecto, quien) {
 // dados: valores; exito: [bool] por dado. Devuelve el índice a repetir o null.
 // contexto: líneas de texto con lo que hace falta saber para decidir (lo que sacó el rival, el
 // daño que recibirías ahora y si repetir puede cambiarlo)
-export function elegirRepeticion({ titulo, quien, dados, exito, pm, contexto = [] }) {
+export function elegirRepeticion({ titulo, quien, dados, exito, critico = () => false, pm, contexto = [], fuera = null }) {
   const R = T.repeticion;
   const ctx = contexto.length ? `<div class="tctx">${contexto.map(l => `<p>${esc(l)}</p>`).join("")}</div>` : "";
-  const caras = dados.map((v, i) => `<button class="tdado${exito[i] ? " exito" : ""}" data-v="${i}"${exito[i] ? " disabled" : ""}` +
+  const caras = dados.map((v, i) => `<button class="tdado${exito[i] ? " exito" : ""}${exito[i] && critico(v) ? " critico" : ""}" data-v="${i}"${exito[i] ? " disabled" : ""}` +
     ` aria-label="${esc(R.dadoAria(v, exito[i]))}">${v}</button>`).join("");
   return preguntar(`<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p>${ctx}
-    <p>${esc(R.explica(pm))}</p><div class="tdados">${caras}</div>
+    <p>${esc(R.explica(pm))}</p><div class="tdados">${caras}${dadosFuera(fuera)}</div>${notaFuera(fuera)}
     <button class="tno" data-v="null">${R.noUsar}</button>
     <button class="tno" data-v='"silencio"'>${R.noAvisar}</button>`, null, quien);
 }
 
 // Elegir un dado cualquiera de los propios (Comunión de los Véspid): puede: [bool por dado]. Devuelve el índice, 'silencio' o null.
-export function elegirDado({ titulo, quien, contexto = [], texto, dados, exito, critico, puede, no, callar }) {
+export function elegirDado({ titulo, quien, contexto = [], texto, dados, exito, critico, puede, no, callar, fuera = null }) {
   const R = T.repeticion;
   const caras = dados.map((v, i) => `<button class="tdado${exito[i] ? " exito" : ""}${critico[i] ? " critico" : ""}" data-v="${i}"${puede[i] ? "" : " disabled"} aria-label="${esc(R.dadoAria(v, exito[i]))}">${v}</button>`).join("");
   return preguntar(`<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p>${contexto.length ? `<div class="tctx">${contexto.map(l => `<p>${esc(l)}</p>`).join("")}</div>` : ""}
-    <p>${esc(texto)}</p><div class="tdados">${caras}</div>
+    <p>${esc(texto)}</p><div class="tdados">${caras}${dadosFuera(fuera)}</div>${notaFuera(fuera)}
     <button class="tno" data-v="null">${esc(no)}</button><button class="tno" data-v='"silencio"'>${esc(callar)}</button>`, null, quien);
 }
 
 // Repetición de una regla de arma (Incesante, Equilibrada, Implacable): enseña la tirada y ofrece qué dados repetir.
 // puede: [bool por dado]; exito: [bool por dado]. Devuelve los índices a repetir, o null si no quiere.
-export function elegirRelanzo({ regla, nombre, quien, arma, dados, exito, puede }) {
+export function elegirRelanzo({ regla, nombre, quien, arma, dados, exito, puede, fuera = null }) {
   const R = T.relanzo, por = new Map();
   dados.forEach((v, i) => { if (puede[i]) por.set(v, [...(por.get(v) || []), i]); });
   const grupos = [...por].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
   const opciones = regla === "Relentless" ? [[R.todos(grupos.reduce((n, g) => n + g[1].length, 0)), grupos.flatMap(g => g[1])]]
     : grupos.map(([v, is]) => regla === "Balanced" ? [R.uno(v), is.slice(0, 1)] : [R.iguales(v, is.length), is]);
   return preguntar(`<h2>${esc(nombre || R.nombre[regla])}</h2><p class="tquien">${esc(quien)} · ${esc(arma)}</p><p>${esc(R.explica[regla])}</p>
-    <div class="tdados">${dados.map((v, i) => `<span class="tdado${exito[i] ? " exito" : ""}" aria-label="${esc(R.dado(v, exito[i]))}">${v}</span>`).join("")}</div>
+    <div class="tdados">${dados.map((v, i) => `<span class="tdado${exito[i] ? " exito" : ""}" aria-label="${esc(R.dado(v, exito[i]))}">${v}</span>`).join("")}${dadosFuera(fuera)}</div>${notaFuera(fuera)}
     <div class="topciones">${opciones.map(([t, is]) => `<button class="topc" data-v="${JSON.stringify(is)}">${esc(t)}</button>`).join("")}</div>
     <button class="tno" data-v="null">${R.no}</button>`, null, quien);
 }
 
 // La recompensa de repetir: los dados elegidos ruedan en la misma tarjeta, caen en su nuevo valor y el rótulo dice qué ganaste.
 // antes y dados: todos los valores, antes y después; cuales: los repetidos. Un toque la salta.
-export function celebrarRelanzo({ titulo, quien, antes, dados, cuales, exito, critico }) {
+export function celebrarRelanzo({ titulo, quien, antes, dados, cuales, exito, critico, fuera = null }) {
   const R = T.relanzo, crit = cuales.filter(i => critico(dados[i])).length, ok = cuales.filter(i => exito(dados[i])).length - crit;
   return new Promise(resolve => {
     const d = dlg();
@@ -124,12 +133,12 @@ export function celebrarRelanzo({ titulo, quien, antes, dados, cuales, exito, cr
     let t1 = 0, t2 = 0;
     const fin = () => { clearTimeout(t1); clearTimeout(t2); cerrarTarjeta(d); resolve(); };
     const cara = (v, i, cls) => `<span class="tdado${exito(v) ? " exito" : ""}${critico(v) ? " critico" : ""}${cls}" style="--n:${cuales.indexOf(i)}">${v}</span>`;
-    d.innerHTML = `<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p><div class="tdados">${antes.map((v, i) => cara(v, i, cuales.includes(i) ? " rueda" : "")).join("")}</div><p class="tpremio" aria-live="polite">&nbsp;</p>`;
+    d.innerHTML = `<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p><div class="tdados">${antes.map((v, i) => cara(v, i, cuales.includes(i) ? " rueda" : "")).join("")}${dadosFuera(fuera)}</div><p class="tpremio" aria-live="polite">&nbsp;</p>`;
     abrirTarjeta(d, quien, fin);
     d.onclick = fin;
     sonar("dados");
     t1 = setTimeout(() => {
-      d.querySelector(".tdados").innerHTML = dados.map((v, i) => cara(v, i, cuales.includes(i) ? " cae" : "")).join("");
+      d.querySelector(".tdados").innerHTML = dados.map((v, i) => cara(v, i, cuales.includes(i) ? " cae" : "")).join("") + dadosFuera(fuera);
       const p = d.querySelector(".tpremio");
       p.textContent = crit ? R.criticos(crit, ok) : ok ? R.exitos(ok) : R.nada; p.className = "tpremio " + (crit ? "critico" : ok ? "bien" : "nada");
       if (crit || ok) { sonar(crit ? "ardid" : "pv"); vibrar(crit ? [30, 40, 60] : 30); }
@@ -215,7 +224,7 @@ export function elegirDestino({ quien, guardados, grupos }) {
         <div class="tdados">${guardados.map((v, k) => `<button class="tdado guardado${k === g ? " elegido" : ""}" data-g="${k}"` +
           ` aria-label="${esc(D.guardadoAria(v))}">${v}</button>`).join("")}</div><p>${esc(D.explica)}</p>
         ${grupos.map((gr, j) => `<p class="tdeq${gr.rival ? " rival" : ""}"><b>${esc(gr.rival ? D.delRival : D.tuyos)}</b> ${esc(D.dadosDe(gr.nombre))}</p><div class="tdados">${gr.dados.map((v, i) =>
-          `<button class="tdado${gr.exito[i] ? " exito" : ""}" data-r='${JSON.stringify({ grupo: j, i })}'>${v}</button>`).join("")}</div>`).join("")}
+          `<button class="tdado${gr.exito[i] ? " exito" : ""}" data-r='${JSON.stringify({ grupo: j, i })}'>${v}</button>`).join("")}${dadosFuera(gr.fuera)}</div>`).join("")}
         <button class="tno" data-no="1">${esc(D.noUsar)}</button>`;
     };
     const fin = v => { cerrarTarjeta(d); resolve(v); };

@@ -142,7 +142,7 @@ export async function repeticionComunion({ a, w, what, atk, exito, critico, fijo
   } else {
     if (silenciado(tray, a.team, nombre)) return false;
     i = await elegirDado({ titulo: nombre, quien: a.name, contexto, texto: X().repTexto(formas[0] === 'casco', puntos(a.team), instinto),
-      dados: atk.dice, exito: atk.dice.map(exito), critico: atk.dice.map(critico), puede: atk.dice.map((v, k) => libre(k)), no: X().repNo, callar: T.repeticion.noAvisar });
+      dados: atk.dice, exito: atk.dice.map(exito), critico: atk.dice.map(critico), puede: atk.dice.map((v, k) => libre(k)), fuera: { seguros: atk.acc }, no: X().repNo, callar: T.repeticion.noAvisar });
     if (i === 'silencio') { silenciar(tray, a.team, nombre); return false; }
     if (i === null || i === undefined) return false;
   }
@@ -152,7 +152,7 @@ export async function repeticionComunion({ a, w, what, atk, exito, critico, fijo
   atk.repetidos = [...(atk.repetidos || []), i];
   if (instinto) { what.sinCerteraArma = true; atk.acc = certera(what, w); atk.dice.push(die()); }   // renuncia a Certera 1: el dado que estaba guardado se tira
   h.registro(X().logRep(a.name, previos[i], atk.dice[i]), true);
-  if (!ia) await celebrarRelanzo({ titulo: nombre, quien: a.name, antes: previos, dados: atk.dice, cuales: [i], exito, critico });
+  if (!ia) await celebrarRelanzo({ titulo: nombre, quien: a.name, antes: previos, dados: atk.dice, cuales: [i], exito, critico, fuera: { seguros: atk.acc } });
   return true;
 }
 
