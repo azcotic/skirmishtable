@@ -13,9 +13,8 @@ import { T } from '../i18n/es.js';
 import { WPN } from '../config.js';
 import { OPS } from '../engine/world.js';
 import { RULES } from '../rules/index.js';
-import { accionesLegales, cargarOculto, enZonaDeControl } from '../game/acciones.js';
+import { accionesLegales, armaParaDisparar, cargarOculto, costeAccion, enZonaDeControl, puede } from '../game/acciones.js';
 import { peleaEnPuerta } from '../game/puertas.js';
-import { esMD } from '../game/mandragoras.js';
 import { aviso } from './dom.js';
 import { renderHabilidades, alternarHabilidades, activables } from './habilidades.js';
 import { relevancia, controlaAtacante } from './relevancia.js';
@@ -27,7 +26,6 @@ import { renderAgenteSel } from './agentesel.js';
 import { ICONO } from './iconos.js';
 import { botonDisparo } from './vespid.js';
 import { barraBajoTierra } from './mantifex-mapa.js';
-import { esMX } from '../game/mantifex.js';
 
 // sin selección: [id del botón original, icono]; el primero es el FIN de la barra
 const DE_LA_PARTIDA = [["undo", "revertir"], ["endtp", "finPI"]];
@@ -35,7 +33,7 @@ const DE_LA_PARTIDA = [["undo", "revertir"], ["endtp", "finPI"]];
 let alQuitarSeleccion = () => {};
 // 🪽 volar (Vuelo inmaterial): input.js dice si el agente seleccionado puede y si ya lo eligió
 // movRevertible: el último movimiento del agente seleccionado si aún se puede revertir ({ tipos }) o null; revertir: lo revierte (panels.js)
-export const accionesHooks = { volarTitulo: () => null, volar: () => false, volando: () => false, porQue: () => null, movRevertible: () => null, revertir: () => {},
+export const accionesHooks = { volarTitulo: () => null, volar: () => false, volando: () => false, porQue: () => null, porQueCorto: () => null, movRevertible: () => null, revertir: () => {},
   extra: [] };   // extra: (op) => [{ id, ico, corto, title, pa?, activo?, hacer() }] botones de las reglas de un comando
 // modos que ponen sus propios botones (despliegue, reacción): { html() -> string|null, click(boton) }; el primero que devuelva html manda
 const especiales = [];
@@ -48,8 +46,8 @@ const attr = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").repla
 // un botón de la barra: icono, una palabra y el costo en PA (si cuesta)
 function boton(b) {
   const cls = ["accion", ...(b.cls || []), b.principal ? "principal" : "", b.estado === "atenuado" ? "atenuado" : ""].filter(Boolean).join(" ");
-  const pa = b.pa ? `<span class="ac-pa" aria-hidden="true">${b.pa}</span>` : "";
-  const titulo = b.title ? ` title="${attr(b.title)}" aria-label="${attr(b.title + (b.pa ? " · " + T.acciones.costo(b.pa) : ""))}"` : "";
+  const pa = b.pa ? `<span class="ac-pa" aria-hidden="true">${b.pa} ${T.acciones.pa}</span>` : "";
+  const titulo = b.title ? ` title="${attr(b.title + (b.pa ? " · " + T.acciones.costo(b.pa) : ""))}" aria-label="${attr(b.title + (b.pa ? " · " + T.acciones.costo(b.pa) : ""))}"` : "";
   return `<button class="${cls}" ${b.attrs || ""}${titulo}${b.estado === "atenuado" ? ' aria-disabled="true"' : ""}>` +
     `<span class="ac-ico">${ICONO[b.ico] || ""}</span><span class="ac-txt">${attr(b.corto)}</span>${b.sub ? `<small class="ac-sub">${attr(b.sub)}</small>` : ""}${pa}</button>`;
 }
@@ -81,13 +79,16 @@ function delAgente(s) {
   if (subDe !== s.id) { sub = null; subDe = s.id; }
   const legalL = accionesLegales(s, OPS), legal = Object.fromEntries(legalL.map(a => [a.accion, a]));
   if (!document.getElementById("mv-charge")) delete legal.charge;
+  // si con el arma en mano no puede disparar (es de combate o, oculto, no es Silenciosa) pero lleva otra que sí, manda esa: Apuntar la pone en mano
+  const arma = armaParaDisparar(s, OPS), cambia = !!arma && arma !== s.weapon;
+  if (cambia) { const con = { ...s, weapon: arma }; legal.shoot = { accion: "shoot", coste: costeAccion(con, "shoot"), ...puede(con, "shoot", OPS) }; }
   const coste = a => legal[a] && legal[a].coste > 0 ? legal[a].coste : 0;
   const ordSrc = document.getElementById("ordbtn");
   const ord = RULES.orders && ordSrc ? { fija: ordSrc.classList.contains("fijada") } : null;
   const enMano = s.weapons.filter(k => WPN[k] && !WPN[k].rules.includes("Skytorch*"));   // la antorcha celeste solo sale con su acción
   const r = relevancia({
-    listo: !!s.ready, oculto: !!ord && s.order === "conceal", ocultoPuede: esMD(s) || esMX(s) || cargarOculto.some(f => f(s)), trabado: enZonaDeControl(s, OPS).length > 0, enPuerta: peleaEnPuerta(s, OPS).ok, disparaTrabado: !!(s.contundente && s.gratisDisparar), legal,
-    armaDistancia: !s.bajoTierra && s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target,
+    listo: !!s.ready, oculto: !!ord && s.order === "conceal", silenciosa: !!arma, ocultoPuede: cargarOculto.some(f => f(s)), trabado: enZonaDeControl(s, OPS).length > 0, enPuerta: peleaEnPuerta(s, OPS).ok, disparaTrabado: !!(s.contundente && s.gratisDisparar), legal,
+    armaDistancia: !s.bajoTierra && s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target && !cambia,
     nArmas: s.bajoTierra ? 0 : enMano.length, habilidades: activables().length, objetos: 0, orden: ord });
   const B = T.acciones.abanico;
   // si acaba de mover, correr o cargar (y no hizo nada después), ese mismo botón pasa a ser «Revertir»
@@ -104,7 +105,7 @@ function delAgente(s) {
     const lista = [{ id: "volver", ico: "volver", corto, cls: ["volver"], attrs: 'data-sub-cerrar="1"', title: B.volverTitulo, estado: "ok" }];
     if (sub === "mover") for (const m of r.mover) {
       const b = dePanel("mv-" + m.id, m.id === "reposition" ? "mover" : m.id === "dash" ? "correr" : "retroceder", m.estado, { attrs: `data-press="mv-${m.id}" data-cierra-sub="1"`, pa: coste(m.id) });
-      if (b) lista.push(b);
+      if (b) { if (b.estado === "atenuado") b.sub = accionesHooks.porQueCorto("mv-" + m.id) || ""; lista.push(b); }
     } else for (const k of enMano) lista.push({ id: "w:" + k, ico: WPN[k].type === "R" ? "distancia" : "cuerpo", corto: T.vespid.armaCorta[k] || WPN[k].name.replace(/ (.*)$/, ""),
       cls: s.weapon === k ? ["active"] : [], attrs: `data-arma="${attr(k)}" data-cierra-sub="1"`, title: WPN[k].name, estado: "ok" });
     return fin ? [...lista, fin] : lista;
@@ -125,6 +126,7 @@ function delAgente(s) {
   if (claveRev) por[claveRev] = () => ({ id: "revertir", ico: "revertir", corto: B.revertir[1], cls: ["revertir"], attrs: 'data-revertir="1"',
     title: B.revertirTitulo(T.mover.nombre[rev.tipos[rev.tipos.length - 1]] || ""), estado: "ok" });
   const ORDEN = ["mover", "cargar", "apuntar", "disparar", "combatir", "habilidad", "arma", "orden"];
+  const PRESS = { cargar: "mv-charge", apuntar: "tgtbtn", disparar: "shootbtn", combatir: "fightbtn", orden: "ordbtn" };
   const lista = [];
   for (const id of ORDEN) {
     const b = r.botones.find(x => x.id === id);
@@ -132,6 +134,8 @@ function delAgente(s) {
     if (!mk) continue;
     mk.estado = b.estado === "atenuado" || mk.estado === "atenuado" ? "atenuado" : "ok";
     mk.principal = id === r.principal && !claveRev;
+    // apagado: el motivo, en dos palabras, en el mismo botón; al tocarlo sale entero
+    if (mk.estado === "atenuado" && !mk.sub) mk.sub = accionesHooks.porQueCorto(PRESS[id] || (r.mover[0] && "mv-" + r.mover[0].id)) || "";
     lista.push(mk);
   }
   // la acción de misión (Asegurar, Saquear, Transmitir), en oro, cuando se puede hacer

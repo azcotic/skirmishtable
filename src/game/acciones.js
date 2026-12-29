@@ -204,6 +204,15 @@ export function puede(op, accion, ops) {
   return no("desconocida");
 }
 
+// Con qué arma dispararía ahora: la que tiene en mano, salvo que con ella no pueda por ser de combate o porque, oculto, no es
+// Silenciosa; entonces, otra suya que sí sirva (mejor una con la que ya pueda disparar). null si no tiene ninguna.
+export function armaParaDisparar(op, ops) {
+  const vale = k => WPN[k] && WPN[k].type === "R" && !WPN[k].rules.includes("Skytorch*") && (op.order !== "conceal" || tieneRegla(WPN[k], "Silent"));
+  if (vale(op.weapon)) return op.weapon;
+  const otras = (op.weapons || []).filter(vale);
+  return otras.find(k => puede({ ...op, weapon: k }, "shoot", ops).ok) || otras[0] || null;
+}
+
 // La orden (trabarse u ocultarse) se elige al empezar la activación, antes de la primera acción;
 // mientras no haya hecho ninguna se puede volver a cambiar. Después queda fijada hasta su
 // próxima activación.

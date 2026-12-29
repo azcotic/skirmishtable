@@ -5,8 +5,9 @@
  *
  * Entrada `e`:
  *   listo        el agente puede actuar (apostado)
- *   oculto       tiene la orden de ocultarse: no apunta, no dispara, no combate ni carga
- *   ocultoPuede  aun oculto mandan las reglas (quien puede Cargar con orden de ocultarse, y combatir después; Dardos de hueso)
+ *   oculto       tiene la orden de ocultarse: no carga, y solo dispara con un arma Silenciosa
+ *   silenciosa   tiene un arma Silenciosa con la que disparar aun oculto
+ *   ocultoPuede  aun oculto puede Cargar (reglas de su comando)
  *   trabado      hay un enemigo en su zona de control
  *   enPuerta     hay un enemigo con el que Combatir en puerta (src/game/puertas.js)
  *   disparaTrabado  aun trabado puede disparar (Ataque contundente: Disparar libre pendiente)
@@ -47,9 +48,9 @@ export function relevancia(e) {
   const oculto = e.oculto && !e.ocultoPuede;
   // Cargar: nunca oculto; las reglas deciden lo demás
   if (!oculto && L.charge && estadoLegal(L.charge)) hay.cargar = estadoLegal(L.charge);
-  // Apuntar: solo si puede disparar (no oculto, con arma de distancia, sin enemigo en su zona de control salvo que una regla
+  // Apuntar: solo si puede disparar (no oculto, salvo con un arma Silenciosa; con arma de distancia, sin enemigo en su zona de control salvo que una regla
   // lo permita: `disparaTrabado`, Ataque contundente del Portalacras con su Disparar libre pendiente)
-  const puedeApuntar = (!e.oculto || (!!e.ocultoPuede && !!L.shoot && L.shoot.motivo !== "ocultarse")) && (!e.trabado || !!e.disparaTrabado) && e.armaDistancia;
+  const puedeApuntar = (!e.oculto || !!e.silenciosa) && (!e.trabado || !!e.disparaTrabado) && e.armaDistancia;
   // Un solo botón a la vez: sin blanco, Apuntar; con blanco, Disparar en su lugar (tocar a otro enemigo cambia el blanco)
   if (puedeApuntar && !e.conBlanco) hay.apuntar = estadoLegal(L.shoot) || "atenuado";
   // Disparar (confirmar): solo con un blanco elegido

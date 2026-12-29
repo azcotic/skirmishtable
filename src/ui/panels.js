@@ -81,7 +81,7 @@ import { renderMinis } from './minis.js';
 import { nombreTerreno, G, T, pulg, traducirRegla } from '../i18n/es.js';
 import { accionesHooks, renderAcciones } from './acciones.js';
 import { peleaEnPuerta } from '../game/puertas.js';
-import { accionesLegales, agotada, alcanceArma, blancoFueraDeZona, blancoValidoCon, buscadoraAplica, costeAccion, esAutoBlanco, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
+import { accionesLegales, agotada, alcanceArma, armaParaDisparar, blancoFueraDeZona, blancoValidoCon, buscadoraAplica, costeAccion, esAutoBlanco, puede, puedeCambiarOrden, ordenesVetadas } from '../game/acciones.js';
 import { alternasObligatorias, bandoEnTurno, conectarTurno, enActivacion, pistaDeTurno, porQueNoActua, puedeActuar, todosUsados } from './turno.js';
 import { control, esDeLaIA } from './control.js';
 
@@ -477,6 +477,27 @@ function explicar(texto) {
   logLine(texto);
   aviso(texto, false, { siempre: true, ms: 7000, clave: "explica" });
 }
+// motivos que no dependen del blanco elegido: se dicen primero
+const ANTES_QUE_EL_BLANCO = new Set(["sinPA", "sinPAExtra", "yaHecha", "reaccionNo", "bajoTierra", "armaPesada", "armaAgotada", "psiquicaRepetida", "dosPsiquicas", "sinBolter"]);
+// «Según las reglas no puede …»: sin PA, con las cuentas; sin blanco, qué pasa con cada enemigo
+function noPuedePorque(op, accion, r) {
+  const M = T.reglas.motivo, coste = costeAccion(op, accion);
+  let m = M[r.motivo] || r.motivo;
+  if (r.motivo === "sinPA") m = M.sinPACuenta(coste, op.ap ?? op.apl);
+  if (accion === "shoot" && (r.motivo === "sinBlanco" || r.motivo === "fueraDeAlcance")) {
+    const w = WPN[op.weapon], tiros = shotsFrom({ x: op.x, y: op.y, z: op.z || 0, team: op.team, op });
+    if (r.motivo === "sinBlanco") {
+      const n = {};
+      for (const s of tiros) if (!SHOT_KINDS[s.kind].valid) n[s.kind] = (n[s.kind] || 0) + 1;
+      const partes = Object.entries(n).map(([k, c]) => T.reglas.cuentaBlancos[k](c));
+      if (partes.length) m += T.reglas.enemigos(partes.join(", "));
+    } else {
+      const cerca = Math.min(...tiros.filter(s => SHOT_KINDS[s.kind].valid).map(s => s.range));
+      if (isFinite(cerca)) m = T.reglas.alcanceCuenta(alcanceArma(w), cerca);
+    }
+  }
+  return T.reglas.noPuede(T.reglas.accion[accion], m);
+}
 // Por qué no se puede disparar ahora (o null): lo que doShoot comprobaría, sin hacer nada
 function razonNoDisparar() {
   const a = state.sel;
@@ -488,6 +509,8 @@ function razonNoDisparar() {
     const pa = puede(a, "shoot", OPS);
     return pa.ok ? null : T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pa.motivo] || pa.motivo);
   }
+  const antes = puede(a, "shoot", OPS);
+  if (!antes.ok && ANTES_QUE_EL_BLANCO.has(antes.motivo)) return noPuedePorque(a, "shoot", antes);
   if (!state.target) return T.disparo.eligeBlanco;
   const no = cannotShoot(selEye());
   if (no) return T.disparo.noPuedeLog(a.name, noShootWhy(no));
@@ -511,6 +534,8 @@ const alcanzaCombate = (a, b) => enControl(a, b) || peleaEnPuerta(a, OPS).objeti
 function razonNoCombatir() {
   const a = state.sel;
   if (!a) return null;
+  const antes = puede(a, "fight", OPS);
+  if (!antes.ok) return noPuedePorque(a, "fight", antes);
   if (!state.target) return T.combate.eligeBlanco;
   if (!alcanzaCombate(a, state.target)) return T.combate.fueraDeZona(CTRL);
   const presa = soloContraPresa(a, state.target);
@@ -530,10 +555,28 @@ accionesHooks.porQue = id => {
   if (id === "shootbtn") return razonNoDisparar();
   if (id === "fightbtn") return razonNoCombatir();
   if (id === "ordbtn") return T.orden.fijada;
-  const a = ACCION_DE[id];
+  const op = id === "tgtbtn" ? paraApuntar(state.sel) : state.sel, a = id === "tgtbtn" ? "shoot" : ACCION_DE[id];
   if (!a) return null;
-  const r = accionesLegales(state.sel, OPS).find(x => x.accion === a);
-  return r && !r.ok && r.motivo !== "yaHecha" ? T.reglas.noPuede(T.reglas.accion[a], T.reglas.motivo[r.motivo] || r.motivo) : null;
+  const r = puede(op, a, OPS);
+  return r.ok ? null : noPuedePorque(op, a, r);
+};
+// el agente con el arma con la que dispararía (acciones.js hace lo mismo para decidir el botón)
+const paraApuntar = op => { const k = armaParaDisparar(op, OPS); return k && k !== op.weapon ? { ...op, weapon: k } : op; };
+// lo mismo en dos palabras, para ponerlo en el propio botón
+accionesHooks.porQueCorto = id => {
+  const op = state.sel, C = T.reglas.corto;
+  if (!op) return null;
+  if (id === "ordbtn") return C.ordenFijada;
+  const r = puede(id === "tgtbtn" ? paraApuntar(op) : op, id === "tgtbtn" || id === "shootbtn" ? "shoot" : id === "fightbtn" ? "fight" : ACCION_DE[id], OPS);
+  if (id === "shootbtn" && state.target && !(!r.ok && ANTES_QUE_EL_BLANCO.has(r.motivo))) {   // con blanco elegido: qué pasa con ese blanco
+    const w = WPN[op.weapon], s = state.lastShot;
+    if (w && w.type === "R" && s && !cannotShoot(selEye())) {
+      const con = armaConArdid(op, w, s);
+      if (!(SHOT_KINDS[s.kind].valid || buscadoraAplica(con, s))) return C.blanco[s.kind];
+      if (!blancoValidoCon(con, s)) return C.fueraDeAlcance;
+    }
+  }
+  return r.ok ? C.otro : C[r.motivo] || C.otro;
 };
 export async function doShoot() {
   if (!state.sel) return;
@@ -1042,9 +1085,10 @@ export function renderCard() {
       renderCard(); renderOverlay();   // el sombreado de alcance cambia con el movimiento elegido
     };
   }
-  c.querySelector("#tgtbtn").onclick = () => { state.mode = state.mode === "target" ? null : "target";
-    // Apuntar con un arma de combate en mano (p. ej. tras Combatir): pasa sola a la primera arma de disparo
-    const s = state.sel, wd = state.mode === "target" && s && WPN[s.weapon] && WPN[s.weapon].type !== "R" && s.weapons.find(k => WPN[k] && WPN[k].type === "R");
+  c.querySelector("#tgtbtn").onclick = () => {
+    const s = state.sel, k = s && armaParaDisparar(s, OPS), wd = k && k !== s.weapon ? k : null;
+    state.mode = state.mode === "target" && !wd ? null : "target";
+    // Apuntar con un arma de combate en mano, u oculto con una que no es Silenciosa: pasa sola a otra con la que sí puede
     if (wd) { s.weapon = wd; refreshSight(); }
     hint(state.mode === "target" ? T.seleccion.apuntando : HINT0); renderAll(); };
   c.querySelector("#shootbtn").onclick = doShoot;

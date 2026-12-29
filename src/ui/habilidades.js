@@ -55,7 +55,7 @@ export function renderHabilidades() {
   const cuerpo = [seccion].filter(Boolean).map(sec => {
     const cs = lista.filter(c => c.sec === sec);
     return cs.map(c => {
-      const pa = c.pa !== undefined ? `<span class="hb-pa" title="${esc(H.coste(c.pa))}" aria-label="${esc(H.coste(c.pa))}">${c.pa}</span>` : "";
+      const pa = c.pa !== undefined ? `<span class="hb-pa" title="${esc(H.coste(c.pa))}" aria-label="${esc(H.coste(c.pa))}">${c.pa} ${T.acciones.pa}</span>` : "";
       const ico = c.arma ? "" : ICONO[sec], dibujo = ico && sprite(c.k.slice(2), (teamOf(state.sel.team) || {}).id);
       return `<button class="hb-card${ico ? " con-sprite" : ""}${c.sel || elegida === c.k ? " sel" : ""}${c.no ? " no" : ""}" data-k="${esc(c.k)}"${c.info ? " tabindex=-1" : ""}${c.no && !c.info ? ' aria-disabled="true"' : ""}>` +
         `${dibujo || ""}<b>${esc(c.nombre)}</b>${pa}${c.desc ? `<small>${esc(c.desc)}</small>` : ""}${c.estado ? `<em>${esc(c.estado)}</em>` : ""}</button>`;

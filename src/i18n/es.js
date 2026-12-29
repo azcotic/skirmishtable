@@ -203,7 +203,7 @@ export const T = {
   acciones: {
     titulo: 'Acciones',
     deseleccionarTitulo: 'Quitar la selección',
-    costo: n => `cuesta ${n} ${G.pa.abrev}`,
+    costo: n => `cuesta ${n} ${G.pa.abrev}`, pa: G.pa.abrev,
     // botones de la barra de mando (acciones.js): [glifo antiguo, una palabra]; el icono es propio (iconos.js)
     corto: {
       'mv-reposition': ['➜', 'Mover'], 'mv-dash': ['⇥', 'Correr'], 'mv-charge': ['⚡', 'Cargar'], 'mv-fallBack': ['↩', 'Retroceder'],
@@ -412,7 +412,7 @@ export const T = {
       `<small>cambiar a ${T.orden.icono[orden === 'conceal' ? 'engage' : 'conceal']} ${T.orden.nombre[orden === 'conceal' ? 'engage' : 'conceal'].toLowerCase()}</small>`,
     botonFijo: orden => `<span class="oico">${T.orden.icono[orden]}</span><b>${T.orden.nombre[orden]}</b><small>orden fijada</small>`,
     titulo: orden => `Orden actual: ${T.orden.nombre[orden].toLowerCase()}. Tócalo para cambiarla a ${T.orden.nombre[orden === 'conceal' ? 'engage' : 'conceal'].toLowerCase()}. Se elige al empezar la activación: puedes cambiarla hasta que el agente haga su primera acción.`,
-    fijada: 'La orden se elige al empezar la activación: este agente ya hizo una acción, así que su orden queda fijada hasta su próxima activación. Si te equivocaste, deshaz su última acción (doble toque en Reposicionarse/Correr o Deshacer) y vuelve a elegirla.',
+    fijada: 'La orden se elige antes de la primera acción y este agente ya actuó: queda fijada. Para cambiarla, deshaz su última acción.',
     eligeAntes: n => `${n} tiene orden de ocultarse 🕵️: con ella no puede disparar ni cargar. Si quieres hacerlo, cámbiala a 💀 trabarse ANTES de moverlo; después de su primera acción queda fijada.`,
     // cambió la orden de un agente y al final activó a otro
     vuelve: (n, orden) => `<b>${n}</b> no se activó: vuelve a su orden de ${orden === 'conceal' ? 'ocultarse 🕵️' : 'trabarse 💀'}.`,
@@ -537,7 +537,7 @@ export const T = {
     etiqueta: { clear: 'LIMPIO', cover: 'CUBIERTO', obscured: 'OFUSCADO', concealed: 'OCULTO', engaged: 'EN COMBATE', hidden: 'SIN LDV' },
     eligeBlanco: 'Primero toca Apuntar y luego al enemigo al que quieres disparar.',
     // por qué EL TIRADOR no puede disparar (no el blanco)
-    noPuede: { conceal: 'el tirador tiene orden de ocultarse 🕵️ (para disparar necesita orden de trabarse 💀, que se elige al empezar su activación)',
+    noPuede: { conceal: 'el tirador tiene orden de ocultarse 🕵️ (para disparar necesita un arma Silenciosa u orden de trabarse 💀, que se elige al empezar su activación)',
       engaged: n => `el tirador está en la ${G.zonaControl.es} de ${n}` },
     // motivo corto, para la lista de blancos y el registro
     porque: {
@@ -2584,8 +2584,18 @@ export const T = {
   reglas: {
     accion: { reposition: G.reposicionarse.es, dash: G.correr.es, fallBack: G.retroceder.es, charge: G.cargar.es,
       shoot: G.disparar.es, fight: G.combatir.es },
-    noPuede: (accion, motivo) => `Según las reglas no puede ${accion}: ${motivo}.`,
+    noPuede: (accion, motivo) => `No puede ${accion}: ${motivo}.`,
+    // el motivo en el propio botón apagado (dos palabras; caben unas 11 letras)
+    corto: { sinPA: `Sin ${G.pa.abrev}`, sinPAExtra: `Sin ${G.pa.abrev}`, yaHecha: 'Ya hecha', sinBlanco: 'Sin blanco', fueraDeAlcance: 'Lejos', enZonaDeControl: 'Trabado', yaEnZona: 'Trabado',
+      sinEnemigoEnZona: 'Lejos', armaPesada: 'Ya movió', ocultarse: 'Oculto', armaAgotada: 'Gastada', ordenFijada: 'Fijada', yaSeMovio: 'Ya movió', yaCargo: 'Ya cargó', psiquicaRepetida: 'Otra arma',
+      dosPsiquicas: 'Otra arma', dardosUsados: 'Otra arma', sinBolter: 'Usa bólter', sinArmaDistancia: 'Otra arma', reaccionNo: 'Reacción', otro: 'No puede',
+      blanco: { hidden: 'No lo ve', concealed: 'Oculto', engaged: 'En combate' } },
+    // qué pasa con los enemigos cuando no hay ningún blanco válido
+    cuentaBlancos: { hidden: n => `${n} sin línea de visión`, concealed: n => `${n} con orden de ocultarse y a cubierto`, engaged: n => `${n} en combate con un amigo` },
+    enemigos: lista => ` (enemigos: ${lista})`,
+    alcanceCuenta: (alcance, cerca) => `el blanco válido más cercano está a ${cerca.toFixed(1).replace('.', ',')}″ y su arma llega a ${alcance}″`,
     motivo: {
+      sinPACuenta: (coste, quedan) => `cuesta ${coste} ${G.pa.abrev} y le ${quedan === 1 ? 'queda' : 'quedan'} ${quedan}`,
       fuera: 'está fuera de la mesa',
       usado: 'ya está usado en este punto de inflexión',
       desconocida: 'acción desconocida',
@@ -2602,7 +2612,7 @@ export const T = {
       sinPuerta: 'su peana no toca ninguna puerta',
       puertaSinEnemigo: 'no hay ningún enemigo al otro lado de la puerta, a 2″ o menos de ella',
       yaSeMovio: 'ya se movió en esta activación',
-      ocultarse: 'tu agente tiene orden de ocultarse 🕵️ (con esa orden no puede disparar ni cargar; la orden se elige al empezar su activación: si ya actuó, deshaz su última acción para volver a elegirla)',
+      ocultarse: 'tu agente tiene orden de ocultarse 🕵️ (así no puede cargar y solo dispara con armas Silenciosas)',
       yaEnZona: `ya está en la ${G.zonaControl.es} de un enemigo`,
       sinArmaDistancia: 'el arma elegida no es a distancia',
       sinBlanco: `no hay ningún ${G.blancoValido.es}`,
