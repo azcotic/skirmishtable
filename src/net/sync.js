@@ -137,7 +137,7 @@ export function applyGame(g) {
       if (imported(g.map) && g.mapDef) MAPS[g.map] = cleanStrings(g.mapDef);
       reload = true;
     }
-    if (reload && MAPS[g.map]) loadMap(g.map);
+    if (reload && MAPS[g.map]) loadMap(g.map, { desplegar: false });
     const ops = cleanOps(g.ops, OPS);
     if (ops) OPS.splice(0, OPS.length, ...ops);
     Object.assign(tray, cleanTray(g.tray, tray));

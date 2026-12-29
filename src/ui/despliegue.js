@@ -5,8 +5,9 @@
  * - por turnos: todos los agentes salen de la mesa y los jugadores se alternan para colocarlos,
  *   uno a uno, tocando dentro de su zona de descenso en el mapa 2D. En línea, cada jugador
  *   coloca los suyos cuando es su turno; en solitario los colocas tú todos.
- * - al azar: como antes, repartidos por la mesa (scatterRoster).
- * La dirección lo puede fijar: ?deploy=zones (cada bando en su zona) o ?deploy=scatter.
+ * - automático: cada bando se despliega solo en su zona, a cubierto y con criterio (src/game/despliegue-auto.js), y se empieza a jugar.
+ * - al azar: repartidos por toda la mesa, sin respetar las zonas (scatterRoster): una partida rápida ya empezada.
+ * La dirección lo puede fijar: ?deploy=zones (cada bando en su zona) ?deploy=auto o ?deploy=scatter.
  */
 import { T } from '../i18n/es.js';
 import { TEAMCOL, TEAMNAME } from '../config.js';
@@ -24,7 +25,7 @@ import { state } from '../state.js';
 import { proponer, registrarColocacion } from './colocar.js';
 import { sprite } from './sprites.js';
 import { ICONO } from './iconos.js';
-import { apoyarEscalera, distASegmento, extremos, motivoObjeto } from '../game/objetos.js';
+import { apoyarEscalera, distASegmento, extremos, motivoObjeto, sincronizarObjetos } from '../game/objetos.js';
 import { options } from './options.js';
 import { setModoEspecial } from './acciones.js';
 import { placaDespliegue, renderAgenteSel } from './agentesel.js';
@@ -34,7 +35,8 @@ import { modelIndex, teamOf } from '../view3d/units.js';
 import { KINDS } from '../engine/world.js';
 import { abrirFicha } from './ficha.js';
 import { control, esDeLaIA } from './control.js';
-import { convieneBajo, desplegarBajo, puedeDesplegarBajo } from '../game/mantifex.js';
+import { desplegarBajo, puedeDesplegarBajo } from '../game/mantifex.js';
+import { olvidarDespliegue, siguienteAuto, sitioObjeto } from '../game/despliegue-auto.js';
 
 // qué es el agente: su perfil de la ficha del comando (p. ej. "Hechicero del Destino"); si no
 // tiene, el modelo del mod de su bando; si no, su tipo genérico ("Líder", "Francotirador"…)
@@ -134,26 +136,25 @@ function dejarFuera(t, tipo) {
   tray.objetosFuera = tray.objetosFuera || [[], []]; tray.objetosFuera[t].push(tipo);
   logLine(T.objetos.fueraLog(T.marcadores[tipo] || tipo));
 }
-// al azar (la IA, o "Resto al azar" en solitario): dentro de la mesa, con ángulo cualquiera de 45° en 45°
-function objetoAlAzar(t) {
+// solo (la IA, el botón «Auto» y el despliegue Automático): donde más sirva (sitioObjeto, src/game/despliegue-auto.js)
+function objetoSolo(t) {
   const sel = faltantes(t)[0];
   if (!sel) return false;
-  for (let i = 0; i < 1500; i++) {
-    objRot = Math.floor(Math.random() * 4) * Math.PI / 4;
-    const p = muestra(sel.tipo, 0.5 + Math.random() * (BW - 1), 0.5 + Math.random() * (BH - 1));
-    if (motivo(sel.tipo, p)) continue;
-    const m = nuevoMarcador(sel.tipo, p.x, p.y, { equipo: t, rot: p.rot }, tray.marcadores || []);
-    if (m) { tray.marcadores = [...(tray.marcadores || []), m]; logLine(T.objetos.log(T.marcadores[sel.tipo] || sel.tipo, nombreEquipo(t))); return true; }
-  }
-  dejarFuera(t, sel.tipo);
-  return false;
+  sincronizarObjetos(tray.marcadores);      // lo ya puesto cuenta como terreno
+  const p = sitioObjeto(sel.tipo, t, tray.marcadores || []);
+  const m = p && nuevoMarcador(sel.tipo, p.x, p.y, { equipo: t, rot: p.rot }, tray.marcadores || []);
+  if (!m) { dejarFuera(t, sel.tipo); return false; }
+  tray.marcadores = [...(tray.marcadores || []), m];
+  logLine(T.objetos.log(T.marcadores[sel.tipo] || sel.tipo, nombreEquipo(t)));
+  return true;
 }
-function restoObjetosAlAzar() {
+function restoObjetos() {
   if (online() || !colocandoObjetos()) return;
   snapshot();
-  for (let g = 0; g < 60 && colocandoObjetos(); g++) objetoAlAzar(turnoObjetos());
+  todosLosObjetos();
   pasoObjeto();
 }
+function todosLosObjetos() { for (let g = 0; g < 60 && colocandoObjetos(); g++) objetoSolo(turnoObjetos()); }
 
 export const zonaActiva = () => { if (colocandoObjetos()) return null; const t = turno(); return t === null ? null : DROPZONES.find(d => d.team === t) || null; };
 
@@ -166,21 +167,22 @@ function siguiente() {
 
 // el agente que toca colocar, si lo coloca quien mira (la placa de arriba lo muestra)
 export function agentePorPoner() {
-  if (!despliegueActivo() || colocandoObjetos()) return null;
+  if (enAuto || !despliegueActivo() || colocandoObjetos()) return null;
   const t = turno();
   return t === null || !mayControl({ team: t }) || esDeLaIA(t) ? null : siguiente();
 }
 
-// cómo empieza la partida: "zonas", "azar" o "turnos"
+// cómo empieza la partida: "zonas", "turnos", "auto" o "azar"
 export function modoDespliegue() {
   const q = typeof location === "undefined" ? "" : location.search;
   if (/[?&]deploy=zones\b/.test(q)) return "zonas";
   if (/[?&]deploy=scatter\b/.test(q)) return "azar";
-  return options.despliegue === "azar" ? "azar" : "turnos";
+  if (/[?&]deploy=auto\b/.test(q)) return "auto";
+  return ["azar", "auto"].includes(options.despliegue) ? options.despliegue : "turnos";
 }
 
 // Saca de la mesa a todos los agentes (lo llama loadMap antes de pintar).
-export function prepararDespliegue() { retirarParaDesplegar(OPS); elegido = null; }
+export function prepararDespliegue() { autoTurno++; enAuto = false; retirarParaDesplegar(OPS); elegido = null; olvidarDespliegue(); }
 export function anunciarDespliegue() {
   objElegido = null; objRot = 0;
   if (colocandoObjetos()) { logLine(T.objetos.empieza(nombreEquipo(turnoObjetos()))); hint(pista()); siLeTocaALaIA(); return; }
@@ -192,35 +194,28 @@ function anunciarAgentes() {
   siLeTocaALaIA();
 }
 
-// Contra la computadora: cuando le toca a la IA, coloca a su siguiente agente al azar dentro de
-// su zona de descenso, tras una pausa.
+// Contra la computadora: cuando le toca a la IA, coloca a su siguiente agente (despliegue-auto.js), tras una pausa.
 function siLeTocaALaIA() {
+  if (enAuto) return;
   const o = turnoObjetos();
   if (o !== null) {
     if (!esDeLaIA(o)) return;
-    setTimeout(() => { if (turnoObjetos() !== o) return; objetoAlAzar(o); pasoObjeto(); }, Math.max(300, control.pausa / 2));
+    setTimeout(() => { if (enAuto || turnoObjetos() !== o) return; objetoSolo(o); pasoObjeto(); }, Math.max(300, control.pausa / 2));
     return;
   }
   const t = turno();
   if (t === null || !esDeLaIA(t)) return;
   setTimeout(() => {
-    if (turno() !== t) return;
-    const op = siguiente(), dz = DROPZONES.find(d => d.team === t), R = opR(op), bajo = convieneBajo(op);
-    if (bajo) { snapshot(); desplegarBajo(op); logLine(T.mantifex.logDesplegarBajo(op.name)); }   // Mántifex: dos se quedan bajo tierra
-    useBase(R);
-    for (let i = 0; i < 400 && !bajo; i++) {
-      const x = dz.x + R + Math.random() * Math.max(0, dz.w - 2 * R), y = dz.y + R + Math.random() * Math.max(0, dz.h - 2 * R);
-      const spot = nearestFree(x, y, op.id, 0, 0.5);
-      if (spot && dentroDeZona(op, spot[0], spot[1], dz) && !chocaConAgente(op, spot[0], spot[1], OPS)) {
-        snapshot(); desplegar(op, spot[0], spot[1]); logLine(T.despliegue.log(op.name, op.id)); break;
-      }
-    }
+    if (enAuto || turno() !== t) return;
+    snapshot();
+    colocarSolo(t);
     renderAll(); hint(pista());
     if (!despliegueActivo()) alTerminar(); else siLeTocaALaIA();
   }, Math.max(300, control.pausa / 2));
 }
 
 export function pista() {
+  if (enAuto) return T.despliegue.autoTitulo;
   const to = turnoObjetos();
   if (to !== null) {
     if (!mayControl({ team: to }) || esDeLaIA(to)) return T.objetos.esperando(nombreEquipo(to));
@@ -246,6 +241,7 @@ const cabe = (op, x, y, dz) => {   // el sitio más cercano donde cabe, o el mot
   return chocaConAgente(op, spot[0], spot[1], OPS) ? { no: T.despliegue.ocupado } : { spot, emboscada };
 };
 export function colocarEn(x, y) {
+  if (enAuto) return true;
   if (colocandoObjetos()) return colocarObjeto(x, y);
   const t = turno();
   if (t === null) return false;
@@ -273,29 +269,68 @@ function dejarBajoTierra() {
   if (!despliegueActivo()) alTerminar(); else siLeTocaALaIA();
 }
 
-// Solitario: coloca al azar, dentro de su zona, a todos los que faltan.
-function restoAlAzar() {
-  if (online() || !despliegueActivo()) return;
-  snapshot();
-  let n = 0;
-  for (const op of porDesplegar(OPS)) {
-    if (convieneBajo(op)) { desplegarBajo(op); n++; continue; }   // Mántifex
-    const dz = DROPZONES.find(d => d.team === op.team), R = opR(op);
-    useBase(R);
-    for (let i = 0; i < 400; i++) {
-      const x = dz.x + R + Math.random() * Math.max(0, dz.w - 2 * R), y = dz.y + R + Math.random() * Math.max(0, dz.h - 2 * R);
-      const spot = x > 0 && x < BW && y > 0 && y < BH && nearestFree(x, y, op.id, 0, 0.5);
-      if (spot && dentroDeZona(op, spot[0], spot[1], dz) && !chocaConAgente(op, spot[0], spot[1], OPS)) { desplegar(op, spot[0], spot[1]); n++; break; }
-    }
+// Coloca al siguiente agente de `t` en el mejor sitio que quede (src/game/despliegue-auto.js). true si lo colocó
+function colocarSolo(t) {
+  sincronizarObjetos(tray.marcadores);
+  const s = siguienteAuto(porDesplegar(OPS, t));
+  if (!s) return false;
+  if (s.bajo) { desplegarBajo(s.op); logLine(T.mantifex.logDesplegarBajo(s.op.name)); return true; }
+  // no cabe en ningún sitio bueno: el primer hueco de su zona, para no parar la partida
+  const p = s.sitio || huecoEnZona(s.op);
+  if (!p) return false;
+  desplegar(s.op, p.x, p.y);
+  logLine(p.emboscada ? T.unicasSL.emboscador.log(s.op.name, s.op.id) : T.despliegue.log(s.op.name, s.op.id));
+  return true;
+}
+function huecoEnZona(op) {
+  const dz = DROPZONES.find(d => d.team === op.team), R = opR(op);
+  useBase(R);
+  for (let y = dz.y + R; y <= dz.y + dz.h - R + 1e-6; y += 0.25) for (let x = dz.x + R; x <= dz.x + dz.w - R + 1e-6; x += 0.25) {
+    const p = nearestFree(x, y, op.id, 0, 0.2);
+    if (p && dentroDeZona(op, p[0], p[1], dz) && !chocaConAgente(op, p[0], p[1], OPS)) return { x: p[0], y: p[1] };
   }
-  logLine(T.despliegue.restoLog(n));
+  return null;
+}
+// Colocar solos los objetos y los agentes que falten, alternando los bandos como en las reglas. Por pasos (uno por vuelta: la pantalla no se
+// para y se ve cómo van llegando) o de una vez. Si algo cambia por el medio (se deshace, se carga otra partida), se para.
+const PAUSA_AUTO = 45;      // ms entre uno y otro
+let autoTurno = 0, enAuto = false;
+const paso1 = () => { const o = turnoObjetos(); if (o !== null) { objetoSolo(o); return true; } const t = turno(); return t !== null && colocarSolo(t); };
+const faltan = () => cuentaFaltan(0) + cuentaFaltan(1) + porDesplegar(OPS).length;
+function porPasos(fin) {
+  const mio = ++autoTurno, ops = OPS;
+  let quedan = faltan();
+  enAuto = true; elegido = null; hint(pista());
+  const sigue = () => {
+    if (mio !== autoTurno) return;
+    if (ops !== OPS || faltan() !== quedan) { enAuto = false; renderAll(); return; }
+    const mas = paso1();
+    quedan = faltan();
+    if (mas && turno() !== null) { renderAll(); setTimeout(sigue, PAUSA_AUTO); return; }
+    enAuto = false;
+    renderAll(); hint(pista());
+    fin();
+  };
   renderAll();
-  hint(pista());
-  if (!despliegueActivo()) alTerminar();
+  setTimeout(sigue, PAUSA_AUTO);
+}
+// El botón «Auto» (partidas en este dispositivo): coloca bien a todos los que faltan, sin tocar a los que ya están.
+function restoAuto() {
+  if (online() || !despliegueActivo() || enAuto) return;
+  snapshot();
+  const n = porDesplegar(OPS).length;
+  porPasos(() => { logLine(T.despliegue.restoLog(n)); if (!despliegueActivo()) alTerminar(); });
+}
+// Opción «Automático»: los dos bandos enteros. `fin`: qué hacer al acabar; sin él, de una vez (en línea: la partida se envía ya desplegada)
+export function desplegarTodo(fin = null) {
+  const listo = () => { logLine(T.despliegue.autoLog); if (fin) fin(); };
+  if (fin) { porPasos(listo); return; }
+  while (paso1() && turno() !== null) { /* uno a uno */ }
+  listo();
 }
 
 // La barra de acciones durante el despliegue: los agentes que faltan del bando en turno
-// (tocar uno lo elige) y, en solitario, "Resto al azar".
+// (tocar uno lo elige) y, en solitario, el botón que coloca el resto solo.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // El nombre corto de cada agente en la bandeja: sin las palabras que repiten tres o más del comando («Combatiente Marine de Plaga» →
 // «Combatiente») y, si con la primera palabra basta para distinguirlo, solo esa; el nombre entero está en la placa de arriba
@@ -326,6 +361,7 @@ function accionesObjetosHTML() {
 }
 function accionesHTML() {
   if (!despliegueActivo()) return null;
+  if (enAuto) return `<div class="de-fila"><div class="de-info" aria-live="polite"><b>${esc(T.despliegue.autoTitulo)}</b><small>${esc(T.despliegue.autoDetalle)}</small></div></div>`;
   if (colocandoObjetos()) return accionesObjetosHTML();
   const t = turno(), mio = mayControl({ team: t }) && !esDeLaIA(t), sig = siguiente();
   // un retrato por agente: se arrastra al mapa, o se toca y luego se toca la zona
@@ -343,7 +379,7 @@ function accionClick(b) {
   if (b.dataset.esp === "bajotierra") { dejarBajoTierra(); return; }
   if (b.dataset.esp === "objfuera") { const t = turnoObjetos(), s = objetoSiguiente(); if (s) { snapshot(); dejarFuera(t, s.tipo); objElegido = null; pasoObjeto(); } return; }
   if (b.dataset.esp.startsWith("obj:")) { objElegido = b.dataset.esp.slice(4); hint(pista()); renderAll(); return; }
-  if (b.dataset.esp === "azar") { if (colocandoObjetos()) restoObjetosAlAzar(); else restoAlAzar(); return; }
+  if (b.dataset.esp === "azar") { if (colocandoObjetos()) restoObjetos(); else restoAuto(); return; }
   if (presion && presion.hecha) { presion = null; return; }   // fue una pulsación larga: ya abrió la ficha
   const id = b.dataset.esp, ahora = performance.now();
   if (tipoPuntero === "mouse" && ultimoToque.id === id && ahora - ultimoToque.t < 400) {
@@ -441,5 +477,5 @@ export function wireDespliegue() {
   setModoEspecial({ html: accionesHTML, click: accionClick });
   wirePulsacionLarga();
   wireArrastre();
-  Object.assign(placaDespliegue, { agente: agentePorPoner, auto: () => !online(), alAuto: restoAlAzar });
+  Object.assign(placaDespliegue, { agente: agentePorPoner, auto: () => !online(), alAuto: restoAuto });
 }

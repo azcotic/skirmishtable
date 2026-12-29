@@ -52,3 +52,17 @@ con colores por equipo: `FACCIONES` y `RESERVADOS` en `scripts/ardides-sprites.m
 ## 7. Equipos recomendados
 Los comandos de élite se juegan casi siempre con **todos los especialistas**: los 3 recomendados llevan los agentes completos y se diferencian en el
 equipo y las opciones. Combatientes repetidos, solo los que hagan falta para completar el número. Si hay varios, cada uno con su miniatura.
+
+## 8. Despliegue Automático (obligatorio en cada comando nuevo)
+La opción «Automático», el botón «Auto» del despliegue por turnos y la computadora colocan a los agentes con `src/game/despliegue-auto.js`.
+**Ningún comando está terminado sin estos pasos:**
+1. **Buscar en el PDF oficial** qué dice de desplegar: «despliega», «desplegar», «zona de descenso», «antes de la batalla», «paso de Desplegar agentes»,
+   tanto en las reglas de facción como en la ficha de cada agente y en las erratas. Lo que redespliega DURANTE la batalla (volar, ganchos, portales,
+   gambitos) no cambia el despliegue: solo se anota.
+2. **Declarar la entrada** del comando en `REGLAS_DESPLIEGUE` (por su id de Steam), aunque sea `{}`:
+   `fuera(op)` si un agente puede ir fuera de su zona; `bajo(lista)` si alguno se queda fuera de la mesa; `papel` si el que se deduce de sus armas
+   (tirador, cuerpo a cuerpo, líder, normal) no es el bueno; `nota` con la regla y su fuente, en nuestras palabras. Una forma nueva de desplegar
+   necesita también su comprobación de legalidad (como `dentroDeEmboscada` en `src/engine/deploy.js`) y que se pueda hacer a mano.
+3. **Medir:** `node scripts/medir-despliegue.mjs --comando <nombre>`. Falla si falta la entrada o si alguien queda fuera de zona, encima de otro o
+   sobre terreno. «Sin que le disparen» debe quedar muy por encima del reparto al azar, que sale al lado.
+4. **Mirarlo:** una captura del resultado de Automático en un mapa de borde corto y otro de borde largo.

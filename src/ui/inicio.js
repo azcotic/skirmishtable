@@ -27,7 +27,7 @@ import { hostGame, net, online } from '../net/sync.js';
 import { sonar } from './sonido.js';
 import { cerrarHoja } from './sidepanel.js';
 import { control, esDeLaIA } from './control.js';
-import { despliegueActivo, pista, setAlTerminarDespliegue } from './despliegue.js';
+import { desplegarTodo, despliegueActivo, pista, setAlTerminarDespliegue } from './despliegue.js';
 import { doUndo, snapshot, tray } from './panels.js';
 import { hint, logLine } from './dom.js';
 import { renderAll } from './board.js';
@@ -454,6 +454,7 @@ function contenido() {
       sub: eleccion.modo === "linea" ? I.rivalSubLinea : eleccion.modo === "ia" ? I.rivalSubIA : I.rivalSub, html: opcionesComando(1) };
     case "despliegue": return { titulo: I.despliegueTitulo, sub: I.despliegueSub, html:
       opcion("turnos", I.turnos, I.turnosDesc, { activa: eleccion.despliegue === "turnos" }) +
+      opcion("auto", I.auto, I.autoDesc, { activa: eleccion.despliegue === "auto" }) +
       opcion("azar", I.azar, I.azarDesc, { activa: eleccion.despliegue === "azar" }) };
     case "mision": {   // operaciones preliminares (1D3 al empezar) u operaciones aprobadas 2025; y el modo sencillo aparte
       const M = T.mision, e = eleccion.mision || (eleccion.mision = { modo: "preliminar", sencillo: false });
@@ -478,7 +479,7 @@ function contenido() {
         return z && z[0] && z[1] ? `<dt>${T.saurios.resumenPlan(s)}</dt><dd>${esc(T.saurios.asterismo[z[0]].nombre)}</dd><dt>${T.saurios.resumenFormacion(s)}</dt><dd>${esc(T.saurios.formacion[z[1]].nombre)}</dd>` : ""; }).join("") +
       [0, 1].map(s => { const c = comandoPorId(eleccion.comando[s]), t = eleccion.tacticas[s];
         return c && c.tacticas && t[0] && t[1] ? `<dt>${T.tacticas.resumen(s)}</dt><dd>${esc(c.tacticas.find(x => x.id === t[0]).nombre)} · ${esc(c.tacticas.find(x => x.id === t[1]).nombre)}</dd>` : ""; }).join("") +
-      `<dt>${I.rDespliegue}</dt><dd>${eleccion.despliegue === "azar" ? I.azar : I.turnos}</dd>` +
+      `<dt>${I.rDespliegue}</dt><dd>${I[eleccion.despliegue] || I.turnos}</dd>` +
       `<dt>${T.mision.resumen}</dt><dd>${T.mision.resumenValor((eleccion.mision || {}).modo, (eleccion.mision || {}).sencillo)}</dd></dl>`,
       principal: `<button class="pant-jugar" id="pantjugar">${I.jugar}</button>` };
     case "listo": return { titulo: I.listoTitulo, sub: I.listoSub, html:
@@ -968,7 +969,8 @@ function empezarYa() {
   tray.equipoUniversal = [0, 1].map(s => separar(comandoPorId(eleccion.comando[s]), eleccion.equipo[s] || []).universal);
   rosterInit([0, 1].flatMap(s => plantillaDefs(s, eleccion.comando[s], eleccion.plantilla[s])
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
-  loadMap(eleccion.mapa);
+  const aPasos = eleccion.despliegue === "auto" && eleccion.modo !== "linea";
+  loadMap(eleccion.mapa, { desplegar: !aPasos });
   tray.cosecha = [0, 0]; tray.persec = [null, null]; tray.persecAct = null;   // Mandrágoras: Cosecha de almas y Persecución obsesiva
   for (const k of ['pasoSombrio', 'glifoTP', 'gemaTP', 'dardosTP', 'cepoSombraTP', 'esconderseTP', 'horrorCallado']) tray[k] = [null, null];
   repartirDardos(OPS, tray.equipoFaccion);        // y sus Dardos de hueso
@@ -992,7 +994,10 @@ function empezarYa() {
   renderMinis();
   cerrarHoja();
   if (eleccion.modo === "linea" && !online()) { hostGame(); ir("invitar"); return; }
-  if (!despliegueActivo()) { if (faltaTunel0().length) { cerrar(); colocarTunel0().then(abrirFaseEstrategia); } else abrirFaseEstrategia(); }   // al azar: no hay despliegue, empieza ya el PI 1
+  const conTunel = () => { for (const s of faltaTunel0()) tunelSolo(s); };      // automático: también el marcador de Túnel 0 de los Mántifex
+  if (aPasos && despliegueActivo()) { cerrar(); desplegarTodo(() => { conTunel(); abrirFaseEstrategia(); }); return; }
+  if (eleccion.despliegue === "auto") conTunel();
+  if (!despliegueActivo()) { if (faltaTunel0().length) { cerrar(); colocarTunel0().then(abrirFaseEstrategia); } else abrirFaseEstrategia(); }   // automático o al azar: ya están en la mesa, empieza el PI 1
   else cerrar();
 }
 

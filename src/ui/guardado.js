@@ -74,7 +74,7 @@ export function restaurarPartida() {
     if (/^imp/.test(s.map)) { if (!s.mapDef) return false; MAPS[s.map] = s.mapDef; }
     if (!MAPS[s.map]) return false;
     if (s.minis && Array.isArray(s.minis.sides || s.minis)) setMinisSides(s.minis);
-    loadMap(s.map);                                     // la mesa y el terreno; lo demás se pone encima
+    loadMap(s.map, { desplegar: false });                                     // la mesa y el terreno; lo demás se pone encima
     OPS.splice(0, OPS.length, ...s.ops.map(o => ajustarAgente(o)));
     Object.assign(tray, s.tray);
     migrar(tray, s.mission && s.mission.markers); delete tray.humos; delete tray.nubes;   // partidas antiguas: humo, nube y fichas pasan a tray.marcadores

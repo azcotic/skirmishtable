@@ -22,7 +22,7 @@ import { control, esDeLaIA } from './control.js';
 // preguntar; inicio.js pone sus pantallas de fase de estrategia (iniciativa y ardides).
 let alNuevoPI = () => { const g = pmDelPI(tray.tp, tray.ini); tray.cp[0] += g[0]; tray.cp[1] += g[1]; renderTray(); };
 export const setAlNuevoPI = fn => { alNuevoPI = fn; };
-import { anunciarDespliegue, modoDespliegue, prepararDespliegue } from './despliegue.js';
+import { anunciarDespliegue, desplegarTodo, modoDespliegue, prepararDespliegue } from './despliegue.js';
 import { cancelMode, doUndo, reiniciarActivaciones, snapshot, tray, undoStack, ventanaArdides } from './panels.js';
 import { build3DScene, setView, three, view3D } from '../view3d/table3d.js';
 import { syncBases } from '../view3d/units.js';
@@ -42,13 +42,14 @@ const playOnly = () => { if (mayPlay()) return false; hint(state.replay ? REPLAY
 
 
 
-export function loadMap(keyOrMap) {
+// desplegar: false = con «Automático», deja a los agentes fuera de la mesa: quien llama los despliega (desplegarTodo) o pone los suyos encima
+export function loadMap(keyOrMap, { desplegar = true } = {}) {
   buildWorld(typeof keyOrMap === "string" ? MAPS[keyOrMap] : keyOrMap, rosterDefs());   // the same operatives, fresh
   syncBases();                    // the new roster stands on its miniatures' bases
-  // cómo empieza la partida (opción "Despliegue" en ⚙; ?deploy=zones|scatter en la dirección)
+  // cómo empieza la partida (opción "Despliegue" en ⚙; ?deploy=zones|auto|scatter en la dirección)
   const modo = modoDespliegue();
   if (modo === "azar") scatterRoster();
-  else if (modo === "turnos") prepararDespliegue();
+  else if (modo === "turnos" || modo === "auto") prepararDespliegue();
   reiniciarVista();               // mapa completo, en vertical u horizontal según la pantalla (vista2d.js)
   state.sel = null; state.target = null; state.lastShot = null; state.drag = null;
   undoStack.length = 0;
@@ -56,6 +57,7 @@ export function loadMap(keyOrMap) {
   Object.assign(tray, {tp:1, cp:[PM_INICIALES, PM_INICIALES], vp:[0,0], ini:null, ardides:[[],[]]});
   tray.marcadores = [];
   for (const k of ['objetosFuera', 'depositoTP', 'humos', 'nubes', 'nurglete', 'luz', 'tambores', 'tamboresUsado', 'estrellasUsado', 'trofeoUsado', 'cepoTP', 'clarividencia', 'usoTP', 'ppc', 'poderesPI', 'bendicionUsada']) delete tray[k];   // Sacerdotes y Tambores de los Saurios
+  if (modo === "auto" && desplegar) desplegarTodo();
   cancelMode();
   buildStatic();
   renderAll();

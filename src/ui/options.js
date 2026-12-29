@@ -22,7 +22,7 @@ if (typeof stored !== "object" || Array.isArray(stored)) stored = {};   // a han
 if (!(options.panSpeed >= 0.25 && options.panSpeed <= 3)) options.panSpeed = 1;   // a hand-edited or corrupt value must not NaN the camera
 if (!["chips", "drawer"].includes(options.cardLayout)) options.cardLayout = "chips";
 if (!["auto", "on", "off"].includes(options.idle)) options.idle = calm ? "off" : "auto";
-if (!["turnos", "azar"].includes(options.despliegue)) options.despliegue = "turnos";
+if (!["turnos", "auto", "azar"].includes(options.despliegue)) options.despliegue = "turnos";
 if (!["alternas", "libres"].includes(options.activaciones)) options.activaciones = "alternas";
 if (!["auto", "vertical", "horizontal"].includes(options.orientacion)) options.orientacion = "auto";
 if (!["no", "si"].includes(options.objetivosColocables)) options.objetivosColocables = "no";
@@ -67,7 +67,7 @@ const OPTION_ROWS = [
   {key: "activaciones", label: T.opciones.activaciones.label, help: T.opciones.activaciones.help,
    choices: [["alternas", T.opciones.activaciones.alternas], ["libres", T.opciones.activaciones.libres]]},
   {key: "despliegue", label: T.opciones.despliegue.label, help: T.opciones.despliegue.help,
-   choices: [["turnos", T.opciones.despliegue.turnos], ["azar", T.opciones.despliegue.azar]]},
+   choices: [["turnos", T.opciones.despliegue.turnos], ["auto", T.opciones.despliegue.auto], ["azar", T.opciones.despliegue.azar]]},
   {key: "panSpeed", label: T.opciones.panSpeed.label, help: T.opciones.panSpeed.help,
    min: 0.25, max: 3, step: 0.25, fmt: v => `${v}×`},
   {key: "cardLayout", label: T.opciones.cardLayout.label, help: T.opciones.cardLayout.help,

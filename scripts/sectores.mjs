@@ -73,7 +73,7 @@ export const REGLAS = [
   // tests/unit/<x>.test.js -> su propio sector (se resuelve en elegir())
   { re: /^tests\/unit\//, sectores: 'propio', why: 'prueba modificada' },
   // no afectan a las pruebas unitarias (las e2e se corren aparte)
-  { re: /^(docs\/|tests\/e2e\/|tools\/|index\.html$|playwright\.config\.js$|scripts\/(e2e|tts-[a-z]+|fetch-saves|export-maps|strip-skeleton)\.mjs$|scripts\/.*plugin\.js$|vercel\.json$|UNLICENSE$|\.gitignore$|.*\.md$)/,
+  { re: /^(docs\/|tests\/e2e\/|tools\/|index\.html$|playwright\.config\.js$|scripts\/(e2e|medir-despliegue|tts-[a-z]+|fetch-saves|export-maps|strip-skeleton)\.mjs$|scripts\/.*plugin\.js$|vercel\.json$|UNLICENSE$|\.gitignore$|.*\.md$)/,
     sectores: [], why: 'no afecta a las pruebas unitarias' },
 ];
 

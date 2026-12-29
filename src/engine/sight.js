@@ -19,7 +19,7 @@ const INSET = 0.02 + SCAN_SLACK;
 export const segmentosCobertura = [];
 export const firmaSegmentos = () => segmentosCobertura.flatMap(f => f()).map(s => `${s.id}:${s.x1.toFixed(2)},${s.y1.toFixed(2)},${s.x2.toFixed(2)},${s.y2.toFixed(2)}`).join(";");
 // Punto donde el segmento (ax,ay)-(bx,by) cruza al segmento s, o null
-function cruce(ax, ay, bx, by, s) {
+export function cruce(ax, ay, bx, by, s) {
   const rx = bx - ax, ry = by - ay, qx = s.x2 - s.x1, qy = s.y2 - s.y1, den = rx * qy - ry * qx;
   if (Math.abs(den) < 1e-12) return null;
   const t = ((s.x1 - ax) * qy - (s.y1 - ay) * qx) / den, u = ((s.x1 - ax) * ry - (s.y1 - ay) * rx) / den;

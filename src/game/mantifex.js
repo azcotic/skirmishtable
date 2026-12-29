@@ -115,8 +115,7 @@ export const salidaCercana = (op, x, y, max = Infinity) => {
 /* ---------- desplegar bajo tierra ---------- */
 // Los dos primeros agentes del comando van a la mesa; los demás pueden ir bajo tierra
 export const puedeDesplegarBajo = op => esMX(op) && op.deployed === false && OPS.filter(o => o.team === op.team && o.deployed !== false).length >= 2;
-// La computadora (y «Resto al azar»): tres en la mesa y dos abajo, con la Guadaña trémula al acecho
-export const convieneBajo = op => puedeDesplegarBajo(op) && (claveMX(op) === 'tremula' || OPS.filter(o => o.team === op.team && enMesa(o)).length >= 3);
+// Quiénes se quedan abajo en el despliegue automático: REGLAS_DESPLIEGUE, src/game/despliegue-auto.js
 export function desplegarBajo(op) {
   delete op.deployed;
   Object.assign(op, { alive: true, order: 'conceal', ready: true, ap: op.apl, used: [] });
