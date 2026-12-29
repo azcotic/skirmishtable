@@ -3,6 +3,7 @@
  *  - formacion: arriba los desplegables de equipos guardados y recomendados; a la izquierda la escena con los agentes de
  *    pie sobre pedestales (retrato de cuerpo entero sacado de su modelo 3D); a la derecha el panel del agente elegido
  *    (perfil, armas, habilidades y sus elecciones); abajo la línea del equipo y "Confirmar equipo".
+ *  - anadir: pantalla propia con todos los agentes del comando, − y + en cada fila; tocar la fila abre su ficha antes de añadirlo.
  *  - equipo: las 4 ranuras arriba y la lista de objetos (de facción y universal) con su explicación a la vista; un toque lleva o quita.
  *  - reglas: la misma lista con las reglas de la facción (y lo que se elige antes de jugar) y los ardides.
  * Aquí solo se construye el HTML y se aplican las acciones al borrador (src/game/formacion.js); inicio.js hace de
@@ -24,7 +25,7 @@ const Q = () => T.fm2;
 
 // El estado de la interfaz de la formación (una por bando)
 export const nuevoEstadoUI = () => ({ vista: 'formacion', sel: 0, hoja: null, renombrando: null, nombreTmp: '', borrando: null, aviso: '',
-  eqTab: 'faccion', rgTab: 'faccion' });
+  eqTab: 'faccion', rgTab: 'faccion', cand: null, orden: null, deshacer: null });   // cand: el agente que se mira en «Añadir»; deshacer: el último quitado
 
 /* ---------- miniaturas de cuerpo entero (una por agente distinto) ---------- */
 // clave "comando|agente" -> dataURL | null (no hay) | 'cargando'
@@ -76,6 +77,15 @@ export function pedirCuerpos(b, { forzar = false } = {}) {
   }
   if (!pendientes && alTerminar) alTerminar();
 }
+// La figura de muestra de los agentes sin retrato enlazado (pantalla Añadir)
+function pedirMuestras(c) {
+  for (const k of Object.keys(c.agentes)) {
+    const clave = claveCuerpo(c, k), fig = !c.agentes[k].imagen && !cuerpos.has(clave) && figuraDeAgente(c.id, k);
+    if (!fig) continue;
+    cuerpos.set(clave, 'cargando');
+    (conexionLenta() && !forzarCarga ? cuerpoEnCache(c.id, fig) : retratoCuerpo(c.id, fig, {})).then(url => { cuerpos.set(clave, url || null); pintarCuerpo(clave); });
+  }
+}
 const urlCuerpo = (c, k) => urlDe(claveCuerpo(c, k));
 const faltanCuerpos = b => { const c = F.comandoDe(b); return b.agentes.some((k, i) => cuerpos.get(claveHueco(b, i)) === null && figuraDeAgente(c.id, k)); };
 
@@ -89,7 +99,7 @@ const SILUETA = `<svg class="fm2-silueta" viewBox="0 0 40 80" aria-hidden="true"
 const ICONO_ARMA = { R: `<i class="ico ico-pistola"></i>`, M: `<i class="ico ico-espada"></i>` };
 const ICONO_HAB = `<i class="ico ico-habilidad"></i>`;
 const dibujoHab = (h, c) => (haySprite(h.nombre, c.id) ? sprite(h.nombre, c.id) : haySprite(h.id.replace(/^u:/, ''), c.id) ? sprite(h.id.replace(/^u:/, ''), c.id) : `<i class="fm2-ic hab">${ICONO_HAB}</i>`);
-const ICONO_OK = '<svg viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 6.6"/></svg>', ICONO_MAS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+const ICONO_OK = '<svg viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 6.6"/></svg>', ICONO_MENOS = '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>', ICONO_MAS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 
 const datosAgente = (c, k) => c.agentes[k];
 // Las habilidades de un agente: [{ id, tipo: 'pasiva'|'accion', nombre, desc, pendiente }]
@@ -168,13 +178,19 @@ function escena(b, ui) {
     ${ui.hoja ? hoja(b, ui) : ''}</section>`;
 }
 
+const perfilDe = a => { const P = Q().perfil; return `<div class="fm2-stats">${[[P.mov, pulg(a.move)], [P.salv, `${a.save}+`], [P.heridas, a.wounds], [P.lpa, a.apl]]
+  .map(([e, v], n) => `<div class="fm2-stat s${n}"><span>${e}</span><b>${v}</b><i class="ico ico-${['mov', 'salv', 'heridas', 'lpa'][n]}"></i></div>`).join('')}</div>`; };
+// bajo el nombre: líder y cuántas selecciones ocupa, si no es una
+const subtitulo = (c, k) => { const M = Q(), n = pesoAgente(c, k), x = [c.agentes[k].lider ? `<i class="fm2-lider">${M.lider}</i>` : '', n !== 1 ? M.ocupa(n) : ''].filter(Boolean); return x.length ? `<p>${x.join(' ')}</p>` : ''; };
+const ICONO_FUERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6V3.5h6V6M6.5 6.5l1 14h9l1-14M10 10.5v6M14 10.5v6"/></svg>';
+
 function panelAgente(b, ui) {
   const c = F.comandoDe(b), M = Q(), i = ui.sel, k = b.agentes[i];
-  if (k === undefined) return `<section class="fm2-panel marco"><p class="fm2-nota">${M.sinAgentes}</p>
-    <button class="fm2-btn" data-a="vista:reglas">${M.reglasComando}</button></section>`;
+  // nadie elegido (equipo vacío o recién quitado uno): no se enseña a otro agente, así un segundo toque no quita a dos
+  if (k === undefined) { const hay = Object.keys(c.agentes).some(q => puedeAnadir(c, b.agentes, q).ok);
+    return `<section class="fm2-panel marco fm2-libre"><p role="status">${esc(ui.deshacer ? M.quitado(ui.deshacer.nombre) : M.sinElegir)}</p><div class="fm2-acc">${ui.deshacer ? `<button class="fm2-btn" data-a="deshacer">${M.deshacer}</button>` : ''}
+      ${hay ? `<button class="fm2-btn oro" data-a="anadir">${M.anadir}</button>` : ''}</div></section>`; }
   const a = c.agentes[k], clave = claveHueco(b, i), url = urlDe(clave);
-  const perfil = [[M.perfil.mov, pulg(a.move)], [M.perfil.salv, `${a.save}+`], [M.perfil.heridas, a.wounds], [M.perfil.lpa, a.apl]]
-    .map(([e, v], n) => `<div class="fm2-stat s${n}"><span>${e}</span><b>${v}</b><i class="ico ico-${['mov', 'salv', 'heridas', 'lpa'][n]}"></i></div>`).join('');
   const armas = F.armasDe(b, i).map(w => {
     const x = c.armas[w];
     return x ? `<button class="fm2-fila-det" data-a="hoja:arma:${w}"><i class="fm2-ic">${ICONO_ARMA[x.type] || ICONO_ARMA.R}</i><span><b>${esc(x.name)}</b><small>${x.type === 'M' ? M.combate : M.distancia}</small></span><u class="fm2-mini-st"><s><i>${M.arma.ataques}</i>${x.atk}</s><s><i>${M.arma.impactar}</i>${x.hit}+</s><s><i>${M.arma.dano}</i>${x.dmgN}/${x.dmgC}</s></u><em>›</em></button>` : '';
@@ -188,17 +204,18 @@ function panelAgente(b, ui) {
   }).join('');
   return `<section class="fm2-panel marco">
     <header class="fm2-cab"><span class="fm2-busto${url ? ' con-imagen' : ''}" data-cuerpo="${clave}"${url ? ` style="background-image:url('${url}')"` : ''}>${a.imagen ? `<img class="fm2-busto-img" alt="" src="${esc(a.imagen)}" onerror="this.remove()">` : ''}</span>
-      <div class="fm2-cab-t"><h3>${esc(a.nombre)}</h3><p>${a.lider ? `<i class="fm2-lider">${M.lider}</i> ` : ''}${esc(c.nombre)}${pesoAgente(c, k) !== 1 ? ` · ${pesoAgente(c, k) < 1 ? '½' : '×2'}` : ''}</p></div></header>
-    <div class="fm2-stats">${perfil}</div>
-    <div class="fm2-panel-cont">
+      <div class="fm2-cab-t"><h3>${esc(a.nombre)}</h3>${subtitulo(c, k)}</div>
+      <button class="fm2-btn peligro fm2-fuera" data-a="quitar" aria-label="${esc(M.quitarA(a.nombre))}">${ICONO_FUERA}<span>${M.quitarCorto}</span></button></header>
+    ${perfilDe(a)}
+    <div class="fm2-panel-cont" data-scr="${i}:${k}">
       <h4 class="fm2-sec">${M.armas}</h4>${armas}
       ${habs ? `<h4 class="fm2-sec">${M.habilidades}</h4>${habs}` : ''}
       ${elecc ? `<h4 class="fm2-sec">${M.elecciones}</h4>${elecc}` : ''}
-      <div class="fm2-acc"><button class="fm2-btn" data-a="vista:reglas">${M.reglasComando}</button><button class="fm2-btn peligro" data-a="quitar">${M.quitar}</button></div>
+      <div class="fm2-acc"><button class="fm2-btn" data-a="vista:reglas">${M.reglasComando}</button></div>
     </div></section>`;
 }
 
-// La hoja de detalle (sobre la escena): arma, habilidad, añadir agente, renombrar o borrar un equipo guardado
+// La hoja de detalle (sobre la escena): arma, habilidad, renombrar o borrar un equipo guardado
 function hoja(b, ui) {
   const c = F.comandoDe(b), M = Q(), [tipo, id] = ui.hoja;
   let cuerpo = '';
@@ -213,13 +230,6 @@ function hoja(b, ui) {
     const h = habilidadesDe(c, b.agentes[ui.sel]).find(x => x.id === id);
     if (!h) return '';
     cuerpo = `<h3>${dibujoHab(h, c)}${esc(h.nombre)}</h3><p class="fm2-nota">${h.tipo === 'accion' ? M.accion : M.pasiva}${h.pendiente ? ' · ' + M.aunNo : ''}</p><p class="fm2-texto">${esc(h.desc)}</p>`;
-  } else if (tipo === 'anadir') {
-    const I = T.inicio;
-    cuerpo = `<h3>${M.anadirTitulo}</h3><p class="fm2-nota">${I.cuenta(F.usadas(b), F.estado(b).agentes.max)}</p><div class="fm2-lista">${Object.entries(c.agentes).map(([k, a]) => {
-      const p = puedeAnadir(c, b.agentes, k), veces = b.agentes.filter(x => x === k).length;
-      return `<button class="fm2-fila-det" data-a="add:${k}"${p.ok ? '' : ' disabled'}><i class="fm2-ic retrato" data-cuerpo="${claveCuerpo(c, k)}"${urlCuerpo(c, k) ? ` style="background-image:url('${urlCuerpo(c, k)}')"` : ''}></i><span><b>${esc(a.nombre)}${veces ? ` <small>×${veces}</small>` : ''}</b>
-        <small>${I.statsCortas(a.move, a.apl, a.save, a.wounds)}${p.ok ? '' : ' · ' + (p.motivo === 'unico' ? I.soloUno : I.alMaximo(p.grupo ? (p.grupo.plural || p.grupo.nombre) : '', p.grupo ? p.grupo.max : ''))}</small></span><span class="fc-marca" aria-hidden="true">${ICONO_MAS}</span></button>`;
-    }).join('')}</div>`;
   } else if (tipo === 'ren') {
     cuerpo = `<h3>${M.renombrar}</h3><label class="fm2-nota" for="fmnombre">${M.nombreEt}</label><input class="fm-input" id="fmnombre" maxlength="40" value="${esc(ui.nombreTmp)}">
       <div class="fm2-acc"><button class="fm2-btn oro" data-a="ren-ok">${M.guardarNombre}</button><button class="fm2-btn" data-a="cerrar-hoja">${M.cancelar}</button></div>`;
@@ -238,6 +248,35 @@ function pieFormacion(b, ctx) {
     <button class="fm2-eqlinea" data-a="vista:equipo" aria-label="${esc(M.elegirEquipo + ': ' + (nombres.join(', ') || M.sinEquipo))}"><b>${M.equipoLinea(b.equipo.length, MAX_EQUIPO)}</b>${ranuras(b, c, false)}<em>${M.elegirEquipo}</em></button>
     <span class="fm2-cuenta${st.agentes.ok ? ' ok' : ''}">${T.inicio.cuenta(st.agentes.usadas, st.agentes.max)}${st.agentes.ok ? ' ✓' : ''}${motivo ? `<small>${motivo}</small>` : ''}</span>
     <button class="tel-principal fm2-confirmar" data-a="listo"${st.ok ? '' : ' disabled'}>${M.confirmar}</button></div>`;
+}
+
+/* ---------- vista: añadir agentes ---------- */
+// Pantalla propia (no enseña al agente que estaba elegido): arriba, el equipo que llevas; debajo, todos los agentes del comando con
+// − y + en la misma fila. Tocar la fila abre su ficha antes de decidir.
+const cara = (c, k, cls = '') => { const url = urlCuerpo(c, k), img = c.agentes[k].imagen;
+  return `<span class="fm2-busto ${cls}${url ? ' con-imagen' : ''}" data-cuerpo="${claveCuerpo(c, k)}"${url ? ` style="background-image:url('${url}')"` : ''}>${img ? `<img class="fm2-busto-img" alt="" loading="lazy" src="${esc(img)}" onerror="this.remove()">` : ''}</span>`; };
+const porQueNo = p => p.motivo === 'unico' ? T.inicio.soloUno : T.inicio.alMaximo(p.grupo ? (p.grupo.plural || p.grupo.nombre) : '', p.grupo ? p.grupo.max : '');
+// primero los que se pueden añadir; el orden se fija al entrar, para que las filas no salten bajo el dedo
+const ordenAnadir = (c, b) => { const ks = Object.keys(c.agentes), si = k => puedeAnadir(c, b.agentes, k).ok; return [...ks.filter(si), ...ks.filter(k => !si(k))]; };
+function vistaAnadir(b, ui) {
+  const c = F.comandoDe(b), M = Q(), I = T.inicio, st = F.estado(b).agentes;
+  pedirMuestras(c);
+  const filas = (ui.orden || ordenAnadir(c, b)).map(k => {
+    const a = c.agentes[k], p = puedeAnadir(c, b.agentes, k), n = b.agentes.filter(x => x === k).length;
+    const armas = (a.armas || []).map(w => c.armas[w] && c.armas[w].name).filter(Boolean).join(' · ');
+    return `<div class="an-fila${n ? ' on' : ''}${p.ok ? '' : ' no'}"><button class="an-ver" data-a="cand:${k}" aria-label="${esc(M.verFicha(a.nombre))}">${cara(c, k)}<span class="an-txt"><b>${esc(a.nombre)}</b>
+      <small>${I.statsCortas(a.move, a.apl, a.save, a.wounds)}</small>${p.ok ? `<small class="an-armas">${esc(armas)}</small>` : `<em>${esc(porQueNo(p))}</em>`}</span></button>
+      <span class="an-paso">${n ? `<button data-a="menos:${k}" aria-label="${esc(M.quitarA(a.nombre))}">${ICONO_MENOS}</button><b>${n}</b>` : ''}<button class="mas" data-a="add:${k}"${p.ok ? '' : ' disabled'} aria-label="${esc(I.anadir(a.nombre))}">${ICONO_MAS}</button></span></div>`;
+  }).join('');
+  const k = ui.cand, a = k && c.agentes[k], p = a && puedeAnadir(c, b.agentes, k);
+  const ficha = a ? `<div class="an-ficha marco"><header class="fm2-cab">${cara(c, k)}<div class="fm2-cab-t"><h3>${esc(a.nombre)}</h3>${subtitulo(c, k)}</div></header>${perfilDe(a)}
+      <div class="an-det"><h4 class="fm2-sec">${M.armas}</h4>${(a.armas || []).map(w => c.armas[w]).filter(Boolean).map(x => `<div class="an-arma"><i class="fm2-ic">${ICONO_ARMA[x.type] || ICONO_ARMA.R}</i><span><b>${esc(x.name)}</b><small>${esc(x.rules.map(traducirRegla).join(', ') || M.arma.sinReglas)}</small></span><u class="fm2-mini-st"><s><i>${M.arma.ataques}</i>${x.atk}</s><s><i>${M.arma.impactar}</i>${x.hit}+</s><s><i>${M.arma.dano}</i>${x.dmgN}/${x.dmgC}</s></u></div>`).join('')}
+      ${habilidadesDe(c, k).map((h, n) => `${n ? '' : `<h4 class="fm2-sec">${M.habilidades}</h4>`}<div class="an-hab">${dibujoHab(h, c)}<span><b>${esc(h.nombre)}</b><small>${esc(h.desc)}</small></span></div>`).join('')}</div></div>` : '';
+  const cuenta = `<span class="fm2-cuenta${st.ok ? ' ok' : ''}">${I.cuenta(st.usadas, st.max)}${st.ok ? ' ✓' : ''}</span>`;
+  return { cuerpo: `<div class="fcv an"><section class="an-equipo marco"><b>${M.tuEquipo}</b><div class="an-caras">${b.agentes.map(x => cara(c, x)).join('') || `<span class="fm2-nota">${M.sinNadie}</span>`}</div></section>
+      <section class="fcv-lista marco"><div class="fc-lista">${filas}</div></section>${ficha}</div>`,
+    pie: a ? `<div class="fm2-pie marco an-pie"><button class="fm2-btn" data-a="cand:">${M.volverLista}</button><button class="tel-principal" data-a="add:${k}"${p.ok ? '' : ' disabled'}>${p.ok ? M.anadirEste : esc(porQueNo(p))}</button></div>`
+      : `<div class="fm2-pie marco an-pie">${cuenta}<button class="tel-principal" data-a="vista:formacion">${M.equipo.listo}</button></div>` };
 }
 
 /* ---------- vista: equipo ---------- */
@@ -318,6 +357,7 @@ export function pantallaFormacion(b, ui, lado, ctx) {
   const c = F.comandoDe(b), M = Q();
   if (ui.sel >= b.agentes.length) ui.sel = Math.max(0, b.agentes.length - 1);
   if (ui.vista === 'equipo') { const r = vistaEquipo(b, ui); return { titulo: M.equipo.titulo(c.nombre), ...r }; }
+  if (ui.vista === 'anadir') return { titulo: M.anadirTitulo, ...vistaAnadir(b, ui) };
   if (ui.vista === 'reglas') { const r = vistaReglas(b, ui, ctx); return { titulo: M.reglas.titulo(c.nombre), ...r }; }
   pedirCuerpos(b);
   return {
@@ -331,6 +371,7 @@ export function pantallaReglas(b, ui, ctx) { const r = vistaReglas(b, ui, ctx); 
 // "←" del inicio: desde Equipo o Reglas vuelve a la formación (true); si no, que el inicio haga lo suyo (false)
 export function atrasFormacion(ui) {
   if (ui.hoja) { ui.hoja = null; return true; }
+  if (ui.vista === 'anadir' && ui.cand) { ui.cand = null; return true; }
   if (ui.vista !== 'formacion') { ui.vista = 'formacion'; return true; }
   return false;
 }
@@ -340,24 +381,31 @@ export function atrasFormacion(ui) {
 export function accionFormacion(a, b, ui, lado, ctx) {
   const c = F.comandoDe(b), [k, x, y] = a.split(':');
   ui.aviso = '';
+  if (!['quitar', 'deshacer', 'agente', 'hoja', 'cerrar-hoja'].includes(k)) ui.deshacer = null;
+  const abrirAnadir = () => Object.assign(ui, { vista: 'anadir', hoja: null, cand: null, orden: ordenAnadir(c, b) });
   switch (k) {
     case 'vista': ui.vista = x; ui.hoja = null; return true;
     case 'eq': {
       const id = a.slice(3);
       if (!id) return false;
-      if (id === 'propio') { F.vaciar(b); ui.sel = 0; ui.hoja = ['anadir']; return true; }
+      if (id === 'propio') { F.vaciar(b); ui.sel = 0; abrirAnadir(); return true; }
       const eq = [...recomendadosDe(c.id), ...leerEquipos().filter(e => e.comando === c.id)].find(e => e.id === id);
       if (!eq) return false;
       Object.assign(b, F.desdeEquipo(eq)); ui.sel = 0; ui.hoja = null; return true;
     }
     case 'agente': ui.sel = +x; ui.hoja = null; return true;
-    case 'anadir': ui.hoja = ['anadir']; return true;
+    case 'anadir': abrirAnadir(); return true;
+    case 'cand': ui.cand = x || null; return true;
+    case 'menos': F.quitarUno(b, x); ui.sel = Math.max(0, Math.min(ui.sel, b.agentes.length - 1)); return true;
     case 'add': {
       const ok = F.anadirAgente(b, x);
-      if (ok) { ui.sel = b.agentes.lastIndexOf(x); if (!Object.keys(c.agentes).some(q => puedeAnadir(c, b.agentes, q).ok)) ui.hoja = null; }
+      // con el equipo completo ya no hay nada que añadir: vuelve a la formación con el nuevo elegido
+      if (ok) { ui.cand = null; ui.sel = b.agentes.lastIndexOf(x); if (!Object.keys(c.agentes).some(q => puedeAnadir(c, b.agentes, q).ok)) ui.vista = 'formacion'; }
       return true;
     }
-    case 'quitar': { const i = ui.sel; F.quitarAgente(b, i); ui.sel = Math.max(0, Math.min(i, b.agentes.length - 1)); return true; }
+    case 'deshacer': if (ui.deshacer) { Object.assign(b, ui.deshacer.b); ui.sel = ui.deshacer.i; ui.deshacer = null; } return true;
+    case 'quitar': { const i = ui.sel; if (!b.agentes[i]) return false;
+      ui.hoja = null; ui.deshacer = { i, nombre: c.agentes[b.agentes[i]].nombre, b: JSON.parse(JSON.stringify(b)) }; F.quitarAgente(b, i); ui.sel = -1; return true; }
     case 'hoja': ui.hoja = [x, a.slice(k.length + x.length + 2)]; return true;
     case 'cerrar-hoja': ui.hoja = null; ui.renombrando = null; ui.borrando = null; return true;
     case 'ver-minis': pedirCuerpos(b, { forzar: true }); return true;

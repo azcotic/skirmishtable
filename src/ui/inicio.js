@@ -201,13 +201,13 @@ function renderNuevo(el) {
   const puntos = ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
   // al repintar se conserva el desplazamiento de las zonas con scroll (panel del agente, listas de equipo y reglas)
   const ZONAS = [".fm2-panel-cont", ".fm2-lista", ".fm2-cuadricula", ".fm2-det", ".fc-lista", ".fm2-hoja"];
-  const scr = ZONAS.map(z => { const e = el.querySelector(z); return e ? e.scrollTop : 0; });
+  const scr = ZONAS.map(z => { const e = el.querySelector(z); return e ? [e.scrollTop, e.dataset.scr] : [0]; });
   el.classList.add("inicio-nuevo");
   el.innerHTML = `<div class="tel" data-paso="${paso}">
     <header class="tel-cab">${pila.length ? `<button class="pant-atras" id="pantatras" aria-label="${T.inicio.atras}">←</button>` : `<span class="pant-marca">Skirmish<b>Table</b></span>`}
       <h2 class="tel-titulo">${c.titulo}</h2><div class="pant-puntos" aria-hidden="true">${puntos}</div></header>
     <div class="tel-cuerpo">${c.cuerpo}</div><footer class="tel-pie">${c.pie}</footer></div>`;
-  ZONAS.forEach((z, k) => { const e = el.querySelector(z); if (e && scr[k]) e.scrollTop = scr[k]; });
+  ZONAS.forEach((z, k) => { const e = el.querySelector(z); if (e && scr[k][0] && scr[k][1] === e.dataset.scr) e.scrollTop = scr[k][0]; });   // con otro agente elegido, desde arriba
   if (/^tfaccion/.test(paso)) {
     const t = tfac[+paso.slice(-1)], lista = facciones();
     cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx);
