@@ -19,7 +19,7 @@ import { cancelMode, endActivation, pasarTurno, snapshot, tray } from './panels.
 
 const inicioAbierto = () => { const e = document.getElementById('inicio'); return !!e && !e.hidden; };
 const quieto = () => !control.jugando && !decisionAbierta() && !inicioAbierto() && !document.body.classList.contains('en-pelea');
-const toca = () => todosUsados() && alternasObligatorias() && !online() && !state.leccion && !control.finMostrado();
+const toca = () => todosUsados() && alternasObligatorias() && !online() && (!state.leccion || state.leccionLibre) && !control.finMostrado();
 
 let vigilando = false;
 // Se llama cada vez que se pinta la ficha: si ya activaron todos, cierra el punto de inflexión en cuanto termine de verse lo último.

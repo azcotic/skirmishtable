@@ -1073,10 +1073,10 @@ export function abrirInicio({ conservar = false } = {}) {
 // Las lecciones de «Aprender»: guion.js las presta al cargar (así no hay ciclo de módulos), y al salir de una vuelve al menú de lecciones.
 // hay: si se recuperó la partida que estaba en curso
 export const lecciones = { empezar: () => false };
-export function abrirAprender(hay) {
+export function abrirAprender(hay, portada = false) {
   partidaIniciada = !!hay;
   abrirInicio({ conservar: true });
-  ir("taprender");
+  if (!portada) ir("taprender");
 }
 // La fase de estrategia de una lección (guion.js): solo tu pantalla de ardides
 export function abrirArdidesLeccion() {
@@ -1272,7 +1272,7 @@ export function wireInicio() {
   });
   setAlTerminarDespliegue(() => { if (faltaTunel0().length) colocarTunel0().then(abrirListo); else abrirListo(); });   // Mántifex: el marcador de Túnel 0, al acabar el despliegue
   // fin de la batalla: los PV de la operación de bajas (con el punto extra tras el 4.º PI)
-  control.alFinBatalla = motivo => { puntuarKillOp(motivo === "pi"); abrirFin(); };
+  control.alFinBatalla = motivo => { if (state.leccion) { puntuarKillOp(true); control.leccion('fin'); return; } puntuarKillOp(motivo === "pi"); abrirFin(); };
   control.alComprobarFin = comprobarFin;
   control.sinAgentes = sinAgentes;
   control.finMostrado = () => finMostrado;
@@ -1283,7 +1283,7 @@ export function wireInicio() {
   const at = document.getElementById("ardidestiroteo");
   if (at) at.onclick = abrirArdidesTiroteo;
   const nueva = document.getElementById("nuevapartida");
-  if (nueva) nueva.onclick = () => abrirInicio({ conservar: true });
+  if (nueva) nueva.onclick = () => state.leccion ? control.leccion('salir') : abrirInicio({ conservar: true });
   if (inicioAlAbrir()) abrirInicio();
   // partida guardada ya restaurada (main.js): la pantalla de inicio con «Continuar partida»
   else if (partidaIniciada && nuevoFlujo() && !direccionConPartida() && !inicioOmitido()) abrirInicio({ conservar: true });

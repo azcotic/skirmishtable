@@ -23,7 +23,7 @@ import { loadMap } from '../ui/controls.js';
 import { renderAll } from '../ui/board.js';
 import { renderMinis } from '../ui/minis.js';
 import { control } from '../ui/control.js';
-import { doShoot, pasarTurno, refreshSight, tray } from '../ui/panels.js';
+import { doShoot, pasarTurno, refreshSight, tray, undoStack } from '../ui/panels.js';
 import { clickOp, moverA, svgPoint, tocarDestino } from '../ui/input.js';
 import { alcanceActual } from '../ui/alcance.js';
 import { vista as vista3D } from '../ui/vista.js';
@@ -34,9 +34,10 @@ import { vibrar } from '../ui/tacto.js';
 import { cerrarHoja } from '../ui/sidepanel.js';
 import { cerrarMenu } from '../ui/menuunico.js';
 import { marcarHecha, siguienteLeccion } from '../ui/aprender.js';
-import { abrirAprender, abrirArdidesLeccion, cerrar, hayPartidaIniciada } from '../ui/inicio.js';
+import { abrirAprender, abrirArdidesLeccion, abrirFaseEstrategia, cerrar, hayPartidaIniciada } from '../ui/inicio.js';
 import { guardarAhora, restaurarPartida } from '../ui/guardado.js';
-import { opsState } from '../ui/ops.js';
+import { cambiado, decidirCritica, opsState, puntuarFinDePI, reiniciarPuntos } from '../ui/ops.js';
+import { nearestFree } from '../engine/movement.js';
 import { online } from '../net/sync.js';
 import { pausarRetratos2D, setPick, setTeam, teamOf } from '../view3d/units.js';
 import { COMANDOS, leccion } from './lecciones.js';
@@ -65,7 +66,7 @@ function montar() {
   }
   for (const s of [0, 1]) for (const [id, i] of Object.entries(modelosPara(OPS.filter(o => o.team === s), teamOf(s)))) setPick(s, id, i);
   // sin PM no se ofrece ningún ardid ni Repetición de mando: solo salen en las lecciones que los enseñan
-  Object.assign(tray, { tp: 1, ini: 0, cp: [...(L.pm || [0, 0])], vp: [0, 0], ardides: [[], []], ardidesT: [[], []], doctrina: [null, null], guerra: [[], []], guerraPI: [null, null], silencio: null });
+  Object.assign(tray, { tp: L.tp || 1, ini: 0, cp: [...(L.pm || [0, 0])], vp: [0, 0], ardides: [[], []], ardidesT: [[], []], doctrina: [null, null], guerra: [[], []], guerraPI: [null, null], silencio: null });
   const eq = L.equipo || {};
   tray.equipoUniversal[0] = eq.universal || []; tray.equipoFaccion[0] = eq.faccion || [];
   repartirGranadas(OPS, tray.equipoUniversal, [eq.granadas, null], tray.equipoFaccion);
@@ -75,7 +76,8 @@ function montar() {
   tray.tunelTP = [L.tunelHecho ? 1 : null, null];
   tray.marcadores = (L.tunel || []).map(([x, y], k) => nuevoMarcador('tunel', x, y, { equipo: 0, datos: { n: k } }, []));
   (L.objetos || []).forEach(([tipo, x, y, rot = 0]) => tray.marcadores.push(nuevoMarcador(tipo, x, y, { equipo: 0, rot }, tray.marcadores)));
-  opsState.mision = null;      // la misión de la partida guardada no pinta nada aquí
+  // la misión de la partida guardada no pinta nada aquí
+  reiniciarPuntos('preliminar', !!(L.mision && L.mision.sencillo));
   control.ia = 1;      // el rival decide solo cuando combate
   dadosPreparados.length = 0; dadosPreparados.push(...(L.dados || []));
   state.mode = null; state.target = null; state.drag = null; state.lastShot = null;
@@ -83,6 +85,13 @@ function montar() {
   pasarTurno(1);       // el último en activar fue el rival: te toca
   vista3D.aMapa2D();
   renderMinis(); renderAll();
+  if (L.mision) {
+    const { op, modo = 'aprobadas', tac, prim } = L.mision, m = opsState.mision;
+    Object.assign(m, { modo, op: null }, tac ? { tac: [...tac] } : {}, prim ? { prim: [...prim] } : {});
+    decidirCritica(0, () => 1);      // para que cada objetivo tenga su papel
+    m.op = op; undoStack.length = 0; cambiado();
+    renderAll();
+  }
   if (L.sel) clickOp(L.sel);
   encuadrar();
 }
@@ -138,7 +147,7 @@ function pintarZonas(p) {
   return ['dos', 'uno'].filter(k => zona[k] && (k === 'uno' || p.zonas === 'ambas')).map(k => `<path class="z-${k}" d="${zona[k]}" transform="${m}"/>`).join('');
 }
 function pintar() {
-  const p = L.pasos[n], zs = pintarZonas(p), f = cumplido ? null : lugar(p.foco), luces = (p.luz || []).map(lugar).filter(Boolean), W = innerWidth, H = innerHeight;
+  const p = L.pasos[n], zs = pintarZonas(p), f = cumplido || p.mira ? null : lugar(p.foco), luces = (p.luz || []).map(lugar).filter(Boolean), W = innerWidth, H = innerHeight;
   const firma = JSON.stringify([n, f, luces, W, H, !!cumplido, zs.length, zs && matriz()]);
   if (firma !== pintado) {
     pintado = firma;
@@ -150,12 +159,16 @@ function pintar() {
     q('.tu-velo').setAttribute('viewBox', `0 0 ${W} ${H}`);
     const aro = q('.tu-aro');
     aro.hidden = !f;
+    delete raiz.dataset.toca;
     if (f) {
       const m = f.redondo ? 5 : MARGEN, x0 = Math.max(1, f.x - m), y0 = Math.max(1, f.y - m);      // sin salirse de la pantalla
       Object.assign(aro.style, { left: x0 + 'px', top: y0 + 'px', width: Math.min(W - 1, f.x + f.w + m) - x0 + 'px', height: Math.min(H - 1, f.y + f.h + m) - y0 + 'px' });
       aro.classList.toggle('redondo', !!f.redondo);
       Object.assign(q('.tu-dedo').style, { left: f.x + f.w / 2 + 'px', top: f.y + f.h / 2 + 'px' });
       colocarMensaje(f, luces);
+    } else if (p.mira) {
+      raiz.dataset.toca = `${Math.round(W / 2)},${Math.round(H * .55)}`;
+      colocarMensaje(luces[0] || { x: W / 2, y: H / 2, w: 0, h: 0 }, luces);
     } else if (p.foco.zona && !cumplido && state.sel) {      // el dedo enseña un sitio cualquiera de la zona
       const e = enPantalla(state.sel.x - 1, state.sel.y - 3.4, .5);
       raiz.dataset.toca = `${Math.round(e.x + e.w / 2)},${Math.round(e.y + e.h / 2)}`;
@@ -163,7 +176,7 @@ function pintar() {
       colocarMensaje(e, luces);
     }
   }
-  q('.tu-dedo').hidden = !(f || (p.foco.zona && !cumplido)) || performance.now() - desde < QUIETO;
+  q('.tu-dedo').hidden = !(f || (p.foco && p.foco.zona && !cumplido)) || performance.now() - desde < QUIETO;
 }
 // El mensaje va arriba o abajo, donde no tape lo que hay que tocar ni lo iluminado
 function colocarMensaje(f, luces) {
@@ -174,7 +187,7 @@ function colocarMensaje(f, luces) {
   // acostado, a un lado: el del mapa que no se está usando
   const w = c.offsetWidth, x = !ancha || banda ? null : f.x + f.w / 2 > innerWidth / 2 ? 8 : innerWidth - w - 8;
   c.style.left = x === null ? '' : x + 'px'; c.style.marginLeft = x === null ? '' : 0;
-  const pisa = y => [f, ...luces].filter(r => x === null || (r.x < x + w && r.x + r.w > x)).reduce((s, r, i) => s + Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)) * (i ? 1 : 20), 0);
+  const pisa = y => [f, ...luces].filter(r => x === null || (r.x < x + w && r.x + r.w > x)).reduce((s, r, i) => s + Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)) * (i ? 1 : 200), 0);
   const sitios = [8, piso - h - 10, H * .5 - h / 2].filter(y => y >= 0);
   c.style.top = sitios.reduce((a, b) => pisa(b) < pisa(a) - 4 ? b : a) + 'px';
 }
@@ -182,6 +195,7 @@ function mensaje() {
   const t = T.tutorial.lecciones[L.id];
   q('.tu-txt').innerHTML = t.pasos[n];
   q('.tu-puntos').innerHTML = L.pasos.map((_, i) => `<i class="${i < n ? 'hecho' : i === n ? 'ahora' : ''}"></i>`).join('');
+  const s = q('.tu-sigue'); s.hidden = !L.pasos[n].mira; q('.tu-preparados')?.toggleAttribute('hidden', !s.hidden);
   const c = q('.tu-caja'); c.classList.remove('entra'); void c.offsetWidth; c.classList.add('entra');
   pintado = '';
 }
@@ -197,7 +211,7 @@ function latido() {
   else { vioEscena = true; escenaDesde = escenaDesde || performance.now(); }
   if (!cumplido) {
     let ya = false;
-    try { ya = p.hecho(contexto()); } catch (e) { /* la escena se está redibujando */ }
+    try { ya = p.mira ? tocado : p.hecho(contexto()); } catch (e) { /* la escena se está redibujando */ }
     if (ya) { cumplido = performance.now(); sonar('boton'); }
   }
   if (cumplido && performance.now() - cumplido >= (p.pausa || 120)) {
@@ -210,9 +224,13 @@ function latido() {
 // Lo que pasa solo al empezar un paso, y su mensaje
 function entrar() {
   const p = L.pasos[n];
-  vioEscena = false;
+  vioEscena = tocado = false;
   if (p.turno) otroTurno();
-  if (p.mueve) { const [id, x, y] = p.mueve; state.target = null; moverA(OPS.find(o => o.id === id), x, y, 'reposition', 0); if (state.sel && state.sel.id === id) state.sel = null; renderAll(); }
+  if (p.mueve) { const [id, x, y] = p.mueve; state.target = null; moverA(OPS.find(o => o.id === id), x, y, 'reposition', 0); if (state.sel && state.sel.id === id) state.sel = null;
+    if (p.acaba) { const o = OPS.find(k => k.id === id); Object.assign(o, { ready: false, used: [], ap: o.apl }); pasarTurno(1); }
+    renderAll();
+  }
+  if (p.puntua) { puntuarFinDePI(tray.tp); renderAll(); }
   if (p.abre === 'ardides') abrirArdidesLeccion();
   if (p.rival) {
     const [de, a] = p.rival.map(id => OPS.find(o => o.id === id));
@@ -229,6 +247,36 @@ function otroTurno() {
   state.sel = state.target = state.drag = null; state.mode = null;
   renderAll();
 }
+/* ---------- la batalla final: sin pasos ni velo, contra la computadora ---------- */
+function tarjeta(html) {
+  raiz.hidden = false; raiz.classList.add('fin');
+  q('.tu-mascara').innerHTML = `<rect width="${innerWidth}" height="${innerHeight}" fill="#fff"/>`;
+  q('.tu-aro').hidden = q('.tu-dedo').hidden = true;
+  q('.tu-cierre').innerHTML = html; q('.tu-cierre').hidden = false;
+}
+function presentarBatalla() {
+  const A = T.tutorial, B = A.batalla;
+  cerrada = true;
+  for (const o of OPS) { const p = nearestFree(o.x, o.y, o.id, 0, 4); if (p) { o.x = p[0]; o.y = p[1]; } }
+  renderAll();
+  tarjeta(`<span class="tu-alas" aria-hidden="true"></span><h2>${A.lecciones[L.id].nombre}</h2><p>${B.intro}</p><ul class="tu-reglas">${B.reglas.map(r => `<li>${r}</li>`).join('')}</ul>` +
+    `<button class="tu-oro" data-tu="empieza">${B.empieza}</button><div class="tu-dos"><button data-tu="menu">${A.menu}</button></div>`);
+}
+function empezarBatalla() {
+  raiz.hidden = true; raiz.classList.remove('fin'); q('.tu-cierre').hidden = true;
+  document.body.classList.remove('en-leccion');
+  pasarTurno(null);
+  abrirFaseEstrategia();
+}
+function finDeBatalla() {
+  if (!L || !L.libre) return;
+  marcarHecha(L.id); cerrar();
+  const A = T.tutorial, B = A.batalla, [a, b] = tray.vp, r = a > b ? 'gana' : a < b ? 'pierde' : 'empate';
+  sonar(r === 'pierde' ? 'derrota' : 'victoria'); vibrar([30, 40, 60]);
+  document.body.classList.add('en-leccion');
+  tarjeta(`<span class="tu-alas" aria-hidden="true"></span><i class="tu-sello" aria-hidden="true"></i><h2>${B[r]}</h2><b class="tu-marca">${a} – ${b}</b><p>${B.tras[r]}</p>` +
+    `<button class="tu-oro" data-tu="jugar">${B.jugar}</button><div class="tu-dos"><button data-tu="otra">${A.repetir}</button><button data-tu="menu">${A.menu}</button></div>`);
+}
 function terminar() {
   cerrada = true; marcarHecha(L.id); sonar('victoria'); vibrar([30, 40, 60]);
   const A = T.tutorial, sig = siguienteLeccion(), t = A.lecciones[L.id];
@@ -244,6 +292,7 @@ function terminar() {
 /* ---------- los toques ---------- */
 const dentro = (r, x, y, m = 0) => r && x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m;
 let escenaDesde = 0;        // desde cuándo está abierta: «Continuar» no se ofrece hasta que caen los dados
+let tocado = false;         // el toque de un paso que solo se mira
 let vioEscena = false;      // ¿salió ya una escena de disparo en este paso?
 let pulsado = -1, ultimo = 0;      // ultimo: cuándo se aceptó un toque; el segundo de un doble toque no cuenta
 function filtrar(ev) {
@@ -253,6 +302,7 @@ function filtrar(ev) {
   const corta = () => { ev.stopImmediatePropagation(); if (ev.cancelable) ev.preventDefault(); };
   if (ev.type === 'keydown') { if (!['Enter', ' ', 'Tab'].includes(ev.key)) corta(); else if (ev.key !== 'Tab') { const e = foco(); if (!e || document.activeElement !== e) corta(); } return; }
   if (cerrada || cumplido) return corta();
+  if (L.pasos[n].mira) { corta(); if (ev.type === 'pointerup' && performance.now() - desde > 300) { tocado = true; latido(); } return; }
   const f = L.pasos[n].foco, x = ev.clientX, y = ev.clientY;
   if (ev.type === 'pointerdown') pulsado = n;
   if (ev.type === 'pointerup' && (pulsado !== n || performance.now() - ultimo < 450)) return corta();      // el dedo bajó en el paso anterior
@@ -261,7 +311,7 @@ function filtrar(ev) {
     const e = foco();
     if (e && !e.disabled) {
       if (ev.type === 'click' && ev.detail === 0 && e.contains(ev.target)) return;      // con el teclado
-      if (ev.type === 'pointerup' && dentro(lugar(f), x, y, 4)) { corta(); ultimo = performance.now(); e.click(); latido(); return; }      // se mira ya si se cumplió: un doble toque no deshace lo hecho
+      if (ev.type === 'pointerup' && dentro(lugar(f), x, y, 4)) { corta(); ultimo = performance.now(); if (e.closest('#ficha')) e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); e.click(); latido(); return; }      // se mira ya si se cumplió: un doble toque no deshace lo hecho
     }
   }
   if (f.zona || (L.pasos[n].tambien || {}).zona) {      // cualquier sitio del mapa al que llegue caminando
@@ -298,6 +348,8 @@ const alCambiarTamano = () => { if (L) setTimeout(() => { if (L) { encuadrar(); 
 export function empezarLeccion(id) {
   const l = leccion(id);
   if (!l || online()) return false;
+  control.leccion = a => { if (a === 'fin') finDeBatalla(); else if (a === 'otra') empezarLeccion(L.id); else salir(); };
+  document.getElementById('ficha')?.close();
   if (!state.leccion) {
     habia = hayPartidaIniciada();
     if (habia) guardarAhora();
@@ -305,6 +357,7 @@ export function empezarLeccion(id) {
     window.addEventListener('resize', alCambiarTamano);
   }
   L = l; n = 0; cumplido = 0; cerrada = false; desde = performance.now(); pintado = '';
+  state.leccionLibre = !!l.libre; document.body.classList.toggle('ve-marcador', l.muestra === 'marcador'); document.body.classList.toggle('ve-menu', l.muestra === 'menu');
   state.leccion = l.id; state.leccionExpuesta = !!l.expuesto;
   document.body.classList.add('en-leccion');
   document.getElementById('pelea')?.remove(); document.body.classList.remove('en-pelea');
@@ -315,7 +368,7 @@ export function empezarLeccion(id) {
   raiz.innerHTML = `<svg class="tu-velo" aria-hidden="true"><defs><mask id="tumascara" maskUnits="userSpaceOnUse"><g class="tu-mascara"></g></mask></defs><rect width="100%" height="100%" mask="url(#tumascara)"/><g class="tu-zonas"></g></svg><div class="tu-etqs" aria-hidden="true"></div>` +
     `<div class="tu-aro" hidden></div><div class="tu-dedo" hidden aria-hidden="true"><svg viewBox="0 0 40 52"><path d="M14 24V7a4.5 4.5 0 0 1 9 0v13l9.500 2.400A6 6 0 0 1 37 28.500L34.500 42a7 7 0 0 1-7 6H18a8 8 0 0 1-6.500-3.300L4 34a4.200 4.200 0 0 1 6.500-5.300z"/></svg></div>` +
     `<section class="tu-caja" role="status" aria-live="polite"><span class="tu-cara${e ? ` emb-${e}` : ''}">${jefe && jefe.imagen ? `<img src="${jefe.imagen}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>` +
-    `<div class="tu-cuerpo"><p class="tu-txt"></p><div class="tu-abajo"><span class="tu-puntos" aria-hidden="true"></span>${l.dados ? `<small>${A.dadosPreparados}</small>` : ''}</div></div>` +
+    `<div class="tu-cuerpo"><p class="tu-txt"></p><div class="tu-abajo"><span class="tu-puntos" aria-hidden="true"></span><small class="tu-sigue" hidden>${A.sigue}</small>${l.dados ? `<small class="tu-preparados">${A.dadosPreparados}</small>` : ''}</div></div>` +
     `<span class="tu-botones tu-toca"><button data-tu="salir" aria-label="${A.salir}">✕</button><button data-tu="otra" aria-label="${A.repetir}">↺</button></span></section>` +
     `<section class="tu-cierre tu-toca" role="dialog" aria-label="${A.superada}" hidden></section>`;
   document.body.appendChild(raiz);
@@ -323,13 +376,15 @@ export function empezarLeccion(id) {
     const b = ev.target.closest('[data-tu]');
     if (!b) return;
     const a = b.dataset.tu, sig = siguienteLeccion();
-    if (a === 'otra') empezarLeccion(L.id); else if (a === 'sig' && sig) empezarLeccion(sig.id); else salir();
+    if (a === 'empieza') empezarBatalla(); else if (a === 'jugar') salir(true); else if (a === 'otra') empezarLeccion(L.id); else if (a === 'sig' && sig) empezarLeccion(sig.id); else salir();
   });
-  montar(); entrar();
-  clearInterval(reloj); reloj = setInterval(latido, 90); latido();
+  montar();
+  clearInterval(reloj);
+  if (l.libre) return presentarBatalla(), true;
+  entrar(); reloj = setInterval(latido, 90); latido();
   return true;
 }
-function salir() {
+function salir(aPortada = false) {
   clearInterval(reloj);
   for (const e of EVENTOS) window.removeEventListener(e, filtrar, { capture: true });
   window.removeEventListener('resize', alCambiarTamano);
@@ -337,6 +392,6 @@ function salir() {
   document.getElementById('pelea')?.remove(); document.body.classList.remove('en-pelea', 'en-leccion');
   cancelarToque();
   document.querySelector('dialog#tirada[open]')?.close();
-  state.leccion = null; state.leccionExpuesta = false; state.sel = state.target = state.drag = null; state.mode = null; control.ia = null;
-  abrirAprender(habia && restaurarPartida());
+  state.leccion = null; state.leccionExpuesta = state.leccionLibre = false; document.body.classList.remove('ve-marcador', 've-menu'); cerrarHoja(); cerrarMenu(); document.getElementById('ficha')?.close(); state.sel = state.target = state.drag = null; state.mode = null; control.ia = null;
+  abrirAprender(habia && restaurarPartida(), aPortada === true);
 }

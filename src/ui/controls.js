@@ -163,10 +163,11 @@ export function wireControls() {
     for (const bando of [0, 1]) await ventanaArdides('finTiroteo', { bando });   // al final de la fase de tiroteo (¡Machakazloz!)
     snapshot();
     const ganados = puntuarFinDePI(tray.tp);   // la operación crítica (y el modo sencillo) al terminar el PI
-    if (tray.tp >= 4 || control.sinAgentes()) {
+    const ultimo = state.leccionLibre ? 2 : 4;      // la batalla final del tutorial dura dos puntos de inflexión
+    if (tray.tp >= ultimo || control.sinAgentes()) {
       for (const o of OPS) if (caeAlTerminar(o)) logLine(T.fellgor.furiaFinBatalla(o.name));   // Furia asesina: con ficha, quedan incapacitados
       finBatallaMX();             // los Mántifex que siguen bajo tierra quedan incapacitados
-      logLine(tray.tp >= 4 ? T.partida.finBatalla : T.fin.aniquilado(tray.tp)); control.alFinBatalla(tray.tp >= 4 ? "pi" : "aniquilado"); return; }
+      logLine(tray.tp >= ultimo ? T.partida.finBatalla : T.fin.aniquilado(tray.tp)); control.alFinBatalla(tray.tp >= ultimo ? "pi" : "aniquilado"); return; }
     finUltimoDeber();             // Solo en la muerte termina el deber (Caballeros Grises)
     tray.tp += 1; delete tray.impulso; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
     OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.gratisDisparar; delete o.gratisCargar; delete o.gratisCombatir; delete o.contundente; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
@@ -187,7 +188,7 @@ export function wireControls() {
     alNuevoPI();                  // fase de estrategia: iniciativa, PM y ardides (inicio.js)
   };
   document.getElementById("undo").onclick = () => { if (!playOnly() && !requestUndo()) doUndo(); };
-  document.getElementById("reset").onclick = () => { if (setupOnly()) return; logEl.innerHTML = ""; loadMap(MAP); };
+  document.getElementById("reset").onclick = () => { if (state.leccion) return control.leccion('otra'); if (setupOnly()) return; logEl.innerHTML = ""; loadMap(MAP); };
   document.getElementById("rulerbtn").onclick = () => {
     if (view3D && state.mode !== "ruler") setView(false);   // the ruler lives on the 2D map
     state.mode = state.mode === "ruler" ? null : "ruler"; state.rulerPts = [];

@@ -149,7 +149,7 @@ function vigilarBajas() {
       if (m.tacRev[s] && !antes[s]) logLine(M().logRevela(TEAMNAME[s], M().ops[m.tac[s]].nombre), true);
     }
   }
-  if (cambio) opsState.mision = m;
+  if (cambio) { opsState.mision = m; if (typeof document !== 'undefined') setTimeout(cambiado, 0); }      // los PV que da la baja se ven ya, no en el siguiente pintado
 }
 
 /* ---------- final de cada PI: las tácticas ---------- */

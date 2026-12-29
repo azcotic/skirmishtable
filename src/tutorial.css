@@ -36,7 +36,7 @@
 .tu-zonas path { shape-rendering: crispEdges; } .tu-zonas .z-uno { fill: rgba(38, 116, 240, .3); } .tu-zonas .z-dos { fill: rgba(160, 80, 205, .4); }
 .tu-etqs b { position: absolute; transform: translate(-50%, -50%); padding: 3px 9px; white-space: nowrap; font: 800 17px/1.1 "Big Shoulders", sans-serif; color: #fff; background: #1c50b8; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, .6); } .tu-etqs :is(.e-dos, .e-corre) { background: #7a3f9c; }
 
-/* en una lección, el HUD deja ver solo lo que ya se enseñó */
+/* en una lección, el HUD deja ver solo lo que ya se enseñó (muestra: marcador, menu) */
 .en-leccion :is(#hudtop, #medirbtn, #registrobtn, #menuhud, #avisos, #hint, #dadoflot, #duelo, #undoflot, #quitarsel, .dicedock) { visibility: hidden !important; }
 .en-leccion .fxpantalla { visibility: visible; }
 @media (orientation: landscape) and (max-height: 500px) { .tu-caja { min-height: 66px; padding: 4px 6px 4px 10px; } .tu-cara { width: 46px; height: 46px; } .tu-txt { font-size: 18px; } .tu-alas { width: 119px; height: 28px; } .tu-cierre { gap: 3px; padding: 6px 12px; } .tu-cierre button { min-height: 44px; } .tu-cierre .tu-oro { min-height: 48px; } }
@@ -61,3 +61,6 @@
 .pt-pregunta > div { width: min(380px, 100%); box-sizing: border-box; padding: 20px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; background-color: #0d1b1e; }
 .pt-pregunta i { width: 48px; height: 48px; background: url("./assets/ui/calavera.png") center / contain no-repeat; image-rendering: pixelated; } .pt-pregunta h2 { margin: 0; font: 900 28px/1.05 "Big Shoulders", sans-serif; color: #ffd77a; } .pt-pregunta p { margin: 0 0 6px; font: 500 18px/1.25 "Big Shoulders", sans-serif; }
 .inicio .pt-pregunta button { width: 100%; cursor: pointer; } .inicio .pt-yase { min-height: 48px; border: 4px solid transparent; border-image: url("./assets/ui/boton.png") 4 round; background: var(--kt-metal-btn) padding-box; color: #ecc98a; font: 700 19px/1 "Big Shoulders", sans-serif; }
+.en-leccion.ve-marcador #hudtop, .en-leccion.ve-menu :is(#hudtop, #menuhud) { visibility: visible !important; }
+.tu-sigue { color: #ffd77a !important; font-weight: 700; }
+.tu-reglas { margin: 0; padding: 0 0 0 20px; text-align: left; font-size: 18px; line-height: 1.3; } .tu-marca { font-size: 34px !important; color: #ffd77a; }

@@ -5,6 +5,8 @@
  *   mapa, vista: { x, y, s }       el mapa y el trozo que se ve (centro en pulgadas y zoom)
  *   comandos: [tuyo, rival] (por defecto, Ángeles de la Muerte contra Orkomandos) · guia: quién habla, un tipo de agente ('ok.noble') o nada
  *     para el emblema de tu comando (por defecto, el Sargento) · avanzada: no cuenta para dar por terminado el tutorial
+ *   mision: { op, tac, prim } operaciones aprobadas en juego · tp: punto de inflexión · muestra: 'marcador' | 'menu' lo que se ve del HUD
+ *   libre: true  sin pasos: una batalla de verdad contra la computadora, a dos puntos de inflexión
  *   equipo: { universal, faccion, granadas }: lo que lleva tu comando · objetos: [[tipo, x, y, rot]…] ya puestos en la mesa (tuyos)
  *   tunel: [[x, y]…] marcadores de Túnel ya puestos; y en un agente, bajo: true (empieza bajo tierra)
  *   agentes: [{ id, tipo, x, y, … }]   id A… = tuyos, B… = rivales; lo demás se copia encima del agente
@@ -21,6 +23,9 @@
  *     rival  [de, a]: al empezar el paso, ese rival dispara a ese agente tuyo
  *     mueve  [id, x, y]: al empezar el paso, ese rival se Reposiciona hasta ahí
  *     abre   'ardides': al empezar el paso se abre la pantalla de ardides de la fase de estrategia
+ *     acaba  true: el rival que se movió termina su activación (te toca)
+ *     mira   true: solo se mira; cualquier toque sigue
+ *     puntua true: al empezar el paso termina el punto de inflexión y se cuentan los PV
  *     hecho  (c) => true cuando el paso está cumplido. c: { op(id), sel, drag, hay(selector) }
  *     pausa  ms antes de pasar al siguiente, para ver lo que ocurrió
  */
@@ -43,7 +48,7 @@ const usaHabilidad = (id, luz, hecho) => [
   { foco: { sel: HABIL }, luz, hecho: c => c.hay(habil(id)) },
   { foco: { sel: habil(id) }, luz, hecho: c => c.hay(habil(id) + '.sel') },
   { foco: { sel: HUSAR }, luz: [{ sel: habil(id) }], hecho }];
-const enAviso = { sel: 'dialog#tirada[open]' }, enDuelo = c => c.hay('.pelea'), conBlanco = c => !!c.blanco, propuesto = c => !!c.propuesta;
+const enAviso = { sel: 'dialog#tirada[open]' }, enDuelo = c => c.hay('.pelea'), conBlanco = c => !!c.blanco && c.blanco.alive, propuesto = c => !!c.propuesta;
 const remata = { foco: { sel: GOLPE }, luz: [{ sel: '.pelea' }], hecho: c => c.hay('.pelea.terminada') };
 const cierraDuelo = { foco: { sel: '.pelea.terminada .pl-b' }, luz: [{ sel: '.pelea' }], hecho: c => !c.hay('.pelea'), pausa: 700 };
 // la escena de un disparo: se ve entera y se cierra con «Continuar»
@@ -182,6 +187,91 @@ export const LECCIONES = [
       { foco: { sel: 'dialog#tirada[open] .tar-si' }, luz: [{ sel: 'dialog#tirada[open]' }], hecho: conEscena, pausa: 1200 },
       cierraTiro,
     ] },
+
+  /* ---------- la partida: turnos, puntos y la batalla final ---------- */
+  { id: 'turnos', bloque: 6, mapa: 'v1', vista: VISTA,
+    dados: [6, 5, 4, 2, 2, 5, 6, 5, 3, 1, 1, 2],
+    agentes: [{ id: 'A1', tipo: 'combatienteIntercesor', x: 26, y: 4 }, { id: 'A2', tipo: 'combatienteIntercesor', x: 28, y: 4.6 },
+      { id: 'B1', tipo: 'orkorraso', x: 25.6, y: 15 }, { id: 'B2', tipo: 'orkorraso', x: 28.4, y: 15 }, { id: 'B3', tipo: 'orkorraso', x: 27, y: 17 }],
+    pasos: [
+      { foco: { op: 'A1' }, luz: [{ op: 'A2' }, { op: 'B1' }, { op: 'B2' }], hecho: elegido('A1') },
+      { foco: { punto: [26, 7.6] }, luz: [{ op: 'A1' }], hecho: ruta },
+      { foco: { sel: SI }, luz: [{ op: 'A1' }, { punto: [26, 7.6] }], hecho: uso('A1', 'reposition'), pausa: 1200 },
+      { foco: { sel: FIN }, luz: [{ op: 'A1' }], hecho: c => !c.op('A1').ready, pausa: 700 },
+      { mueve: ['B1', 25.8, 12.4], acaba: true, mira: true, luz: [{ op: 'B1' }] },
+      { foco: { op: 'A2' }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: elegido('A2') },
+      { foco: { sel: APUNTAR }, luz: [{ op: 'A2' }, { op: 'B1' }], hecho: c => c.modo === 'target' },
+      { foco: { op: 'B1' }, luz: [{ op: 'A2' }], hecho: conBlanco },
+      { foco: { sel: DISPARAR }, luz: [{ op: 'A2' }, { op: 'B1' }], hecho: conEscena, pausa: 1200 },
+      cierraTiro,
+      { foco: { sel: FIN }, luz: [{ op: 'A2' }], hecho: c => !c.op('A2').ready, pausa: 700 },
+      { mueve: ['B2', 28.2, 12.6], acaba: true, mira: true, luz: [{ op: 'B2' }, { op: 'B3' }] },
+      { foco: { sel: '#acciones [data-esp="r:A1"]' }, luz: [{ op: 'A1' }], hecho: c => c.hay('#acciones [data-esp="ok"]:not([disabled])') },
+      { foco: { sel: '#acciones [data-esp="ok"]' }, luz: [{ op: 'A1' }], hecho: c => !!c.op('A1').reaccion },
+      { foco: { sel: APUNTAR }, luz: [{ op: 'A1' }, { op: 'B1' }, { sel: '#agentesel' }], hecho: c => c.modo === 'target' },
+      { foco: { op: 'B1' }, luz: [{ op: 'A1' }], hecho: conBlanco },
+      { foco: { sel: DISPARAR }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: conEscena, pausa: 1200 },
+      cierraTiro,
+    ] },
+  { id: 'critica', bloque: 6, mapa: 'v1', vista: { x: 13, y: 14.6, s: 1.8 }, sel: 'A1', muestra: 'marcador', tp: 2, mision: { op: 'asegurar', tac: ['estandarte', 'dominar'], prim: [0, 0] },
+    agentes: [{ id: 'A1', tipo: 'combatienteIntercesor', x: 11.8, y: 13.1 }, { ...lejos, x: 27, y: 4 }],
+    pasos: [
+      { mira: true, luz: [{ sel: '#hudbug' }] },
+      { foco: { punto: [13.2, 15.7] }, luz: [{ op: 'A1' }, { punto: [15, 16.1] }], hecho: ruta },
+      { foco: { sel: SI }, luz: [{ op: 'A1' }, { punto: [13.2, 15.7] }, { punto: [15, 16.1] }], hecho: uso('A1', 'reposition'), pausa: 1200 },
+      { foco: { sel: '#acciones [data-press="misionbtn-misionAsegurar"]' }, luz: [{ op: 'A1' }, { punto: [15, 16.1] }], hecho: uso('A1', 'unica:misionAsegurar'), pausa: 900 },
+      { mira: true, luz: [{ punto: [15, 16.1] }, { op: 'A1' }] },
+      { puntua: true, mira: true, luz: [{ sel: '#hudbug' }, { punto: [15, 16.1] }] },
+    ] },
+  { id: 'tactica', bloque: 6, mapa: 'v1', vista: VISTA, muestra: 'marcador', mision: { op: 'asegurar', tac: [null, 'dominar'], prim: [0, 0] },
+    dados: [6, 5, 4, 2, 1, 2],
+    agentes: [{ id: 'A1', tipo: 'combatienteIntercesor', x: X, y: 4.5 }, { id: 'B1', tipo: 'orkorraso', x: X, y: 13.4, wounds: 8 }],
+    pasos: [
+      { abre: 'ardides', foco: { sel: '#inicio [data-v="mis:tactica"]' }, luz: [], hecho: c => c.hay(OPCION('desbandada')) },
+      { foco: { sel: OPCION('desbandada') }, luz: [], hecho: c => c.hay(LISTO + ':not([disabled])') },
+      { foco: { sel: LISTO }, luz: [], hecho: enMesa },
+      { foco: { op: 'A1' }, luz: [{ op: 'B1' }], hecho: elegido('A1') },
+      { foco: { sel: APUNTAR }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: c => c.modo === 'target' },
+      { foco: { op: 'B1' }, luz: [{ op: 'A1' }], hecho: conBlanco },
+      { foco: { sel: DISPARAR }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: conEscena, pausa: 1200 },
+      cierraTiro,
+      { mira: true, luz: [{ sel: '#hudbug' }] },
+    ] },
+  { id: 'asesinato', bloque: 6, mapa: 'v1', vista: VISTA, muestra: 'marcador', mision: { op: 'asegurar', tac: ['estandarte', 'dominar'], prim: [null, 0] },
+    dados: [6, 5, 4, 2, 1, 2, 6, 5, 3, 1, 1, 2],
+    agentes: [{ id: 'A1', tipo: 'combatienteIntercesor', x: X, y: 4.5 }, { id: 'B1', tipo: 'orkorraso', x: 26, y: 13, wounds: 6 }, { id: 'B2', tipo: 'orkorraso', x: 28.2, y: 13.4, wounds: 6 },
+      { ...lejos, id: 'B3' }, { ...lejos, id: 'B4', x: 1.6 }, { ...lejos, id: 'B5', x: 3, y: 17.4 }],
+    pasos: [
+      { abre: 'ardides', foco: { sel: '#inicio [data-v="mis:primaria"]' }, luz: [], hecho: c => c.hay('dialog#tirada[open] [data-v="2"]') },
+      { foco: { sel: 'dialog#tirada[open] [data-v="2"]' }, luz: [enAviso], hecho: c => c.hay(LISTO + ':not([disabled])') },
+      { foco: { sel: LISTO }, luz: [], hecho: enMesa },
+      { foco: { op: 'A1' }, luz: [{ op: 'B1' }, { op: 'B2' }], hecho: elegido('A1') },
+      { foco: { sel: APUNTAR }, luz: [{ op: 'A1' }, { op: 'B1' }, { op: 'B2' }], hecho: c => c.modo === 'target' },
+      { foco: { op: 'B1' }, luz: [{ op: 'A1' }], hecho: conBlanco },
+      { foco: { sel: DISPARAR }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: conEscena, pausa: 1200 },
+      cierraTiro,
+      { foco: { sel: APUNTAR }, luz: [{ sel: '#hudbug' }, { op: 'A1' }, { op: 'B2' }], hecho: c => c.modo === 'target' },
+      { foco: { op: 'B2' }, luz: [{ op: 'A1' }], hecho: conBlanco },
+      { foco: { sel: DISPARAR }, luz: [{ op: 'A1' }, { op: 'B2' }], hecho: conEscena, pausa: 1200 },
+      cierraTiro,
+      { mira: true, luz: [{ sel: '#hudbug' }] },
+    ] },
+  { id: 'mirar', bloque: 6, mapa: 'v1', vista: VISTA, muestra: 'menu', mision: { op: 'asegurar', tac: ['estandarte', 'dominar'], prim: [0, 0] },
+    agentes: [{ id: 'A1', tipo: 'combatienteIntercesor', x: X, y: 4.5 }, { id: 'B1', tipo: 'orkorraso', x: X, y: 13.4 }],
+    pasos: [
+      { foco: { sel: '#menubtn' }, luz: [], hecho: c => c.hay('#menupanel:not([hidden]) [data-tab="mision"]') },
+      { foco: { sel: '#menupanel [data-tab="mision"]' }, luz: [], hecho: c => c.hay('#sidepanel[data-tab="mision"]'), pausa: 400 },
+      { mira: true, luz: [{ sel: '#sidepanel' }] },
+      { foco: { sel: '#hojacerrar' }, luz: [], hecho: c => !c.hay('#sidepanel[data-tab="mision"]') },
+      { foco: { sel: '#menubtn' }, luz: [], hecho: c => c.hay('#menupanel:not([hidden]) [data-reglas]') },
+      { foco: { sel: '#menupanel [data-reglas]' }, luz: [], hecho: c => c.hay('#ficha[open] .rg-tabs') },
+      { foco: { sel: '#ficha .rg-tabs [aria-selected="false"]' }, luz: [{ sel: '#ficha' }], hecho: c => c.hay('#ficha .rg-tabs [aria-selected="true"][data-reglas="1"]') },
+      { foco: { sel: '#ficha .fi-x' }, luz: [{ sel: '#ficha' }], hecho: c => !c.hay('#ficha[open]') },
+    ] },
+  { id: 'batalla', bloque: 6, libre: true, mapa: 'v2', vista: { x: 15, y: 11, s: 1 }, pm: [2, 2], mision: { op: 'asegurar', modo: 'preliminar', sencillo: true },
+    agentes: [{ id: 'A1', tipo: 'sargentoIntercesor', x: 8, y: 11 }, { id: 'A2', tipo: 'combatienteIntercesor', x: 7.5, y: 17 }, { id: 'A3', tipo: 'combatienteAsalto', x: 9, y: 6 },
+      ...[[22, 6], [23, 10], [22, 13], [21.5, 17.5]].map(([x, y], i) => ({ id: 'B' + (i + 1), tipo: 'orkorraso', x, y })), { id: 'B5', tipo: 'zueltadakka', x: 24, y: 3 }].map(a => ({ order: 'conceal', ...a })),
+    pasos: [] },
 
   /* ---------- avanzadas: del lado de los orkos ---------- */
   { id: 'sombras', bloque: 3, avanzada: true, comandos: [ORKO, MARINE], guia: 'ok.noble', mapa: 'v1', vista: JUNTO_MURO, pm: [1, 0],

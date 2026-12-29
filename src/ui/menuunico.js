@@ -8,6 +8,7 @@
  * tocar fuera o al elegir una acción de un solo uso, y recuerda su última sección abierta.
  */
 import { T } from '../i18n/es.js';
+import { state } from '../state.js';
 import { teamOf } from '../view3d/units.js';
 import { TEAMNAME } from '../config.js';
 import { view3D } from '../view3d/table3d.js';
@@ -56,7 +57,7 @@ function html() {
     `<button class="mu-btn" data-terr-base="1"${terrenoTocado() ? "" : " disabled"}>${M.restablecer}</button></details>`;
   return `<div class="mu-cab"><b>${M.abrir}</b><button class="mu-x" id="menucerrar" aria-label="${M.cerrar}" title="${M.cerrar}">✕</button></div>` +
     `<div class="mu-cuerpo">${sec("", jugada, " mu-jugada")}${sec(M.ayuda, ayuda)}${sec(M.vista, vistas + zoom)}` +
-    `${sec(M.partida, pestana("agente", M.agente) + pestana("registro", M.registroCorto) + pestana("mas", M.mas) + boton("optionsbtn", M.opciones, true) + (usable("endtp") ? boton("endtp", cara("finPI", M.finPunto), true, ' data-fin="1"') : "") + steam, " mu-dos")}${terreno}</div>`;
+    `${sec(M.partida, pestana("agente", M.agente) + pestana("registro", M.registroCorto) + pestana("mas", M.mas) + boton("optionsbtn", M.opciones, true) + (state.leccion ? boton("nuevapartida", esc(T.tutorial.salir), true) : "") + (usable("endtp") ? boton("endtp", cara("finPI", M.finPunto), true, ' data-fin="1"') : "") + steam, " mu-dos")}${terreno}</div>`;
 }
 
 export function renderMenu() {

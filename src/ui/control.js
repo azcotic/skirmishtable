@@ -17,6 +17,7 @@ export const control = {
   alCambiarDespliegue: () => {},
   alComprobarFin: () => {},   // tras cada tirada o baja: ¿un bando se quedó sin agentes? (inicio.js)
   sinAgentes: () => false,    // ¿un bando se quedó sin agentes? Entonces el final del PI cierra la batalla (inicio.js)
+  leccion: () => {},          // en una lección: 'salir', 'otra' o 'fin' (tutorial/guion.js)
   finMostrado: () => false,   // ¿ya salió la pantalla del final de la batalla? (inicio.js)
   cerrarPunto: async () => {},// cierra el punto de inflexión sin preguntar (controls.js)
   saltando: false,            // el jugador se saltó sus activaciones: la computadora juega las suyas a x2 (finpunto.js)

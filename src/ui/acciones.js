@@ -86,7 +86,7 @@ function delAgente(s) {
   const enMano = s.weapons.filter(k => WPN[k] && !WPN[k].rules.includes("Skytorch*"));   // la antorcha celeste solo sale con su acción
   const r = relevancia({
     listo: !!s.ready, oculto: !!ord && s.order === "conceal", silenciosa: !!arma, ocultoPuede: cargarOculto.some(f => f(s)), trabado: enZonaDeControl(s, OPS).length > 0, enPuerta: peleaEnPuerta(s, OPS).ok, disparaTrabado: !!(s.contundente && s.gratisDisparar), autoBlanco: esAutoBlanco(s), legal,
-    armaDistancia: !s.bajoTierra && s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target && !cambia,
+    armaDistancia: !s.bajoTierra && s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target && state.target.alive && !cambia,
     nArmas: s.bajoTierra ? 0 : enMano.length, habilidades: activables().length, objetos: 0, orden: ord });
   const B = T.acciones.abanico;
   // si acaba de mover, correr o cargar (y no hizo nada después), ese mismo botón pasa a ser «Revertir»

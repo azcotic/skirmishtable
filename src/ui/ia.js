@@ -289,7 +289,7 @@ export function wireIA() {
   if (b) b.onclick = () => sugerir();
   const j = document.getElementById("iajugar");
   if (j) j.onclick = () => forzarTurnoIA();
-  const siLeToca = () => setTimeout(() => { if (!state.leccion && esDeLaIA(bandoEnTurno())) jugarTurnoIA(); }, 300);   // en una lección, el rival hace solo lo del guion
+  const siLeToca = () => setTimeout(() => { if ((!state.leccion || state.leccionLibre) && esDeLaIA(bandoEnTurno())) jugarTurnoIA(); }, 300);   // en una lección, el rival hace solo lo del guion
   control.alTerminarActivacion = siLeToca;
   control.alEmpezarTiroteo = siLeToca;
 }
