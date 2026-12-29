@@ -39,7 +39,7 @@ export function restartRecording() { if (!state.replay) fresh = true; }
 
 function recordNow() {
   clearTimeout(timer); timer = null;
-  if (state.replay) return;
+  if (state.replay || state.leccion) return;
   const g = exportGame(), f = rec && rec.frames[0];
   if (adopt && rec && !fresh) {           // your table, back after a replay: the same last step
     adopt = false;                        // (the cleaners may have tidied a field or two)

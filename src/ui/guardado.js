@@ -37,14 +37,14 @@ partidaHooks.ponerAlDia = () => !online() && !state.replay && hayMasNueva() && r
 
 // Se llama tras cada cambio de la mesa (net/sync.js, pump): guarda una vez que se calma
 export function programarGuardado() {
-  if (!hayPartidaIniciada()) return;
+  if (!hayPartidaIniciada() || state.leccion) return;
   clearTimeout(timer);
   timer = setTimeout(guardarAhora, 300);
 }
 
 export function guardarAhora() {
   timer = null;
-  if (!hayPartidaIniciada() || online() || state.replay || hayMasNueva()) return;
+  if (!hayPartidaIniciada() || state.leccion || online() || state.replay || hayMasNueva()) return;
   try {
     const mapa = Object.keys(MAPS).find(k => MAPS[k] === MAP) || null;
     if (!mapa) return;
@@ -101,7 +101,7 @@ export function olvidarPartida() { try { localStorage.removeItem(KEY_PARTIDA); }
 export function wireGuardado() {
   const ya = () => { if (timer) { clearTimeout(timer); guardarAhora(); } };
   addEventListener("pagehide", ya);
-  const volver = () => { if (hayPartidaIniciada() && !online() && !state.replay && hayMasNueva()) location.reload(); };
+  const volver = () => { if (hayPartidaIniciada() && !state.leccion && !online() && !state.replay && hayMasNueva()) location.reload(); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) ya(); else volver(); });
   addEventListener("pageshow", ev => { if (ev.persisted) volver(); });
   let armada = false;

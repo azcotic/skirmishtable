@@ -776,18 +776,16 @@ export const T = {
   portada: {
     version: v => `Versión ${v}`,
     sub: 'Kill Team (2024) · Reglas breves',
-    queJuegas: 'Lo que vas a jugar',
-    recomendados: 'Comandos recomendados', ultima: 'Tu última partida',
-    jugarIA: 'Jugar contra la computadora', jugarSolo: 'Jugar en este dispositivo', jugarLinea: 'Jugar con un amigo en línea',
     tu: 'Tú', computadora: 'Computadora', amigoLinea: 'Tu amigo (en línea)', amigoAqui: 'Tu amigo (aquí)', vs: 'contra',
     contra: (a, b) => `${a} contra ${b}`,
-    despliegueTurnos: 'Despliegue por turnos', despliegueAuto: 'Despliegue automático', despliegueAzar: 'Despliegue al azar',
-    cambiar: 'Cambiar', cambiarTitulo: 'Elige otros comandos, agentes, mapa y opciones',
     masOpciones: 'Más opciones',
-    continuar: 'Continuar partida', continuarDesc: 'Sigue donde la dejaste.',
+    reanudar: 'Reanudar partida', vaPor: n => `${PI[0].toUpperCase() + PI.slice(1)} ${n}`, marcador: (a, b) => `${a} a ${b} ${PV}`,
+    nueva: 'Nueva partida', nuevaDesc: 'Elige rival, mapa, comando y agentes.', nuevaReemplaza: 'La que tienes a medias se reemplaza al empezar.',
+    rapida: 'Partida rápida', rapidaUltima: 'Repite la última', rapidaRecomendada: 'Sin elegir nada',
+    seguirTutorial: 'Seguir aprendiendo', tutorialVa: (n, t) => `Llevas ${n} de ${t} lecciones.`, repasar: 'Repasa cualquier lección cuando quieras.',
+    preguntaTitulo: '¿Quieres aprender a jugar?', preguntaTexto: 'Son lecciones de un minuto, tocando la mesa. Puedes salir cuando quieras.', ensename: 'Sí, enséñame', yaSe: 'Ya sé jugar',
     amigo: 'Jugar con un amigo', amigoDesc: 'En línea con un enlace, o los dos en este dispositivo.',
-    personalizar: 'Personalizar', personalizarDesc: 'Facción, comando, agentes, equipo, mapa y misión.',
-    aprender: 'Aprender a jugar', aprenderDesc: 'Lecciones cortas: mover, cobertura, disparar y combatir.', pronto: 'Pronto',
+    aprender: 'Aprender a jugar', aprenderDesc: 'Lecciones de un minuto: tú tocas, el Sargento te guía.',
   },
   // flujo de inicio (src/ui/inicio.js, modomapa.js, facciones.js, formacion.js): modo + mapa, facción, formación, aviso
   modoMapa: {
@@ -3080,6 +3078,40 @@ export const T = {
   },
 
   // zonas de amenaza al arrastrar (threat.js)
+  // «Aprender a jugar» (src/tutorial/): un mensaje por paso, en el orden de lecciones.js
+  tutorial: {
+    titulo: 'Aprender a jugar', bloques: ['Mover y combatir', 'Los ardides', 'Disparar y cubrirse', 'La partida'],
+    progreso: (n, t) => `${n} de ${t} lecciones`, empieza: 'Empieza', superada: 'Lección superada', masPronto: 'Pronto: ardides, disparos, cobertura y tu primera partida guiada.',
+    dadosPreparados: 'Dados preparados', salir: 'Salir de la lección', repetir: 'Repetir', siguiente: n => `Siguiente: ${n}`, menu: 'Lecciones', todas: 'Ver las lecciones',
+    lecciones: {
+      paso: { nombre: 'Tu primer paso', desc: 'Elige a un agente y muévelo.', pasos: [
+        'Este es tu <b>Intercesor de Asalto</b>. Tócalo para elegirlo.',
+        'Abajo salen sus acciones. Toca <b>Mover</b>.',
+        '<b>Reposicionarse</b> es caminar: hasta 6″. Elígelo.',
+        'Toca el punto que brilla para ver la ruta.',
+        'Aún no has gastado nada. Confirma con <b>Mover</b>.'],
+        cierre: 'Elegir, ver la ruta y confirmar. Así se mueve todo en la mesa.' },
+      pa: { nombre: 'Más lejos', desc: 'Gasta tus puntos de acción y deshaz un error.', pasos: [
+        'Tiene <b>3 PA</b>: los rombos dorados. Toca ese punto, que está a más de 6″.',
+        'Se Reposiciona y <b>Corre</b> lo que falta: cuesta <b>2 PA</b>. Confirma.',
+        'Le queda 1 PA. ¿Te arrepentiste? Toca <b>Revertir</b>.'],
+        cierre: 'Cada acción cuesta PA y no se repite en el mismo turno. Si te equivocas, Revertir te lo devuelve.' },
+      carga: { nombre: '¡A la carga!', desc: 'Llega hasta un orko y trábate con él.', pasos: [
+        'Un <b>Orkorraso</b> a la vista. Elige a tu marine.',
+        '<b>Cargar</b> llega 2″ más lejos que caminar. Tócalo.',
+        'Hay que acabar pegado al enemigo. Toca junto a él.',
+        '¡Por el Emperador! Confirma la carga.'],
+        cierre: 'A 1″ o menos, los dos quedan trabados: ya puedes combatir y él no puede escapar gratis.' },
+      espada: { nombre: 'Espada en mano', desc: 'Tu primer combate cuerpo a cuerpo.', pasos: [
+        'Estás trabado con él. Toca al orko para atacarlo.',
+        'Toca <b>Combatir</b>. Los dos tiran sus dados.',
+        'Quedan los dados que acertaron. El 6 es un <b>crítico</b>: pega más. ¡Golpea!',
+        'Él gastó su dado en <b>bloquear</b> uno tuyo. Te queda otro: ¡remátalo!',
+        'Incapacitado. Toca <b>Continuar</b>.'],
+        cierre: 'Golpean por turnos y quien ataca empieza. Un buen crítico decide el combate.' },
+    },
+  },
+
   // quién podría disparar al agente donde va a terminar (src/ui/expuesto.js)
   expuesto: {
     mirando: 'Mirando quién te puede disparar…',

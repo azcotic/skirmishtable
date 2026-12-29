@@ -26,6 +26,7 @@ import { setOption } from './options.js';
 import { hostGame, net, online } from '../net/sync.js';
 import { sonar } from './sonido.js';
 import { cerrarHoja } from './sidepanel.js';
+import { state } from '../state.js';
 import { control, esDeLaIA } from './control.js';
 import { desplegarTodo, despliegueActivo, pista, setAlTerminarDespliegue } from './despliegue.js';
 import { doUndo, snapshot, tray } from './panels.js';
@@ -79,6 +80,7 @@ import * as FM from '../game/formacion.js';
 import { guardarEquipo } from '../game/equiposGuardados.js';
 import { acompanar, montarRuleta, pasoCorto } from './ruleta.js';
 import { RAPIDA, guardarUltima, leerUltima, pantallaPortada } from './portada.js';
+import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './aprender.js';
 
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
@@ -151,7 +153,7 @@ function trasConfig(s) {
 const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antiguo/.test(location.search));
 let flujo = false;
 const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "mision", "resumen"];
-const PASOS_NUEVOS = /^t(portada|modo|faccion|formacion|aviso|carga)\d?$/;
+const PASOS_NUEVOS = /^t(portada|modo|faccion|formacion|aviso|carga|aprender)\d?$/;
 const tmodo = { modo: "ia", pref: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
 const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
 const avisoUI = [{ guardar: false, nombre: "", error: "" }, { guardar: false, nombre: "", error: "" }];
@@ -161,6 +163,7 @@ const etiquetaEquipo = b => b.origen ? b.nombre : T.formacion.equipos.personaliz
 function contenidoNuevo() {
   const s = +paso.slice(-1);
   switch (paso) {
+    case "taprender": return pantallaAprender();
     case "tmodo": {
       const r = pantallaModoMapa(tmodo), H = T.herramientas;
       const herr = `<div class="tel-herr"><button class="tel-herr-b" data-a="herr:retratos" title="${H.retratosTitulo}"><span aria-hidden="true">▣</span> ${H.retratos}</button><button class="tel-herr-b" data-a="herr:puertas" title="${H.puertasTitulo}"><span aria-hidden="true">⌗</span> ${H.puertas}</button></div>`;
@@ -193,12 +196,12 @@ function renderNuevo(el) {
   if (paso === "tportada") {   // pantalla de inicio (src/ui/portada.js): su propia composición, sin cabecera de pasos
     const u = leerUltima(), e = u || eleccionRecomendada();
     el.classList.add("inicio-nuevo");
-    el.innerHTML = `<div class="tel tel-portada" data-paso="tportada">${pantallaPortada({ ...e, detalleMapa: textoPref(prefRecordada()) }, { propia: !!u, hayPartida: partidaIniciada }).cuerpo}</div>`;
+    el.innerHTML = `<div class="tel tel-portada" data-paso="tportada">${pantallaPortada({ ...e, detalleMapa: textoPref(prefRecordada()) }, { propia: !!u, partida: partidaIniciada ? { ...(ultimaEleccion || {}), tp: tray.tp, pv: tray.vp } : null, tutorial: estadoTutorial() }).cuerpo}</div>`;
     return;
   }
   const c = contenidoNuevo();
   const i = ORDEN_NUEVO.indexOf(paso.replace(/^taviso/, "tformacion"));
-  const puntos = ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
+  const puntos = i < 0 ? "" : ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
   // al repintar se conserva el desplazamiento de las zonas con scroll (panel del agente, listas de equipo y reglas)
   const ZONAS = [".fm2-panel-cont", ".fm2-lista", ".fm2-cuadricula", ".fm2-det", ".fc-lista", ".fm2-hoja"];
   const scr = ZONAS.map(z => { const e = el.querySelector(z); return e ? [e.scrollTop, e.dataset.scr] : [0]; });
@@ -240,10 +243,16 @@ function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
   switch (paso) {
     case "tportada":
+      if (a === "aprender") return ir("taprender");
+      if (a === "ensename") { yaSabe(false); const l = siguienteLeccion(); return l && lecciones.empezar(l.id) ? undefined : ir("taprender"); }
+      if (a === "ya-se") { yaSabe(true); return render(); }
       if (a === "jugar") return jugarRapido();
       if (a === "continuar-partida") return continuarPartida();
       if (a === "amigo") { prepararPersonalizar(); tmodo.modo = "linea"; return ir("tmodo"); }
       if (a === "personalizar") { prepararPersonalizar(); return ir("tmodo"); }
+      return;
+    case "taprender":
+      if (a.startsWith("leccion:")) lecciones.empezar(a.slice(8));
       return;
     case "tmodo":
       if (a.startsWith("modo:")) { tmodo.modo = a.slice(5); return render(); }
@@ -1061,6 +1070,14 @@ export function abrirInicio({ conservar = false } = {}) {
   el.hidden = false;
   render();
 }
+// Las lecciones de «Aprender»: guion.js las presta al cargar (así no hay ciclo de módulos), y al salir de una vuelve al menú de lecciones.
+// hay: si se recuperó la partida que estaba en curso
+export const lecciones = { empezar: () => false };
+export function abrirAprender(hay) {
+  partidaIniciada = !!hay;
+  abrirInicio({ conservar: true });
+  ir("taprender");
+}
 export function cerrar() {
   dejarDeMirar();
   const el = pantalla();
@@ -1095,7 +1112,7 @@ export function abrirFin() {
   sonar(ganador === null ? "ardid" : ganador === yo ? "victoria" : "derrota");
 }
 function comprobarFin() {
-  if (finMostrado || despliegueActivo() || !OPS.some(o => o.deployed !== false)) return;
+  if (state.leccion || finMostrado || despliegueActivo() || !OPS.some(o => o.deployed !== false)) return;
 
   // un bando sin agentes NO cierra la batalla al instante: sigue hasta que se pulse «Fin del PI» (controls.js), que puntúa los objetivos
   if (sinAgentes() && !sinAgentesAvisado) { sinAgentesAvisado = true; logLine(T.fin.logAniquilado); }

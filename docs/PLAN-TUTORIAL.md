@@ -1,6 +1,6 @@
 # Plan del modo «Aprender a jugar»
 
-Escrito el 29/12/2026 a pedido del usuario. Estado: **por aprobar**. Sustituye a §2.5 de `PLAN-2.0.md`.
+Escrito el 29/12/2026 a pedido del usuario. Estado: **aprobado; la 1.46 (lecciones 1 a 4) está hecha**. Para comprobarlas: `node scripts/recorrer-tutorial.mjs`. Sustituye a §2.5 de `PLAN-2.0.md`.
 
 ## Qué es
 
@@ -21,7 +21,7 @@ Reglas de diseño:
 |---|---|---|---|---|
 | | **1 · Mover y combatir** | | | |
 | 1 | Tu primer paso | Un Intercesor de Asalto solo | Lo toca, elige Mover, toca el punto marcado y confirma | Seleccionar, Reposicionarse, confirmar |
-| 2 | Tres acciones | El mismo, con un punto lejano | Se Reposiciona y Corre | PA, coste de cada acción, no se repite la misma |
+| 2 | Más lejos | El mismo, con un punto a más de 6″ | Se Reposiciona y Corre en un solo gesto, y lo Revierte | PA, coste de cada acción, deshacer un error |
 | 3 | ¡A la carga! | Un Orkorraso cerca | Carga hasta quedar pegado | Cargar (2″ más), zona de control, quedar trabado |
 | 4 | Espada en mano | Ya trabados | Combate y golpea hasta incapacitarlo | Dados de ataque, éxito, crítico, daño y heridas |
 | 5 | Golpear o bloquear | Contra el Noble, que pega fuerte | Bloquea su crítico y luego golpea | El rival también golpea, bloquear, estar lesionado |

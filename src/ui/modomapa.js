@@ -55,8 +55,7 @@ const MODOS = [['ia', 'contraIA', 'contraIADesc'], ['solo', 'solo', 'soloDesc'],
 export function pantallaModoMapa(estado) {
   const I = T.inicio, M = T.modoMapa;
   const modos = MODOS.map(([id, t, d]) =>
-    `<button class="tel-card tel-modo${estado.modo === id ? ' activa' : ''}" data-a="modo:${id}" aria-pressed="${estado.modo === id}"><b>${I[t]}</b><span>${I[d]}</span></button>`).join('') +
-    `<button class="tel-card tel-modo" disabled><b>${I.aprender}</b><span>${I.aprenderDesc}</span><i class="tel-pronto">${M.pronto}</i></button>`;
+    `<button class="tel-card tel-modo${estado.modo === id ? ' activa' : ''}" data-a="modo:${id}" aria-pressed="${estado.modo === id}"><b>${I[t]}</b><span>${I[d]}</span></button>`).join('');
   const p = prefValida(estado.pref);
   const orientaciones = ['azar', 'vertical', 'horizontal'].map(o =>
     `<button class="or-op${p.orientacion === o ? ' activa' : ''}" data-a="orient:${o}" aria-pressed="${p.orientacion === o}">${mesita(o)}<b>${o === 'azar' ? M.azar : M[o]}</b></button>`).join('');

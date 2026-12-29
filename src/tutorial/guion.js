@@ -1,0 +1,237 @@
+/**
+ * Lleva una lección (src/tutorial/lecciones.js): monta la escena, pone el velo con el hueco iluminado y el mensaje, deja tocar solo lo del
+ * paso, avanza cuando se cumple y, al salir, devuelve la partida que hubiera.
+ *
+ * Los toques se atrapan antes que nadie (fase de captura en window). Un botón permitido recibe su toque tal cual; en el mapa, tocar cerca de
+ * lo marcado llama directamente a la acción del juego con el punto exacto, así que un dedo impreciso no estropea la lección.
+ * Mientras state.leccion existe no se guarda la partida ni se graba, y no se comprueba el fin de la batalla.
+ */
+import { T } from '../i18n/es.js';
+import { state } from '../state.js';
+import { KINDS, OPS, rosterInit } from '../engine/world.js';
+import { opR, px } from '../engine/geometry.js';
+import { dadosPreparados } from '../engine/dice.js';
+import { modelosPara, plantillaDefs } from '../data/teams/index.js';
+import { svg } from '../ui/dom.js';
+import { loadMap } from '../ui/controls.js';
+import { renderAll } from '../ui/board.js';
+import { renderMinis } from '../ui/minis.js';
+import { control } from '../ui/control.js';
+import { tray } from '../ui/panels.js';
+import { clickOp, tocarDestino } from '../ui/input.js';
+import { vista as vista3D } from '../ui/vista.js';
+import { aVistaMesa, aplicarVista, vista } from '../ui/vista2d.js';
+import { emblemaDe } from '../ui/facciones.js';
+import { sonar } from '../ui/sonido.js';
+import { vibrar } from '../ui/tacto.js';
+import { cerrarHoja } from '../ui/sidepanel.js';
+import { cerrarMenu } from '../ui/menuunico.js';
+import { marcarHecha, siguienteLeccion } from '../ui/aprender.js';
+import { abrirAprender, cerrar, hayPartidaIniciada } from '../ui/inicio.js';
+import { guardarAhora, restaurarPartida } from '../ui/guardado.js';
+import { online } from '../net/sync.js';
+import { pausarRetratos2D, setPick, setTeam } from '../view3d/units.js';
+import { COMANDOS, leccion } from './lecciones.js';
+
+const QUIETO = 4500, MARGEN = 7;       // ms sin tocar hasta que sale el dedo; aire alrededor de lo iluminado
+let L = null, n = 0, desde = 0, cumplido = 0, reloj = 0, raiz = null, habia = false, cerrada = false, pintado = '';
+const q = s => raiz.querySelector(s);
+
+/* ---------- la escena ---------- */
+function montar() {
+  const clave = t => t.tipo;
+  control.ia = null;
+  Object.assign(tray, { tacticas: [null, null], flex: [null, null], equipoFaccion: [[], []], equipoUniversal: [[], []] });
+  COMANDOS.forEach((id, s) => setTeam(s, id));
+  rosterInit([0, 1].flatMap(s => {
+    const suyos = L.agentes.filter(a => (a.id[0] === 'A' ? 0 : 1) === s);
+    return plantillaDefs(s, COMANDOS[s], suyos.map(clave)).map((d, i) => [suyos[i].id, ...d.slice(1)]);
+  }));
+  loadMap(L.mapa, { desplegar: false });
+  for (const a of L.agentes) {
+    const o = OPS.find(k => k.id === a.id), { id, tipo, ...datos } = a;
+    delete o.deployed;
+    Object.assign(o, { z: 0, alive: true, ready: true, order: 'engage', used: [], ap: o.apl }, structuredClone(datos));
+  }
+  for (const s of [0, 1]) for (const [id, i] of Object.entries(modelosPara(OPS.filter(o => o.team === s), COMANDOS[s]))) setPick(s, id, i);
+  // sin PM no se ofrece ningún ardid ni Repetición de mando: solo salen en las lecciones que los enseñan
+  Object.assign(tray, { tp: 1, ini: 0, cp: L.pm || [0, 0], vp: [0, 0], ardides: [[], []] });
+  control.ia = 1;      // el rival decide solo cuando combate
+  dadosPreparados.length = 0; dadosPreparados.push(...(L.dados || []));
+  state.mode = null; state.target = null; state.drag = null; state.lastShot = null;
+  state.sel = null;
+  vista3D.aMapa2D();
+  renderMinis(); renderAll();
+  if (L.sel) clickOp(L.sel);
+  encuadrar();
+}
+function encuadrar() {
+  const c = aVistaMesa(L.vista.x, L.vista.y), alto = innerHeight > innerWidth;
+  vista.s = alto ? L.vista.s : Math.max(1, L.vista.s * .8); vista.cx = c.x; vista.cy = c.y;
+  aplicarVista();
+}
+
+/* ---------- dónde está cada cosa en la pantalla: { x, y, w, h, redondo } | null ---------- */
+function enPantalla(x, y, r) {
+  const m = svg.getScreenCTM(), v = aVistaMesa(x, y);
+  if (!m) return null;
+  const c = new DOMPoint(v.x, v.y).matrixTransform(m), R = Math.max(20, px(r) * m.a);
+  return { x: c.x - R, y: c.y - R, w: 2 * R, h: 2 * R, redondo: true };
+}
+function lugar(f) {
+  if (!f) return null;
+  if (f.op) { const o = OPS.find(k => k.id === f.op); return o && o.alive ? enPantalla(o.x, o.y, opR(o) + .25) : null; }
+  if (f.punto) return enPantalla(f.punto[0], f.punto[1], .75);
+  const e = document.querySelector(f.sel), r = e && e.getBoundingClientRect();
+  return r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+}
+
+/* ---------- el velo, el aro, el dedo y el mensaje ---------- */
+const hueco = r => {
+  const m = r.redondo ? 2 : MARGEN - 3, x = r.x - m, y = r.y - m, w = r.w + 2 * m, h = r.h + 2 * m, e = r.redondo ? w / 2 : Math.min(10, w / 2, h / 2);
+  return `M${x + e} ${y}h${w - 2 * e}a${e} ${e} 0 0 1 ${e} ${e}v${h - 2 * e}a${e} ${e} 0 0 1 ${-e} ${e}h${2 * e - w}a${e} ${e} 0 0 1 ${-e} ${-e}v${2 * e - h}a${e} ${e} 0 0 1 ${e} ${-e}z`;
+};
+function pintar() {
+  const p = L.pasos[n], f = cumplido ? null : lugar(p.foco), luces = (p.luz || []).map(lugar).filter(Boolean), W = innerWidth, H = innerHeight;
+  const firma = JSON.stringify([n, f, luces, W, H, !!cumplido]);
+  if (firma !== pintado) {
+    pintado = firma;
+    // cada luz recorta su propio agujero: van en una máscara, para que dos que se pisan no se tapen entre sí
+    q('.tu-mascara').innerHTML = `<rect width="${W}" height="${H}" fill="#fff"/>` + [f, ...luces].filter(Boolean).map(r => `<path d="${hueco(r)}" fill="#000"/>`).join('');
+    q('.tu-velo').setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const aro = q('.tu-aro');
+    aro.hidden = !f;
+    if (f) {
+      const m = f.redondo ? 5 : MARGEN;
+      Object.assign(aro.style, { left: f.x - m + 'px', top: f.y - m + 'px', width: f.w + 2 * m + 'px', height: f.h + 2 * m + 'px' });
+      aro.classList.toggle('redondo', !!f.redondo);
+      Object.assign(q('.tu-dedo').style, { left: f.x + f.w / 2 + 'px', top: f.y + f.h / 2 + 'px' });
+      colocarMensaje(f, luces);
+    }
+  }
+  q('.tu-dedo').hidden = !f || performance.now() - desde < QUIETO;
+}
+// El mensaje va arriba o abajo, donde no tape lo que hay que tocar ni lo iluminado
+function colocarMensaje(f, luces) {
+  const c = q('.tu-caja'), h = c.offsetHeight, H = innerHeight, barra = document.querySelector('.mando'), ancha = innerWidth > innerHeight;
+  const banda = document.querySelector('.pelea .pl-banda');      // en el duelo, sobre la banda del centro: las vidas quedan a la vista
+  if (banda && !ancha) { const r = banda.getBoundingClientRect(); c.style.top = r.top + r.height / 2 - h / 2 + 'px'; return; }
+  const piso = !ancha && barra && !document.body.classList.contains('en-pelea') ? barra.getBoundingClientRect().top : H - 8;
+  const pisa = y => [f, ...luces].reduce((s, r, i) => s + Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)) * (i ? 1 : 20), 0);
+  const sitios = [8, piso - h - 10, H * .5 - h / 2].filter(y => y >= 0);
+  c.style.top = sitios.reduce((a, b) => pisa(b) < pisa(a) - 4 ? b : a) + 'px';
+}
+function mensaje() {
+  const t = T.tutorial.lecciones[L.id];
+  q('.tu-txt').innerHTML = t.pasos[n];
+  q('.tu-puntos').innerHTML = L.pasos.map((_, i) => `<i class="${i < n ? 'hecho' : i === n ? 'ahora' : ''}"></i>`).join('');
+  const c = q('.tu-caja'); c.classList.remove('entra'); void c.offsetWidth; c.classList.add('entra');
+  pintado = '';
+}
+
+/* ---------- avanzar ---------- */
+const contexto = () => ({ op: id => OPS.find(o => o.id === id), sel: state.sel, blanco: state.target, drag: state.drag, tipoMov: state.moveType, hay: s => !!document.querySelector(s),
+  vidaDuelo: b => { const e = document.querySelector(`.pelea .pl-mitad.${b} header strong`); return e ? +e.textContent : 99; } });
+function latido() {
+  if (!L || cerrada) return;
+  const p = L.pasos[n];
+  if (!cumplido) {
+    let ya = false;
+    try { ya = p.hecho(contexto()); } catch (e) { /* la escena se está redibujando */ }
+    if (ya) { cumplido = performance.now(); sonar('boton'); }
+  }
+  if (cumplido && performance.now() - cumplido >= (p.pausa || 120)) {
+    cumplido = 0; desde = performance.now();
+    if (n + 1 >= L.pasos.length) return terminar();
+    n++; mensaje();
+  }
+  pintar();
+}
+function terminar() {
+  cerrada = true; marcarHecha(L.id); sonar('victoria'); vibrar([30, 40, 60]);
+  const A = T.tutorial, sig = siguienteLeccion(), t = A.lecciones[L.id];
+  raiz.classList.add('fin');
+  q('.tu-mascara').innerHTML = `<rect width="${innerWidth}" height="${innerHeight}" fill="#fff"/>`;
+  q('.tu-aro').hidden = q('.tu-dedo').hidden = true;
+  q('.tu-cierre').innerHTML = `<span class="tu-alas" aria-hidden="true"></span><i class="tu-sello" aria-hidden="true"></i><h2>${A.superada}</h2><b>${t.nombre}</b><p>${t.cierre}</p>` +
+    `<button class="tu-oro" data-tu="${sig ? 'sig' : 'menu'}">${sig ? A.siguiente(A.lecciones[sig.id].nombre) : A.todas}</button>` +
+    `<div class="tu-dos"><button data-tu="otra">${A.repetir}</button>${sig ? `<button data-tu="menu">${A.menu}</button>` : ''}</div>`;
+  q('.tu-cierre').hidden = false;
+}
+
+/* ---------- los toques ---------- */
+const dentro = (r, x, y, m = 0) => r && x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m;
+function filtrar(ev) {
+  if (!L || !ev.isTrusted) return;          // los toques que hace el propio juego (un botón pulsa a otro) pasan
+  if (ev.target.closest && ev.target.closest('.tu-toca')) return;
+  // frenar touchstart hace que el navegador no mande el clic: en el mapa se actúa al levantar el dedo (pointerup)
+  const corta = () => { ev.stopImmediatePropagation(); if (ev.cancelable) ev.preventDefault(); };
+  if (ev.type === 'keydown') { if (!['Enter', ' ', 'Tab'].includes(ev.key)) corta(); else if (ev.key !== 'Tab') { const e = foco(); if (!e || document.activeElement !== e) corta(); } return; }
+  if (cerrada || cumplido) return corta();
+  const f = L.pasos[n].foco, x = ev.clientX, y = ev.clientY;
+  if (f.sel) {
+    const e = foco();
+    if (e && !e.disabled && e.contains(ev.target)) return;
+  } else {
+    const r = lugar(f);
+    if (dentro(r, x, y, 16)) {
+      corta();
+      if (ev.type === 'pointerup') { if (f.op) clickOp(f.op); else { tocarDestino(f.punto[0], f.punto[1], 0); renderAll(); } }
+      return;
+    }
+  }
+  corta();
+  if (ev.type === 'pointerup') fallo();
+}
+const foco = () => { const f = L && L.pasos[n].foco; return f && f.sel ? document.querySelector(f.sel) : null; };
+function fallo() {      // tocó otra cosa: el aro da un salto y sale el dedo
+  const a = q('.tu-aro'); a.classList.remove('salta'); void a.offsetWidth; a.classList.add('salta');
+  vibrar(20); desde = performance.now() - QUIETO;
+}
+const EVENTOS = ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown'];
+const alCambiarTamano = () => { if (L) setTimeout(() => { if (L) { encuadrar(); pintado = ''; } }, 60); };
+
+/* ---------- empezar y salir ---------- */
+export function empezarLeccion(id) {
+  const l = leccion(id);
+  if (!l || online()) return false;
+  if (!state.leccion) {
+    habia = hayPartidaIniciada();
+    if (habia) guardarAhora();
+    for (const e of EVENTOS) window.addEventListener(e, filtrar, { capture: true, passive: false });
+    window.addEventListener('resize', alCambiarTamano);
+  }
+  L = l; n = 0; cumplido = 0; cerrada = false; desde = performance.now(); pintado = '';
+  state.leccion = l.id;
+  document.body.classList.add('en-leccion');
+  document.getElementById('pelea')?.remove(); document.body.classList.remove('en-pelea');
+  pausarRetratos2D(false); cerrarHoja(); cerrarMenu(); cerrar();
+  if (raiz) raiz.remove();
+  const jefe = KINDS['am.sargentoAsalto'], A = T.tutorial, e = emblemaDe(COMANDOS[0]);
+  raiz = document.createElement('div'); raiz.id = 'tutorial'; raiz.className = 'tuto';
+  raiz.innerHTML = `<svg class="tu-velo" aria-hidden="true"><defs><mask id="tumascara" maskUnits="userSpaceOnUse"><g class="tu-mascara"></g></mask></defs><rect width="100%" height="100%" mask="url(#tumascara)"/></svg>` +
+    `<div class="tu-aro" hidden></div><div class="tu-dedo" hidden aria-hidden="true"><svg viewBox="0 0 40 52"><path d="M14 24V7a4.5 4.5 0 0 1 9 0v13l9.500 2.400A6 6 0 0 1 37 28.500L34.500 42a7 7 0 0 1-7 6H18a8 8 0 0 1-6.500-3.300L4 34a4.200 4.200 0 0 1 6.500-5.300z"/></svg></div>` +
+    `<section class="tu-caja" role="status" aria-live="polite"><span class="tu-cara${e ? ` emb-${e}` : ''}">${jefe && jefe.imagen ? `<img src="${jefe.imagen}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>` +
+    `<div class="tu-cuerpo"><p class="tu-txt"></p><div class="tu-abajo"><span class="tu-puntos" aria-hidden="true"></span>${l.dados ? `<small>${A.dadosPreparados}</small>` : ''}</div></div>` +
+    `<span class="tu-botones tu-toca"><button data-tu="salir" aria-label="${A.salir}">✕</button><button data-tu="otra" aria-label="${A.repetir}">↺</button></span></section>` +
+    `<section class="tu-cierre tu-toca" role="dialog" aria-label="${A.superada}" hidden></section>`;
+  document.body.appendChild(raiz);
+  raiz.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-tu]');
+    if (!b) return;
+    const a = b.dataset.tu, sig = siguienteLeccion();
+    if (a === 'otra') empezarLeccion(L.id); else if (a === 'sig' && sig) empezarLeccion(sig.id); else salir();
+  });
+  montar(); mensaje();
+  clearInterval(reloj); reloj = setInterval(latido, 90); latido();
+  return true;
+}
+function salir() {
+  clearInterval(reloj);
+  for (const e of EVENTOS) window.removeEventListener(e, filtrar, { capture: true });
+  window.removeEventListener('resize', alCambiarTamano);
+  L = null; raiz.remove(); raiz = null; dadosPreparados.length = 0;
+  document.getElementById('pelea')?.remove(); document.body.classList.remove('en-pelea', 'en-leccion');
+  state.leccion = null; state.sel = state.target = state.drag = null; state.mode = null; control.ia = null;
+  abrirAprender(habia && restaurarPartida());
+}

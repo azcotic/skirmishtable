@@ -10,5 +10,6 @@ export const state = {
   suppressClick: false,
   rulerPts: [],
   mirando: false,         // se mira el mapa con la pantalla de ardides abierta: no se mueve ni se ataca (ui/mirar.js)
+  leccion: null,          // la lección de «Aprender» en curso (tutorial/guion.js): no se guarda la partida ni se graba
   replay: false,          // a replay is on the table: look, don't touch (net/replayer.js)
 };

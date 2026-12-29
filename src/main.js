@@ -11,7 +11,8 @@ import './efectos.css';            // animaciones de la mesa (src/ui/animar.js)
 import './portada.css';            // pantalla de inicio (src/ui/portada.js)
 import './hud.css';                // HUD único de la partida: franja, barra de mando, hojas (después de todo lo demás)
 import './formacion.css';          // formación, equipo y reglas del comando (src/ui/formacion.js)
-import './ficha.css';              // ficha completa del agente y pantalla de fin (después de hud.css: usa sus piezas)
+import './ficha.css';
+import './tutorial.css';              // «Aprender a jugar» y la portada
 import { vista } from './ui/vista.js';
 import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)
 import * as world from './engine/world.js';
@@ -86,6 +87,8 @@ import { colocacionMina, colocacionTormenta } from './ui/lobos.js';
 import { colocacionNodo } from './ui/canoptico.js';
 import { botonesMD, capasMD, colocacionPaso, colocacionPortal, colocacionTinieblas, iconosMD, limpiarTinieblas, marcasMD, notaDestinoMD } from './ui/mandragoras-mapa.js';
 import { notasDestino } from './ui/destino.js';
+import { empezarLeccion } from './tutorial/guion.js';
+import { lecciones } from './ui/inicio.js';
 import { accionesHooks } from './ui/acciones.js';
 import { estadosExtra } from './ui/agentesel.js';
 import { vigilarMX } from './ui/mantifex.js';
@@ -186,6 +189,7 @@ wireReplay();                   // record this game; or open a replay (#replay=)
 setAlCambiar(programarGuardado);
 restaurarPartida();
 wireMenuPartida(); wireGuardado();
+lecciones.empezar = empezarLeccion;
 wireInicio();                   // pantallas de inicio: modo, mapa, comandos, despliegue (si no hay partida en la dirección)
 // la mesa 3D es la vista por defecto, salvo durante el despliegue (se despliega en el mapa 2D)
 // al abrir la app con las pantallas de inicio: mapa 2D y nada que bajar; la partida carga la mesa 3D desde la caché

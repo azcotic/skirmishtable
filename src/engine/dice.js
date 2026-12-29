@@ -19,7 +19,9 @@
 import { WPN } from '../config.js';
 
 /* ---------- dice ---------- */
-export const d6 = () => 1 + Math.floor(Math.random()*6);
+// Los próximos D6, ya decididos: solo los usa el modo «Aprender» (src/tutorial/guion.js). Vacío, son al azar
+export const dadosPreparados = [];
+export const d6 = () => dadosPreparados.length ? dadosPreparados.shift() : 1 + Math.floor(Math.random()*6);
 
 // Cambios al arma con que se tira según el momento de la partida (p. ej. los ardides:
 // src/ui/ardides.js): f(arma, atacante, rival, "disparo" | "combate") -> arma (una copia si cambia)

@@ -1,16 +1,15 @@
 /**
- * Pantalla de inicio (docs/PLAN-2.0.md §2.1): entrar a jugar en un toque. Acción primaria «Jugar» con lo que se va a
- * jugar a la vista (los dos comandos con su emblema, el mapa y el despliegue); debajo, las secundarias: Continuar
- * partida (si hay una), Jugar con un amigo, Personalizar (el flujo completo de siempre) y Aprender (pronto).
+ * Pantalla de inicio. De arriba abajo: el tutorial (mientras esté pendiente), lo principal (Reanudar si hay una partida a medias; si no, Nueva
+ * partida) y las secundarias: Nueva partida, Partida rápida (repite la última, o la recomendada la primera vez), Jugar con un amigo y, para
+ * quien ya terminó el tutorial o dijo que sabe jugar, Aprender al final. La primera vez pregunta si quiere aprender.
  *
- * «Jugar» repite la última partida que empezaste (comandos, agentes, mapa, modo y opciones), guardada en este
- * navegador; la primera vez, dos comandos recomendados contra la computadora. Aquí solo hay marcado y la memoria de
- * la última elección: las acciones las resuelve src/ui/inicio.js (data-a="jugar" | "continuar-partida" | ...).
+ * Aquí solo hay marcado y la memoria de la última elección: las acciones las resuelve src/ui/inicio.js (data-a="personalizar" | ...).
  */
 import { T } from '../i18n/es.js';
 import { MAPS } from '../engine/world.js';
 import { comandoPorId } from '../data/teams/index.js';
 import { emblemaDe } from './facciones.js';
+import { nombreMapa } from './modomapa.js';
 import { version } from '../../package.json';   // la versión publicada: se cambia solo ahí
 
 const CLAVE = 'skirmishtable.ultima';
@@ -41,32 +40,34 @@ const bando = (id, quien) => {
     `<b>${esc(c ? c.nombre : id)}</b><small>${quien}</small></span>`;
 };
 
-// { cuerpo } de la pantalla. e: la elección que repite «Jugar»; propia: si es la última del jugador (no la recomendada);
-// hayPartida: muestra «Continuar partida»
-export function pantallaPortada(e, { propia = false, hayPartida = false } = {}) {
-  const P = T.portada, nombre = id => (comandoPorId(id) || {}).nombre || id;
-  const rival = e.modo === 'ia' ? P.computadora : e.modo === 'linea' ? P.amigoLinea : P.amigoAqui;
-  const titulo = e.modo === 'ia' ? P.jugarIA : e.modo === 'linea' ? P.jugarLinea : P.jugarSolo;
-  const detalle = [e.detalleMapa, e.despliegue === 'azar' ? P.despliegueAzar : e.despliegue === 'auto' ? P.despliegueAuto : P.despliegueTurnos].filter(Boolean).join(' · ');
-  const sec = (a, ico, t, d, extra = '') => `<button class="pt-sec" data-a="${a}"${extra}>${icono(ico)}<span class="pt-sec-t"><b>${t}</b><span>${d}</span></span>${/disabled/.test(extra) ? `<i class="pt-pronto">${P.pronto}</i>` : ''}</button>`;
+// { cuerpo } de la pantalla. e: la elección que repite «Partida rápida»; propia: si es la última del jugador (no la recomendada);
+// partida: la que está a medias ({ comando, mapa, tp, pv }) o null; tutorial: estadoTutorial() de aprender.js.
+// Lo primero es el tutorial mientras no lo termine ni diga que ya sabe jugar; lo principal, Reanudar si hay partida y, si no, Nueva partida.
+export function pantallaPortada(e, { propia = false, partida = null, tutorial = null } = {}) {
+  const P = T.portada, nombre = id => (comandoPorId(id) || {}).nombre || id, t = tutorial;
+  const rival = m => m === 'ia' ? P.computadora : m === 'linea' ? P.amigoLinea : P.amigoAqui;
+  const sec = (a, ico, titulo, d, cls = '') => `<button class="pt-sec${cls}" data-a="${a}">${icono(ico)}<span class="pt-sec-t"><b>${titulo}</b><span>${d}</span></span></button>`;
+  const principal = (a, titulo, dentro) => `<section class="pt-jugar marco"><button class="pt-boton" data-a="${a}">${dentro}<span class="pt-accion">${titulo}</span></button></section>`;
+  const con = partida && partida.comando && partida.comando.every(Boolean) ? partida : null;
+  const reanudar = partida && principal('continuar-partida', P.reanudar, !con ? '' :
+    `<span class="pt-duelo">${bando(con.comando[0], P.tu)}<span class="pt-vs" aria-hidden="true">${P.vs}</span>${bando(con.comando[1], rival(con.modo))}</span>` +
+    `<span class="pt-marca-pi">${esc([P.vaPor(con.tp), con.pv ? P.marcador(con.pv[0], con.pv[1]) : '', con.mapa && MAPS[con.mapa] ? nombreMapa(con.mapa) : ''].filter(Boolean).join(' · '))}</span>`);
+  const aprender = !t ? '' : t.pendiente
+    ? sec('aprender', 'ic-libro', t.hechas ? P.seguirTutorial : P.aprender, t.hechas ? P.tutorialVa(t.hechas, t.total) : P.aprenderDesc, ' pt-tutorial')
+    : sec('aprender', 'ic-libro', P.aprender, P.repasar);
   return {
     cuerpo: `<div class="pt">
       <div class="pt-cab"><span class="pt-emblema" aria-hidden="true"></span>
         <h1 class="pt-marca">Skirmish<b>Table</b></h1><p class="pt-sub">${P.sub}</p><p class="pt-version">${P.version(version)}</p></div>
-      <section class="pt-jugar marco" aria-label="${P.queJuegas}">
-        <p class="pt-origen">${propia ? P.ultima : P.recomendados}</p>
-        <button class="pt-boton" data-a="jugar" aria-label="${esc(`${titulo}: ${P.contra(nombre(e.comando[0]), nombre(e.comando[1]))}`)}">
-          <span class="pt-duelo">${bando(e.comando[0], P.tu)}<span class="pt-vs" aria-hidden="true">${P.vs}</span>${bando(e.comando[1], rival)}</span>
-          <span class="pt-accion">${titulo}</span>
-        </button>
-        <div class="pt-detalle"><span>${esc(detalle)}</span><button class="pt-cambiar" data-a="personalizar" title="${P.cambiarTitulo}">${P.cambiar}</button></div>
-      </section>
+      <div class="pt-principal">${t && t.pendiente ? aprender : ''}${reanudar || principal('personalizar', P.nueva, `<span class="pt-nueva">${P.nuevaDesc}</span>`)}</div>
       <nav class="pt-lista" aria-label="${P.masOpciones}">
-        ${hayPartida ? sec('continuar-partida', 'ic-mov', P.continuar, P.continuarDesc, ' data-continuar') : ''}
+        ${reanudar ? sec('personalizar', 'ic-faccion', P.nueva, P.nuevaReemplaza) : ''}
+        ${sec('jugar', 'ic-mov', P.rapida, esc(`${propia ? P.rapidaUltima : P.rapidaRecomendada}: ${P.contra(nombre(e.comando[0]), nombre(e.comando[1]))}`))}
         ${sec('amigo', 'ic-espada', P.amigo, P.amigoDesc)}
-        ${sec('personalizar', 'ic-faccion', P.personalizar, P.personalizarDesc)}
-        ${sec('aprender', 'ic-libro', P.aprender, P.aprenderDesc, ' disabled')}
+        ${t && !t.pendiente ? aprender : ''}
       </nav>
+      ${t && t.preguntar ? `<div class="pt-pregunta" role="dialog" aria-modal="true" aria-label="${P.preguntaTitulo}"><div class="marco"><i aria-hidden="true"></i><h2>${P.preguntaTitulo}</h2><p>${P.preguntaTexto}</p>
+        <button class="pt-accion" data-a="ensename">${P.ensename}</button><button class="pt-yase" data-a="ya-se">${P.yaSe}</button></div></div>` : ''}
     </div>`,
   };
 }
