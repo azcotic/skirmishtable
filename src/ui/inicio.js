@@ -1078,6 +1078,12 @@ export function abrirAprender(hay) {
   abrirInicio({ conservar: true });
   ir("taprender");
 }
+// La fase de estrategia de una lección (guion.js): solo tu pantalla de ardides
+export function abrirArdidesLeccion() {
+  ordenArdides = [0, 1]; paso = "ardidesA"; pila.length = 0; cartaAr = pestanaAr = null;
+  pantalla().hidden = false;
+  render();
+}
 export function cerrar() {
   dejarDeMirar();
   const el = pantalla();
@@ -1114,7 +1120,7 @@ export function abrirFin() {
 function comprobarFin() {
   if (state.leccion || finMostrado || despliegueActivo() || !OPS.some(o => o.deployed !== false)) return;
 
-  // un bando sin agentes NO cierra la batalla al instante: sigue hasta que se pulse «Fin del PI» (controls.js), que puntúa los objetivos
+  // un bando sin agentes NO cierra la batalla al instante: sigue hasta que se cierre el punto de inflexión (finpunto.js), que puntúa los objetivos
   if (sinAgentes() && !sinAgentesAvisado) { sinAgentesAvisado = true; logLine(T.fin.logAniquilado); }
 }
 function sinAgentes() {
@@ -1269,6 +1275,7 @@ export function wireInicio() {
   control.alFinBatalla = motivo => { puntuarKillOp(motivo === "pi"); abrirFin(); };
   control.alComprobarFin = comprobarFin;
   control.sinAgentes = sinAgentes;
+  control.finMostrado = () => finMostrado;
   // en cada punto de inflexión, la fase de estrategia (los tests la omiten: PM automáticos)
   let omitir = false;
   try { omitir = localStorage.getItem(KEY) === "omitir"; } catch (e) {}

@@ -75,6 +75,7 @@ import { escenaCombate, nombreColor } from './combate.js';
 import { options } from './options.js';
 import { abrirPelea } from './pelea.js';
 import { asentado, escenaAbierta, registrarAtaque } from './animar.js';
+import { vigilarFin } from './finpunto.js';
 import { sonar } from './sonido.js';
 import { fairNote, rollFor } from '../net/roll.js';
 import { renderMinis } from './minis.js';
@@ -244,7 +245,7 @@ export function snapshot() {
   if (undoStack.length > 40) undoStack.shift();
 }
 export function doUndo() {
-  ultimoMov = null;
+  ultimoMov = null; control.saltando = false;
   const s = undoStack.pop();
   if (!s) { hint(online() ? T.deshacer.nadaEnLinea : T.deshacer.nada); return false; }
   const o = JSON.parse(s); OPS.splice(0, OPS.length, ...o.ops); Object.assign(tray, o.tray);
@@ -1005,9 +1006,7 @@ export function renderCard() {
   comprobarAtaud();                       // Ataúd de nanoescarabajos (Círculo Canóptico)
   comprobarInicio();                 // ¿ardides al empezar la activación?
   const c = document.getElementById("opcard");
-  // todos los agentes usados: sugerir "Fin del PI" (en el marcador y en la barra de acciones)
-  const finPI = document.getElementById("endtp");
-  if (finPI) finPI.classList.toggle("sugerido", todosUsados());
+  vigilarFin();                      // ¿ya activaron todos? El punto de inflexión se cierra solo
   if (!state.sel || !state.sel.alive) { c.innerHTML = `<span class="hint">${T.ficha.vacia}</span>`; renderAcciones(); return; }
   const inj = isInjured(state.sel);
   const meleeFoes = OPS.filter(o => o.alive && o.team !== state.sel.team && enControl(state.sel, o))
@@ -1703,9 +1702,8 @@ function terminarActivacion(op) {
   if (caeFuria) control.alComprobarFin();
   const seguir = () => {
     control.alTerminarActivacion();    // contra la computadora: ¿le toca a la IA? (ia.js)
-    // ya activaron todos los agentes de ambos bandos: directo al siguiente punto de inflexión
-    if (!state.leccion && alternasObligatorias() && todosUsados())
-      setTimeout(() => { if (todosUsados()) document.getElementById("endtp")?.click(); }, 500);
+    // en línea, quien termina la última activación cierra el punto de inflexión; sin conexión lo hace finpunto.js
+    if (online() && alternasObligatorias() && todosUsados()) setTimeout(() => { if (todosUsados()) control.cerrarPunto(); }, 500);
   };
   // Desaparición sibilina y Horror reptante (Mandrágoras): antes de que se active el siguiente
   if (activacion && hayTrasActivacionMD(op)) trasActivacionMD(op).catch(e => console.error("Mandrágoras:", e)).finally(seguir);

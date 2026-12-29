@@ -1,6 +1,6 @@
 # Plan del modo «Aprender a jugar»
 
-Escrito el 29/12/2026 a pedido del usuario. Estado: **aprobado; la 1.46 (lecciones 1 a 4) está hecha**. Para comprobarlas: `node scripts/recorrer-tutorial.mjs`. Sustituye a §2.5 de `PLAN-2.0.md`.
+Escrito el 29/12/2026 a pedido del usuario. Estado: **aprobado; hechas la 1.46 (lecciones 1 a 4) y la 1.47 (5 a 11); faltan 12 a 15**. Para comprobarlas: `node scripts/recorrer-tutorial.mjs`. Sustituye a §2.5 de `PLAN-2.0.md`.
 
 ## Qué es
 

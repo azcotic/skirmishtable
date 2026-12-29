@@ -2,7 +2,7 @@
  * Lleva una lección (src/tutorial/lecciones.js): monta la escena, pone el velo con el hueco iluminado y el mensaje, deja tocar solo lo del
  * paso, avanza cuando se cumple y, al salir, devuelve la partida que hubiera.
  *
- * Los toques se atrapan antes que nadie (fase de captura en window). Un botón permitido recibe su toque tal cual; en el mapa, tocar cerca de
+ * Los toques se atrapan antes que nadie (fase de captura en window). El botón permitido se pulsa al levantar el dedo; en el mapa, tocar cerca de
  * lo marcado llama directamente a la acción del juego con el punto exacto, así que un dedo impreciso no estropea la lección.
  * Mientras state.leccion existe no se guarda la partida ni se graba, y no se comprueba el fin de la batalla.
  */
@@ -17,7 +17,7 @@ import { loadMap } from '../ui/controls.js';
 import { renderAll } from '../ui/board.js';
 import { renderMinis } from '../ui/minis.js';
 import { control } from '../ui/control.js';
-import { pasarTurno, tray } from '../ui/panels.js';
+import { doShoot, pasarTurno, refreshSight, tray } from '../ui/panels.js';
 import { clickOp, svgPoint, tocarDestino } from '../ui/input.js';
 import { alcanceActual } from '../ui/alcance.js';
 import { vista as vista3D } from '../ui/vista.js';
@@ -28,8 +28,9 @@ import { vibrar } from '../ui/tacto.js';
 import { cerrarHoja } from '../ui/sidepanel.js';
 import { cerrarMenu } from '../ui/menuunico.js';
 import { marcarHecha, siguienteLeccion } from '../ui/aprender.js';
-import { abrirAprender, cerrar, hayPartidaIniciada } from '../ui/inicio.js';
+import { abrirAprender, abrirArdidesLeccion, cerrar, hayPartidaIniciada } from '../ui/inicio.js';
 import { guardarAhora, restaurarPartida } from '../ui/guardado.js';
+import { opsState } from '../ui/ops.js';
 import { online } from '../net/sync.js';
 import { pausarRetratos2D, setPick, setTeam, teamOf } from '../view3d/units.js';
 import { COMANDOS, leccion } from './lecciones.js';
@@ -57,7 +58,8 @@ function montar() {
   }
   for (const s of [0, 1]) for (const [id, i] of Object.entries(modelosPara(OPS.filter(o => o.team === s), teamOf(s)))) setPick(s, id, i);
   // sin PM no se ofrece ningún ardid ni Repetición de mando: solo salen en las lecciones que los enseñan
-  Object.assign(tray, { tp: 1, ini: 0, cp: L.pm || [0, 0], vp: [0, 0], ardides: [[], []] });
+  Object.assign(tray, { tp: 1, ini: 0, cp: [...(L.pm || [0, 0])], vp: [0, 0], ardides: [[], []], ardidesT: [[], []], doctrina: [null, null], guerra: [[], []], guerraPI: [null, null], silencio: null });
+  opsState.mision = null;      // la misión de la partida guardada no pinta nada aquí
   control.ia = 1;      // el rival decide solo cuando combate
   dadosPreparados.length = 0; dadosPreparados.push(...(L.dados || []));
   state.mode = null; state.target = null; state.drag = null; state.lastShot = null;
@@ -154,7 +156,8 @@ function mensaje() {
 }
 
 /* ---------- avanzar ---------- */
-const contexto = () => ({ op: id => OPS.find(o => o.id === id), sel: state.sel, blanco: state.target, drag: state.drag, tipoMov: state.moveType, hay: s => !!document.querySelector(s),
+const contexto = () => ({ op: id => OPS.find(o => o.id === id), sel: state.sel, blanco: state.target, drag: state.drag, tipoMov: state.moveType, modo: state.mode,
+  dadosDuelo: b => [...document.querySelectorAll(`.pelea .pl-mitad.${b} .pl-dado`)].filter(d => !d.dataset.ido && d.dataset.tipo !== 'miss').length, hay: s => !!document.querySelector(s),
   vidaDuelo: b => { const e = document.querySelector(`.pelea .pl-mitad.${b} header strong`); return e ? +e.textContent : 99; } });
 function latido() {
   if (!L || cerrada) return;
@@ -167,9 +170,21 @@ function latido() {
   if (cumplido && performance.now() - cumplido >= (p.pausa || 120)) {
     cumplido = 0; desde = performance.now();
     if (n + 1 >= L.pasos.length) return terminar();
-    n++; if (L.pasos[n].turno) otroTurno(); mensaje();
+    n++; entrar();
   }
   pintar();
+}
+// Lo que pasa solo al empezar un paso, y su mensaje
+function entrar() {
+  const p = L.pasos[n];
+  if (p.turno) otroTurno();
+  if (p.abre === 'ardides') abrirArdidesLeccion();
+  if (p.rival) {
+    const [de, a] = p.rival.map(id => OPS.find(o => o.id === id));
+    state.sel = de; state.target = a; refreshSight(); renderAll();
+    doShoot().then(() => { if (L) { state.sel = state.target = null; renderAll(); } });
+  }
+  mensaje();
 }
 // Otro turno: los tuyos vuelven a estar apostados, con todos sus PA
 function otroTurno() {
@@ -193,6 +208,7 @@ function terminar() {
 
 /* ---------- los toques ---------- */
 const dentro = (r, x, y, m = 0) => r && x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m;
+let pulsado = -1, ultimo = 0;      // ultimo: cuándo se aceptó un toque; el segundo de un doble toque no cuenta
 function filtrar(ev) {
   if (!L || !ev.isTrusted) return;          // los toques que hace el propio juego (un botón pulsa a otro) pasan
   if (ev.target.closest && ev.target.closest('.tu-toca')) return;
@@ -201,9 +217,15 @@ function filtrar(ev) {
   if (ev.type === 'keydown') { if (!['Enter', ' ', 'Tab'].includes(ev.key)) corta(); else if (ev.key !== 'Tab') { const e = foco(); if (!e || document.activeElement !== e) corta(); } return; }
   if (cerrada || cumplido) return corta();
   const f = L.pasos[n].foco, x = ev.clientX, y = ev.clientY;
+  if (ev.type === 'pointerdown') pulsado = n;
+  if (ev.type === 'pointerup' && (pulsado !== n || performance.now() - ultimo < 450)) return corta();      // el dedo bajó en el paso anterior
+  // un botón se pulsa desde aquí al levantar el dedo: si el juego lo redibuja a mitad del toque (llega un retrato), el toque no se pierde
   if (f.sel) {
     const e = foco();
-    if (e && !e.disabled && e.contains(ev.target)) return;
+    if (e && !e.disabled) {
+      if (ev.type === 'click' && ev.detail === 0 && e.contains(ev.target)) return;      // con el teclado
+      if (ev.type === 'pointerup' && dentro(lugar(f), x, y, 4)) { corta(); ultimo = performance.now(); e.click(); latido(); return; }      // se mira ya si se cumplió: un doble toque no deshace lo hecho
+    }
   }
   if (f.zona || (L.pasos[n].tambien || {}).zona) {      // cualquier sitio del mapa al que llegue caminando
     const m = svg.contains(ev.target) || ev.target.closest('.stage');
@@ -212,7 +234,7 @@ function filtrar(ev) {
     const r = lugar(f);
     if (dentro(r, x, y, 16)) {
       corta();
-      if (ev.type === 'pointerup') { if (f.op) clickOp(f.op); else { tocarDestino(f.punto[0], f.punto[1], 0); renderAll(); } }
+      if (ev.type === 'pointerup') { ultimo = performance.now(); if (f.op) clickOp(f.op); else { tocarDestino(f.punto[0], f.punto[1], 0); renderAll(); } latido(); }
       return;
     }
   }
@@ -246,7 +268,7 @@ export function empezarLeccion(id) {
     window.addEventListener('resize', alCambiarTamano);
   }
   L = l; n = 0; cumplido = 0; cerrada = false; desde = performance.now(); pintado = '';
-  state.leccion = l.id;
+  state.leccion = l.id; state.leccionExpuesta = !!l.expuesto;
   document.body.classList.add('en-leccion');
   document.getElementById('pelea')?.remove(); document.body.classList.remove('en-pelea');
   pausarRetratos2D(false); cerrarHoja(); cerrarMenu(); cerrar();
@@ -266,7 +288,7 @@ export function empezarLeccion(id) {
     const a = b.dataset.tu, sig = siguienteLeccion();
     if (a === 'otra') empezarLeccion(L.id); else if (a === 'sig' && sig) empezarLeccion(sig.id); else salir();
   });
-  montar(); mensaje();
+  montar(); entrar();
   clearInterval(reloj); reloj = setInterval(latido, 90); latido();
   return true;
 }
@@ -276,6 +298,7 @@ function salir() {
   window.removeEventListener('resize', alCambiarTamano);
   L = null; raiz.remove(); raiz = null; dadosPreparados.length = 0;
   document.getElementById('pelea')?.remove(); document.body.classList.remove('en-pelea', 'en-leccion');
-  state.leccion = null; state.sel = state.target = state.drag = null; state.mode = null; control.ia = null;
+  document.querySelector('dialog#tirada[open]')?.close();
+  state.leccion = null; state.leccionExpuesta = false; state.sel = state.target = state.drag = null; state.mode = null; control.ia = null;
   abrirAprender(habia && restaurarPartida());
 }

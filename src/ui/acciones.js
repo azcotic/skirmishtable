@@ -2,7 +2,7 @@
  * Barra de mando (index.html #acciones): la única barra de acciones de la partida, igual en el teléfono de pie
  * (abajo, en fila), acostado y en escritorio (a la derecha, en columna); solo cambia la hoja de estilos (src/hud.css).
  *   · Con un agente tuyo seleccionado: botones cuadrados grandes con icono propio, una palabra y su costo en PA, y FIN.
- *   · Sin selección: lo mínimo, Fin del punto de inflexión (lo demás está en el menú ☰).
+ *   · Sin selección: lo mínimo, Deshacer (lo demás está en el menú ☰; el punto de inflexión se cierra solo, finpunto.js).
  *   · Un modo propio (despliegue, reacción) pone sus botones (setModoEspecial).
  *
  * No tiene lógica propia: cada botón refleja uno de la ficha del agente (panels.js) o del marcador (index.html), con su
@@ -27,10 +27,10 @@ import { ICONO } from './iconos.js';
 import { botonDisparo } from './vespid.js';
 import { barraBajoTierra } from './mantifex-mapa.js';
 
-// sin selección: [id del botón original, icono]; el primero es el FIN de la barra
-const DE_LA_PARTIDA = [["undo", "revertir"], ["endtp", "finPI"]];
+// sin selección: [id del botón original, icono]
+const DE_LA_PARTIDA = [["undo", "revertir"]];
 
-let alQuitarSeleccion = () => {};
+let alQuitarSeleccion = () => {}, atacaste = -1e9;
 // 🪽 volar (Vuelo inmaterial): input.js dice si el agente seleccionado puede y si ya lo eligió
 // movRevertible: el último movimiento del agente seleccionado si aún se puede revertir ({ tipos }) o null; revertir: lo revierte (panels.js)
 export const accionesHooks = { volarTitulo: () => null, volar: () => false, volando: () => false, porQue: () => null, porQueCorto: () => null, movRevertible: () => null, revertir: () => {},
@@ -60,15 +60,13 @@ function dePanel(id, ico, estado, extra = {}) {
     estado: src.disabled ? "atenuado" : estado, ...extra };
 }
 
-// sin selección: Fin del punto de inflexión y Deshacer
+// sin selección: Deshacer
 function deLaPartida() {
   const fuera = [];
   for (const [id, ico] of DE_LA_PARTIDA) {
     const src = document.getElementById(id);
     if (!src || src.hidden) continue;
-    const b = dePanel(id, ico, "ok");
-    if (id === "endtp") { b.corto = T.acciones.abanico.finPI; b.cls.push("fin"); }
-    fuera.push(b);
+    fuera.push(dePanel(id, ico, "ok"));
   }
   return fuera;
 }
@@ -215,6 +213,8 @@ export function wireAcciones(onQuitar) {
       if (razon) aviso(attr(razon).replace(/&lt;(\/?b)>/g, "<$1>"), false, { siempre: true, ms: 6000, clave: "explica" });
     }
     if (noDisponible) return;
+    // un doble toque en Combatir o Disparar no ataca dos veces: el ataque tarda un momento en abrir su pantalla
+    if (b.dataset.press === "fightbtn" || b.dataset.press === "shootbtn") { if (performance.now() - atacaste < 600) return; atacaste = performance.now(); }
     const src = b.dataset.press && document.getElementById(b.dataset.press);
     if (src) src.click();
   });

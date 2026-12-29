@@ -37,7 +37,7 @@
 .tu-etqs b { position: absolute; transform: translate(-50%, -50%); padding: 3px 9px; white-space: nowrap; font: 800 17px/1.1 "Big Shoulders", sans-serif; color: #fff; background: #1c50b8; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, .6); } .tu-etqs :is(.e-dos, .e-corre) { background: #7a3f9c; }
 
 /* en una lección, el HUD deja ver solo lo que ya se enseñó */
-.en-leccion :is(#hudtop, #medirbtn, #registrobtn, #menuhud, #avisos, #hint, #dadoflot, #duelo, #undoflot, .de-ex, #quitarsel, .dicedock) { visibility: hidden !important; }
+.en-leccion :is(#hudtop, #medirbtn, #registrobtn, #menuhud, #avisos, #hint, #dadoflot, #duelo, #undoflot, #quitarsel, .dicedock) { visibility: hidden !important; }
 .en-leccion .fxpantalla { visibility: visible; }
 @media (orientation: landscape) and (max-height: 500px) { .tu-caja { min-height: 66px; padding: 4px 6px 4px 10px; } .tu-cara { width: 46px; height: 46px; } .tu-txt { font-size: 18px; } .tu-alas { width: 119px; height: 28px; } .tu-cierre { gap: 3px; padding: 6px 12px; } .tu-cierre button { min-height: 44px; } .tu-cierre .tu-oro { min-height: 48px; } }
 @media (prefers-reduced-motion: reduce) { .tu-aro, .tu-dedo, .tu-caja.entra, .tu-cierre { animation: none; } }

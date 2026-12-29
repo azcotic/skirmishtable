@@ -31,6 +31,7 @@ import { mayControl, mayPlay, maySetUp, pump, requestUndo } from '../net/sync.js
 import { restartRecording } from '../net/replayer.js';
 import { equipoNuevoPI, finUltimoDeber } from './ardides.js';
 import { finBatallaMX } from './mantifex.js';
+import { pedirFin } from './finpunto.js';
 import { misionNuevoPI, puntuarFinDePI } from './ops.js';
 import { avisoFinPI, revelarSiFalta } from './misiones.js';
 import { inicioPuntoDeInflexion } from './saurios-plan.js';
@@ -150,8 +151,15 @@ async function importTTSFile(file) {
 export function wireControls() {
 
   /* ---------- tray buttons ---------- */
-  document.getElementById("endtp").onclick = async () => {
-    if (playOnly()) return;
+  document.getElementById("endtp").onclick = () => { if (!playOnly()) pedirFin(); };
+  let cerrando = false;
+  control.cerrarPunto = async () => {
+    if (cerrando || playOnly()) return;
+    cerrando = true;
+    try { await cerrarPunto(); } finally { cerrando = false; }
+  };
+  const cerrarPunto = async () => {
+    control.saltando = false;
     for (const bando of [0, 1]) await ventanaArdides('finTiroteo', { bando });   // al final de la fase de tiroteo (¡Machakazloz!)
     snapshot();
     const ganados = puntuarFinDePI(tray.tp);   // la operación crítica (y el modo sencillo) al terminar el PI

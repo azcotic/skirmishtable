@@ -14,16 +14,16 @@ export const saltandoIA = () => control.jugando && options.velocidadIA === "salt
 // Las pausas de la computadora entre un paso y otro. Al tocar «Saltar» se cortan las que estén en marcha.
 const pendientes = new Set();
 export function esperar(ms) {
-  const f = FACTOR[options.velocidadIA] ?? 1;
+  const f = Math.min(FACTOR[options.velocidadIA] ?? 1, control.saltando ? FACTOR.x2 : 1);
   if (!f) return Promise.resolve();
   return new Promise(r => { const fin = () => { clearTimeout(t); pendientes.delete(fin); r(); }, t = setTimeout(fin, ms * f); pendientes.add(fin); });
 }
 
 function botones() {
   if (!control.jugando) return null;
-  const R = T.ritmo;
+  const R = T.ritmo, actual = control.saltando && options.velocidadIA === "x1" ? "x2" : options.velocidadIA;
   return `<div class="rt-vel" role="group" aria-label="${R.titulo}">` + Object.keys(FACTOR).map(v =>
-    `<button class="accion${options.velocidadIA === v ? " active" : ""}" data-esp="${v}" aria-pressed="${options.velocidadIA === v}" title="${R.ayuda[v]}">` +
+    `<button class="accion${actual === v ? " active" : ""}" data-esp="${v}" aria-pressed="${actual === v}" title="${R.ayuda[v]}">` +
     `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[v]}"/></svg><span class="ac-txt">${R[v]}</span></button>`).join("") + `</div>`;
 }
 // alSaltar: lo que hay que terminar de golpe (la escena de combate, las fichas en camino); lo pasa ia.js

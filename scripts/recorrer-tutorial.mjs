@@ -24,7 +24,7 @@ const estado = () => p.evaluate(() => {
 });
 for (const id of ids.filter(i => !solo || i === solo)) {
   await p.locator(`[data-a="leccion:${id}"]`).tap();
-  let antes = -1, desde = Date.now();
+  let otra = false, antes = -1, desde = Date.now();
   for (;;) {
     await p.waitForTimeout(150);
     const e = await estado();
@@ -32,10 +32,12 @@ for (const id of ids.filter(i => !solo || i === solo)) {
     if (e.fin) { await p.waitForTimeout(400); await foto(`${id}-fin`); console.log(id, 'superada'); break; }
     if (e.paso !== antes && e.aro) {
       await p.waitForTimeout(350); const f = await estado(); if (!f || !f.aro || f.paso !== e.paso) continue;
-      antes = f.paso; desde = Date.now(); await foto(`${id}-${f.paso + 1}`);
+      antes = f.paso; desde = Date.now(); otra = false; await foto(`${id}-${f.paso + 1}`);
       console.log(' ', id, f.paso + 1, f.txt, f.aro.join(','), f.tapa ? '¡EL MENSAJE TAPA!' : '', f.fuera ? '¡FUERA DE PANTALLA!' : ''); if (f.tapa || f.fuera) mal++;
-      if (!f.paso) await p.touchscreen.tap(W / 2, H - 12);      // un toque donde no va: no debe pasar nada
+      if (!f.paso) { const [ax, ay, aw = 60, ah = 60] = f.aro, y = Math.abs(H * .4 - ay) > ah ? H * .4 : H * .75; await p.touchscreen.tap(Math.abs(W * .45 - ax) > aw ? W * .45 : W * .9, y); }     // un toque donde no va: no debe pasar nada
       await p.touchscreen.tap(f.aro[0], f.aro[1]);
+      if (process.argv.includes('--doble')) await p.touchscreen.tap(f.aro[0], f.aro[1]);      // un doble toque no debe estropear nada
+    } else if (e.aro && e.paso === antes && !otra && Date.now() - desde > 5000) { otra = true; console.log('  ', id, e.paso + 1, 'segundo toque'); await p.touchscreen.tap(e.aro[0], e.aro[1]);      // como haría cualquiera
     } else if (Date.now() - desde > 15000) { mal++; console.log(id, 'SE TRABÓ en el paso', e.paso + 1, JSON.stringify(e)); await foto(`${id}-trabada`); break; }
   }
   await p.locator('#tutorial [data-tu="menu"], #tutorial [data-tu="salir"]').first().evaluate(e => e.click()); await p.waitForTimeout(500);

@@ -21,7 +21,7 @@ if (typeof document !== 'undefined') {
 let ver = false, verDe = null, dicho = '';   // líneas a la vista, de qué agente, y el último sitio explicado
 
 const claveDe = d => `${d.op.id}|${d.goal[0].toFixed(2)},${d.goal[1].toFixed(2)},${d.goalZ || 0}|` + OPS.map(o => `${o.id}${o.alive ? o.ready ? 'r' : 'u' : 'x'}${o.order}${o.x.toFixed(1)},${o.y.toFixed(1)}`).join(';');
-const sirve = d => !!(d && !state.leccion && d.toque && d.active && d.valid && d.path && d.goal);
+const sirve = d => !!(d && (!state.leccion || state.leccionExpuesta) && d.toque && d.active && d.valid && d.path && d.goal);
 
 // El resultado para el movimiento a la vista: { ahora, luego }, null si aún se calcula, o undefined si no hay nada que calcular
 export function exposicionDe(d) {

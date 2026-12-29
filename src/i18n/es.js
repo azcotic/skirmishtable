@@ -213,7 +213,7 @@ export const T = {
     },
     // barra de mando (acciones.js, relevancia.js)
     abanico: {
-      mover: ['➜', 'Mover'], arma: ['⌖', 'Arma'], volver: ['✕', 'Volver'], fin: 'Fin', finPI: 'Fin PI',
+      mover: ['➜', 'Mover'], arma: ['⌖', 'Arma'], volver: ['✕', 'Volver'], fin: 'Fin', 
       moverTitulo: 'Mover: elige cómo moverte', armaTitulo: 'Cambiar de arma', volverTitulo: 'Volver a las acciones',
       revertir: ['⬅︎', 'Revertir'], revertirTitulo: n => `Revertir el movimiento (${n}): el agente vuelve a donde estaba y recupera sus PA`,
       dadoTitulo: 'Dados: abre o cierra la caja de dados del bando en juego',
@@ -244,7 +244,7 @@ export const T = {
     abrir: 'Menú', cerrar: 'Cerrar el menú', registro: 'Registro de la partida',
     ardides: 'Ardides', reglas: 'Reglas de facción', mision: 'Misión', dados: 'Dados',
     ayuda: 'Ayuda de la computadora', vista: 'Vista', partida: 'Partida', agente: 'Agente y blancos', registroCorto: 'Registro', mas: 'Puntos y partida nueva',
-    acercar: 'Acercar', alejar: 'Alejar', encuadrar: 'Encuadrar',
+    acercar: 'Acercar', alejar: 'Alejar', encuadrar: 'Encuadrar', finPunto: "Terminar el punto de inflexión",
     deshacer: 'Deshacer', descargar: 'Descargar de Steam', opciones: 'Opciones',
     dadosDe: equipo => `Dados de ${equipo}`,
     terreno: 'Terreno del mapa 2D', controles: { contraste: 'Contraste', brillo: 'Brillo', penumbra: 'Sombra de lo que no ves' }, restablecer: 'Restablecer',
@@ -344,7 +344,7 @@ export const T = {
     pm: equipo => `${PM} · ${equipo}`,
     pv: equipo => `${PV} · ${equipo}`,
     finPI: `Fin del ${PI}`,
-    finPITitulo: 'Prepara todos los agentes y pasa al siguiente punto de inflexión',
+    finPITitulo: 'Se cierra solo cuando no quedan activaciones. Aquí puedes saltarte las que faltan',
     deshacer: 'Deshacer',
     deshacerTitulo: 'Deshace la última acción confirmada',
     reiniciar: 'Reiniciar',
@@ -2509,8 +2509,17 @@ export const T = {
     noEsTuTurno: equipo => `Turno de ${equipo}: las activaciones se alternan, activa uno de sus agentes.`,
     terminaPrimero: n => `${n} está en plena activación: termínala antes de activar otro agente.`,
     siguiente: equipo => `Turno de ${equipo}: elige uno de sus agentes y actívalo. Al acabar, toca "Terminar activación".`,
-    finPI: `Todos los agentes están usados: toca "Fin del ${PI}".`,
+    finPI: `Todos los agentes están usados: termina el ${PI}.`,
     sinPA: n => `${n} no tiene más ${PA_}: toca "Terminar activación" para pasar el turno.`,
+  },
+
+  // terminar el punto de inflexión desde el menú (src/ui/finpunto.js)
+  finPunto: {
+    titulo: `¿Terminar el punto de inflexión?`, no: 'No, sigo jugando', si: n => (n === 1 ? 'Sí, saltar mi activación' : 'Sí, saltar mis activaciones'), siRapida: 'Sí, terminar',
+    contraIA: (a, b) => (a ? `Te ${a === 1 ? 'queda 1 agente' : `quedan ${a} agentes`} por activar y ${a === 1 ? 'no hará' : 'no harán'} nada más en este punto de inflexión. ` : 'No te quedan agentes por activar, pero ya no podrás reaccionar. ') +
+      (b ? `La computadora jugará ${b === 1 ? 'la activación que le queda' : `las ${b} que le quedan`} a velocidad ×2.` : 'A la computadora tampoco le quedan.'),
+    dosJugadores: n => `${n === 1 ? 'Queda 1 agente' : `Quedan ${n} agentes`} por activar entre los dos bandos: ${n === 1 ? 'perderá su activación' : 'perderán su activación'}.`,
+    log: n => `Te saltas ${n === 1 ? 'la activación que te quedaba' : `las ${n} activaciones que te quedaban`}.`, despliegue: 'Primero termina el despliegue.',
   },
 
   // la IA (src/ai/facil.js, src/ui/ia.js)
@@ -3081,7 +3090,7 @@ export const T = {
   // «Aprender a jugar» (src/tutorial/): un mensaje por paso, en el orden de lecciones.js
   tutorial: {
     titulo: 'Aprender a jugar', bloques: ['Mover y combatir', 'Los ardides', 'Disparar y cubrirse', 'La partida'],
-    progreso: (n, t) => `${n} de ${t} lecciones`, empieza: 'Empieza', superada: 'Lección superada', masPronto: 'Pronto: ardides, disparos, cobertura y tu primera partida guiada.',
+    progreso: (n, t) => `${n} de ${t} lecciones`, empieza: 'Empieza', superada: 'Lección superada', masPronto: 'Pronto: turnos, objetivos y tu primera partida guiada.',
     etiquetas: { uno: 'Camina · 1 PA', dos: 'Corre · 2 PA', camina: 'Reposicionarse 6″', corre: 'Correr 3″' },
     dadosPreparados: 'Dados preparados', salir: 'Salir de la lección', repetir: 'Repetir', siguiente: n => `Siguiente: ${n}`, menu: 'Lecciones', todas: 'Ver las lecciones',
     lecciones: {
@@ -3118,6 +3127,68 @@ export const T = {
         'Él gastó su dado en <b>bloquear</b> uno tuyo. Te queda otro: ¡remátalo!',
         'Incapacitado. Toca <b>Continuar</b>.'],
         cierre: 'Golpean por turnos y quien ataca empieza. Un buen crítico decide el combate.' },
+      bloquear: { nombre: 'Golpear o bloquear', desc: 'A veces hay que parar el golpe.', pasos: [
+        'Este es un <b>Noble</b>, y a tu marine le quedan 6 heridas. Tócalo.',
+        'Cuidado: pega fuerte. Toca <b>Combatir</b>.',
+        '¡Sacó un crítico de 6! Si golpea, caes. <b>Bloquéalo</b> con el tuyo.',
+        'Sin dados, ya no puede hacerte nada. ¡Ahora sí, golpea!',
+        '¡Otra vez! Remátalo.',
+        'Ni un rasguño. Toca <b>Continuar</b>.'],
+        cierre: 'Un crítico solo se para con otro crítico; uno normal, con cualquiera. Mira sus dados antes de golpear.' },
+      doctrina: { nombre: 'Tu primer ardid', desc: 'Un ardid estratégico antes de pelear.', pasos: [
+        'Cada punto de inflexión empieza eligiendo ardides. Este cuesta <b>1 PM</b>. ¡Úsalo!',
+        'Hay tres doctrinas. Vas a pelear de cerca: elige <b>Asalto</b>.',
+        'Dura todo el punto de inflexión y vale para todos. Sigue.',
+        '¡A la mesa! Elige a tu marine.',
+        'Toca al orko.',
+        'Toca <b>Combatir</b>.',
+        'Aquí está tu ardid: <b>repites un dado</b> que falló. Tócalo.',
+        '¡Un crítico más! Golpea.',
+        'Remátalo.',
+        'Bien jugado. Toca <b>Continuar</b>.'],
+        cierre: 'Los ardides estratégicos se eligen al empezar y duran todo el punto de inflexión.' },
+      choque: { nombre: 'En el momento justo', desc: 'Un ardid de tiroteo durante la carga.', pasos: [
+        'Un orko sano y te queda <b>1 PM</b>. Toca <b>Cargar</b>.',
+        'Junto a él.',
+        'Confirma la carga.',
+        'Ahora, tócalo.',
+        'Toca <b>Combatir</b>.',
+        'El juego te avisa: <b>Asalto de choque</b> solo vale si acabas de cargar. ¡Actívalo!',
+        'Tu primer golpe hace 1 más y le <b>quita un dado</b>. ¡Golpea!',
+        'Remátalo.',
+        'Toca <b>Continuar</b>.'],
+        cierre: 'Los ardides de tiroteo se usan en el momento. El juego te los ofrece: gasta los PM donde decidan algo.' },
+      fuego: { nombre: 'Fuego a discreción', desc: 'Apunta, dispara y vuelve a disparar.', pasos: [
+        'Este marine lleva <b>rifle bólter</b>. Elígelo.',
+        'Toca <b>Apuntar</b> para ver a quién puede disparar.',
+        'Lo ve sin nada en medio: es un <b>blanco válido</b>. Tócalo.',
+        '¡<b>Disparar</b>!',
+        'Tú atacas y él se defiende: cada salvación le quita un impacto. Continúa.',
+        'Sigue en pie, pero un marine puede disparar <b>dos veces</b>. ¡Otra vez!',
+        'Toca <b>Continuar</b>.'],
+        cierre: 'Apuntar, elegir y disparar. Cada disparo cuesta 1 PA, y estando trabado no puedes disparar.' },
+      cubrirse: { nombre: 'Que no te vean', desc: 'Dónde esconderse de verdad.', pasos: [
+        'Dos orkos con <b>dakkatralladora</b>. Primero, cambia tu orden a <b>Ocultarse</b>.',
+        'Este sitio está pegado al muro. ¿Estarás a salvo? Tócalo.',
+        '¡Te disparan los dos! Toca el aviso para ver por qué.',
+        'Desde ahí te ven de lado. El muro va <b>entre tú y ellos</b>. Toca detrás.',
+        '<b>Nadie te puede disparar ahí.</b> Muévete.'],
+        cierre: 'Ocultarse no basta: el muro tiene que quedar entre los dos. Lee el aviso antes de confirmar.' },
+      angulo: { nombre: 'Busca el ángulo', desc: 'Saca a un orko de su escondite.', pasos: [
+        'Ahora el escondido es él. Intenta <b>Apuntar</b>.',
+        'El muro lo tapa. Rodéalo: toca este punto.',
+        'Confirma con <b>Mover</b>.',
+        'Desde aquí ya lo ves. <b>Apunta</b>.',
+        'El muro ya no está entre los dos. ¡Tócalo!',
+        '¡Fuego!',
+        'Cazado. Toca <b>Continuar</b>.'],
+        cierre: 'Abrirte hacia un lado le quita la cobertura. El rival te hará lo mismo: cuenta con eso al esconderte.' },
+      aguantar: { nombre: 'Salvar el pellejo', desc: 'Defenderte también es cosa tuya.', pasos: [
+        'Te va a tocar aguantar, con <b>2 PM</b>. Toca a tu marine.',
+        '¡Te dispara! Con <b>Repetición de mando</b> (1 PM) repites un dado. Toca el 1.',
+        '¡Salvado! Y <b>Fisiología transhumana</b> hace crítica una salvación. Actívala.',
+        'De tres impactos, solo entró uno. Toca <b>Continuar</b>.'],
+        cierre: 'Guarda algún PM para defenderte: una buena salvación vale tanto como un buen disparo.' },
     },
   },
 

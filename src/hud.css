@@ -521,3 +521,5 @@ body.decidiendo .mando > * { visibility: hidden; }
   .acciones.especial:has(.re-lista) { flex-direction: column; }
   .re-lista { grid-template-columns: minmax(0, 1fr); max-height: none; } .re-botones { width: auto; }
 }
+.menupanel .mu-dos [data-fin] { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.menupanel [data-fin] svg { flex: none; width: 20px; height: 20px; }
