@@ -12,13 +12,19 @@ import { KINDS, OPS, rosterInit } from '../engine/world.js';
 import { opR, px } from '../engine/geometry.js';
 import { dadosPreparados } from '../engine/dice.js';
 import { modelosPara, plantillaDefs } from '../data/teams/index.js';
+import { nuevoMarcador } from '../game/marcadores.js';
+import { repartirGranadas } from '../game/granadas.js';
+import { bajar } from '../game/mantifex.js';
+import { cancelarToque } from '../ui/canoptico.js';
+import { prepararMX } from '../ui/mantifex.js';
+import { tocarColocacion } from '../ui/colocar.js';
 import { lienzo, svg } from '../ui/dom.js';
 import { loadMap } from '../ui/controls.js';
 import { renderAll } from '../ui/board.js';
 import { renderMinis } from '../ui/minis.js';
 import { control } from '../ui/control.js';
 import { doShoot, pasarTurno, refreshSight, tray } from '../ui/panels.js';
-import { clickOp, svgPoint, tocarDestino } from '../ui/input.js';
+import { clickOp, moverA, svgPoint, tocarDestino } from '../ui/input.js';
 import { alcanceActual } from '../ui/alcance.js';
 import { vista as vista3D } from '../ui/vista.js';
 import { aVistaMesa, aplicarVista, vista } from '../ui/vista2d.js';
@@ -42,23 +48,33 @@ const q = s => raiz.querySelector(s);
 /* ---------- la escena ---------- */
 function montar() {
   zona = null;
-  const clave = t => t.tipo;
+  const clave = t => t.tipo, COM = L.comandos || COMANDOS;
   control.ia = null;
   Object.assign(tray, { tacticas: [null, null], flex: [null, null], equipoFaccion: [[], []], equipoUniversal: [[], []] });
-  COMANDOS.forEach((id, s) => setTeam(s, id));
+  COM.forEach((id, s) => setTeam(s, id));
   rosterInit([0, 1].flatMap(s => {
     const suyos = L.agentes.filter(a => (a.id[0] === 'A' ? 0 : 1) === s);
-    return plantillaDefs(s, COMANDOS[s], suyos.map(clave)).map((d, i) => [suyos[i].id, ...d.slice(1)]);
+    return plantillaDefs(s, COM[s], suyos.map(clave)).map((d, i) => [suyos[i].id, ...d.slice(1)]);
   }));
   loadMap(L.mapa, { desplegar: false });
   for (const a of L.agentes) {
-    const o = OPS.find(k => k.id === a.id), { id, tipo, ...datos } = a;
+    const o = OPS.find(k => k.id === a.id), { id, tipo, bajo, ...datos } = a;
     delete o.deployed;
     Object.assign(o, { z: 0, alive: true, ready: true, order: 'engage', used: [], ap: o.apl }, structuredClone(datos));
+    if (bajo) { o.order = 'conceal'; bajar(o); }
   }
   for (const s of [0, 1]) for (const [id, i] of Object.entries(modelosPara(OPS.filter(o => o.team === s), teamOf(s)))) setPick(s, id, i);
   // sin PM no se ofrece ningún ardid ni Repetición de mando: solo salen en las lecciones que los enseñan
   Object.assign(tray, { tp: 1, ini: 0, cp: [...(L.pm || [0, 0])], vp: [0, 0], ardides: [[], []], ardidesT: [[], []], doctrina: [null, null], guerra: [[], []], guerraPI: [null, null], silencio: null });
+  const eq = L.equipo || {};
+  tray.equipoUniversal[0] = eq.universal || []; tray.equipoFaccion[0] = eq.faccion || [];
+  repartirGranadas(OPS, tray.equipoUniversal, [eq.granadas, null], tray.equipoFaccion);
+  tray.depositoTP = [null, null]; tray.kachivache = [{}, {}];
+  prepararMX();
+  for (const k of ['cambiafases', 'nodosMovidos', 'manipulador', 'manipuladorUsado', 'reanimarTP', 'escabullirseTP', 'nodosDespiertos']) delete tray[k];
+  tray.tunelTP = [L.tunelHecho ? 1 : null, null];
+  tray.marcadores = (L.tunel || []).map(([x, y], k) => nuevoMarcador('tunel', x, y, { equipo: 0, datos: { n: k } }, []));
+  (L.objetos || []).forEach(([tipo, x, y, rot = 0]) => tray.marcadores.push(nuevoMarcador(tipo, x, y, { equipo: 0, rot }, tray.marcadores)));
   opsState.mision = null;      // la misión de la partida guardada no pinta nada aquí
   control.ia = 1;      // el rival decide solo cuando combate
   dadosPreparados.length = 0; dadosPreparados.push(...(L.dados || []));
@@ -83,11 +99,26 @@ function enPantalla(x, y, r) {
   const c = new DOMPoint(v.x, v.y).matrixTransform(m), R = Math.max(20, px(r) * m.a);
   return { x: c.x - R, y: c.y - R, w: 2 * R, h: 2 * R, redondo: true };
 }
+// un botón que quedó escondido en la barra (se desliza): se trae a la vista
+function destapar(e) {
+  const c = e && e.closest('.ac-carril');
+  if (!c) {      // en una tarjeta más alta que la pantalla
+    const r = e && e.getBoundingClientRect();
+    if (r && r.height && (r.bottom > innerHeight - 2 || r.top < 0)) e.scrollIntoView({ block: 'end' });
+    return;
+  }
+  const a = c.getBoundingClientRect(), b = e.getBoundingClientRect();
+  if (b.right > a.right + 1) c.scrollLeft += b.right - a.right + 8; else if (b.left < a.left - 1) c.scrollLeft -= a.left - b.left + 8;
+  if (b.bottom > a.bottom + 1) c.scrollTop += b.bottom - a.bottom + 8; else if (b.top < a.top - 1) c.scrollTop -= a.top - b.top + 8;
+}
+const tirando = f => !!f.sel && f.sel.includes('.ec-seguir') && (!escenaDesde || performance.now() - escenaDesde < 1200);
 function lugar(f) {
-  if (!f || f.zona) return null;
+  if (!f || f.zona || tirando(f)) return null;
   if (f.op) { const o = OPS.find(k => k.id === f.op); return o && o.alive ? enPantalla(o.x, o.y, opR(o) + .25) : null; }
   if (f.punto) return enPantalla(f.punto[0], f.punto[1], .75);
-  const e = document.querySelector(f.sel), r = e && e.getBoundingClientRect();
+  const e = document.querySelector(f.sel);
+  destapar(e);
+  const r = e && e.getBoundingClientRect();
   return r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
 }
 
@@ -120,8 +151,8 @@ function pintar() {
     const aro = q('.tu-aro');
     aro.hidden = !f;
     if (f) {
-      const m = f.redondo ? 5 : MARGEN;
-      Object.assign(aro.style, { left: f.x - m + 'px', top: f.y - m + 'px', width: f.w + 2 * m + 'px', height: f.h + 2 * m + 'px' });
+      const m = f.redondo ? 5 : MARGEN, x0 = Math.max(1, f.x - m), y0 = Math.max(1, f.y - m);      // sin salirse de la pantalla
+      Object.assign(aro.style, { left: x0 + 'px', top: y0 + 'px', width: Math.min(W - 1, f.x + f.w + m) - x0 + 'px', height: Math.min(H - 1, f.y + f.h + m) - y0 + 'px' });
       aro.classList.toggle('redondo', !!f.redondo);
       Object.assign(q('.tu-dedo').style, { left: f.x + f.w / 2 + 'px', top: f.y + f.h / 2 + 'px' });
       colocarMensaje(f, luces);
@@ -156,12 +187,14 @@ function mensaje() {
 }
 
 /* ---------- avanzar ---------- */
-const contexto = () => ({ op: id => OPS.find(o => o.id === id), sel: state.sel, blanco: state.target, drag: state.drag, tipoMov: state.moveType, modo: state.mode,
+const contexto = () => ({ op: id => OPS.find(o => o.id === id), sel: state.sel, blanco: state.target, drag: state.drag, tipoMov: state.moveType, modo: state.mode, propuesta: state.propuesta, vioEscena,
   dadosDuelo: b => [...document.querySelectorAll(`.pelea .pl-mitad.${b} .pl-dado`)].filter(d => !d.dataset.ido && d.dataset.tipo !== 'miss').length, hay: s => !!document.querySelector(s),
   vidaDuelo: b => { const e = document.querySelector(`.pelea .pl-mitad.${b} header strong`); return e ? +e.textContent : 99; } });
 function latido() {
   if (!L || cerrada) return;
   const p = L.pasos[n];
+  if (!document.body.classList.contains('en-combate')) escenaDesde = 0;
+  else { vioEscena = true; escenaDesde = escenaDesde || performance.now(); }
   if (!cumplido) {
     let ya = false;
     try { ya = p.hecho(contexto()); } catch (e) { /* la escena se está redibujando */ }
@@ -177,12 +210,14 @@ function latido() {
 // Lo que pasa solo al empezar un paso, y su mensaje
 function entrar() {
   const p = L.pasos[n];
+  vioEscena = false;
   if (p.turno) otroTurno();
+  if (p.mueve) { const [id, x, y] = p.mueve; state.target = null; moverA(OPS.find(o => o.id === id), x, y, 'reposition', 0); if (state.sel && state.sel.id === id) state.sel = null; renderAll(); }
   if (p.abre === 'ardides') abrirArdidesLeccion();
   if (p.rival) {
     const [de, a] = p.rival.map(id => OPS.find(o => o.id === id));
     state.sel = de; state.target = a; refreshSight(); renderAll();
-    doShoot().then(() => { if (L) { state.sel = state.target = null; renderAll(); } });
+    doShoot().then(() => { if (!L) return; Object.assign(de, { ready: false, used: [], ap: de.apl }); pasarTurno(1); state.sel = state.target = null; renderAll(); });      // y termina su activación: te toca
   }
   mensaje();
 }
@@ -208,6 +243,8 @@ function terminar() {
 
 /* ---------- los toques ---------- */
 const dentro = (r, x, y, m = 0) => r && x >= r.x - m && x <= r.x + r.w + m && y >= r.y - m && y <= r.y + r.h + m;
+let escenaDesde = 0;        // desde cuándo está abierta: «Continuar» no se ofrece hasta que caen los dados
+let vioEscena = false;      // ¿salió ya una escena de disparo en este paso?
 let pulsado = -1, ultimo = 0;      // ultimo: cuándo se aceptó un toque; el segundo de un doble toque no cuenta
 function filtrar(ev) {
   if (!L || !ev.isTrusted) return;          // los toques que hace el propio juego (un botón pulsa a otro) pasan
@@ -234,7 +271,7 @@ function filtrar(ev) {
     const r = lugar(f);
     if (dentro(r, x, y, 16)) {
       corta();
-      if (ev.type === 'pointerup') { ultimo = performance.now(); if (f.op) clickOp(f.op); else { tocarDestino(f.punto[0], f.punto[1], 0); renderAll(); } latido(); }
+      if (ev.type === 'pointerup') { ultimo = performance.now(); if (f.op) clickOp(f.op); else { if (!tocarColocacion(...f.punto)) tocarDestino(f.punto[0], f.punto[1], 0); renderAll(); } latido(); }
       return;
     }
   }
@@ -249,7 +286,7 @@ function tocarZona(ev) {
   if (!d || !d.valid || !d.path || d.partial || d.clamped || d.total > d.primAllow + 1e-9) { state.drag = antes; fallo(); }
   renderAll();
 }
-const foco = () => { const f = L && L.pasos[n].foco; return f && f.sel ? document.querySelector(f.sel) : null; };
+const foco = () => { const f = L && L.pasos[n].foco; return f && f.sel && !tirando(f) ? document.querySelector(f.sel) : null; };
 function fallo() {      // tocó otra cosa: el aro da un salto y sale el dedo
   const a = q('.tu-aro'); a.classList.remove('salta'); void a.offsetWidth; a.classList.add('salta');
   vibrar(20); desde = performance.now() - QUIETO;
@@ -273,7 +310,7 @@ export function empezarLeccion(id) {
   document.getElementById('pelea')?.remove(); document.body.classList.remove('en-pelea');
   pausarRetratos2D(false); cerrarHoja(); cerrarMenu(); cerrar();
   if (raiz) raiz.remove();
-  const jefe = KINDS['am.sargentoAsalto'], A = T.tutorial, e = emblemaDe(COMANDOS[0]);
+  const jefe = KINDS[l.guia === undefined ? 'am.sargentoAsalto' : l.guia], A = T.tutorial, e = emblemaDe((l.comandos || COMANDOS)[0]);
   raiz = document.createElement('div'); raiz.id = 'tutorial'; raiz.className = 'tuto';
   raiz.innerHTML = `<svg class="tu-velo" aria-hidden="true"><defs><mask id="tumascara" maskUnits="userSpaceOnUse"><g class="tu-mascara"></g></mask></defs><rect width="100%" height="100%" mask="url(#tumascara)"/><g class="tu-zonas"></g></svg><div class="tu-etqs" aria-hidden="true"></div>` +
     `<div class="tu-aro" hidden></div><div class="tu-dedo" hidden aria-hidden="true"><svg viewBox="0 0 40 52"><path d="M14 24V7a4.5 4.5 0 0 1 9 0v13l9.500 2.400A6 6 0 0 1 37 28.500L34.500 42a7 7 0 0 1-7 6H18a8 8 0 0 1-6.500-3.300L4 34a4.200 4.200 0 0 1 6.500-5.300z"/></svg></div>` +
@@ -298,6 +335,7 @@ function salir() {
   window.removeEventListener('resize', alCambiarTamano);
   L = null; raiz.remove(); raiz = null; dadosPreparados.length = 0;
   document.getElementById('pelea')?.remove(); document.body.classList.remove('en-pelea', 'en-leccion');
+  cancelarToque();
   document.querySelector('dialog#tirada[open]')?.close();
   state.leccion = null; state.leccionExpuesta = false; state.sel = state.target = state.drag = null; state.mode = null; control.ia = null;
   abrirAprender(habia && restaurarPartida());

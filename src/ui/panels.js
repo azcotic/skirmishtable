@@ -1565,7 +1565,7 @@ async function usarUnica(op, id) {
     if (why) hint(why);
     return;
   }
-  if (UNICAS[id].apoyo) {        // Apoyo (Orkomandos): +1 LPA hasta el final de su siguiente activación
+  if (UNICAS[id].apoyo && !UNICAS[id].canoptico) {        // Apoyo (Orkomandos): +1 LPA hasta el final de su siguiente activación
     const ok = darApoyo(t, noParezActivo(t) || lpaBloqueado(t));   // Inhibidores de comunicaciones (Garra Némesis)
     gastar();
     logLine(T.unicas.log[id](op.name, t.name) + (ok ? "" : T.kommandos.apoyoNada));

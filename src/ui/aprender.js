@@ -14,8 +14,8 @@ export const yaSabe = v => { const s = leer(); s.sabe = v; guardar(s); };
 export const siguienteLeccion = () => { const h = leer().hechas; return LECCIONES.find(l => !h.includes(l.id)) || null; };
 // { pendiente: va de primero en el menú; preguntar: es la primera vez que entra; hechas, total }
 export function estadoTutorial() {
-  const s = leer(), hechas = LECCIONES.filter(l => s.hechas.includes(l.id)).length;
-  return { pendiente: !s.sabe && hechas < LECCIONES.length, preguntar: !s.visto, hechas, total: LECCIONES.length };
+  const s = leer(), base = LECCIONES.filter(l => !l.avanzada), hechas = base.filter(l => s.hechas.includes(l.id)).length;
+  return { pendiente: !s.sabe && hechas < base.length, preguntar: !s.visto, hechas, total: base.length };      // las avanzadas son aparte: no lo dejan a medias
 }
 
 export function pantallaAprender() {

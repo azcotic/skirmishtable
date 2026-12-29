@@ -9,7 +9,7 @@
  * las armas del equipo de facción no aprovechan el depósito.
  */
 import { puntoEnControl } from '../engine/control.js';
-import { ajustesArma, ajustesSalvacion } from '../engine/dice.js';
+import { ajustesArma, ajustesSalvacion, d6 } from '../engine/dice.js';
 import { danarAgente } from '../engine/efectos.js';
 import { OPS } from '../engine/world.js';
 import { RULES } from '../rules/index.js';
@@ -33,7 +33,7 @@ const controla = (op, tipo) => !!op && mios(tipo, op.team).some(m => alLado(op, 
 export function pisarMina(op, ruta) {
   for (let m; op.alive && (m = minaPisada(op, ruta, tray.marcadores));) {
     tray.marcadores = tray.marcadores.filter(x => x !== m);
-    const d = 1 + Math.floor(Math.random() * 3), dano = d + 3;
+    const d = Math.ceil(d6() / 2), dano = d + 3;
     danarAgente(op, dano, () => 1 + Math.floor(Math.random() * 6));
     const txt = O().minaLog(op.name, d, dano) + (op.alive ? "" : T.heridas.incapacitado);
     logLine(txt, true); vibrar([60, 40, 120]); renderAll();

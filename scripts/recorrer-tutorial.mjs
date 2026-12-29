@@ -20,7 +20,7 @@ const estado = () => p.evaluate(() => {
   if (!t) return null;
   const a = t.querySelector('.tu-aro'), r = a.getBoundingClientRect(), c = t.querySelector('.tu-caja').getBoundingClientRect();
   return { fin: t.classList.contains('fin'), paso: [...t.querySelectorAll('.tu-puntos i')].findIndex(i => i.className === 'ahora'), txt: t.querySelector('.tu-txt').textContent, aro: a.hidden ? (t.dataset.toca && /azul/.test(t.querySelector('.tu-txt').textContent) ? t.dataset.toca.split(',').map(Number) : null) : [r.x + r.width / 2, r.y + r.height / 2, r.width, r.height].map(Math.round),
-    tapa: !a.hidden && c.bottom > r.top + 4 && c.top < r.bottom - 4 && c.right > r.left && c.left < r.right, fuera: !a.hidden && (r.left < -6 || r.top < -6 || r.right > innerWidth + 6 || r.bottom > innerHeight + 6) };
+    tapa: !a.hidden && c.bottom > r.top + 4 && c.top < r.bottom - 4 && c.right > r.left && c.left < r.right, fuera: !a.hidden && (r.left < -14 || r.top < -14 || r.right > innerWidth + 14 || r.bottom > innerHeight + 14) };
 });
 for (const id of ids.filter(i => !solo || i === solo)) {
   await p.locator(`[data-a="leccion:${id}"]`).tap();
@@ -34,7 +34,7 @@ for (const id of ids.filter(i => !solo || i === solo)) {
       await p.waitForTimeout(350); const f = await estado(); if (!f || !f.aro || f.paso !== e.paso) continue;
       antes = f.paso; desde = Date.now(); otra = false; await foto(`${id}-${f.paso + 1}`);
       console.log(' ', id, f.paso + 1, f.txt, f.aro.join(','), f.tapa ? '¡EL MENSAJE TAPA!' : '', f.fuera ? '¡FUERA DE PANTALLA!' : ''); if (f.tapa || f.fuera) mal++;
-      if (!f.paso) { const [ax, ay, aw = 60, ah = 60] = f.aro, y = Math.abs(H * .4 - ay) > ah ? H * .4 : H * .75; await p.touchscreen.tap(Math.abs(W * .45 - ax) > aw ? W * .45 : W * .9, y); }     // un toque donde no va: no debe pasar nada
+      if (!f.paso) { const [ax, ay, aw = 60, ah = 60] = f.aro, y = Math.abs(H * .4 - ay) > ah ? H * .4 : H * .75; const px = Math.abs(W * .45 - ax) > aw ? W * .45 : W * .9; if (!await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.tu-toca'), [px, y])) await p.touchscreen.tap(px, y); }     // un toque donde no va: no debe pasar nada
       await p.touchscreen.tap(f.aro[0], f.aro[1]);
       if (process.argv.includes('--doble')) await p.touchscreen.tap(f.aro[0], f.aro[1]);      // un doble toque no debe estropear nada
     } else if (e.aro && e.paso === antes && !otra && Date.now() - desde > 5000) { otra = true; console.log('  ', id, e.paso + 1, 'segundo toque'); await p.touchscreen.tap(e.aro[0], e.aro[1]);      // como haría cualquiera

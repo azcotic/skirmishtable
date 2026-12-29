@@ -50,11 +50,12 @@ export function relevancia(e) {
   if (!oculto && L.charge && estadoLegal(L.charge)) hay.cargar = estadoLegal(L.charge);
   // Apuntar: solo si puede disparar (no oculto, salvo con un arma Silenciosa; con arma de distancia, sin enemigo en su zona de control salvo que una regla
   // lo permita: `disparaTrabado`, Ataque contundente del Portalacras con su Disparar libre pendiente)
-  const puedeApuntar = (!e.oculto || !!e.silenciosa) && (!e.trabado || !!e.disparaTrabado) && e.armaDistancia;
+  // `autoBlanco` (Explosiva* del Garrapato Bomba): no se elige blanco y también vale trabado
+  const puedeApuntar = e.autoBlanco || (!e.oculto || !!e.silenciosa) && (!e.trabado || !!e.disparaTrabado) && e.armaDistancia;
   // Un solo botón a la vez: sin blanco, Apuntar; con blanco, Disparar en su lugar (tocar a otro enemigo cambia el blanco)
-  if (puedeApuntar && !e.conBlanco) hay.apuntar = estadoLegal(L.shoot) || "atenuado";
+  if (puedeApuntar && !e.conBlanco && !e.autoBlanco) hay.apuntar = estadoLegal(L.shoot) || "atenuado";
   // Disparar (confirmar): solo con un blanco elegido
-  if (puedeApuntar && e.conBlanco) hay.disparar = estadoLegal(L.shoot) || "atenuado";
+  if (puedeApuntar && (e.conBlanco || e.autoBlanco)) hay.disparar = estadoLegal(L.shoot) || "atenuado";
   // Combatir: hay un enemigo al alcance. La orden de ocultarse no lo impide (solo Disparar y Cargar)
   if ((e.trabado || e.enPuerta) && L.fight) hay.combatir = estadoLegal(L.fight) || "atenuado";
   if (e.orden) hay.orden = e.orden.fija ? "atenuado" : "ok";

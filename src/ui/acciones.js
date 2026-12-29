@@ -13,7 +13,7 @@ import { T } from '../i18n/es.js';
 import { WPN } from '../config.js';
 import { OPS } from '../engine/world.js';
 import { RULES } from '../rules/index.js';
-import { accionesLegales, armaParaDisparar, cargarOculto, costeAccion, enZonaDeControl, puede } from '../game/acciones.js';
+import { accionesLegales, armaParaDisparar, cargarOculto, costeAccion, esAutoBlanco, enZonaDeControl, puede } from '../game/acciones.js';
 import { peleaEnPuerta } from '../game/puertas.js';
 import { aviso } from './dom.js';
 import { renderHabilidades, alternarHabilidades, activables } from './habilidades.js';
@@ -85,7 +85,7 @@ function delAgente(s) {
   const ord = RULES.orders && ordSrc ? { fija: ordSrc.classList.contains("fijada") } : null;
   const enMano = s.weapons.filter(k => WPN[k] && !WPN[k].rules.includes("Skytorch*"));   // la antorcha celeste solo sale con su acción
   const r = relevancia({
-    listo: !!s.ready, oculto: !!ord && s.order === "conceal", silenciosa: !!arma, ocultoPuede: cargarOculto.some(f => f(s)), trabado: enZonaDeControl(s, OPS).length > 0, enPuerta: peleaEnPuerta(s, OPS).ok, disparaTrabado: !!(s.contundente && s.gratisDisparar), legal,
+    listo: !!s.ready, oculto: !!ord && s.order === "conceal", silenciosa: !!arma, ocultoPuede: cargarOculto.some(f => f(s)), trabado: enZonaDeControl(s, OPS).length > 0, enPuerta: peleaEnPuerta(s, OPS).ok, disparaTrabado: !!(s.contundente && s.gratisDisparar), autoBlanco: esAutoBlanco(s), legal,
     armaDistancia: !s.bajoTierra && s.weapons.some(k => WPN[k] && WPN[k].type === "R"), apuntando: state.mode === "target", conBlanco: !!state.target && !cambia,
     nArmas: s.bajoTierra ? 0 : enMano.length, habilidades: activables().length, objetos: 0, orden: ord });
   const B = T.acciones.abanico;
