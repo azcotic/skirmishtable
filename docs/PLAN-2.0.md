@@ -151,6 +151,7 @@ Base ya hecha (15/12): fila de iniciativa, tarjeta del agente, anillo de accione
   - «MOV.» recortado en la ficha de escritorio.
 
 ### 2.5 Aprender jugando (primer paso del modo aprendizaje)
+Plan detallado, con las 15 lecciones: `docs/PLAN-TUTORIAL.md`.
 - [ ] Tutorial guiado de una partida corta: 2 agentes contra 2, explicando mover, disparar, combatir, órdenes y PA, con
   flechas sobre la mesa.
 - [ ] Botón «?» en cada acción con su explicación en una línea.
