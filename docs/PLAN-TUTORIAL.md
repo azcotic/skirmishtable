@@ -20,7 +20,7 @@ Reglas de diseño:
 | # | Lección | Escena | Qué hace el jugador | Qué aprende |
 |---|---|---|---|---|
 | | **1 · Mover y combatir** | | | |
-| 1 | Tu primer paso | Un Intercesor de Asalto solo | Lo toca, elige Mover, toca el punto marcado y confirma | Seleccionar, Reposicionarse, confirmar |
+| 1 | Tus primeros pasos | Un Intercesor de Asalto solo | Se mueve en tres turnos: dos a un punto marcado y el tercero a donde quiera dentro del azul | Seleccionar, Reposicionarse, confirmar, Fin, el alcance |
 | 2 | Más lejos | El mismo, con un punto a más de 6″ | Se Reposiciona y Corre en un solo gesto, y lo Revierte | PA, coste de cada acción, deshacer un error |
 | 3 | ¡A la carga! | Un Orkorraso cerca | Carga hasta quedar pegado | Cargar (2″ más), zona de control, quedar trabado |
 | 4 | Espada en mano | Ya trabados | Combate y golpea hasta incapacitarlo | Dados de ataque, éxito, crítico, daño y heridas |

@@ -1704,7 +1704,7 @@ function terminarActivacion(op) {
   const seguir = () => {
     control.alTerminarActivacion();    // contra la computadora: ¿le toca a la IA? (ia.js)
     // ya activaron todos los agentes de ambos bandos: directo al siguiente punto de inflexión
-    if (alternasObligatorias() && todosUsados())
+    if (!state.leccion && alternasObligatorias() && todosUsados())
       setTimeout(() => { if (todosUsados()) document.getElementById("endtp")?.click(); }, 500);
   };
   // Desaparición sibilina y Horror reptante (Mandrágoras): antes de que se active el siguiente

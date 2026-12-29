@@ -3082,20 +3082,29 @@ export const T = {
   tutorial: {
     titulo: 'Aprender a jugar', bloques: ['Mover y combatir', 'Los ardides', 'Disparar y cubrirse', 'La partida'],
     progreso: (n, t) => `${n} de ${t} lecciones`, empieza: 'Empieza', superada: 'Lección superada', masPronto: 'Pronto: ardides, disparos, cobertura y tu primera partida guiada.',
+    etiquetas: { uno: 'Camina · 1 PA', dos: 'Corre · 2 PA', camina: 'Reposicionarse 6″', corre: 'Correr 3″' },
     dadosPreparados: 'Dados preparados', salir: 'Salir de la lección', repetir: 'Repetir', siguiente: n => `Siguiente: ${n}`, menu: 'Lecciones', todas: 'Ver las lecciones',
     lecciones: {
-      paso: { nombre: 'Tu primer paso', desc: 'Elige a un agente y muévelo.', pasos: [
+      paso: { nombre: 'Tus primeros pasos', desc: 'Mueve a un agente en tres turnos.', pasos: [
         'Este es tu <b>Intercesor de Asalto</b>. Tócalo para elegirlo.',
         'Abajo salen sus acciones. Toca <b>Mover</b>.',
         '<b>Reposicionarse</b> es caminar: hasta 6″. Elígelo.',
         'Toca el punto que brilla para ver la ruta.',
-        'Aún no has gastado nada. Confirma con <b>Mover</b>.'],
-        cierre: 'Elegir, ver la ruta y confirmar. Así se mueve todo en la mesa.' },
-      pa: { nombre: 'Más lejos', desc: 'Gasta tus puntos de acción y deshaz un error.', pasos: [
-        'Tiene <b>3 PA</b>: los rombos dorados. Toca ese punto, que está a más de 6″.',
-        'Se Reposiciona y <b>Corre</b> lo que falta: cuesta <b>2 PA</b>. Confirma.',
+        'Aún no has gastado nada. Confirma con <b>Mover</b>.',
+        '¡Bien! <b>Fin</b> termina su turno.',
+        '<b>Turno 2.</b> Vuelve a elegirlo.',
+        'Ahora hasta aquí. Toca el punto directamente.',
+        'Confirma con <b>Mover</b>.',
+        'Y <b>Fin</b> otra vez.',
+        '<b>Turno 3.</b> Ahora mandas tú. Elígelo.',
+        'Toca <b>donde quieras dentro del azul</b>: hasta ahí llega caminando.',
+        '¿Te gusta? Confirma, o toca otro sitio del azul.'],
+        cierre: 'Elegir, ver la ruta y confirmar. En azul, siempre, hasta dónde llega.' },
+      pa: { nombre: 'Más lejos', desc: 'Caminar y correr, y cómo deshacer un error.', pasos: [
+        'Tiene <b>3 PA</b>, los rombos dorados. Caminar cuesta 1; si además corre, 2. Toca el punto.',
+        'La ruta cambia de color donde deja de caminar y <b>corre</b>. Confirma.',
         'Le queda 1 PA. ¿Te arrepentiste? Toca <b>Revertir</b>.'],
-        cierre: 'Cada acción cuesta PA y no se repite en el mismo turno. Si te equivocas, Revertir te lo devuelve.' },
+        cierre: 'Reposicionarse son 6″ y Correr, 3″ más. Cada acción cuesta PA y no se repite en el mismo turno.' },
       carga: { nombre: '¡A la carga!', desc: 'Llega hasta un orko y trábate con él.', pasos: [
         'Un <b>Orkorraso</b> a la vista. Elige a tu marine.',
         '<b>Cargar</b> llega 2″ más lejos que caminar. Tócalo.',

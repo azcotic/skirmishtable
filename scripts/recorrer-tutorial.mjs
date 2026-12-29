@@ -19,7 +19,7 @@ const estado = () => p.evaluate(() => {
   const t = document.getElementById('tutorial');
   if (!t) return null;
   const a = t.querySelector('.tu-aro'), r = a.getBoundingClientRect(), c = t.querySelector('.tu-caja').getBoundingClientRect();
-  return { fin: t.classList.contains('fin'), paso: [...t.querySelectorAll('.tu-puntos i')].findIndex(i => i.className === 'ahora'), txt: t.querySelector('.tu-txt').textContent, aro: a.hidden ? null : [r.x + r.width / 2, r.y + r.height / 2, r.width, r.height].map(Math.round),
+  return { fin: t.classList.contains('fin'), paso: [...t.querySelectorAll('.tu-puntos i')].findIndex(i => i.className === 'ahora'), txt: t.querySelector('.tu-txt').textContent, aro: a.hidden ? (t.dataset.toca && /azul/.test(t.querySelector('.tu-txt').textContent) ? t.dataset.toca.split(',').map(Number) : null) : [r.x + r.width / 2, r.y + r.height / 2, r.width, r.height].map(Math.round),
     tapa: !a.hidden && c.bottom > r.top + 4 && c.top < r.bottom - 4 && c.right > r.left && c.left < r.right, fuera: !a.hidden && (r.left < -6 || r.top < -6 || r.right > innerWidth + 6 || r.bottom > innerHeight + 6) };
 });
 for (const id of ids.filter(i => !solo || i === solo)) {

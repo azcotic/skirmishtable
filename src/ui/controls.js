@@ -23,7 +23,7 @@ import { control, esDeLaIA } from './control.js';
 let alNuevoPI = () => { const g = pmDelPI(tray.tp, tray.ini); tray.cp[0] += g[0]; tray.cp[1] += g[1]; renderTray(); };
 export const setAlNuevoPI = fn => { alNuevoPI = fn; };
 import { anunciarDespliegue, desplegarTodo, modoDespliegue, prepararDespliegue } from './despliegue.js';
-import { cancelMode, doUndo, reiniciarActivaciones, snapshot, tray, undoStack, ventanaArdides } from './panels.js';
+import { cancelMode, doUndo, registrarMovimiento, reiniciarActivaciones, snapshot, tray, undoStack, ventanaArdides } from './panels.js';
 import { build3DScene, setView, three, view3D } from '../view3d/table3d.js';
 import { syncBases } from '../view3d/units.js';
 import { RULES, RULESETS, fmtIn, setRuleset } from '../rules/index.js';
@@ -52,7 +52,7 @@ export function loadMap(keyOrMap, { desplegar = true } = {}) {
   else if (modo === "turnos" || modo === "auto") prepararDespliegue();
   reiniciarVista();               // mapa completo, en vertical u horizontal según la pantalla (vista2d.js)
   state.sel = null; state.target = null; state.lastShot = null; state.drag = null;
-  undoStack.length = 0;
+  undoStack.length = 0; registrarMovimiento({ id: null }, []);   // mesa nueva: no queda nada que revertir
   restartRecording();             // a new table is a new game to record
   Object.assign(tray, {tp:1, cp:[PM_INICIALES, PM_INICIALES], vp:[0,0], ini:null, ardides:[[],[]]});
   tray.marcadores = [];

@@ -13,10 +13,15 @@ import { renderOverlay } from './board.js';
 
 const ESPERA = 180, TROZO = 10;     // ms: pausa antes de empezar (puede estar probando sitios) y lo que dura cada trozo
 let calc = null, reloj = 0;         // { clave, r: resultado | null }
+let dedo = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', ev => { dedo = !!(ev.target.closest && ev.target.closest('#acciones')); }, true);
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => setTimeout(() => { dedo = false; }, 80), true);
+}
 let ver = false, verDe = null, dicho = '';   // líneas a la vista, de qué agente, y el último sitio explicado
 
 const claveDe = d => `${d.op.id}|${d.goal[0].toFixed(2)},${d.goal[1].toFixed(2)},${d.goalZ || 0}|` + OPS.map(o => `${o.id}${o.alive ? o.ready ? 'r' : 'u' : 'x'}${o.order}${o.x.toFixed(1)},${o.y.toFixed(1)}`).join(';');
-const sirve = d => !!(d && d.toque && d.active && d.valid && d.path && d.goal);
+const sirve = d => !!(d && !state.leccion && d.toque && d.active && d.valid && d.path && d.goal);
 
 // El resultado para el movimiento a la vista: { ahora, luego }, null si aún se calcula, o undefined si no hay nada que calcular
 export function exposicionDe(d) {
@@ -33,8 +38,9 @@ export function exposicionDe(d) {
       try { do p = it.next(); while (!p.done && performance.now() - t < TROZO); } catch (e) { console.warn('SkirmishTable exposicion', e); return; }
       if (!p.done) { reloj = setTimeout(sigue, 0); return; }
       mio.r = p.value;
-      renderAcciones();
-      if (ver) renderOverlay();
+      // con el dedo sobre la barra no se redibuja: cambiar el botón a mitad del toque lo perdería
+      const listo = () => { if (dedo) { setTimeout(listo, 120); return; } renderAcciones(); if (ver) renderOverlay(); };
+      listo();
     };
     reloj = setTimeout(sigue, ESPERA);
   }

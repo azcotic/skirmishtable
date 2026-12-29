@@ -12,13 +12,14 @@ import { KINDS, OPS, rosterInit } from '../engine/world.js';
 import { opR, px } from '../engine/geometry.js';
 import { dadosPreparados } from '../engine/dice.js';
 import { modelosPara, plantillaDefs } from '../data/teams/index.js';
-import { svg } from '../ui/dom.js';
+import { lienzo, svg } from '../ui/dom.js';
 import { loadMap } from '../ui/controls.js';
 import { renderAll } from '../ui/board.js';
 import { renderMinis } from '../ui/minis.js';
 import { control } from '../ui/control.js';
-import { tray } from '../ui/panels.js';
-import { clickOp, tocarDestino } from '../ui/input.js';
+import { pasarTurno, tray } from '../ui/panels.js';
+import { clickOp, svgPoint, tocarDestino } from '../ui/input.js';
+import { alcanceActual } from '../ui/alcance.js';
 import { vista as vista3D } from '../ui/vista.js';
 import { aVistaMesa, aplicarVista, vista } from '../ui/vista2d.js';
 import { emblemaDe } from '../ui/facciones.js';
@@ -30,7 +31,7 @@ import { marcarHecha, siguienteLeccion } from '../ui/aprender.js';
 import { abrirAprender, cerrar, hayPartidaIniciada } from '../ui/inicio.js';
 import { guardarAhora, restaurarPartida } from '../ui/guardado.js';
 import { online } from '../net/sync.js';
-import { pausarRetratos2D, setPick, setTeam } from '../view3d/units.js';
+import { pausarRetratos2D, setPick, setTeam, teamOf } from '../view3d/units.js';
 import { COMANDOS, leccion } from './lecciones.js';
 
 const QUIETO = 4500, MARGEN = 7;       // ms sin tocar hasta que sale el dedo; aire alrededor de lo iluminado
@@ -39,6 +40,7 @@ const q = s => raiz.querySelector(s);
 
 /* ---------- la escena ---------- */
 function montar() {
+  zona = null;
   const clave = t => t.tipo;
   control.ia = null;
   Object.assign(tray, { tacticas: [null, null], flex: [null, null], equipoFaccion: [[], []], equipoUniversal: [[], []] });
@@ -53,13 +55,14 @@ function montar() {
     delete o.deployed;
     Object.assign(o, { z: 0, alive: true, ready: true, order: 'engage', used: [], ap: o.apl }, structuredClone(datos));
   }
-  for (const s of [0, 1]) for (const [id, i] of Object.entries(modelosPara(OPS.filter(o => o.team === s), COMANDOS[s]))) setPick(s, id, i);
+  for (const s of [0, 1]) for (const [id, i] of Object.entries(modelosPara(OPS.filter(o => o.team === s), teamOf(s)))) setPick(s, id, i);
   // sin PM no se ofrece ningún ardid ni Repetición de mando: solo salen en las lecciones que los enseñan
   Object.assign(tray, { tp: 1, ini: 0, cp: L.pm || [0, 0], vp: [0, 0], ardides: [[], []] });
   control.ia = 1;      // el rival decide solo cuando combate
   dadosPreparados.length = 0; dadosPreparados.push(...(L.dados || []));
   state.mode = null; state.target = null; state.drag = null; state.lastShot = null;
   state.sel = null;
+  pasarTurno(1);       // el último en activar fue el rival: te toca
   vista3D.aMapa2D();
   renderMinis(); renderAll();
   if (L.sel) clickOp(L.sel);
@@ -79,7 +82,7 @@ function enPantalla(x, y, r) {
   return { x: c.x - R, y: c.y - R, w: 2 * R, h: 2 * R, redondo: true };
 }
 function lugar(f) {
-  if (!f) return null;
+  if (!f || f.zona) return null;
   if (f.op) { const o = OPS.find(k => k.id === f.op); return o && o.alive ? enPantalla(o.x, o.y, opR(o) + .25) : null; }
   if (f.punto) return enPantalla(f.punto[0], f.punto[1], .75);
   const e = document.querySelector(f.sel), r = e && e.getBoundingClientRect();
@@ -91,13 +94,26 @@ const hueco = r => {
   const m = r.redondo ? 2 : MARGEN - 3, x = r.x - m, y = r.y - m, w = r.w + 2 * m, h = r.h + 2 * m, e = r.redondo ? w / 2 : Math.min(10, w / 2, h / 2);
   return `M${x + e} ${y}h${w - 2 * e}a${e} ${e} 0 0 1 ${e} ${e}v${h - 2 * e}a${e} ${e} 0 0 1 ${-e} ${e}h${2 * e - w}a${e} ${e} 0 0 1 ${-e} ${-e}v${2 * e - h}a${e} ${e} 0 0 1 ${e} ${-e}z`;
 };
+// hasta dónde llega el agente elegido, en trazos del mapa. El juego deja de pintarlo al trazar la ruta: aquí se queda mientras dure el paso
+let zona = null;
+const matriz = () => { const m = (lienzo.g || svg).getScreenCTM(); return m ? `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map(v => +v.toFixed(3)).join(' ')})` : ''; };
+function pintarZonas(p) {
+  if (!p.zonas) { zona = null; return ''; }
+  if (!zona && state.sel) { const a = alcanceActual(); if (a) zona = { uno: a.uno, dos: a.dos }; }
+  if (!zona) return '';
+  const m = matriz();
+  return ['dos', 'uno'].filter(k => zona[k] && (k === 'uno' || p.zonas === 'ambas')).map(k => `<path class="z-${k}" d="${zona[k]}" transform="${m}"/>`).join('');
+}
 function pintar() {
-  const p = L.pasos[n], f = cumplido ? null : lugar(p.foco), luces = (p.luz || []).map(lugar).filter(Boolean), W = innerWidth, H = innerHeight;
-  const firma = JSON.stringify([n, f, luces, W, H, !!cumplido]);
+  const p = L.pasos[n], zs = pintarZonas(p), f = cumplido ? null : lugar(p.foco), luces = (p.luz || []).map(lugar).filter(Boolean), W = innerWidth, H = innerHeight;
+  const firma = JSON.stringify([n, f, luces, W, H, !!cumplido, zs.length, zs && matriz()]);
   if (firma !== pintado) {
     pintado = firma;
     // cada luz recorta su propio agujero: van en una máscara, para que dos que se pisan no se tapen entre sí
     q('.tu-mascara').innerHTML = `<rect width="${W}" height="${H}" fill="#fff"/>` + [f, ...luces].filter(Boolean).map(r => `<path d="${hueco(r)}" fill="#000"/>`).join('');
+    // las zonas también se recortan del velo, y van pintadas encima
+    q('.tu-mascara').innerHTML += zs.replace(/class="z-\w+"/g, 'fill="#000"'); q('.tu-zonas').innerHTML = zs;
+    q('.tu-etqs').innerHTML = cumplido ? '' : (p.etiquetas || []).map(([[x, y], k]) => { const r = enPantalla(x, y, .1); return r ? `<b class="e-${k}" style="left:${r.x + r.w / 2}px;top:${r.y + r.h / 2}px">${T.tutorial.etiquetas[k]}</b>` : ''; }).join('');
     q('.tu-velo').setAttribute('viewBox', `0 0 ${W} ${H}`);
     const aro = q('.tu-aro');
     aro.hidden = !f;
@@ -107,9 +123,14 @@ function pintar() {
       aro.classList.toggle('redondo', !!f.redondo);
       Object.assign(q('.tu-dedo').style, { left: f.x + f.w / 2 + 'px', top: f.y + f.h / 2 + 'px' });
       colocarMensaje(f, luces);
+    } else if (p.foco.zona && !cumplido && state.sel) {      // el dedo enseña un sitio cualquiera de la zona
+      const e = enPantalla(state.sel.x - 1, state.sel.y - 3.4, .5);
+      raiz.dataset.toca = `${Math.round(e.x + e.w / 2)},${Math.round(e.y + e.h / 2)}`;
+      Object.assign(q('.tu-dedo').style, { left: e.x + e.w / 2 + 'px', top: e.y + e.h / 2 + 'px' });
+      colocarMensaje(e, luces);
     }
   }
-  q('.tu-dedo').hidden = !f || performance.now() - desde < QUIETO;
+  q('.tu-dedo').hidden = !(f || (p.foco.zona && !cumplido)) || performance.now() - desde < QUIETO;
 }
 // El mensaje va arriba o abajo, donde no tape lo que hay que tocar ni lo iluminado
 function colocarMensaje(f, luces) {
@@ -117,7 +138,10 @@ function colocarMensaje(f, luces) {
   const banda = document.querySelector('.pelea .pl-banda');      // en el duelo, sobre la banda del centro: las vidas quedan a la vista
   if (banda && !ancha) { const r = banda.getBoundingClientRect(); c.style.top = r.top + r.height / 2 - h / 2 + 'px'; return; }
   const piso = !ancha && barra && !document.body.classList.contains('en-pelea') ? barra.getBoundingClientRect().top : H - 8;
-  const pisa = y => [f, ...luces].reduce((s, r, i) => s + Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)) * (i ? 1 : 20), 0);
+  // acostado, a un lado: el del mapa que no se está usando
+  const w = c.offsetWidth, x = !ancha || banda ? null : f.x + f.w / 2 > innerWidth / 2 ? 8 : innerWidth - w - 8;
+  c.style.left = x === null ? '' : x + 'px'; c.style.marginLeft = x === null ? '' : 0;
+  const pisa = y => [f, ...luces].filter(r => x === null || (r.x < x + w && r.x + r.w > x)).reduce((s, r, i) => s + Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)) * (i ? 1 : 20), 0);
   const sitios = [8, piso - h - 10, H * .5 - h / 2].filter(y => y >= 0);
   c.style.top = sitios.reduce((a, b) => pisa(b) < pisa(a) - 4 ? b : a) + 'px';
 }
@@ -143,9 +167,17 @@ function latido() {
   if (cumplido && performance.now() - cumplido >= (p.pausa || 120)) {
     cumplido = 0; desde = performance.now();
     if (n + 1 >= L.pasos.length) return terminar();
-    n++; mensaje();
+    n++; if (L.pasos[n].turno) otroTurno(); mensaje();
   }
   pintar();
+}
+// Otro turno: los tuyos vuelven a estar apostados, con todos sus PA
+function otroTurno() {
+  tray.tp++;
+  for (const o of OPS) if (o.team === 0) { o.ready = true; o.ap = o.apl; o.used = []; }
+  pasarTurno(1);
+  state.sel = state.target = state.drag = null; state.mode = null;
+  renderAll();
 }
 function terminar() {
   cerrada = true; marcarHecha(L.id); sonar('victoria'); vibrar([30, 40, 60]);
@@ -172,7 +204,11 @@ function filtrar(ev) {
   if (f.sel) {
     const e = foco();
     if (e && !e.disabled && e.contains(ev.target)) return;
-  } else {
+  }
+  if (f.zona || (L.pasos[n].tambien || {}).zona) {      // cualquier sitio del mapa al que llegue caminando
+    const m = svg.contains(ev.target) || ev.target.closest('.stage');
+    if (m) { corta(); if (ev.type === 'pointerup') tocarZona(ev); return; }
+  } else if (!f.sel) {
     const r = lugar(f);
     if (dentro(r, x, y, 16)) {
       corta();
@@ -182,6 +218,14 @@ function filtrar(ev) {
   }
   corta();
   if (ev.type === 'pointerup') fallo();
+}
+function tocarZona(ev) {
+  const antes = state.drag, [x, y] = svgPoint(ev);
+  state.drag = null;
+  tocarDestino(x, y, 0);
+  const d = state.drag;
+  if (!d || !d.valid || !d.path || d.partial || d.clamped || d.total > d.primAllow + 1e-9) { state.drag = antes; fallo(); }
+  renderAll();
 }
 const foco = () => { const f = L && L.pasos[n].foco; return f && f.sel ? document.querySelector(f.sel) : null; };
 function fallo() {      // tocó otra cosa: el aro da un salto y sale el dedo
@@ -209,7 +253,7 @@ export function empezarLeccion(id) {
   if (raiz) raiz.remove();
   const jefe = KINDS['am.sargentoAsalto'], A = T.tutorial, e = emblemaDe(COMANDOS[0]);
   raiz = document.createElement('div'); raiz.id = 'tutorial'; raiz.className = 'tuto';
-  raiz.innerHTML = `<svg class="tu-velo" aria-hidden="true"><defs><mask id="tumascara" maskUnits="userSpaceOnUse"><g class="tu-mascara"></g></mask></defs><rect width="100%" height="100%" mask="url(#tumascara)"/></svg>` +
+  raiz.innerHTML = `<svg class="tu-velo" aria-hidden="true"><defs><mask id="tumascara" maskUnits="userSpaceOnUse"><g class="tu-mascara"></g></mask></defs><rect width="100%" height="100%" mask="url(#tumascara)"/><g class="tu-zonas"></g></svg><div class="tu-etqs" aria-hidden="true"></div>` +
     `<div class="tu-aro" hidden></div><div class="tu-dedo" hidden aria-hidden="true"><svg viewBox="0 0 40 52"><path d="M14 24V7a4.5 4.5 0 0 1 9 0v13l9.500 2.400A6 6 0 0 1 37 28.500L34.500 42a7 7 0 0 1-7 6H18a8 8 0 0 1-6.500-3.300L4 34a4.200 4.200 0 0 1 6.500-5.300z"/></svg></div>` +
     `<section class="tu-caja" role="status" aria-live="polite"><span class="tu-cara${e ? ` emb-${e}` : ''}">${jefe && jefe.imagen ? `<img src="${jefe.imagen}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>` +
     `<div class="tu-cuerpo"><p class="tu-txt"></p><div class="tu-abajo"><span class="tu-puntos" aria-hidden="true"></span>${l.dados ? `<small>${A.dadosPreparados}</small>` : ''}</div></div>` +
