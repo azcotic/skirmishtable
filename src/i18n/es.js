@@ -3076,6 +3076,25 @@ export const T = {
   },
 
   // zonas de amenaza al arrastrar (threat.js)
+  // quién podría disparar al agente donde va a terminar (src/ui/expuesto.js)
+  expuesto: {
+    mirando: 'Mirando quién te puede disparar…',
+    nadie: 'Nadie te puede disparar ahí',
+    cuenta: (a, l) => [a && `Te ${a === 1 ? 'dispara' : 'disparan'} ${a} ya`, l && (a ? `${l} más si se ${l === 1 ? 'mueve' : 'mueven'}` : `Te ${l === 1 ? 'dispara' : 'disparan'} ${l} si se ${l === 1 ? 'mueve' : 'mueven'}`)].filter(Boolean).join(' · '),
+    corto: (a, l) => [a && `${a} ya`, l && `${l} si se ${l === 1 ? 'mueve' : 'mueven'}`].filter(Boolean).join(' · '), nadieCorto: 'Sin tiros', mirandoCorto: 'Mirando…',
+    boton: txt => `${txt}. Toca para ver desde dónde`,
+    explicaNadie: '<b>Buen sitio</b>Ni te disparan ahora ni si se mueven. No cuenta granadas, ardides ni habilidades.',
+    lineas: (a, l) => [a && 'Rojo: ya.', l && 'Ámbar: si se mueven.'].filter(Boolean).join(' '),
+    por: {
+      angulo: '<b>No hay muro entre los dos</b>Ahí te ven de lado: no cuenta como cobertura.',
+      cerca: '<b>Demasiado cerca</b>A 2″ o menos no hay cobertura, aunque estés oculto.',
+      altura: '<b>Te ven desde arriba</b>Desde un piso alto superan tu cobertura ligera.',
+      buscadora: '<b>Arma Buscadora</b>Ignora la cobertura que te protegía.',
+      regla: '<b>Una regla especial</b>Les deja dispararte aunque estés oculto.',
+      trabarse: '<b>No estás oculto</b>Con que te vean, te pueden disparar.',
+    },
+  },
+
   amenaza: {
     estilos: { edge: 'Solo el borde', bands: 'Bandas', outlines: 'Contornos', warn: 'Solo aviso', off: 'No' },
     intensidad: { faint: 'Suave', soft: 'Media', bold: 'Intensa' },

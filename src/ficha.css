@@ -327,6 +327,13 @@ body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
 .de-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding-left: 6px; }
 .de-info b { font: 800 16px/1.05 "Big Shoulders", sans-serif; color: #ffe0a0; text-transform: uppercase; }
 .de-info small { font: 600 14px/1.1 "Big Shoulders", sans-serif; color: #e4d9be; } .de-info.mal b { color: #ff9b80; }
+button.de-info { appearance: none; background: none; border: 0; padding: 0 0 0 6px; text-align: left; color: inherit; cursor: pointer; min-height: 44px; }
+.de-ex { display: flex; align-items: center; gap: 4px; min-width: 0; } .de-ex svg { flex: none; width: 15px; height: 15px; }
+.de-ex i { font: 800 14px/1.1 "Big Shoulders", sans-serif; } button.de-info .de-ex i { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.de-ex i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .de-corto, .de-fila:has(.de-capas) .de-largo { display: none; } .de-fila:has(.de-capas) .de-corto { display: block; }
+@media (max-width: 400px) { .de-largo { display: none; } .de-corto { display: block; } }
+.de-ex.espera { color: #a99f86; } .de-ex.bien { color: #8fe08a; } .de-ex.ojo { color: #ffc23d; } .de-ex.mal { color: #ff8a6b; }
+.de-info:has(.de-ex) > b { font-size: 15px; } .de-info:has(.de-ex) > b, .de-info:has(.de-ex) > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .de-capas { flex: none; display: flex; gap: 3px; }
 .mando .acciones.especial .de-fila .accion { flex: none; height: 100%; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 2px 6px; text-align: center; }
 .mando .acciones.especial .de-capas .accion { width: 56px; } .de-capas b { font: 800 16px/1 "Big Shoulders", sans-serif; white-space: nowrap; } .de-capas small { font: 600 13px/1 "Big Shoulders", sans-serif; }

@@ -32,6 +32,7 @@ import { TIPOS, objetivosDeMapa } from '../game/marcadores.js';
 import { ANCHO_MATRIZ, cerrarControles, matrizDe, sincronizarLPA } from '../game/canoptico.js';
 import { options } from './options.js';
 import { TTS_OPS } from '../data/tts-ops.js';
+import { lineasExposicion } from './expuesto.js';
 import { THREAT_COL, dragThreat, threatImageURL, threatLabel, threatLevel } from './threat.js';
 export const MARKER_R = 0.45;   // marker tokens on the table (about 23mm across)
 import { sync3DOps, sync3DOverlay, three, view3D } from '../view3d/table3d.js';
@@ -731,6 +732,15 @@ export function renderOverlay(cursor) {
         state.drag.valid ? "mover" : "no", {dy: -px(R + CTRL) - 16, evita: ocupado, attrs: {"data-letrero": "destino"}});
       if (gz) el("circle", {cx:px(state.drag.goal[0]), cy:px(state.drag.goal[1]), r:px(R)+4, fill:"none", stroke:"#8fd0ff", "stroke-width":3, "pointer-events":"none"}, gOverlay);
       for (const [x, y, txt, tipo] of letreros) placa(gOverlay, x, y, txt, tipo, {dx: 34 + txt.length * 5, evita: ocupado, attrs: {"data-letrero": tipo}});
+      for (const t of lineasExposicion()) {      // desde dónde le dispararían ahí: rojo ya, ámbar si se mueven
+        const [x1, y1] = t.de.map(px), [x2, y2] = t.a.map(px), c = t.ahora ? "#ff5a3c" : "#ffc23d", g = el("g", {"pointer-events":"none", "data-expuesto": t.ahora ? "ahora" : "luego"}, gOverlay);
+        if (!t.ahora) {
+          el("line", {x1:px(t.e.x), y1:px(t.e.y), x2:x1, y2:y1, stroke:c, "stroke-width":1.5, "stroke-dasharray":"2 5", opacity:0.7}, g);
+          el("circle", {cx:x1, cy:y1, r:px(opR(t.e)), fill:c, "fill-opacity":0.22, stroke:c, "stroke-width":2, "stroke-dasharray":"4 3"}, g);
+        }
+        el("line", {x1, y1, x2, y2, stroke:"#14110e", "stroke-width":4.5, opacity:0.55}, g);
+        el("line", {x1, y1, x2, y2, stroke:c, "stroke-width":2.2, "stroke-dasharray": t.ahora ? "none" : "9 5"}, g);
+      }
       if (threat) threatGhost(threat.at, state.drag.goal, R, threat.routes);
     } else {
       el("line", {x1:px(state.drag.sx), y1:px(state.drag.sy), x2:px(state.drag.goal[0]), y2:px(state.drag.goal[1]),

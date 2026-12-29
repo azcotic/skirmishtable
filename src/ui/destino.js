@@ -12,6 +12,7 @@ import { OPS } from '../engine/world.js';
 import { esAlado, resumenAntorcha } from './vespid.js';
 import { costeAccion } from '../game/acciones.js';
 import { esMX } from '../game/mantifex.js';
+import { avisoExposicion, lineasExposicion, tocarExposicion } from './expuesto.js';
 import { cancelarDestino, confirmarDestino, elegirCapa, volverRecolocar } from './input.js';
 
 // lo que otras reglas dicen del punto donde terminaría: (drag) => texto o ''
@@ -47,12 +48,17 @@ export function wireDestino() {
       const D = T.mover.destino, [titulo, detalle] = resumen(d), mal = !d.valid || !d.path || (d.capa && (d.goalLayer || 0) !== d.capa);
       const capas = (d.capas || []).length > 1 ? `<div class="de-capas" role="group" aria-label="${esc(D.capas)}">` + [...d.capas].sort((a, b) => layerZ(b) - layerZ(a)).map(l =>
         `<button class="accion${l === d.capa ? " active" : ""}" data-esp="capa" data-capa="${l}" aria-pressed="${l === d.capa}"><b>${l ? `▲ ${pulg(LEVELS[l - 1].z)}` : "▼"}</b><small>${esc(l ? D.arriba : D.suelo)}</small></button>`).join("") + `</div>` : "";
-      return `<div class="de-fila"><div class="de-info${mal ? " mal" : ""}" aria-live="polite"><b>${esc(titulo)}</b><small>${esc(detalle)}</small></div>${capas}` +
+      const ex = mal ? null : avisoExposicion(d);      // quién podría dispararle ahí: tocarlo enseña desde dónde
+      const info = `<b>${esc(titulo)}</b><small>${esc(detalle)}</small>` + (ex ? `<span class="de-ex ${ex.tono}">${ex.tono === "bien" ? ICONO.ok : ICONO.apuntar || ""}<i class="de-largo">${esc(ex.txt)}</i><i class="de-corto" aria-hidden="true">${esc(ex.corto)}</i></span>` : "");
+      return `<div class="de-fila">` + (ex && ex.tono !== "espera"
+        ? `<button class="de-info" data-esp="expuesto" aria-pressed="${lineasExposicion().length > 0}" aria-label="${esc(T.expuesto.boton(`${titulo} · ${detalle}. ${ex.txt}`))}">${info}</button>`
+        : `<div class="de-info${mal ? " mal" : ""}" aria-live="polite">${info}</div>`) + capas +
         `<button class="accion de-no" data-esp="no" aria-label="${esc(D.cancelar)}">${ICONO.cerrar}</button>` +
         `<button class="accion de-si" data-esp="si"${mal ? " disabled" : ""}>${ICONO.mover}<b>${esc((d.libre && state.recolocar && state.recolocar.confirmar) || (d.comunion && !mal ? T.mover.nombre.charge : D.confirmar))}</b>${d.comunion && !mal ? `<small>${esc(T.vespid.boton[d.comunion.formas[0]])}</small>` : ""}</button></div>`;
     },
     click(b) {
       if (b.dataset.esp === "dejar") volverRecolocar();
+      else if (b.dataset.esp === "expuesto") tocarExposicion();
       else if (b.dataset.esp === "si") confirmarDestino();
       else if (b.dataset.esp === "no") cancelarDestino();
       else if (b.dataset.esp === "capa") elegirCapa(+b.dataset.capa);

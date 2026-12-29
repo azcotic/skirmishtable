@@ -35,6 +35,7 @@ import { onMinisChange, unitObject } from './units.js';
 import { animacionMiniaturas, onOptionChange, options } from '../ui/options.js';
 import { calidadActual } from './calidad.js';
 import { IDLE } from './idle.js';
+import { lineasExposicion } from '../ui/expuesto.js';
 import { THREAT_COL, dragThreat, threatCanvas, threatLabel, threatLevel } from '../ui/threat.js';
 import { ACTIVE_STYLES, READY_STYLES, RING_T, animates, baseRing, classicBand, ringStyle, setRingStyle } from './rings.js';
 
@@ -615,6 +616,13 @@ export function sync3DOverlay() {
       const colorOf = t => t === "dash" ? 0x8d5fa8 : t === "charge" ? ENGAGE_HEX : 0x2a4f9e;
       // the ground the base sweeps (as wide as the base) and a faint base outline at every
       // increment, as on the 2D map
+      for (const t of lineasExposicion()) {      // desde dónde le dispararían ahí, como en el mapa 2D
+        const hex = t.ahora ? 0xff5a3c : 0xffc23d, [x, y, z] = t.de;
+        ribbon(g, x, y, z + 0.9, t.a[0], t.a[1], t.a[2] + 0.5, 0.09, hex);
+        if (t.ahora) continue;
+        ribbon(g, t.e.x, t.e.y, (t.e.z || 0) + 0.06, x, y, z + 0.06, 0.05, hex);
+        dot(g, x, y, z + 0.12, 0.3, hex);
+      }
       const steps = chopIncrements(d.path), R = BR;
       for (const st of steps) {
         if (!st.climb && !st.door) {
