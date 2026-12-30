@@ -20,9 +20,10 @@ import circuloCanoptico from './circulo-canoptico.js';
 import aguijonesVespid from './aguijones-vespid.js';
 import mandragoras from './mandragoras.js';
 import mantifex from './mantifex.js';
+import penaNoblez from './pena-noblez.js';
 import { comandoTerror } from '../../pve/datos.js';
 
-export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex];
+export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, penaNoblez];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
 const TODOS = [...COMANDOS, comandoTerror];      // y los ANJ de la campaña, que no se ofrecen para jugar
@@ -71,7 +72,7 @@ function armaConOpcion(w, d) {
   const e = d.armas, cambio = (e.distancia && w.type === "R" && e.distancia)
     || (e.psiquicas && w.type === "R" && esPsiquica(w) && e.psiquicas)
     || (e.unaPsiquica && w.type === "R" && esPsiquica(w) && e.unaPsiquica)
-    || (e.combate && w.type === "M" && e.combate);
+    || (e.combate && w.type === "M" && (!e.combate.solo || e.combate.solo === w.name) && e.combate);   // solo: el nombre de la única arma a la que va
   if (!cambio) return null;
   const nueva = { ...w, rules: [...w.rules] };
   // devArea: si ya tiene Devastadora x, pasa a ser con distancia ('2" Devastating x') en lugar de añadir otra

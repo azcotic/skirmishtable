@@ -22,7 +22,7 @@
 import { opGap } from '../engine/geometry.js';
 import { opcionesDe } from '../data/teams/index.js';
 import { KINDS } from '../engine/world.js';
-import { enZonaDeControl, puede } from './acciones.js';
+import { combatirDoble, enZonaDeControl, puede } from './acciones.js';
 import { asterismoActivo } from '../ui/saurios-plan.js';
 import { ESPECIALES, quedan } from './granadas.js';
 import { bombaViruelas, unicaConFuria } from './fellgor.js';
@@ -124,6 +124,11 @@ export const UNICAS = {
   evasionSerpenteante: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, libre: true, mantifex: true },
   presagioCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, solo: ['eslizon'] },
   veloCeleste: { pa: 1, objetivo: 'amigo', alcance: 6, sl: true, sacerdote: true, duradera: true, porAgente: true },
+  // Peña de Noblez (src/game/noblez.js, src/ui/noblez.js). Kortar y Machakar cuentan como Combatir; baztaKateto es el gambito del Jefe
+  // Kazike (no sale en su ficha: está aquí para que el aparato de comunicaciones le sume alcance)
+  kortar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, combate: true, noblez: true },
+  machakar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, combate: true, noblez: true },
+  baztaKateto: { pa: 0, objetivo: 'amigo', propio: true, alcance: 6, apoyo: true, noblez: true },
   // Mandrágoras (src/ui/mandragoras.js): Envolver en Fuegoimpío (cualquier agente visible, también ella), Proyección pareidólica (blanco
   // válido o ensombrecido; en zona de control solo si es el único enemigo en ella: `filtrosUnica`) y Tejer las tinieblas (marcador)
   envolverFuegoimpio: { pa: 1, objetivo: 'cualquiera', propio: true, alcance: null, duradera: true, mandragoras: true },
@@ -227,7 +232,7 @@ export function puedeUnica(op, id, ops, tray) {
   if (u.combate) {   // Mayal giratorio: cuenta como Combatir (se puede en zona de control, no con orden de ocultarse; Astartes: hasta 2)
     if (op.order === 'conceal') return no('ocultarse');
     const n = (op.used || []).filter(x => x === 'fight').length;
-    if (n >= (op.reaccion || !(KINDS[op.kind] || {}).astartes ? 1 : 2)) return no('yaCombatio');
+    if (n >= (op.reaccion || !((KINDS[op.kind] || {}).astartes || combatirDoble.some(f => f(op))) ? 1 : 2)) return no('yaCombatio');
   } else if (!u.libre && !u.cg && !(u.mision && misionEnZona.some(f => f(op))) && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí; Manipulador de matriz también
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
   if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray) && !bombaViruelas(op, id)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');

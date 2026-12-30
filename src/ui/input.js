@@ -3,7 +3,7 @@
  * board and the 3D table share it: each view turns pointer positions into board
  * inches (setBoardPicker) and hands token presses to armDrag / clickOp.
  */
-import { enControl } from '../engine/control.js';
+import { enControl, estorba } from '../engine/control.js';
 import { state } from '../state.js';
 import { CTRL, S } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
@@ -80,7 +80,7 @@ function planLibre(d, gx, gy, gl) {
   const aqui = {...op, x: end[0], y: end[1]};
   d.why = placeBlocked(end[0], end[1], op.id, d.goalLayer) ? "occupied"
     : rc.cargar ? (d.foes.length ? (rc.valida ? rc.valida(aqui, op) : null) : "chargeNoFoe")
-    : d.foes.length ? "libreEnZona"
+    : estorban(d).length ? "libreEnZona"
     : rc.lejos && OPS.some(o => o.alive && o.team !== op.team && o.deployed !== false && opGap(aqui, o) <= rc.lejos + 1e-9) ? "libreCerca"
     : rc.valida ? rc.valida(aqui, op, d.goalZ) : null;
   d.valid = !d.why;
@@ -300,6 +300,8 @@ export function svgPoint(ev) {
 let pickBoard = svgPoint;
 export function setBoardPicker(fn) { pickBoard = fn || svgPoint; }
 
+// los enemigos en cuya zona de control acabaría y que sí estorban (un machakado, no)
+const estorban = d => d.foes.filter(f => estorba(f, d.op));
 const measuring = () => T.mover.medida(RULES.increment);
 
 // pointerdown on a token: arm a drag (it activates once the pointer moves a little)
@@ -321,7 +323,7 @@ export function armDrag(op, ev, from3d = false) {
 function plansFor(op, type = state.moveType) {
   const M = RULES.moves, used = t => op.used.includes(t);
   // reaccionando, no mueve más de 2″ (Reglas breves)
-  const phase = (type, spec) => ({type, allow: op.reaccion || op.controlCanoptico ? Math.min(2, spec.allow(op)) : type === "charge" && op.gratisCargar ? Math.min(3, spec.allow(op)) : spec.allow(op), climb: spec.climb});   // Predisposición homicida: el Cargar libre, 3″ como mucho
+  const phase = (type, spec) => ({type, allow: op.reaccion || op.controlCanoptico ? Math.min(2, spec.allow(op)) : type === "charge" && op.gratisCargar ? Math.min(op.cargaResto ?? 3, spec.allow(op)) : spec.allow(op), climb: spec.climb});   // Predisposición homicida: el Cargar libre, 3″ como mucho
   const prim = phase("reposition", M.primary), sec = phase("dash", M.secondary);
   const plan = (p1, p2) => {
     // Repulsión criptogravítica (Círculo Canóptico): moverse dentro de la matriz enemiga cuesta 1″ más, una vez por acción
@@ -378,7 +380,7 @@ function planear(x, y, hint, up) {
   // Engagement range: a normal move can't go within control range of an enemy (planRoute
   // routes round it), so dragging there turns the move into a Charge (Move + 2″, 1AP) when
   // one is allowed. A Charge may enter one enemy's control range, then has to stay in it.
-  const intoFoes = foesNear(gx, gy, d.op.team, d.op.id, R, layerZ(gl)).length > 0;
+  const intoFoes = foesNear(gx, gy, d.op.team, d.op.id, R, layerZ(gl)).some(f => estorba(f, d.op));
   const retroceso = state.moveType === "fallBack";
   const charging = !retroceso && (state.moveType === "charge" || (intoFoes && mayCharge(d.op)));
   d.autoCharge = charging && state.moveType !== "charge";
@@ -428,8 +430,8 @@ function planear(x, y, hint, up) {
       : escaladaExcede(d.op, c.path) ? "escaladaMax"      // Inmenso (Kroxigor): no escala más de 2″
       : charging && !d.foes.length ? "chargeNoFoe"
       : charging && cargaOculta(d.op, { ...d.op, x: end[0], y: end[1], z: d.goalZ }) ? cargaOculta(d.op, { ...d.op, x: end[0], y: end[1], z: d.goalZ })
-      : retroceso && (d.foes.length || intoFoes) ? "fallBackEnZona"
-      : !charging && (d.foes.length || intoFoes) && RULES.moves.charge ? "engagedAfterMove"
+      : retroceso && (estorban(d).length || intoFoes) ? "fallBackEnZona"
+      : !charging && (estorban(d).length || intoFoes) && RULES.moves.charge ? "engagedAfterMove"
       : null;
     d.valid = !d.why;
   } else {
@@ -582,7 +584,7 @@ function landDrag(d) {
     logLine(T.orden.pasaATrabarse(d.op.name));
   }
   const libre = (d.p1.type === "dash" && d.op.gratisCorrer && !chained) || (d.p1.type === "charge" && d.op.gratisCargar && !chained);   // Plan caprichoso, Predisposición homicida
-  if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else delete d.op.gratisCargar; } else d.op.ap -= d.p1.type === "fallBack" ? costeRetroceder : chained ? 2 : 1;   // Retroceder cuesta 2 PA (Evasión serpenteante de los Mántifex: 1; con un Domador cerca: 3)
+  if (libre) { if (d.p1.type === "dash") delete d.op.gratisCorrer; else { delete d.op.gratisCargar; delete d.op.cargaResto; } } else d.op.ap -= d.p1.type === "fallBack" ? costeRetroceder : chained ? 2 : 1;   // Retroceder cuesta 2 PA (Evasión serpenteante de los Mántifex: 1; con un Domador cerca: 3)
   if (d.vuelo && d.paso) { state.volar = null; logLine(pagarPaso(d.op)); }   // Paso disforme: 1 PPC
   else if (d.vuelo && esAlado(d.op)) logLine(T.vespid.vuela(d.op.name));
   else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }

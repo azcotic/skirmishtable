@@ -7,7 +7,7 @@ import { modeloInsignia, conexionLenta, retratoDeFaccion, TAM_CUERPO } from '../
 
 describe('faccion-insignia', () => {
   it('cada comando tiene un modelo insignia que existe en su equipo del catálogo', () => {
-    for (const c of COMANDOS) {
+    for (const c of COMANDOS.filter(x => TTS_TEAMS.some(t => t.id === x.id))) {   // los que aún no tienen miniaturas (src/data/sin-modelo.js), no
       expect(typeof FACCION_INSIGNIA[c.id], c.nombre).toBe('string');
       const m = modeloInsignia(c.id);
       expect(m, c.nombre).not.toBeNull();

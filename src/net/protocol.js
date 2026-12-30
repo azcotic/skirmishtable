@@ -235,6 +235,10 @@ export function cleanOps(incoming, local) {
       bajoTierra: o.bajoTierra ? true : undefined, saco: o.saco ? true : undefined, evasion: o.evasion ? true : undefined, golpeCav: o.golpeCav ? true : undefined,
       excavo: o.excavo === 1 || o.excavo === 2 ? o.excavo : undefined, venenoMX: o.venenoMX === 0 || o.venenoMX === 1 ? o.venenoMX : undefined,
       ...Object.fromEntries(["excavoTP", "venenoMXTP", "retroTP", "carneTP"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      // Peña de Noblez: ficha de Cabreado, machakado, Amenaza verde ya usada, a quién dañó cada Jefe Garra
+      cabreado: o.cabreado ? true : undefined, verdeUsada: o.verdeUsada ? true : undefined,
+      machakado: o.machakado && Number.isInteger(o.machakado.act) && (o.machakado.de === 0 || o.machakado.de === 1) ? { act: Math.max(0, Math.min(99, o.machakado.act)), de: o.machakado.de } : undefined,
+      garraDe: Array.isArray(o.garraDe) ? o.garraDe.filter(x => opTeam(x) !== null).slice(0, 4) : undefined,
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,

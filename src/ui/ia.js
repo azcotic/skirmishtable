@@ -21,6 +21,7 @@ import { darPasoIA, pasoIA } from './mandragoras-mapa.js';
 import { esMX } from '../game/mantifex.js';
 import { esperarEmboscada } from './mantifex.js';
 import { TEXTOS_PLAN, pasoMXIA, reaccionMXIA, rematarMXIA } from './mantifex-ia.js';
+import { reaccionPNIA, rematarPNIA } from './noblez-ia.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
 import { online } from '../net/sync.js';
 import { moverA } from './input.js';
@@ -159,7 +160,8 @@ export async function jugarTurnoIA() {
         if (d && d.puntos >= 3 && (!mejor || d.puntos > mejor.d.puntos)) mejor = { o, d };
       }
       const atacarMX = async (o, e) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 2); await atacarCon(o, e, doFight); };
-      if (!mejor) { if (!(await reaccionMXIA(reaccionables(bando), iniciarReaccion, atacarMX))) pasar(bando); return; }   // Mántifex: salir y combatir
+      const atacarPN = (o, e) => atacarMX(o, e);
+      if (!mejor) { if (!(await reaccionMXIA(reaccionables(bando), iniciarReaccion, atacarMX)) && !(await reaccionPNIA(reaccionables(bando), iniciarReaccion, atacarPN, endActivation))) pasar(bando); return; }   // Mántifex: salir y combatir
       iniciarReaccion(mejor.o);
       mejor.o.weapon = mejor.d.arma;
       if (esMX(mejor.o)) mejor.o.order = "engage";   // Instintos de depredador: puede cambiarla al reaccionar
@@ -245,6 +247,7 @@ export async function jugarTurnoIA() {
       }
     }
     await rematarMXIA(op, async (o, e) => { mostrar(o, e); renderAll(); await atacarCon(o, e, doFight); });   // Mántifex: segundo Combatir y volver bajo tierra
+    await rematarPNIA(op, async (o, e, que) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 3); await atacarCon(o, e, que === "shoot" ? doShoot : doFight); });   // Peña de Noblez: lo que le quede
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda
     // mientras le queden PA (heurística sencilla: siempre valen la pena; nunca deja lo que lleva)
     for (let n = 0; n < 3 && op.alive && op.ready; n++) {

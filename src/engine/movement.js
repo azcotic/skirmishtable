@@ -3,7 +3,7 @@
  * increment optimisation, and the helpers that clamp and chop a route.
  */
 import { CTRL } from '../config.js';
-import { olvidarControl, vistaDeZona } from './control.js';
+import { estorba, olvidarControl, vistaDeZona } from './control.js';
 import { dist, opR } from './geometry.js';
 import { COSTE_ACCESIBLE, C_LIGHT, C_MUEBLE, C_WALL, FEATS, G, GRES, LEVELS, NAV_R, ZONES, clearAt, floorAt, gridWalk, layerAt, layerBox, layerZ, layerZq,
          onLayer, ptFree, segFree, setLayer, setNavRadius, setZones, startTol, zoneFree, zoneSegFree } from './grid.js';
@@ -849,6 +849,9 @@ const routeIn = (z, sx, sy, gx, gy, lo, hi, cap, sl, gl) => withZones(z, () => {
 });
 // Reglas por las que quien Carga estando trabado puede salir de la zona de control en la que empieza (Evasión serpenteante): (op) => true
 export const saleCargando = [];
+// Reglas por las que un agente cruza las zonas de control enemigas como si no estuvieran (Furtivo del Kanijo Kuchilloz): (op) => true.
+// Dónde acaba lo comprueba quien mueve.
+export const cruzaZonas = [];
 // Route `op` (from where it stands, with the nav radius set by useBase) to (gx, gy) on
 // layer gl (default: the one it stands on) under the control range rules, increments
 // straightened; arguments as findPath. charge = the move is a Charge. Control ranges
@@ -857,8 +860,8 @@ export const saleCargando = [];
 export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false) {
   const sx = op.x, sy = op.y, R = NAV_R, sl = opLayer(op);
   if (gl === undefined) gl = sl;
-  if (!RULES.moves.charge || sinZonas) return routeIn(null, sx, sy, gx, gy, lo, hi, cap, sl, gl);   // no Charge (Infinity): base contact is a move
-  const foes = OPS.filter(o => o.alive && o.team !== op.team && o.id !== op.id);
+  if (!RULES.moves.charge || sinZonas || cruzaZonas.some(f => f(op))) return routeIn(null, sx, sy, gx, gy, lo, hi, cap, sl, gl);   // no Charge (Infinity): base contact is a move
+  const todos = OPS.filter(o => o.alive && o.team !== op.team && o.id !== op.id), foes = todos.filter(o => estorba(o, op));   // (Machakado no estorba)
   const reach = o => R + opR(o) + CTRL;                           // centre distance of "within control range"
   const within = (o, x, y, l) => { if (opLayer(o) !== l || dist(x, y, o.x, o.y) > reach(o) + 1e-9) return false; const v = vistaDe(o); return !v || v.ve(x, y); };
   const startIn = foes.filter(o => within(o, sx, sy, sl));
@@ -869,7 +872,7 @@ export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false)
   const outList = foes.filter(o => !startIn.includes(o)).map(zonaDe);
   const A = {out: outList, inside: null, key: zoneKey(outList)};
   const direct = routeIn(A, sx, sy, gx, gy, lo, hi, cap, sl, gl);
-  const targets = charge ? foes.filter(o => !startIn.includes(o) && within(o, gx, gy, gl)) : [];
+  const targets = charge ? todos.filter(o => !startIn.includes(o) && within(o, gx, gy, gl)) : [];
   if (!targets.length) return direct;
   // Charge: walk (clear of every zone) to a point on the target's control range, then
   // within it to the goal. Entry points: round the zone, plus where the straight line in
@@ -935,8 +938,8 @@ export function frontSteps(steps, r) {
 // Lo usa la interfaz para sombrear a dónde llega (src/ui/alcance.js); el que manda al soltar sigue siendo planRoute.
 export function campoAlcance(op, lo, hi, cap, sinZonas = false) {
   const sx = op.x, sy = op.y, sl = opLayer(op);
-  if (!RULES.moves.charge || sinZonas) return withZones(null, () => buildField(sx, sy, lo, hi, cap, sl));
-  const R = NAV_R, foes = OPS.filter(o => o.alive && o.team !== op.team && o.id !== op.id && o.deployed !== false);
+  if (!RULES.moves.charge || sinZonas || cruzaZonas.some(f => f(op))) return withZones(null, () => buildField(sx, sy, lo, hi, cap, sl));
+  const R = NAV_R, foes = OPS.filter(o => o.alive && o.team !== op.team && o.id !== op.id && o.deployed !== false && estorba(o, op));
   const dentro = o => { if (opLayer(o) !== sl || dist(sx, sy, o.x, o.y) > R + opR(o) + CTRL + 1e-9) return false; const v = vistaDe(o); return !v || v.ve(sx, sy); };
   const out = foes.filter(o => !dentro(o)).map(zonaDe);
   return withZones({out, inside: null, key: zoneKey(out)}, () => buildField(sx, sy, lo, hi, cap, sl));

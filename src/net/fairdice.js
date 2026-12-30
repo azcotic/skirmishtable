@@ -168,6 +168,16 @@ export function applyRoll(what, s, st, die, touched, sides) {
     touched.add(b.id);
     return null;
   }
+  if (what.k === "noblez") {             // Peña de Noblez: Kortar (2D3 a cada uno) y Machakar (1D3)
+    const a = st.ops.find(o => o.id === what.by), ids = Array.isArray(what.ids) ? what.ids.slice(0, 24) : [];
+    if (!a || a.team !== s || !a.alive || a.kind !== (what.que === "kortar" ? "pn.korta" : "pn.machaka")) return "a blow that can't happen";
+    for (const o of ids.map(id => st.ops.find(x => x.id === id)).filter(o => o && o.alive)) {
+      const d = Math.ceil(die() / 2) + (what.que === "kortar" ? Math.ceil(die() / 2) : 0);
+      danarAgente(o, d, die);
+      touched.add(o.id);
+    }
+    return null;
+  }
   if (what.k === "venenoPlaga") {        // Veneno de los Marines de Plaga: 1 de daño al activarse
     const op = st.ops.find(o => o.id === what.at);
     if (!op || op.team !== s || !op.alive || !(tieneVeneno(op) || what.vent)) return "poison for an operative that has none";

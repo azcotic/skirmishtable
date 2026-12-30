@@ -54,6 +54,9 @@ export const REGLAS_DESPLIEGUE = {
     },
     nota: 'Excavar (PDF oficial). El marcador de Túnel 0 se coloca al final del despliegue: tunelSolo, src/ui/mantifex-mapa.js.',
   },
+  // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonalizá se elige antes de la batalla, pero no mueve a nadie). El Kema y el
+  // Machaka deciden de cerca, y los Kanijoz van a los objetivos: ninguno es un tirador de los que se quedan atrás
+  "pena.noblez": { papel: { kema: 'cuerpo', machaka: 'cuerpo', bombaz: 'normal', piztolaz: 'normal', kuchilloz: 'normal' } },
 };
 const clave = op => (KINDS[op.kind] || {}).clave || '';
 export const reglaDespliegue = op => REGLAS_DESPLIEGUE[(KINDS[op.kind] || {}).comando] || {};

@@ -73,6 +73,7 @@ import { minis, miniaturasPendientes, onMinisChange, pausarRetratos2D, prepararM
 import { progress as progresoModelos } from './view3d/models.js';
 import { onRetrato } from './view3d/retratos.js';
 import { TTS_TEAMS } from './data/tts-teams.js';
+import { completarCatalogo } from './data/sin-modelo.js';
 import { aplicarTextos } from './i18n/aplicar.js';
 import { T } from './i18n/es.js';
 import { traducirCatalogo, traducirArmasDemo } from './i18n/nombres.js';
@@ -94,10 +95,13 @@ import { lecciones } from './ui/inicio.js';
 import { accionesHooks } from './ui/acciones.js';
 import { estadosExtra } from './ui/agentesel.js';
 import { vigilarMX } from './ui/mantifex.js';
+import { iconosPN, marcasPN } from './ui/noblez.js';
+import { capasPN } from './ui/noblez-mapa.js';
 import { wirePVE } from './pve/juego.js';
 import { bandoEnTurno } from './ui/turno.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
+completarCatalogo();             // comandos que aún no tienen miniaturas: se juegan con su ficha simple
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
@@ -123,6 +127,7 @@ registrarColocacion('mina', colocacionMina); registrarColocacion('canoptico', co
 // Mandrágoras: Paso sombrío, portales y Tejer las tinieblas; sombreado, marcas de las fichas y botones de la barra
 registrarColocacion('pasoSombrio', colocacionPaso); registrarColocacion('portalSombrio', colocacionPortal); registrarColocacion('tinieblas', colocacionTinieblas);
 antesDePintar.push(limpiarTinieblas); marcasAgente.push(marcasMD); capasMapa.push(capasMD); notasDestino.push(notaDestinoMD); accionesHooks.extra.push(botonesMD); estadosExtra.push(iconosMD);
+marcasAgente.push(marcasPN); capasMapa.push(capasPN); estadosExtra.push(iconosPN);   // Peña de Noblez: fichas de Cabreado y machakado, áreas de Quemar, Kortar y ¡Boom!
 wireReglas();                     // reglas de facción y ardides de cada comando
 wireMirar();                      // ver el mapa desde los ardides, y la barra de la regla
 wireColocar();                    // todo lo que se coloca en el mapa se confirma o se deja sin gastar nada

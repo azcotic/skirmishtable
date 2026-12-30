@@ -22,6 +22,7 @@ import circuloCanoptico from '../data/teams/circulo-canoptico.js';
 import aguijonesVespid from '../data/teams/aguijones-vespid.js';
 import mandragoras from '../data/teams/mandragoras.js';
 import mantifex from '../data/teams/mantifex.js';
+import penaNoblez from '../data/teams/pena-noblez.js';
 
 export const COMANDOS = {
   'Angels of Death': 'Ángeles de la Muerte',
@@ -37,6 +38,7 @@ export const COMANDOS = {
   'Wolf scouts': 'Exploradores Lobo',
   'Canoptek Circle': 'Círculo Canóptico',
   'Mandrakes': 'Mandrágoras',
+  'Nobz Mob': 'Peña de Noblez',
 };
 
 export const AGENTES = {
@@ -144,6 +146,17 @@ export const AGENTES = {
   'Dirgemaw': 'Fauces Fúnebres',
   'Shadeweaver': 'Tejesombras',
   'Mandrake Warrior': 'Combatiente',
+  // Peña de Noblez
+  'Killa Boss': 'Jefe Kazike',
+  'Boss Nob': 'Jefe Noble',
+  'Dakka Boss': 'Jefe Dakka',
+  'Hacka Boss': 'Jefe Korta',
+  'Klaw Boss': 'Jefe Garra',
+  'Klobber Boss': 'Jefe Machaka',
+  'Skorcha Boss': 'Jefe Kema',
+  'Bomb Grot': 'Kanijo Bombaz',
+  'Knife Grot': 'Kanijo Kuchilloz',
+  'Gun Grot': 'Kanijo Piztolaz',
   // Garra Némesis
   'Visionary': 'Visionario',
   'Fearmonger': 'Siembramiedos',
@@ -157,7 +170,7 @@ export const AGENTES = {
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, penaNoblez]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 
@@ -210,6 +223,14 @@ export const ARMAS = {
   'Psycannon': 'Psicañón',
   'Incinerator': 'Incinerador',
   'Psilencer': 'Psilenciador',
+  // Peña de Noblez
+  'Kustom shoota': 'Akribillador ezpezial',
+  'Kustom big shoota': 'Akribillador pezado ezpezial',
+  'Kombi-rokkit': 'Kombikobete',
+  'Power klaw': "Garra d'energía",
+  'Kustom choppa': 'Rebanadora ezpezial',
+  'Gitstikka': 'Pinchapeña',
+  'Gobsmakka': 'Partebokaz',
   // Garra Némesis
   'Bolt pistol': 'Pistola bólter',
   'Boltgun': 'Bólter',

@@ -35,6 +35,7 @@ const FACCION = {
   '3356062570': [{ id: 'neuroestimulante' }, { id: 'convergencia' }, { id: 'acelerador' }, { id: 'agresividad' }],   // Aguijones Alados Véspid
   '3352896702': [{ id: 'cepoMandragora' }, { id: 'glifoSombrio' }, { id: 'gemaAlma' }, { id: 'dardosHueso' }],   // Mandrágoras
   '3499872484': [{ id: 'cromatoesporas' }, { id: 'sentidosAgudizados' }, { id: 'sangreAcida' }, { id: 'carneMetamorfica' }],   // Mántifex
+  'pena.noblez': [{ id: 'palozJefe' }, { id: 'garrapatoPikon' }, { id: 'ezpezialMekaniko' }, { id: 'armaduraPezada' }],   // Peña de Noblez
   '2272196183': [{ id: 'sellos' }, { id: 'relicarios' }, { id: 'escudos' }, { id: 'auspex' }],                              // Ángeles de la Muerte
 };
 

@@ -6,7 +6,7 @@
  */
 import { G, T, pulg, queHaceRegla, traducirRegla } from '../i18n/es.js';
 import { TEAMCOL, TEAMCOL_LT, TEAMNAME, WPN } from '../config.js';
-import { effHit, isInjured } from '../engine/dice.js';
+import { effHit, effSave, isInjured } from '../engine/dice.js';
 import { RULES } from '../rules/index.js';
 import { teamOf } from '../view3d/units.js';
 import { agentePorPoner, queEs } from './despliegue.js';
@@ -51,7 +51,7 @@ export function abrirFicha(op) {
   const stats = [
     [ICONO.statMov, G.movimiento.es, pulg(RULES.moves.primary.allow(op))],
     [ICONO.habilidad, G.lpa.abrev, op.apl],
-    [ICONO.statSalv, G.salvacion.es, `${op.save}+`],
+    [ICONO.statSalv, G.salvacion.es, `${enMesa ? effSave(op) : op.save}+`],
   ];
   const arma = (k, n) => {
     const { w, ganadas } = enMesa && op.alive ? armaAhora(op, WPN[k]) : { w: WPN[k], ganadas: [] };
