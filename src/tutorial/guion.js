@@ -99,6 +99,24 @@ function encuadrar() {
   const c = aVistaMesa(L.vista.x, L.vista.y), alto = innerHeight > innerWidth;
   vista.s = alto ? L.vista.s : Math.max(1, L.vista.s * .8); vista.cx = c.x; vista.cy = c.y;
   aplicarVista();
+  caberTodo();
+}
+// En un teléfono angosto el encuadre de la lección podía dejar agentes cortados: se aleja y se corre lo justo para que quepan todos, y los puntos que se tocan
+function caberTodo() {
+  const m = svg.getScreenCTM(), r = svg.closest('.stage').getBoundingClientRect();
+  if (!m || !r.width) return;
+  const nombrados = new Set(L.pasos.flatMap(p => [p.foco, ...(p.luz || [])].map(f => f && f.op).concat(p.mueve ? p.mueve[0] : [], p.rival || [])));      // los de relleno, lejos, no cuentan
+  const sitios = [...L.agentes.filter(a => !a.bajo && (a.id[0] === 'A' || nombrados.has(a.id))).map(a => [a.x, a.y]), ...L.pasos.flatMap(p => [p.foco, ...(p.luz || [])].filter(f => f && f.punto).map(f => f.punto).concat(p.mueve ? [p.mueve.slice(1)] : []))];
+  const v = sitios.map(([x, y]) => aVistaMesa(x, y)), R = px(1.1);
+  const lado = (c, tam) => {      // en un eje: extremos, y cuánto habría que encoger para que quepan
+    const a = Math.min(...v.map(p => p[c])) - R, b = Math.max(...v.map(p => p[c])) + R;
+    return { a, b, f: tam / ((b - a) * m.a) };
+  };
+  const X = lado('x', r.width), Y = lado('y', r.height), f = Math.min(1, X.f, Y.f);
+  vista.s = Math.max(1, vista.s * f);
+  const k = m.a * f, mx = r.width / 2 / k, my = r.height / 2 / k;
+  vista.cx = Math.min(X.a + mx, Math.max(X.b - mx, vista.cx)); vista.cy = Math.min(Y.a + my, Math.max(Y.b - my, vista.cy));
+  aplicarVista();
 }
 
 /* ---------- dónde está cada cosa en la pantalla: { x, y, w, h, redondo } | null ---------- */
@@ -284,6 +302,7 @@ function presentarBatalla() {
     `<button class="tu-oro" data-tu="empieza">${B.empieza}</button><div class="tu-dos"><button data-tu="menu">${A.menu}</button></div>`);
 }
 function empezarBatalla() {
+  cerrada = false;      // desde aquí los toques son del juego (filtrar)
   raiz.hidden = true; raiz.classList.remove('fin'); q('.tu-cierre').hidden = true;
   document.body.classList.remove('en-leccion');
   pasarTurno(null);
@@ -291,6 +310,7 @@ function empezarBatalla() {
 }
 function finDeBatalla() {
   if (!L || !L.libre) return;
+  cerrada = true;
   marcarHecha(L.id); cerrar();
   const A = T.tutorial, B = A.batalla, [a, b] = tray.vp, r = a > b ? 'gana' : a < b ? 'pierde' : 'empate';
   sonar(r === 'pierde' ? 'derrota' : 'victoria'); vibrar([30, 40, 60]);
@@ -300,7 +320,7 @@ function finDeBatalla() {
 }
 function terminar() {
   cerrada = true; marcarHecha(L.id); sonar('victoria'); vibrar([30, 40, 60]);
-  const A = T.tutorial, sig = siguienteLeccion(), t = A.lecciones[L.id];
+  const A = T.tutorial, sig = siguienteLeccion(L.id), t = A.lecciones[L.id];
   soloTarjeta();
   q('.tu-cierre').innerHTML = `<span class="tu-alas" aria-hidden="true"></span><i class="tu-sello" aria-hidden="true"></i><h2>${A.superada}</h2><b>${t.nombre}</b><p>${t.cierre}</p>` +
     `<button class="tu-oro" data-tu="${sig ? 'sig' : 'menu'}">${sig ? A.siguiente(A.lecciones[sig.id].nombre) : A.todas}</button>` +
@@ -315,7 +335,7 @@ let tocado = false;         // el toque de un paso que solo se mira
 let vioEscena = false;      // ¿salió ya una escena de disparo en este paso?
 let pulsado = -1, ultimo = 0;      // ultimo: cuándo se aceptó un toque; el segundo de un doble toque no cuenta
 function filtrar(ev) {
-  if (!L || !ev.isTrusted) return;          // los toques que hace el propio juego (un botón pulsa a otro) pasan
+  if (!L || !ev.isTrusted || (L.libre && !cerrada)) return;          // los toques que hace el propio juego (un botón pulsa a otro) pasan
   if (ev.target.closest && ev.target.closest('.tu-toca')) return;
   // frenar touchstart hace que el navegador no mande el clic: en el mapa se actúa al levantar el dedo (pointerup)
   const corta = () => { ev.stopImmediatePropagation(); if (ev.cancelable) ev.preventDefault(); };
@@ -361,7 +381,7 @@ function fallo() {      // tocó otra cosa: la flecha y el aro dan un salto (y e
   vibrar(20); desde = performance.now() - QUIETO;
 }
 const EVENTOS = ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown'];
-const alCambiarTamano = () => { if (L) setTimeout(() => { if (L) { encuadrar(); pintado = ''; } }, 60); };
+const alCambiarTamano = () => { if (L) setTimeout(() => { if (L && (!L.libre || cerrada)) { encuadrar(); pintado = ''; } }, 60); };
 
 /* ---------- empezar y salir ---------- */
 export function empezarLeccion(id) {
@@ -394,7 +414,7 @@ export function empezarLeccion(id) {
   raiz.addEventListener('click', ev => {
     const b = ev.target.closest('[data-tu]');
     if (!b) return;
-    const a = b.dataset.tu, sig = siguienteLeccion();
+    const a = b.dataset.tu, sig = siguienteLeccion(L.id);
     if (a === 'empieza') empezarBatalla(); else if (a === 'jugar') salir(true); else if (a === 'otra') empezarLeccion(L.id); else if (a === 'sig' && sig) empezarLeccion(sig.id); else salir();
   });
   montar();

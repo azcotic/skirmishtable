@@ -11,7 +11,11 @@ const guardar = s => { try { localStorage.setItem(CLAVE, JSON.stringify({ hechas
 
 export const marcarHecha = id => { const s = leer(); if (!s.hechas.includes(id)) s.hechas.push(id); guardar(s); };
 export const yaSabe = v => { const s = leer(); s.sabe = v; guardar(s); };
-export const siguienteLeccion = () => { const h = leer().hechas; return LECCIONES.find(l => !h.includes(l.id)) || null; };
+// La que sigue a `id` (por defecto, la última superada) entre las que faltan. Si te saltaste una, no te devuelve a ella hasta que no quede otra más adelante
+export const siguienteLeccion = id => {
+  const h = leer().hechas, i = LECCIONES.findIndex(l => l.id === (id || h[h.length - 1])), faltan = LECCIONES.filter(l => !h.includes(l.id));
+  return faltan.find(l => LECCIONES.indexOf(l) > i) || faltan[0] || null;
+};
 // { pendiente: va de primero en el menú; preguntar: es la primera vez que entra; hechas, total }
 export function estadoTutorial() {
   const s = leer(), base = LECCIONES.filter(l => !l.avanzada), hechas = base.filter(l => s.hechas.includes(l.id)).length;
