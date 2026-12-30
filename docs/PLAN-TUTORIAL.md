@@ -47,13 +47,13 @@ Queda para una segunda tanda, si gusta: granadas y Área, alturas y saltos, puer
 siguiente (dorada y con brillo) o superada (calavera dorada). Barra de progreso arriba. **Ninguna está bloqueada**: se puede saltar a la que se quiera.
 
 **Dentro de la lección:**
-- **Velo oscuro** sobre toda la pantalla, con un hueco iluminado y un aro que late en lo que hay que tocar: ficha, punto del mapa o botón.
+- **Sin velo** (el usuario lo pidió tres veces: oscurecía el mapa). Una flecha dorada que rebota y un aro que late señalan lo que hay que tocar: ficha, punto del mapa o botón. Los botones que no se usan en el paso quedan en gris.
 - **Mensaje** con el retrato del Sargento (del mismo origen que los demás retratos, con respaldo propio) y puntos de progreso. Se pone arriba o
   abajo, donde no tape el hueco.
-- **Fantasma de dedo** que repite el gesto si pasan 4 segundos sin tocar.
+- **Fantasma de dedo** solo cuando se puede tocar cualquier punto de una zona, si pasan 4 segundos sin tocar.
 - Se oculta lo que esa lección no usa: marcador, registro, regla, menú, sombras de visión. Cada pieza aparece cuando se enseña y se queda.
 - La cámara se acerca al trozo de mapa de la escena.
-- Tocar fuera no hace nada malo: el aro da un salto y vibra corto.
+- Tocar fuera no hace nada malo: la flecha y el aro dan un salto y vibra corto.
 - **Cierre:** «Lección superada», una frase con lo aprendido, y Siguiente / Menú / Repetir.
 
 Siempre a la vista: Salir (✕) y Repetir paso. Vista 2D por defecto. Con movimiento reducido, sin latidos ni fantasma.

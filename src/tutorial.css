@@ -1,12 +1,18 @@
-/* «Aprender a jugar»: el velo con huecos, el aro, el dedo y el mensaje de cada lección (src/tutorial/guion.js), y su menú (src/ui/aprender.js) */
+/* «Aprender a jugar»: la flecha, el aro, el dedo y el mensaje de cada lección (src/tutorial/guion.js), y su menú (src/ui/aprender.js) */
 .tuto { position: fixed; inset: 0; z-index: 130; pointer-events: none; font-family: "Big Shoulders", sans-serif; color: #efe6d2; }
 .tu-toca, .tu-toca * { pointer-events: auto; }
-.tu-velo { position: absolute; inset: 0; width: 100%; height: 100%; } .tu-velo rect[mask] { fill: rgba(3, 9, 11, .42); }
-.tu-aro { position: absolute; box-sizing: border-box; border: 3px solid #ffd15c; border-radius: 12px; box-shadow: 0 0 0 2px rgba(20, 12, 2, .8), 0 0 18px 4px rgba(255, 196, 60, .65); animation: tu-late 1.1s ease-in-out infinite; }
-.tu-aro.redondo { border-radius: 50%; } .tu-aro[hidden], .tu-dedo[hidden], .tu-cierre[hidden] { display: none; }
+.tu-velo { position: absolute; inset: 0; width: 100%; height: 100%; } .tuto.fin { background: rgba(3, 9, 11, .5); }
+.tu-luces path { fill: none; stroke: #ffe9b0; stroke-width: 2.5; stroke-dasharray: 7 5; filter: drop-shadow(0 0 2px #1a1004) drop-shadow(0 0 5px rgba(255, 200, 70, .9)); }
+.tu-aro { position: absolute; box-sizing: border-box; border: 3px solid #ffd15c; border-radius: 12px; box-shadow: 0 0 0 4px rgba(20, 12, 2, .75), 0 0 22px 8px rgba(255, 200, 70, .95); animation: tu-late 1.1s ease-in-out infinite; }
+.tu-aro.redondo { border-radius: 50%; } .tu-aro[hidden], .tu-flecha[hidden], .tu-dedo[hidden], .tu-cierre[hidden] { display: none; }
 .tu-aro.salta { animation: tu-salta .38s ease-out, tu-late 1.1s ease-in-out .38s infinite; }
-@keyframes tu-late { 50% { box-shadow: 0 0 0 2px rgba(20, 12, 2, .8), 0 0 26px 10px rgba(255, 196, 60, .35); transform: scale(1.035); } }
+@keyframes tu-late { 50% { box-shadow: 0 0 0 4px rgba(20, 12, 2, .75), 0 0 30px 14px rgba(255, 200, 70, .55); transform: scale(1.035); } }
 @keyframes tu-salta { 30% { transform: scale(1.16); border-color: #fff3c4; } 65% { transform: scale(.95); } }
+.tu-flecha { position: absolute; width: 46px; height: 46px; filter: drop-shadow(0 2px 3px #000); animation: tu-bota .7s ease-in-out infinite alternate; }
+.tu-flecha svg { display: block; width: 100%; height: 100%; } .tu-flecha path { fill: #ffd257; stroke: #1a1004; stroke-width: 1.6; stroke-linejoin: round; }
+.tu-flecha[data-lado="abajo"] { rotate: 180deg; } .tu-flecha[data-lado="izquierda"] { rotate: -90deg; } .tu-flecha[data-lado="derecha"] { rotate: 90deg; }
+@keyframes tu-bota { from { transform: translateY(-7px); } to { transform: translateY(5px); } } /* se mueve hacia donde apunta: rotate se aplica antes */
+.tu-flecha.salta { animation: tu-brinca .45s ease-out, tu-bota .7s ease-in-out .45s infinite alternate; } @keyframes tu-brinca { 35% { transform: translateY(-20px) scale(1.5); } 70% { transform: translateY(6px) scale(.95); } }
 .tu-dedo { position: absolute; width: 44px; height: 56px; margin: 4px 0 0 -18px; animation: tu-toca 1.3s ease-in-out infinite; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .7)); }
 .tu-dedo svg { width: 100%; height: 100%; } .tu-dedo path { fill: #fff6dc; stroke: #2a1a08; stroke-width: 2.5; stroke-linejoin: round; }
 @keyframes tu-toca { 0%, 100% { transform: translate(12px, 18px); opacity: .85; } 45%, 60% { transform: none; opacity: 1; } }
@@ -40,7 +46,7 @@
 .en-leccion :is(#hudtop, #medirbtn, #registrobtn, #menuhud, #avisos, #hint, #dadoflot, #duelo, #undoflot, #quitarsel, .dicedock) { visibility: hidden !important; }
 .en-leccion .fxpantalla { visibility: visible; }
 @media (orientation: landscape) and (max-height: 500px) { .tu-caja { min-height: 66px; padding: 4px 6px 4px 10px; } .tu-cara { width: 46px; height: 46px; } .tu-txt { font-size: 18px; } .tu-alas { width: 119px; height: 28px; } .tu-cierre { gap: 3px; padding: 6px 12px; } .tu-cierre button { min-height: 44px; } .tu-cierre .tu-oro { min-height: 48px; } }
-@media (prefers-reduced-motion: reduce) { .tu-aro, .tu-dedo, .tu-caja.entra, .tu-cierre { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tu-aro, .tu-flecha, .tu-dedo, .tu-caja.entra, .tu-cierre { animation: none; } }
 
 /* el menú de lecciones */
 .ap { max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 16px; font-family: "Big Shoulders", sans-serif; }

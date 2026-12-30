@@ -1,5 +1,5 @@
 /**
- * Lleva una lección (src/tutorial/lecciones.js): monta la escena, pone el velo con el hueco iluminado y el mensaje, deja tocar solo lo del
+ * Lleva una lección (src/tutorial/lecciones.js): monta la escena, señala con flecha y aro lo que hay que tocar (y apaga los demás botones), pone el mensaje, deja tocar solo lo del
  * paso, avanza cuando se cumple y, al salir, devuelve la partida que hubiera.
  *
  * Los toques se atrapan antes que nadie (fase de captura en window). El botón permitido se pulsa al levantar el dedo; en el mapa, tocar cerca de
@@ -131,8 +131,8 @@ function lugar(f) {
   return r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
 }
 
-/* ---------- el velo, el aro, el dedo y el mensaje ---------- */
-const hueco = r => {
+/* ---------- la flecha, el aro, los botones apagados, el dedo y el mensaje ---------- */
+const contorno = r => {
   const m = r.redondo ? 2 : MARGEN - 3, x = r.x - m, y = r.y - m, w = r.w + 2 * m, h = r.h + 2 * m, e = r.redondo ? w / 2 : Math.min(10, w / 2, h / 2);
   return `M${x + e} ${y}h${w - 2 * e}a${e} ${e} 0 0 1 ${e} ${e}v${h - 2 * e}a${e} ${e} 0 0 1 ${-e} ${e}h${2 * e - w}a${e} ${e} 0 0 1 ${-e} ${-e}v${2 * e - h}a${e} ${e} 0 0 1 ${e} ${-e}z`;
 };
@@ -151,21 +151,19 @@ function pintar() {
   const firma = JSON.stringify([n, f, luces, W, H, !!cumplido, zs.length, zs && matriz()]);
   if (firma !== pintado) {
     pintado = firma;
-    // cada luz recorta su propio agujero: van en una máscara, para que dos que se pisan no se tapen entre sí
-    q('.tu-mascara').innerHTML = `<rect width="${W}" height="${H}" fill="#fff"/>` + [f, ...luces].filter(Boolean).map(r => `<path d="${hueco(r)}" fill="#000"/>`).join('');
-    // las zonas también se recortan del velo, y van pintadas encima
-    q('.tu-mascara').innerHTML += zs.replace(/class="z-\w+"/g, 'fill="#000"'); q('.tu-zonas').innerHTML = zs;
+    // en un paso que solo se mira, un contorno fino en lo que cuenta el mensaje; si hay que tocar algo, solo se señala eso
+    q('.tu-luces').innerHTML = p.mira ? luces.map(r => `<path d="${contorno(r)}"/>`).join('') : '';
+    q('.tu-zonas').innerHTML = zs;
     q('.tu-etqs').innerHTML = cumplido ? '' : (p.etiquetas || []).map(([[x, y], k]) => { const r = enPantalla(x, y, .1); return r ? `<b class="e-${k}" style="left:${r.x + r.w / 2}px;top:${r.y + r.h / 2}px">${T.tutorial.etiquetas[k]}</b>` : ''; }).join('');
     q('.tu-velo').setAttribute('viewBox', `0 0 ${W} ${H}`);
     const aro = q('.tu-aro');
-    aro.hidden = !f;
+    aro.hidden = q('.tu-flecha').hidden = !f;
     delete raiz.dataset.toca;
     if (f) {
       const m = f.redondo ? 5 : MARGEN, x0 = Math.max(1, f.x - m), y0 = Math.max(1, f.y - m);      // sin salirse de la pantalla
       Object.assign(aro.style, { left: x0 + 'px', top: y0 + 'px', width: Math.min(W - 1, f.x + f.w + m) - x0 + 'px', height: Math.min(H - 1, f.y + f.h + m) - y0 + 'px' });
       aro.classList.toggle('redondo', !!f.redondo);
-      Object.assign(q('.tu-dedo').style, { left: f.x + f.w / 2 + 'px', top: f.y + f.h / 2 + 'px' });
-      colocarMensaje(f, luces);
+      colocarMensaje(f, luces); colocarFlecha(f, luces);
     } else if (p.mira) {
       raiz.dataset.toca = `${Math.round(W / 2)},${Math.round(H * .55)}`;
       colocarMensaje(luces[0] || { x: W / 2, y: H / 2, w: 0, h: 0 }, luces);
@@ -176,7 +174,24 @@ function pintar() {
       colocarMensaje(e, luces);
     }
   }
-  q('.tu-dedo').hidden = !(f || (p.foco && p.foco.zona && !cumplido)) || performance.now() - desde < QUIETO;
+  q('.tu-dedo').hidden = !(p.foco && p.foco.zona && !cumplido) || performance.now() - desde < QUIETO;
+}
+// La flecha apunta a lo que hay que tocar desde el lado donde menos estorba: ni fuera de la pantalla ni sobre el mensaje
+const FLECHA = 46;
+function colocarFlecha(f, luces) {
+  const cx = f.x + f.w / 2, cy = f.y + f.h / 2, S = FLECHA, d = 12, c = q('.tu-caja'), W = innerWidth, H = innerHeight;
+  const caja = { x: c.offsetLeft, y: parseFloat(c.style.top) || 0, w: c.offsetWidth, h: c.offsetHeight };
+  const lados = [['arriba', cx - S / 2, f.y - d - S], ['izquierda', f.x - d - S, cy - S / 2], ['derecha', f.x + f.w + d, cy - S / 2], ['abajo', cx - S / 2, f.y + f.h + d]];
+  const pisa = (r, x, y) => Math.max(0, Math.min(x + S, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + S, r.y + r.h) - Math.max(y, r.y));
+  const coste = ([, x, y], i) => i * 60 + (S * S - pisa({ x: 0, y: 0, w: W, h: H }, x, y)) * 20 + pisa(caja, x, y) * 10 + luces.filter(r => r.redondo).reduce((s, r) => s + pisa(r, x, y), 0);
+  const [lado, x, y] = lados.reduce((a, b) => coste(b, lados.indexOf(b)) < coste(a, lados.indexOf(a)) ? b : a);
+  const e = q('.tu-flecha'); e.dataset.lado = lado; Object.assign(e.style, { left: x + 'px', top: y + 'px' });
+}
+// Los botones que no se usan en este paso quedan en gris. Va como regla de estilo y no como clase: el juego redibuja la barra a cada rato
+const CAJAS = ['.pelea', 'dialog#tirada[open]', '#escenacombate', '#ficha', '#sidepanel'];      // recuadros enteros: sus botones sí se apagan
+function apagarBotones(p) {
+  const vivos = p && !p.mira ? ['.tuto', '#agentesel', '.elegida', '.tdado', '.pl-dado', p.foco && p.foco.sel, p.tambien && p.tambien.sel, ...(p.luz || []).map(l => l.sel)].filter(s => s && !CAJAS.includes(s)) : null;
+  q('.tu-apaga').textContent = vivos ? `.en-leccion button:not(${vivos.map(s => `${s}, ${s.split(',').map(k => k + ' *').join(', ')}`).join(', ')}) { filter: grayscale(1) brightness(.7) !important; opacity: .65 !important; }` : '';
 }
 // El mensaje va arriba o abajo, donde no tape lo que hay que tocar ni lo iluminado
 function colocarMensaje(f, luces) {
@@ -187,8 +202,9 @@ function colocarMensaje(f, luces) {
   // acostado, a un lado: el del mapa que no se está usando
   const w = c.offsetWidth, x = !ancha || banda ? null : f.x + f.w / 2 > innerWidth / 2 ? 8 : innerWidth - w - 8;
   c.style.left = x === null ? '' : x + 'px'; c.style.marginLeft = x === null ? '' : 0;
-  const pisa = y => [f, ...luces].filter(r => x === null || (r.x < x + w && r.x + r.w > x)).reduce((s, r, i) => s + Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)) * (i ? 1 : 200), 0);
-  const sitios = [8, piso - h - 10, H * .5 - h / 2].filter(y => y >= 0);
+  const conAro = { ...f, y: f.y - 12, h: f.h + 24 };
+  const pisa = y => [conAro, ...luces].filter(r => x === null || (r.x < x + w && r.x + r.w > x)).reduce((s, r, i) => s + Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)) * (i ? 1 : 200), 0);
+  const sitios = [8, piso - h - 10, H * .5 - h / 2, f.y + f.h + 16, f.y - h - 16].filter(y => y >= 0 && y + h <= H);
   c.style.top = sitios.reduce((a, b) => pisa(b) < pisa(a) - 4 ? b : a) + 'px';
 }
 function mensaje() {
@@ -197,6 +213,7 @@ function mensaje() {
   q('.tu-puntos').innerHTML = L.pasos.map((_, i) => `<i class="${i < n ? 'hecho' : i === n ? 'ahora' : ''}"></i>`).join('');
   const s = q('.tu-sigue'); s.hidden = !L.pasos[n].mira; q('.tu-preparados')?.toggleAttribute('hidden', !s.hidden);
   const c = q('.tu-caja'); c.classList.remove('entra'); void c.offsetWidth; c.classList.add('entra');
+  apagarBotones(L.pasos[n]);
   pintado = '';
 }
 
@@ -247,11 +264,15 @@ function otroTurno() {
   state.sel = state.target = state.drag = null; state.mode = null;
   renderAll();
 }
-/* ---------- la batalla final: sin pasos ni velo, contra la computadora ---------- */
+// La tarjeta del final: solo ella lleva un velo detrás (.fin)
+function soloTarjeta() {
+  raiz.classList.add('fin'); apagarBotones(null);
+  for (const s of ['.tu-aro', '.tu-dedo', '.tu-flecha']) q(s).hidden = true;
+  for (const s of ['.tu-luces', '.tu-zonas', '.tu-etqs']) q(s).innerHTML = '';
+}
+/* ---------- la batalla final: sin pasos, contra la computadora ---------- */
 function tarjeta(html) {
-  raiz.hidden = false; raiz.classList.add('fin');
-  q('.tu-mascara').innerHTML = `<rect width="${innerWidth}" height="${innerHeight}" fill="#fff"/>`;
-  q('.tu-aro').hidden = q('.tu-dedo').hidden = true;
+  raiz.hidden = false; soloTarjeta();
   q('.tu-cierre').innerHTML = html; q('.tu-cierre').hidden = false;
 }
 function presentarBatalla() {
@@ -280,9 +301,7 @@ function finDeBatalla() {
 function terminar() {
   cerrada = true; marcarHecha(L.id); sonar('victoria'); vibrar([30, 40, 60]);
   const A = T.tutorial, sig = siguienteLeccion(), t = A.lecciones[L.id];
-  raiz.classList.add('fin');
-  q('.tu-mascara').innerHTML = `<rect width="${innerWidth}" height="${innerHeight}" fill="#fff"/>`;
-  q('.tu-aro').hidden = q('.tu-dedo').hidden = true;
+  soloTarjeta();
   q('.tu-cierre').innerHTML = `<span class="tu-alas" aria-hidden="true"></span><i class="tu-sello" aria-hidden="true"></i><h2>${A.superada}</h2><b>${t.nombre}</b><p>${t.cierre}</p>` +
     `<button class="tu-oro" data-tu="${sig ? 'sig' : 'menu'}">${sig ? A.siguiente(A.lecciones[sig.id].nombre) : A.todas}</button>` +
     `<div class="tu-dos"><button data-tu="otra">${A.repetir}</button>${sig ? `<button data-tu="menu">${A.menu}</button>` : ''}</div>`;
@@ -337,8 +356,8 @@ function tocarZona(ev) {
   renderAll();
 }
 const foco = () => { const f = L && L.pasos[n].foco; return f && f.sel && !tirando(f) ? document.querySelector(f.sel) : null; };
-function fallo() {      // tocó otra cosa: el aro da un salto y sale el dedo
-  const a = q('.tu-aro'); a.classList.remove('salta'); void a.offsetWidth; a.classList.add('salta');
+function fallo() {      // tocó otra cosa: la flecha y el aro dan un salto (y en una zona sale el dedo)
+  for (const s of ['.tu-aro', '.tu-flecha']) { const a = q(s); a.classList.remove('salta'); void a.offsetWidth; a.classList.add('salta'); }
   vibrar(20); desde = performance.now() - QUIETO;
 }
 const EVENTOS = ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown'];
@@ -365,8 +384,8 @@ export function empezarLeccion(id) {
   if (raiz) raiz.remove();
   const jefe = KINDS[l.guia === undefined ? 'am.sargentoAsalto' : l.guia], A = T.tutorial, e = emblemaDe((l.comandos || COMANDOS)[0]);
   raiz = document.createElement('div'); raiz.id = 'tutorial'; raiz.className = 'tuto';
-  raiz.innerHTML = `<svg class="tu-velo" aria-hidden="true"><defs><mask id="tumascara" maskUnits="userSpaceOnUse"><g class="tu-mascara"></g></mask></defs><rect width="100%" height="100%" mask="url(#tumascara)"/><g class="tu-zonas"></g></svg><div class="tu-etqs" aria-hidden="true"></div>` +
-    `<div class="tu-aro" hidden></div><div class="tu-dedo" hidden aria-hidden="true"><svg viewBox="0 0 40 52"><path d="M14 24V7a4.5 4.5 0 0 1 9 0v13l9.500 2.400A6 6 0 0 1 37 28.500L34.500 42a7 7 0 0 1-7 6H18a8 8 0 0 1-6.500-3.300L4 34a4.200 4.200 0 0 1 6.500-5.300z"/></svg></div>` +
+  raiz.innerHTML = `<svg class="tu-velo" aria-hidden="true"><g class="tu-zonas"></g><g class="tu-luces"></g></svg><style class="tu-apaga"></style><div class="tu-etqs" aria-hidden="true"></div>` +
+    `<div class="tu-aro" hidden></div><i class="tu-flecha" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 1.5h6V11h5l-8 11.5L4 11h5z"/></svg></i><div class="tu-dedo" hidden aria-hidden="true"><svg viewBox="0 0 40 52"><path d="M14 24V7a4.5 4.5 0 0 1 9 0v13l9.500 2.400A6 6 0 0 1 37 28.500L34.500 42a7 7 0 0 1-7 6H18a8 8 0 0 1-6.500-3.300L4 34a4.200 4.200 0 0 1 6.500-5.300z"/></svg></div>` +
     `<section class="tu-caja" role="status" aria-live="polite"><span class="tu-cara${e ? ` emb-${e}` : ''}">${jefe && jefe.imagen ? `<img src="${jefe.imagen}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>` +
     `<div class="tu-cuerpo"><p class="tu-txt"></p><div class="tu-abajo"><span class="tu-puntos" aria-hidden="true"></span><small class="tu-sigue" hidden>${A.sigue}</small>${l.dados ? `<small class="tu-preparados">${A.dadosPreparados}</small>` : ''}</div></div>` +
     `<span class="tu-botones tu-toca"><button data-tu="salir" aria-label="${A.salir}">✕</button><button data-tu="otra" aria-label="${A.repetir}">↺</button></span></section>` +
