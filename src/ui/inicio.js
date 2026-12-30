@@ -167,7 +167,7 @@ function contenidoNuevo() {
     case "tmodo": {
       const r = pantallaModoMapa(tmodo), H = T.herramientas;
       const herr = `<div class="tel-herr"><button class="tel-herr-b" data-a="herr:retratos" title="${H.retratosTitulo}"><span aria-hidden="true">▣</span> ${H.retratos}</button><button class="tel-herr-b" data-a="herr:puertas" title="${H.puertasTitulo}"><span aria-hidden="true">⌗</span> ${H.puertas}</button></div>`;
-      return { titulo: T.modoMapa.titulo, cuerpo: r.cuerpo, pie: herr + r.pie };
+      return { titulo: T.modoMapa.titulo, cuerpo: r.cuerpo + herr, pie: r.pie };
     }
     case "tfaccion0": case "tfaccion1": {
       const rg = tfac[s].reglas;   // Reglas del comando abiertas desde la tarjeta (solo consulta)

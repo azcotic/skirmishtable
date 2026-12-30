@@ -13,6 +13,7 @@ import './hud.css';                // HUD único de la partida: franja, barra de
 import './formacion.css';          // formación, equipo y reglas del comando (src/ui/formacion.js)
 import './ficha.css';
 import './tutorial.css';              // «Aprender a jugar» y la portada
+import './jerarquia.css';             // qué botón manda en cada pantalla: oro macizo = seguir; borde encendido = elegido
 import { vista } from './ui/vista.js';
 import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)
 import * as world from './engine/world.js';

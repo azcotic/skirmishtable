@@ -32,6 +32,7 @@ Cada acción del jugador tiene **anticipación → acción → reacción**, cort
 - Un toque elige y un segundo toque confirma. Antes de tirar, **vista previa** del resultado (probabilidad de impactar, daño
   esperado y si puede matarlo).
 - Botones ≥ 44×44 px y alcanzables con el pulgar. Respeta `env(safe-area-inset-*)` y usa `100dvh`.
+- **Jerarquía de botones** (`src/jerarquia.css`): oro macizo solo para lo que lleva adelante (Continuar, Elegir, Usar), uno por pantalla. La opción elegida va con borde de oro encendido y ✓, nunca en oro macizo; lo demás, en bronce oscuro.
 - Un botón que no se puede usar dice **por qué** al tocarlo.
 - La interfaz no contiene reglas: refleja lo que dicen `src/game` y `src/engine`. Para el estilo visual de HUD y menús, usa
   la skill `threejs-game-ui-designer` si está disponible.

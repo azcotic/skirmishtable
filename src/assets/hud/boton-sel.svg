@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- opción elegida: la placa oscura de siempre con el borde de oro encendido (arte propio; border-image, corte 10) -->
+  <defs>
+    <linearGradient id="cara" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a3a1c"/><stop offset=".55" stop-color="#2e2412"/><stop offset="1" stop-color="#1e170c"/>
+    </linearGradient>
+  </defs>
+  <path d="M5 .8H31L35.2 5V31L31 35.2H5L.8 31V5Z" fill="#ffd15c" stroke="#1a1004" stroke-width="1.2"/>
+  <path d="M6.4 3.8H29.6L32.2 6.4V29.6L29.6 32.2H6.4L3.8 29.6V6.4Z" fill="url(#cara)" stroke="#6e5126" stroke-width=".8"/>
+</svg>

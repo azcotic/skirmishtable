@@ -1,0 +1,51 @@
+/*
+ * Jerarquía de los botones. Va al final para mandar sobre las demás hojas:
+ *   oro macizo  = lo que te lleva adelante (Continuar, Elegir, Confirmar, ¡A jugar!). Uno por pantalla.
+ *   borde de oro encendido y ✓ = la opción elegida.   pestaña elegida = borde encendido, sin ✓.
+ *   bronce oscuro = todo lo demás.
+ * Una opción elegida nunca va en oro macizo: se confundía con el botón de continuar.
+ */
+:root { --boton-sel: url("./assets/hud/boton-sel.svg"); }
+.inicio-nuevo :is(.or-op, .mp-op, .fm2-op, .fm2-tab).activa, .fc-op.activa, .ar-tabs button[aria-selected=true], .hb-tab[aria-selected=true], .hb-card.sel, .mu-btn.activo, .mu-btn[aria-selected=true] {
+  border-image-source: var(--boton-sel); color: #ffe0a0; text-shadow: 0 1px 0 #000; }
+.inicio-nuevo .fm2-op.activa :is(b, small), .hb-card.sel :is(b, small) { color: #ffe0a0; }
+
+/* las tarjetas de modo de juego y las pantallas de despliegue, misión e iniciativa: el mismo metal */
+.inicio :is(.tel-card, .pant-op) { border: 10px solid transparent; border-radius: 0; background: none; box-shadow: none; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; padding: 4px 8px; min-height: 64px; }
+.inicio :is(.tel-card, .pant-op):hover { background: none; }
+.inicio :is(.tel-card, .pant-op).activa { border-image-source: var(--boton-sel); }
+.inicio :is(.tel-card b, .pant-op-t) { color: #ecc98a; font: 800 21px/1.05 "Big Shoulders", sans-serif; }
+.inicio .activa :is(b, .pant-op-t) { color: #ffe0a0; }
+.inicio :is(.tel-card span, .pant-op-d, .pant-sub) { font: 500 16.5px/1.2 "Big Shoulders", sans-serif; color: #cdbd9c; } .inicio .pant-op .pant-pronto { position: static; order: -1; font: 700 13px/1 "Big Shoulders", sans-serif; letter-spacing: .06em; padding: 3px 7px; border-radius: 3px; background: #352b1b; color: #ecc98a; }
+.inicio .pant-opciones .pant-grupo { margin-top: 8px; display: grid; gap: 8px; }
+
+/* la marca de elegida */
+.inicio :is(.tel-card, .or-op, .mp-op, .fm2-op, .pant-op).activa { position: relative; }
+.inicio :is(.tel-card, .or-op, .mp-op, .fm2-op, .pant-op).activa::after { content: "✓"; position: absolute; top: -7px; right: 1px; z-index: 1; width: 22px; height: 22px; display: grid; place-items: center; font: 900 15px/1 "Big Shoulders", sans-serif; color: #1a1004; text-shadow: none; background: #ffd15c; border: 2px solid #1a1004; border-radius: 50%; }
+.inicio .tel-card.activa { padding-right: 24px; }
+
+/* lo principal de esas pantallas, y volver, como en el resto */
+.inicio .pant-jugar { min-height: 56px; border: 10px solid transparent; border-radius: 0; background: none; border-image: url("./assets/hud/boton-oro.svg") 10 fill / 10px stretch; color: #1a1004; text-shadow: 0 1px 0 rgba(255, 240, 200, .5); font-size: 23px; line-height: 1; }
+.inicio .pant-jugar:hover { background: none; color: #1a1004; filter: brightness(1.1); }
+.inicio .pant-jugar:disabled { border-image-source: url("./assets/hud/boton.svg"); filter: grayscale(.8) brightness(.75); color: #a08d6a; text-shadow: none; }
+.inicio .pant-secundario { border: 10px solid transparent; border-radius: 0; background: none; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; color: #f0d9a4; font: 700 17px/1 "Big Shoulders", sans-serif; }
+.inicio .pant-atras { position: relative; width: 48px; height: 48px; font-size: 0; border: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; }
+.inicio .pant-atras::before { content: ""; position: absolute; left: 50%; top: 50%; width: 13px; height: 13px; margin: -8px 0 0 -4px; border: solid #f0d9a4; border-width: 0 0 4px 4px; rotate: 45deg; }
+.inicio .pant-titulo { color: var(--kt-oro); font-size: 28px; }
+.inicio .pant-resumen { border: 1.5px solid #6e5126; border-radius: 0; font: 500 17px/1.2 "Big Shoulders", sans-serif; } .inicio .pant-resumen dt { color: #b9ac8e; } .inicio .pant-resumen dd { font-weight: 700; }
+
+/* la tirada de iniciativa: ahí el oro sí es el botón que sigue */
+.inicio .pant[data-paso="iniciativa"] .pant-op.activa { border-image-source: url("./assets/hud/boton-oro.svg"); } .inicio .pant[data-paso="iniciativa"] .pant-op.activa::after { content: none; } .inicio .pant[data-paso="iniciativa"] .pant-op.activa .pant-op-t { color: #1a1004; }
+
+/* las herramientas de retratos y puertas, al final de la lista y no junto a Continuar */
+.tel-herr { margin: 14px 0 4px; justify-content: center; } .tel-herr-b { font: 600 15px/1 "Big Shoulders", sans-serif; text-decoration: underline; text-underline-offset: 3px; }
+@media (orientation: landscape) and (max-height: 500px) { .inicio :is(.tel-card, .pant-op) { min-height: 52px; padding: 0 6px; } .inicio :is(.tel-card span, .pant-op-d) { font-size: 15px; } .inicio .pant-atras { width: 44px; height: 44px; } }
+/* el título del aviso no cabía junto a los puntos de progreso */
+@media (max-width: 600px) { .tel[data-paso^="taviso"] .pant-puntos { display: none; } } .inicio .av-sw span { font: 700 17px/1.15 "Big Shoulders", sans-serif; }
+.inicio .fm2-op.activa { padding-right: 24px; } .inicio .pant-op.activa[data-v="sencillo"]::after { content: none; }      /* esa ya lleva su casilla */
+.inicio .pant-op.activa:not([data-v="sencillo"]) .pant-op-t { padding-right: 18px; }
+/* seguir siempre a la vista, aunque la pantalla se desplace */
+.inicio .pant-pie { position: sticky; bottom: -16px; z-index: 2; margin-left: -16px; margin-right: -16px; padding: 14px 16px 16px; background: linear-gradient(transparent, #0a1416 14px); }
+.inicio .pant-grupo h3 { font: 800 18px/1 "Big Shoulders", sans-serif; letter-spacing: .04em; color: var(--kt-oro); } .inicio .pant-nota { margin: 0; font: 500 16px/1.2 "Big Shoulders", sans-serif; letter-spacing: 0; text-transform: none; color: #cdbd9c; }
+@media (max-width: 380px) { .tel[data-paso="tmodo"] .pant-puntos { display: none; } .inicio-nuevo .or-op { gap: 5px; padding: 4px 2px; } .inicio-nuevo .or-op b { font-size: 15.5px; } .or-mesa { width: 22px; height: 32px; } }
+@media (orientation: landscape) and (max-height: 500px) { .inicio-nuevo .tel-cab { min-height: 46px; } }
