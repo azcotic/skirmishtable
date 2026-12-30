@@ -26,7 +26,7 @@ import { cruzaZonas, saleCargando } from '../engine/movement.js';
 import { SHOT_KINDS, shotsFrom, sinBlancoEnCobertura } from '../engine/shots.js';
 import { OPS } from '../engine/world.js';
 import { agotadaExtra, blancoValidoCon, buscadoraAplica, cargarOculto, cargarTrabado, combatirDoble, costeAccion, disparoAutoBlanco, dispararDoble, enZonaDeControl, vetoAccion, vetosRetroceder } from '../game/acciones.js';
-import { MOMENTOS, registrarDisparador } from '../game/disparadores.js';
+import { MOMENTOS, candidatos, registrarDisparador } from '../game/disparadores.js';
 import { esGranadaArma } from '../game/granadas.js';
 import { alcanceUnica, vetoUnica } from '../game/unicas.js';
 import * as P from '../game/noblez.js';
@@ -398,13 +398,14 @@ export async function finAtaquePN(a, b, { combate = false, gratis = false, shot 
   ataque.soltar();
   if (!h.enLinea()) {
     if (escapa && escapa.alive) await escapar(escapa);
-    await h.ventana('finAtaquePN', { a, b, combate, gratis, shot });
+    const ctx = { a, b, combate, gratis, shot };
+    if (candidatos(tray, 'finAtaquePN', ctx).length) { await h.asentado(); await h.ventana('finAtaquePN', ctx); }     // con la escena del ataque ya cerrada: la tapaba
   }
   if (!combate && a.alive) {
     if (conMek(a) && a.mek > 0) {                   // Ezpezial del Mekániko
-      const d = a.mek;
+      const d = a.mek, antes = a.wounds;
       danarAgente(a, d, d6);
-      contar(N().logMekFallos(a.name, d) + (a.alive ? '' : T.heridas.incapacitado));
+      contar(N().logMekFallos(a.name, d, antes - a.wounds) + (a.alive ? '' : T.heridas.incapacitado));
     }
     if (a.alive && clavePN(a) === 'piztolaz' && String(w).startsWith('pn.kanijo')) {        // ¡Eh, ezo ez mío!
       const n = P.nobleCerca(a, P.ALCANCE.mio);
@@ -502,6 +503,7 @@ export async function machakar(op, { gratis = false, a = null } = {}) {
     return t;
   });
   if (why) { h.hint(why); return false; }
+  if (state.sel === op && !esDeLaIA(op.team)) state.moveType = 'reposition';       // el machakado ya no le estorba
   h.redibujar();
   return true;
 }

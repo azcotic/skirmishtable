@@ -603,7 +603,7 @@ function landDrag(d) {
       : st.salto ? TM.trepaSalta(nombreTerreno(st.level.name), st.down)
       : st.kind === "drop" ? TM.trepaBaja(st.climb, nombreTerreno(st.level.name), st.down)
       : TM.trepaCruza(st.climb, st.up, st.down))) : "";
-  const notas = climbNote + (repeat ? TM.repetida : "");
+  const notas = climbNote + (repeat && !libre ? TM.repetida : "");
   logLine(chained
     ? TM.logDoble(d.op.name, d.p1.type, d.primAllow, d.p2.type, d.total - d.primAllow, notas)
     : TM.log(d.op.name, d.p1.type, d.total, d.primAllow, notas));

@@ -1,7 +1,7 @@
 /**
  * Side panels (operative card, verdict, tray), actions (shoot, fight, undo) and UI state.
  */
-import { enControl } from '../engine/control.js';
+import { enControl, estorba } from '../engine/control.js';
 import { state } from '../state.js';
 import { CTRL, TEAMCOL, TEAMCOL_LT, TEAMNAME, WPN } from '../config.js';
 import { retrato, teamOf } from '../view3d/units.js';
@@ -967,7 +967,7 @@ function woundClass(op) { const f = op.wounds / op.maxW; return f <= 0.25 ? "cri
 export function defaultMoveType(op) {
   // trabado (un enemigo en su zona de control): lo que puede hacer es Retroceder
   if (!op.used.includes("fallBack") && !op.used.includes("reposition") && !op.used.includes("charge")
-      && OPS.some(o => o.alive && o.team !== op.team && enControl(op, o))) return "fallBack";
+      && OPS.some(o => o.alive && o.team !== op.team && estorba(o, op) && enControl(op, o))) return "fallBack";
   const slot1Used = op.used.includes("reposition") || op.used.includes("charge");
   if (!slot1Used) return "reposition";
   if (!op.used.includes("dash")) return "dash";
