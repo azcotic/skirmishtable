@@ -70,8 +70,8 @@ const pesadaMovida = (op, w, x, y) => dist(op.x, op.y, x, y) > 0.05 && (w.rules 
 export const armaVetada = [];     // (op, clave del arma, x, y) => true si desde (x, y) no puede usarla (Pesada, tras Reposicionarse)
 const ajuste = (lista, ...a) => { let n = 0; for (const f of lista) { const v = f(...a); if (v === null) return null; n += v || 0; } return n; };
 
-// sin las armas que se disparan a sí mismo (Explosiva* del Garrapato Bomba) ni la Antorcha celeste (solo con su acción): la IA no las usa a propósito
-const ARMAS_DIST = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "R" && !(WPN[k].rules || []).some(r => r === "Explosive*" || r === "Skytorch*"));
+// sin las armas que se disparan a sí mismo (Explosiva* del Garrapato Bomba) ni la Antorcha celeste (solo con su acción) o el bidón del Jefe Kema: la IA no las usa a propósito
+const ARMAS_DIST = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "R" && !(WPN[k].rules || []).some(r => r === "Explosive*" || r === "Skytorch*" || r === "Kaboom!*"));
 const ARMAS_CC = op => op.weapons.filter(k => WPN[k] && WPN[k].type === "M");
 const alcance = w => { const r = (w.rules || []).find(x => x.startsWith("Range ")); return r ? parseFloat(r.slice(6)) : Infinity; };
 

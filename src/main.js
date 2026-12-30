@@ -96,6 +96,8 @@ import { estadosExtra } from './ui/agentesel.js';
 import { vigilarMX } from './ui/mantifex.js';
 import { vigilarLC } from './ui/legion.js';
 import { capasLC, iconosLC, marcasLC } from './ui/legion-mapa.js';
+import { iconosPN, marcasPN } from './ui/noblez.js';
+import { capasPN } from './ui/noblez-mapa.js';
 import { wirePVE } from './pve/juego.js';
 import { bandoEnTurno } from './ui/turno.js';
 
@@ -126,6 +128,7 @@ registrarColocacion('mina', colocacionMina); registrarColocacion('canoptico', co
 // Mandrágoras: Paso sombrío, portales y Tejer las tinieblas; sombreado, marcas de las fichas y botones de la barra
 registrarColocacion('pasoSombrio', colocacionPaso); registrarColocacion('portalSombrio', colocacionPortal); registrarColocacion('tinieblas', colocacionTinieblas);
 antesDePintar.push(limpiarTinieblas); marcasAgente.push(marcasMD); capasMapa.push(capasMD); notasDestino.push(notaDestinoMD); accionesHooks.extra.push(botonesMD); estadosExtra.push(iconosMD);
+marcasAgente.push(marcasPN); capasMapa.push(capasPN); estadosExtra.push(iconosPN);   // Peña de Noblez: fichas de Cabreado y machakado, áreas de Quemar, Kortar y ¡Boom!
 wireReglas();                     // reglas de facción y ardides de cada comando
 wireMirar();                      // ver el mapa desde los ardides, y la barra de la regla
 wireColocar();                    // todo lo que se coloca en el mapa se confirma o se deja sin gastar nada

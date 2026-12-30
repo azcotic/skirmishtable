@@ -80,6 +80,9 @@ export function vistaDeZona(o, r, R, z = 0) {
   memo.set(clave, m);
   return m;
 }
+// Enemigos cuya zona de control no estorba los movimientos de un agente (Machakado de la Peña de Noblez): (enemigo, agente) => true
+export const noEstorba = [];
+export const estorba = (enemigo, op) => !noEstorba.some(f => f(enemigo, op));
 const loVe = (a, b, r) => { const v = vistaDeZona(b, r, opR(a), a.z || 0); return !v || v.ve(a.x, a.y); };
 // ¿Están los agentes `a` y `b` cada uno en la zona de control del otro?
 // Agentes enormes (Red Terror): su zona de control llega a 1″ en horizontal y 6″ en vertical, para él y contra él. (agente) => true

@@ -200,6 +200,7 @@ span.tdado { display: inline-grid; place-items: center; }
 .tdado.rueda { animation: td-rueda .16s linear infinite; }
 .tdado.cae { animation: td-cae .34s calc(var(--n) * 70ms) cubic-bezier(.2, 1.5, .4, 1) both; box-shadow: 0 0 0 2px var(--h-oro-claro); opacity: 1; }
 .tdado.cae.critico { animation: td-cae .34s calc(var(--n) * 70ms) cubic-bezier(.2, 1.5, .4, 1) both, td-brilla .9s .35s ease-in-out 2; }
+dialog.tirada .tpremio.texto { font-size: 19px; line-height: 1.2; }
 dialog.tirada .tpremio { grid-column: 1 / -1; margin: 4px 0 2px; text-align: center; font: 800 26px/1.1 "Big Shoulders", sans-serif; color: var(--h-tenue); }
 dialog.tirada .tpremio.bien { color: #8ff0a4; animation: fn-sello .35s cubic-bezier(.2, 1.4, .4, 1) both; } dialog.tirada .tpremio.critico { font-size: 32px; color: var(--h-oro-claro); text-shadow: 0 2px 0 #2a1a08, 0 0 22px rgba(233, 181, 74, .7); animation: fn-sello .35s cubic-bezier(.2, 1.4, .4, 1) both; }
 @keyframes td-rueda { from { transform: rotate(-14deg) translateY(-4px); } 50% { transform: rotate(12deg) translateY(3px); } to { transform: rotate(-14deg) translateY(-4px); } }

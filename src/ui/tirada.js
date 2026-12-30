@@ -147,6 +147,28 @@ export function celebrarRelanzo({ titulo, quien, antes, dados, cuales, exito, cr
   });
 }
 
+// Los dados de una regla (Cabreado, ¡Boom!, Garrapato pikón…): ruedan en la tarjeta, caen en su valor y debajo se lee qué significan.
+// ok: si sale bien; exito(v): qué dados cuentan. Se cierra solo; un toque lo salta.
+export function ensenarDado({ titulo, quien, dados, exito = () => true, ok = true, texto }) {
+  return new Promise(resolve => {
+    const d = dlg();
+    if (!d) { resolve(); return; }
+    let t1 = 0, t2 = 0;
+    const fin = () => { clearTimeout(t1); clearTimeout(t2); cerrarTarjeta(d); resolve(); };
+    d.innerHTML = `<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p><div class="tdados">${dados.map((v, i) => `<span class="tdado rueda" style="--n:${i}">${1 + (v + i + 2) % 6}</span>`).join("")}</div><p class="tpremio" aria-live="polite">&nbsp;</p>`;
+    abrirTarjeta(d, quien, fin);
+    d.onclick = fin;
+    sonar("dados");
+    t1 = setTimeout(() => {
+      d.querySelector(".tdados").innerHTML = dados.map((v, i) => `<span class="tdado cae${exito(v) ? " exito" : ""}" style="--n:${i}">${v}</span>`).join("");
+      const p = d.querySelector(".tpremio");
+      p.textContent = texto; p.className = "tpremio texto " + (ok ? "bien" : "nada");
+      sonar(ok ? "pv" : "boton"); vibrar(ok ? 30 : 10);
+      t2 = setTimeout(fin, 1700);
+    }, 620);
+  });
+}
+
 // Habilidad con ventana de sí o no: un texto de pregunta y dos botones. Devuelve true (sí) o false (no / Esc).
 // textos: T.habilidades[id] = { titulo, pregunta(contexto), si, no }
 export function preguntarHabilidad(id, args, quien) {

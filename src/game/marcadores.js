@@ -39,6 +39,7 @@ export const TIPOS = {
   portalSombrio:     { forma: 'circulo',  r: 0.394, temporal: false, max: 2, color: '#6d5bd0', i18n: 'marcadores.portalSombrio' }, // Portal sombrío (Mandrágoras: Tejesombras); 20 mm
   tinieblas:         { forma: 'circulo',  r: 1,     temporal: false, max: 1, color: '#4b3a8c', i18n: 'marcadores.tinieblas' },    // Tejer las tinieblas (Mandrágoras): humo que no se retira al cambiar el punto de inflexión
   flujo:             { forma: 'circulo',  r: 0.5,   temporal: false, max: null, color: '#4ab0d8', i18n: 'marcadores.flujo' },        // Flujo temporal (Aquelarre Disforme, src/game/aquelarre.js): dueno = el agente que volverá
+  quemar:            { forma: 'circulo',  r: 0.787, temporal: false, max: null, color: '#ff6a2a', i18n: 'marcadores.quemar' },      // Quemar del Jefe Kema (Peña de Noblez): 40 mm; solo mientras se elige dónde
   tunel:             { forma: 'circulo',  r: 0.394, temporal: false, max: 5,    color: '#c24a8a', i18n: 'marcadores.tunel' },        // Túnel de los Mántifex (src/game/mantifex.js): 20 mm, datos.n = su número (0…4)
   manifestacion:     { forma: 'circulo',  r: 0.394, temporal: false, max: null, color: '#ff7a2a', i18n: 'marcadores.manifestacion' },   // Manifestación (Legión de los Condenados, src/game/legion.js): 20 mm
 };

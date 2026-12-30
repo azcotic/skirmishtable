@@ -107,7 +107,8 @@ export function cuerpoDe(emblema, nombre = "") {
   if (emblema === "ad" && /r[úu]brica/i.test(nombre)) return { sangre: "humo", grito: "susurro", ceniza: true, extra: "disforme" };   // armaduras vacías: polvo
   if (emblema === "mp") return { sangre: "icor", grito: "gritoVox", ceniza: false };
   if (emblema === "fg" || emblema === "ad" || /lobo fenris|fenrisian/i.test(nombre)) return { sangre: "sangre", grito: "rugido", ceniza: false };
-  if (emblema === "ok") return { sangre: "sangre", grito: "alarido", ceniza: false };
+  if (emblema === "lc") return { sangre: "humo", grito: "susurro", ceniza: true, extra: "fuego" };   // espectros: se deshacen en ceniza
+  if (emblema === "ok" || emblema === "nz") return { sangre: "sangre", grito: "alarido", ceniza: false };
   if (emblema === "sl") return { sangre: "sangre", grito: "chillido", ceniza: false };
   return { sangre: "sangre", grito: "gritoVox", ceniza: false };
 }

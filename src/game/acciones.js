@@ -14,7 +14,7 @@
  * pide además que el enemigo sea visible. La Reacción y las reglas de arma que cambian lo que
  * se puede hacer (salvo Silenciosa y Pesada) quedan para después.
  */
-import { enControl } from '../engine/control.js';
+import { enControl, estorba } from '../engine/control.js';
 import { WPN } from '../config.js';
 import { SHOT_KINDS, disparaEnZona, shotsFrom } from '../engine/shots.js';
 import { regla } from '../engine/dice.js';
@@ -83,6 +83,10 @@ export const dobleAtaque = [];
 const conDoble = op => dobleAtaque.some(f => f(op));
 // Reglas que hacen ignorar la regla de arma Pesada (Vanguardia llameante): (op) => true
 export const sinPesada = [];
+// Reglas que dan dos acciones de Disparar en una activación (Kanijo furriel): (op) => true
+export const dispararDoble = [];
+// Armas que nunca se eligen para Disparar: solo las usa una regla (antorcha celeste, bidón de combustible)
+export const soloPorRegla = w => !!w && w.rules.some(r => r === "Skytorch*" || r === "Kaboom!*");
 // Reglas que impiden una acción (Eztúpido): (op, accion) => true
 export const accionesVetadas = [];
 // Reglas que impiden elegir una orden ('engage' | 'conceal') (Eztúpido, Ezkurridizo): (op, orden) => true
@@ -108,6 +112,7 @@ function yaHecha(op, accion) {
   const n = veces(op, accion);
   if (!n) return false;
   if (accion === "fight" && !op.reaccion && combatirDoble.some(f => f(op))) return n >= 2;
+  if (accion === "shoot" && !op.reaccion && dispararDoble.some(f => f(op))) return n >= 2;
   // Campeón (Cuernoentrañas): puede combatir dos veces en su activación
   if (accion === "fight" && !op.reaccion && !esAstartes(op) && KINDS[op.kind] && KINDS[op.kind].dobleCombate) return n >= 2;
   if (op.reaccion || !(esAstartes(op) || conDoble(op)) || (accion !== "shoot" && accion !== "fight")) return true;
@@ -150,18 +155,18 @@ export function puede(op, accion, ops) {
   }
   if (!libreD && (op.ap ?? op.apl) < costeAccion(op, accion)) return no(costeAccion(op, accion) > COSTE[accion] ? "sinPAExtra" : "sinPA");
   const usado = a => (op.used || []).includes(a);
-  const trabado = enZonaDeControl(op, ops).length > 0;
+  const zona = enZonaDeControl(op, ops), trabado = zona.length > 0, sujeto = zona.some(o => estorba(o, op));   // sujeto: hay alguno que no esté machakado
   // un arma Pesada: si ya disparó con ella, no se mueve (salvo el movimiento que la regla permita)
   const ligera = sinPesada.some(f => f(op));
   const pesadaUsada = usado("shoot") && !ligera && armas(op).some(w => w === WPN[op.weapon] && tieneRegla(w, "Heavy"));
   switch (accion) {
     case "reposition":
-      if (trabado) return no("enZonaDeControl");
+      if (sujeto) return no("enZonaDeControl");
       if (usado("charge") || usado("fallBack")) return no("yaCargoORetrocedio");
       if (pesadaUsada && !tieneRegla(WPN[op.weapon], "Heavy (Reposition only)")) return no("armaPesada");
       return { ok: true };
     case "dash":
-      if (trabado) return no("enZonaDeControl");
+      if (sujeto) return no("enZonaDeControl");
       if (usado("charge")) return no("yaCargo");
       if (pesadaUsada && !tieneRegla(WPN[op.weapon], "Heavy (Dash only)")) return no("armaPesada");
       return { ok: true };
@@ -172,7 +177,7 @@ export function puede(op, accion, ops) {
       return { ok: true };
     case "charge":
       if (op.order === "conceal" && !cargarOculto.some(f => f(op))) return no("ocultarse");
-      if (trabado && !cargarTrabado.some(f => f(op))) return no("yaEnZona");
+      if (sujeto && !cargarTrabado.some(f => f(op))) return no("yaEnZona");
       if (usado("reposition") || usado("dash") || usado("fallBack")) return no("yaSeMovio");
       if (pesadaUsada) return no("armaPesada");
       return { ok: true };
@@ -214,7 +219,7 @@ export function puede(op, accion, ops) {
 // Con qué arma dispararía ahora: la que tiene en mano, salvo que con ella no pueda por ser de combate o porque, oculto, no es
 // Silenciosa; entonces, otra suya que sí sirva (mejor una con la que ya pueda disparar). null si no tiene ninguna.
 export function armaParaDisparar(op, ops) {
-  const vale = k => WPN[k] && WPN[k].type === "R" && !WPN[k].rules.includes("Skytorch*") && (op.order !== "conceal" || tieneRegla(WPN[k], "Silent"));
+  const vale = k => WPN[k] && WPN[k].type === "R" && !soloPorRegla(WPN[k]) && (op.order !== "conceal" || tieneRegla(WPN[k], "Silent"));
   if (vale(op.weapon)) return op.weapon;
   const otras = (op.weapons || []).filter(vale);
   return otras.find(k => puede({ ...op, weapon: k }, "shoot", ops).ok) || otras[0] || null;

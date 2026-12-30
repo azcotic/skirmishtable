@@ -23,7 +23,11 @@ export const noCae = [];
 export function aguanta(op) { for (const f of noCae) { const t = f(op); if (t) return t; } return null; }
 // Quita heridas a un agente fuera de una tirada propia (Devastadora de área, veneno): si iba a quedar incapacitado y
 // puede renacer (Semilla de renacimiento), tira 1D6 con `die` (sin dado, no hay segunda oportunidad). Devuelve { dado, ok } o null.
+// Reglas que rebajan ese daño antes de aplicarlo (ficha de Cabreado): (agente, daño, die, callado) => el daño que queda.
+// callado: es el de Devastadora con distancia
+export const antesDeDanar = [];
 export function danarAgente(op, dmg, die = null, callado = false) {
+  for (const f of antesDeDanar) dmg = f(op, dmg, die, callado);
   const antes = op.wounds, semilla = danar(op, dmg, die, callado);
   if (alPerderHeridas.length && antes > op.wounds) for (const f of alPerderHeridas) f(op, antes - op.wounds);
   return semilla;

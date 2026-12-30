@@ -18,7 +18,7 @@ const enUso = (op, ardid) => ((tray.ardides || [])[op.team] || []).includes(ardi
 const conEquipo = (op, id) => ((tray.equipoFaccion || [])[op.team] || []).includes(id);
 
 // reglas de arma que actúan al resolver los dados o al terminar: primero estas; las de la tirada ya se ven en los dados y van al final
-const AL_RESOLVER = ['Shock', 'Brutal', 'Shield*', 'Crush*', 'Sensory', 'Headhunter', 'Ravener Poison*', 'Poison', 'Toxic', 'Terrorchem*', 'Stun'];
+const AL_RESOLVER = ['Squeeze*', 'Shock', 'Brutal', 'Shield*', 'Crush*', 'Sensory', 'Headhunter', 'Ravener Poison*', 'Poison', 'Toxic', 'Terrorchem*', 'Stun'];
 const SIN_EFECTO = /^(Range|PSYCHIC|Limited|Silent|Seek|Heavy)/;
 const ICO_ARMA = { Shock: 'habilidad', Brutal: 'habCombate', 'Shield*': 'habDefensa', Stun: 'statLpa', Rending: 'habCombate', Severe: 'habCombate', Balanced: 'dado', Ceaseless: 'dado', Relentless: 'dado', Accurate: 'apuntar', Punishing: 'dado' };
 
@@ -50,6 +50,8 @@ export function habilidadesDuelo(est, k, ops) {
   if (k === 0 && deFicha(p, 'Mordisco')) poner('mordisco', 'Mordisco', D.mordisco);
   if (deFicha(p, '¿Ez lo mejor ke zabez hazer?')) poner('rajador', '¿Ez lo mejor ke zabez hazer?', deFicha(p, '¿Ez lo mejor ke zabez hazer?'));
   if (r.sinChoque && typeof r.asqueroso !== 'object') poner('sinChoque', D.resueltos, T.tacticas.desc.resueltos, 'resueltos');
+  if (op.cabreado) poner('cabreado', T.noblez.cabreado, T.noblez.cabreadoTexto, 'Cabreado');   // Peña de Noblez
+  for (const n of ['Akorazado', 'Tiparrako duro', 'Luchador taimado']) if (deFicha(p, n)) poner(n, n, deFicha(p, n), n, n === 'Luchador taimado' ? 'habMover' : 'habDefensa');
   const w = est.pools[k].w, orden = x => { const i = AL_RESOLVER.indexOf(x); return i < 0 ? 99 : i; };
   for (const x of [...new Set(w.rules)].filter(x => !SIN_EFECTO.test(x)).sort((x, y) => orden(x) - orden(y))) {
     const n = traducirRegla(x), base = nombreBase(n);

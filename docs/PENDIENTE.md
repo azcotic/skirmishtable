@@ -261,6 +261,20 @@ Todas sus reglas tienen efecto. Supuestos y límites:
   entrelazada repite sola el fallo más repetido (en el túnel).
 - La computadora despliega tres en la mesa y dos bajo tierra, y desde el 3.er punto de inflexión saca a todos.
 
+## Peña de Noblez / Nobz Mob (`src/data/teams/pena-noblez.js`, `src/game/noblez.js`, `src/ui/noblez.js`, `src/ui/noblez-mapa.js`, `src/ui/noblez-ia.js`)
+
+Fuente: reglas de equipo en español de diciembre de 2026 (y el PDF inglés para desempatar). Todas sus reglas tienen efecto. SUPUESTOS y límites:
+- La ficha de Cabreado se gana sola (nunca perjudica). Pasar a trabarse se pregunta al reunir dados, no con el daño que no viene de una tirada
+  (minas, veneno, Kortar); ese daño gasta la ficha solo si es de 3 o más, o si lo incapacitaría.
+- En un disparo, el 1D6 de la ficha se resta de la suma de los dados normales que entran, no dado por dado.
+- Kanijo zuertudo: la app elige el cambio (el peor fallo pasa a valer como el mejor dado). Al disparar solo mira sus propios dados, porque la
+  defensa aún no se ha tirado.
+- ¡Déjame probar ezo!: repite contra el blanco principal; con Quemar (que no tiene) no se ofrece.
+- Área de Quemar: la franja del ancho del marcador entre él y el Jefe Kema. Una peana que la toca, arde.
+- Pasos de una batalla en línea: la ficha se gasta sola, y no hay ¡Boom!, ardides de tiroteo, Amenaza verde, Luchador taimado, ¡Déjame probar
+  ezo!, Garrapato pikón ni Ezpezial del Mekániko.
+- Iconos propios: faltan (de momento usa el emblema y dos dibujos de los Orkomandos).
+
 ## Mandrágoras / Mandrakes (`src/data/teams/mandragoras.js`, `src/game/mandragoras.js`, `src/ui/mandragoras.js`, `src/ui/mandragoras-mapa.js`)
 
 Fuente: reglas de equipo en español de diciembre de 2026, con su fe de erratas (sin la prohibición de sumar LPA de la Proyección

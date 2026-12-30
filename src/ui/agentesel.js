@@ -20,6 +20,7 @@ import { haySprite, nombreBase, sprite } from './sprites.js';
 import { tray } from './panels.js';
 import { effSave } from '../engine/dice.js';
 import { esMD } from '../game/mandragoras.js';
+import { esPN } from '../game/noblez.js';
 
 // iconos de estado que ponen otras reglas (Mandrágoras: ensombrecida, Fuegoimpío…): (op) => [{ k, ico, cls, titulo, texto }]
 export const estadosExtra = [];
@@ -116,7 +117,7 @@ export function renderAgenteSel() {
         (ics.length ? `<span class="as-ics">${ics.map(c => `<button class="as-ic ${c.cls}${c.dibujo ? " con-sprite" : ""}" data-tip="${esc(c.k)}" aria-label="${esc(c.titulo)}">${c.dibujo || `${c.ico}<i class="as-ini" aria-hidden="true">${esc(c.ini ?? iniciales(c.titulo))}</i>`}</button>`).join("")}` +
           (resto ? `<button class="as-ic mas verficha" aria-label="${esc(A.masIconos(resto))}" title="${esc(A.masIconos(resto))}">+${resto}</button>` : "") + `</span>` : "") + `</div>` +
       `<div class="as-f3"><span class="as-st" title="${esc(G.movimiento.es)}">${ICONO.statMov}<b>${pulg(RULES.moves.primary.allow(op))}</b></span>` +
-        `<span class="as-st" title="${esc(G.salvacion.es)}">${ICONO.statSalv}<b>${esMD(op) && !porPoner ? effSave(op) : op.save}+</b></span>${porPoner ? `<span class="as-st" title="${esc(G.heridas.es)}">${ICONO.statVida}<b>${op.maxW}</b></span>` : ""}${arma}` +
+        `<span class="as-st" title="${esc(G.salvacion.es)}">${ICONO.statSalv}<b>${esPN(op) || (esMD(op) && !porPoner) ? effSave(op) : op.save}+</b></span>${porPoner ? `<span class="as-st" title="${esc(G.heridas.es)}">${ICONO.statVida}<b>${op.maxW}</b></span>` : ""}${arma}` +
       `</div></div>` +
     (porPoner ? (placaDespliegue.auto() ? `<button class="as-auto" data-auto="1" title="${esc(T.despliegue.restoAzarTitulo)}">${ICONO.dado}<span>${T.despliegue.auto}</span></button>` : "") :
     `<button class="as-x" data-press="quitarsel" aria-label="${esc(T.acciones.deseleccionarTitulo)}" title="${esc(T.acciones.deseleccionarTitulo)}">${ICONO.cerrar}</button>`);

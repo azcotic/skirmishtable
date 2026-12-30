@@ -151,7 +151,12 @@ export function bloquear(aN, aC, dN, dC, dmgN, dmgC) {
 // Impactar: 1 peor si está lesionado o tiene una ficha de Quemar mente (no se acumulan)
 // Reglas que empeoran Impactar en 1 sin acumularse con estar lesionado ni con Quemar mente (p. ej. Contagio): (op) => true
 export const empeoraImpactar = [];
-export function effHit(op, w) { return Math.max(2, Math.min(6, w.hit + (penalizaLesion(op) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0))); }
+// Reglas que no dejan que Impactar sea peor que un número (Paloz de jefe): (op) => ese número o null
+export const topeImpactar = [];
+export function effHit(op, w) {
+  const v = Math.max(2, Math.min(6, w.hit + (penalizaLesion(op) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0)));
+  return topeImpactar.reduce((m, f) => Math.min(m, f(op) || 6), v);
+}
 // Furia asesina (Expoliagores Impíos): con ficha está lesionado (rasgos().lesionFuria); el Combatiente no puede estarlo (sinLesion)
 export function isInjured(op) { const r = rasgos(op); return !r.sinLesion && (!!r.lesionFuria || op.wounds < op.maxW/2); }
 // Reglas que bajan el Movimiento (p. ej. un ardid): (op) => pulgadas menos; nunca baja de 4″
@@ -190,6 +195,11 @@ export const repiteDefensa = [];
 // Reglas que ignoran el daño de dados de ataque normales que iban a herir (Agilidad aérea): (defensor, cuántos dados normales entran, what,
 // die) => { ignora: cuántos, nota } | null. Lo que tiren se guarda en `what`, para que al volver a resolver salga lo mismo.
 export const ignoraDadoNormal = [];
+// Partidas en línea: reglas que ignoran parte del daño normal de un disparo sin preguntar (ficha de Cabreado de la Peña de Noblez):
+// (defensor, daño de los dados normales, what, die) => { ignora, nota } | null
+export const aguantaDisparo = [];
+// Lo mismo en un combate, con cada golpe: (est, quién golpea, op, daño, die) => { dmg: el nuevo, paso: lo que se apunta } | null
+export const aguantaGolpe = [];
 // Reglas que obligan al atacante a repetir sus éxitos críticos (Tortura mental): (atacante, rival) => true
 export const repiteCriticos = [];
 // Reglas que repiten los dados de defensa de UN mismo resultado (Hiperescudos del Círculo Canóptico):
@@ -342,7 +352,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   }
   // (nuevos: los dados se acaban de tirar; al volver a contar unos ya tirados, una regla que quitó un dado no quita otro)
   for (const f of ajustesDefensa) {
-    const reales = [], ctx = { aN: aNorm, aC: aCrit, what, die: eq ? () => { const v = die(); reales.push(v); return eq(v); } : die, save, nuevos: !dfnDados };
+    const reales = [], ctx = { aN: aNorm, aC: aCrit, what, die: eq ? () => { const v = die(); reales.push(v); return eq(v); } : die, save, nuevos: !dfnDados, atk };
     const vistos = eq ? { ...dfn, dice: dfn.dice.map(eq) } : dfn, d = f(vistos, b, w, ctx);
     if (!d) continue;
     if (eq && !d.dice && (d.crit ?? dfn.crit) === dfn.crit && (d.norm ?? dfn.norm) === dfn.norm) continue;   // contra Rompealmas no le sirvió (Robustos)
@@ -377,6 +387,10 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   for (const f of ignoraDadoNormal) {
     const n = rest.n - (aura ? 1 : 0), v = n > 0 && w.dmgN > 0 ? f(b, n, what, die) : null;
     if (v) { rest.dmg -= Math.min(rest.dmg, (v.ignora || 0) * w.dmgN); if (v.nota) notes.push(v.nota); }
+  }
+  for (const f of aguantaDisparo) {
+    const v = rest.n > 0 && rest.dmg > 0 ? f(b, Math.min(rest.dmg, rest.n * w.dmgN), what, die) : null;
+    if (v) { rest.dmg -= Math.min(rest.dmg, v.ignora); if (v.nota) notes.push(v.nota); }
   }
   let selfDmg = 0, hotV = null;
   if (regla(R, "Hot") && hotDado !== false) {   // tras disparar: 1D6; si sale menos que Impactar, el tirador recibe el doble
@@ -456,6 +470,7 @@ export function opcionesCombate(est) {
   const soloCriticos = !!regla(q.w.rules, "Brutal");
   if (p.crit > 0) out.push({ tipo: "golpe", con: "crit" });
   if (p.norm > 0) out.push({ tipo: "golpe", con: "norm" });
+  if (est.sinBloqueos) return out;   // Apalizar (Peña de Noblez): en este combate nadie bloquea
   if (p.crit > 0 && q.crit > 0) out.push({ tipo: "bloqueo", con: "crit", contra: "crit" });
   if (p.crit > 0 && q.norm > 0) out.push({ tipo: "bloqueo", con: "crit", contra: "norm" });
   // Duelistas: un éxito normal puede bloquear un crítico sin resolver (salvo contra Brutal)
@@ -501,6 +516,7 @@ export function aplicarCombate(est, op) {
     if (op.menos) dmg = Math.max(0, dmg - op.menos);   // un ardid baja el daño de este dado (Todo es polvo: normal; Túnicas arcanas: crítico)
     if (op.sumar) dmg += op.sumar;                     // un ardid suma daño a este golpe (Veneno agresivo)
     if (op.mas) dmg += op.mas;                         // Furia animal
+    for (const f of aguantaGolpe) { const v = f(est, i, op, dmg, est.die); if (v) { dmg = v.dmg; Object.assign(bajo, v.paso); } }
     // Machacar* (Demoledor de los Mántifex): cada golpe, desempate con 1D6; con 1 más si el rival tiene 9 Heridas o menos en su ficha.
     // Si gana, suma la diferencia (3 como mucho)
     let machaca = null;

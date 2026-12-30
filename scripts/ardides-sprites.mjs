@@ -103,10 +103,10 @@ const HOJAS = {
   'legion-1': ['lc:Proyectiles de condenación', 'lc:Rencor ardiente', 'lc:Apariciones inmortales', 'lc:Fuerza sobrenatural', null, 'lc:Mártires eternos', null, null, 'lc:piromortisLC|Piromortis'],
   'legion-2': ['lc:proyectilesAparicion|Proyectiles Aparición', 'lc:lectorTarot', 'lc:sellosExecracion', 'lc:llamasFantasmales|Llamas fantasmales', 'lc:llegarLC|Llegar en momentos de necesidad', 'lc:Anclado en la realidad', 'lc:Aura de hierro', 'lc:Vexila Mortis', 'lc:Vanguardia llameante'],
   'legion-3': ['lc:Sembrar el miedo', 'lc:Formas espectrales', 'lc:Portador del icono', 'lc:Venganza llameante', 'lc:manifestacionLC', null, null, null, null],
-  'noblez-1': ['nz:¡Al lío, chikoz!', 'nz:Loz orkoz nunka pierden', 'nz:Kon ganaz de bronka', 'nz:Kanijo zuertudo', 'nz:Apalizar', 'nz:¡Allá vamoz!', 'nz:Paloz de jefe', 'nz:Garrapato pikón', 'nz:Ezpezial del Mekániko'],
-  'noblez-2': ['nz:Armadura pezada', 'nz:Loz fuertez mandan', 'nz:Kanijo furriel', "nz:¡Bazta d'azer el kateto!", 'nz:Amenaza verde', 'nz:Perzonalizá', 'nz:Akorazado', 'nz:Kortar', 'nz:Tránkaloz'],
-  'noblez-3': ['nz:Manoz de garraz', 'nz:Tiparrako duro', 'nz:Machakar', 'nz:Bombaz palo', null, 'nz:Furtivo', 'nz:Luchador taimado', 'nz:¡Eh, ezo ez mío!', 'nz:¡Déjame probar ezo!'],
-  'mixta-3': [null, null, 'lc:La ira del Emperador', 'nz:¡Boom!', 'lc:Rifle de fusión y rifle de plasma', 'nz:¡Waaagh!', 'nz:¡Dakka! ¡Dakka! ¡Dakka!', 'nz:Quemar', 'nz:Estrujar'],
+  'noblez-1': ['nz:¡Al lío, chikoz!', 'nz:Loz orkoz nunka pierden', 'nz:Kon ganaz de bronka|Cabreado|Cabreado: aguantar|Cabreado: pegar', 'nz:Kanijo zuertudo', 'nz:Apalizar', 'nz:¡Allá vamoz!', 'nz:palozJefe', 'nz:garrapatoPikon|Garrapato pikón', 'nz:ezpezialMekaniko|Ezpezial del Mekániko'],
+  'noblez-2': ['nz:armaduraPezada', 'nz:Loz fuertez mandan', 'nz:Kanijo furriel', "nz:¡Bazta d'azer el kateto!", 'nz:Amenaza verde', 'nz:Perzonalizá', 'nz:Akorazado', 'nz:kortar|Kortar', 'nz:Tránkaloz'],
+  'noblez-3': ['nz:Manoz de garraz', 'nz:Tiparrako duro', 'nz:machakar|Machakar', 'nz:Bombaz palo', null, 'nz:Furtivo', 'nz:Luchador taimado', 'nz:¡Eh, ezo ez mío!', 'nz:¡Déjame probar ezo!'],
+  'mixta-3': [null, null, 'lc:La ira del Emperador', 'nz:¡Boom!', 'lc:Rifle de fusión y rifle de plasma', 'nz:¡Waaagh!', 'nz:¡Dakka! ¡Dakka! ¡Dakka!|Salva|Rociar', 'nz:Quemar', 'nz:Estrujar'],
   'vespid-3': [null, 'av:Dron evasivo', 'av:Ingenio espectral', 'av:Camuflado', 'av:Fragmento de neutrones', 'av:Lluvia de neutrones', null, 'av:Instintos de combatiente', 'av:Bombardeo de neutrones'],
 };
 

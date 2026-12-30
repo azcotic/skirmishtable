@@ -28,11 +28,12 @@ function resumen(d) {
   // pidió subir y la ruta no llega al piso
   if (d.capa && (d.goalLayer || 0) !== d.capa) return [D.noSube, D.cuesta(layerZ(d.capa))];
   if (!d.valid) return [D.no, T.mover.motivo[d.why] || T.mover.bloqueado];
-  const pa = d.libre ? 0 : d.p1.type === "fallBack" && esMX(d.op) ? costeAccion(d.op, "fallBack") : d.p1.type === "fallBack" || doble ? 2 : 1;
+  const gratis = d.p1.type === "charge" && d.op.gratisCargar;      // un Cargar libre
+  const pa = d.libre || gratis ? 0 : d.p1.type === "fallBack" && esMX(d.op) ? costeAccion(d.op, "fallBack") : d.p1.type === "fallBack" || doble ? 2 : 1;
   const com = d.comunion && d.comunion.formas.length ? T.vespid.boton[d.comunion.formas[0]] : "";   // Comunión: cargar contra otro
   if (com) return [`${T.mover.nombre[d.p1.type]} · ${com}`, [pulg(d.total), T.vespid.cargaDetalle(d.comunion.cercanos.map(e => e.id).join(", "))].join(" · ")];
   return [doble ? D.doble(T.mover.nombre[d.p1.type], T.mover.nombre[d.p2.type]) : T.mover.nombre[d.p1.type],
-    [pulg(d.total), esAlado(d.op) && !d.libre ? (d.vuelo ? T.vespid.volando : T.vespid.aPie) : "", pa ? `${pa} ${G.pa.abrev}` : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : "", ...notasDestino.map(f => f(d))].filter(Boolean).join(" · ")];
+    [pulg(d.total), esAlado(d.op) && !d.libre ? (d.vuelo ? T.vespid.volando : T.vespid.aPie) : "", pa ? `${pa} ${G.pa.abrev}` : gratis ? D.gratis : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : "", ...notasDestino.map(f => f(d))].filter(Boolean).join(" · ")];
 }
 
 export function wireDestino() {

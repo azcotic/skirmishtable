@@ -58,6 +58,8 @@ import { ardidDesdePantalla, comunionAlEmpezarPI, costeVespid, estrategiaVespidI
 import { ARDID_MX, ardidDesdePantallaMX, enlaceSinaptico, enlaceUsado, gastarSentidos, haySibilina, motivoArdidMX, prepararMX, puedeSentidos, sibilina, tieneEnlace } from './mantifex.js';
 import { colocarTunel0, faltaTunel0, pedirTunel, tieneTunel, tunelSolo, tunelUsado } from './mantifex-mapa.js';
 import { estrategiaMXIA } from './mantifex-ia.js';
+import { ARDID_PN, alLio, bazta, baztaUsado, candidatosBazta, lioHecho, motivoArdidPN, opcionesLio, prepararPN, tieneBazta } from './noblez.js';
+import { estrategiaPNIA } from './noblez-ia.js';
 import { juegaMX, siguienteTunel } from '../game/mantifex.js';
 import { ARDID_LC, aparicionesInmortales, ardidDesdePantallaLC, haySanables, motivoArdidLC, prepararLC, tarotDe, tirarTarot } from './legion.js';
 import { pedirManifestacion } from './legion-mapa.js';
@@ -93,7 +95,7 @@ import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './ap
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -563,7 +565,7 @@ function contenido() {
       const usados = (tray[clave] && tray[clave][lado]) || [];
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
-        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
+        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
         return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
@@ -587,7 +589,9 @@ function contenido() {
         + (tienePersecucion(lado) ? opcion("md:persec", sprite("Persecución obsesiva", t.id) + esc(T.mandragoras.persecNombre), esc(T.mandragoras.persecDesc), { activa: persecElegida(lado), deshabilitada: !mio }) : "")
         // Mántifex: el siguiente marcador de Túnel y el Enlace sináptico del Primus
         + (tieneTunel(lado) ? opcion("mx:tunel", sprite("tunelMX", t.id) + esc(T.mantifex.gambitoNombre(tunelUsado(lado) ? Math.max(1, (siguienteTunel(lado) ?? 5) - 1) : siguienteTunel(lado))), esc(T.mantifex.gambitoDesc), { activa: tunelUsado(lado), deshabilitada: !mio || tunelUsado(lado) }) : "")
-        + (tieneEnlace(lado) ? opcion("mx:enlace", sprite("Enlace sináptico", t.id) + esc(T.mantifex.enlaceNombre), esc(T.mantifex.enlaceDesc(tray.tp)), { activa: enlaceUsado(lado), deshabilitada: !mio || enlaceUsado(lado) }) : "");
+        + (tieneEnlace(lado) ? opcion("mx:enlace", sprite("Enlace sináptico", t.id) + esc(T.mantifex.enlaceNombre), esc(T.mantifex.enlaceDesc(tray.tp)), { activa: enlaceUsado(lado), deshabilitada: !mio || enlaceUsado(lado) }) : "")
+        // Peña de Noblez: ¡Bazta d'azer el kateto! (Jefe Kazike), una ficha de Cabreado
+        + (tieneBazta(lado) ? opcion("pn:bazta", sprite("¡Bazta d'azer el kateto!", t.id) + esc(T.noblez.bazta), esc(T.noblez.baztaDesc), { activa: baztaUsado(lado), deshabilitada: !mio || baztaUsado(lado) || !candidatosBazta(lado).length }) : "");
       const c = comandoPorId(t && t.id);
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardides");
@@ -783,6 +787,12 @@ function elegir(v) {
         cerrar();
         return pedirTunel(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
+      if (v === "pn:bazta") {               // Peña de Noblez: ¡Bazta d'azer el kateto!, con la mesa a la vista
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        cerrar();
+        return bazta(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v.startsWith("ardid:")) return alternarArdid(ordenArdides[paso === "ardidesA" ? 0 : 1], v.slice(6));
       if (v === "plata") {              // Armadura de plata verdadera: elegir el agente
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
@@ -916,7 +926,9 @@ function alternarArdid(lado, n, clave = "ardides") {
     const motivoLC = motivoArdidLC(lado, n);   // Legión de los Condenados: Formas espectrales; los otros tres salen en su ventana
     if (motivoLC) return;
     if (motivoLC === "") { cerrar(); ardidDesdePantallaLC(); renderAll(); return; }
+    if (motivoArdidPN(lado, n)) return;        // Peña de Noblez: los cuatro salen en su ventana
   }
+  if (n === ARDID_PN.lio && usados.includes(n) && lioHecho(lado)) { hint(T.noblez.lioYa); logLine(T.noblez.lioYa, false, true); return; }
   snapshot();
   const [base, coste] = costesArdid(lado, n, clave);
   if (usados.includes(n)) {
@@ -937,6 +949,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === 'Horror reptante' && tray.tp <= 1) { hint(T.mandragoras.horrorPrimero); return; }   // Mandrágoras: no en el primer punto de inflexión
     if (n === ARDID_MX.sibilina && clave === "ardides" && juegaMX(lado) && !haySibilina(lado)) { hint(T.mantifex.sibilinaNadie); logLine(T.mantifex.sibilinaNadie, false, true); return; }
     if (n === ARDID_LC.apariciones && juegaLC(lado) && !haySanables(lado)) { hint(T.legion.sanaNadie); logLine(T.legion.sanaNadie, false, true); return; }
+    if (n === ARDID_PN.lio && !opcionesLio(lado).length) { hint(T.noblez.lioNadie); logLine(T.noblez.lioNadie, false, true); return; }
     if (n === ARDID_K.ssshhhh && tray.tp <= 1) { hint(T.kommandos.ssshhhhPrimero); return; }   // no en el primer punto de inflexión
     usados.push(n); tray.cp[lado] -= coste;
     if (coste < base) usarHeroico(lado, n);   // Líder heroico (Capitán)
@@ -959,6 +972,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { abre(); render(); }, () => { abre(); devolver(); }); }
     if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, oDevolver); }
     if (n === ARDID_MX.sibilina && clave === "ardides" && juegaMX(lado)) { cerrar(); sibilina(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Mántifex
+    if (n === ARDID_PN.lio) { cerrar(); alLio(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Peña de Noblez
     if (n === ARDID_K.ssshhhh) { cerrar(); pedirSsshhhh(lado, oDevolver); }
     if (n === ARDID_LC.apariciones) { cerrar(); aparicionesInmortales(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Legión de los Condenados
     if (n === ARDID_P.nurgletes) { cerrar(); usarNurgletes(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // con la mesa a la vista: la tarjeta quedaba debajo de esta pantalla
@@ -993,7 +1007,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -1052,6 +1066,7 @@ function empezarYa() {
   lanzarRunasInicio(TEAMNAME);                    // Exploradores Lobo: Lanzar las runas (3D6 antes de la batalla)
   prepararNodosDespiertos(() => 1 + Math.floor(Math.random() * 3));   // Círculo Canóptico: 1D3 usos de Animar nodos sin coste
   repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);
+  prepararPN();                                   // Peña de Noblez: el Jefe Garra, sin granadas; fichas y usos a cero
   for (const s of [0, 1]) {   // el arma de cada agente, si la formación cambió la primera (índice del agente -> clave de arma)
     const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);
     if (c) for (const [i, w] of Object.entries((eleccion.armas || [])[s] || {})) if (ops[i] && c.armas[w]) ops[i].weapon = `${c.prefijo}.${w}`;

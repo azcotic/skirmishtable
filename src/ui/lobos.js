@@ -21,7 +21,7 @@ import { enControl, puntoEnControl } from '../engine/control.js';
 import { CTRL, WPN } from '../config.js';
 import { ajustesArma, ajustesDefensa, clasificarDefensa, danarVida, ignoraLesion, reglasOp, renaceSeguro, trasCombate } from '../engine/dice.js';
 import { opGap, opR } from '../engine/geometry.js';
-import { avisoRudo, danarAgente } from '../engine/efectos.js';
+import { avisoRudo, danarAgente, ignoraAturdir } from '../engine/efectos.js';
 import { ofuscado } from '../engine/shots.js';
 import { BH, BW, OPS } from '../engine/world.js';
 import { accionesVetadas, alMover, alcanceArma, blancoConArdid, blancoValidoCon, cargarOculto, cortesMovimiento, ordenAlReaccionar, vetoAccion } from '../game/acciones.js';
@@ -289,7 +289,7 @@ export function revisarMina(movido = null) {
     const tr = OPS.find(o => o.id === (mina.datos || {}).trampero);
     if (tr) tr.minaUsada = true;
     const tirada = danoMina(mina, M(), d3), total = totalMina(tirada);
-    if (quien.minaLPA == null) {
+    if (quien.minaLPA == null && !ignoraAturdir.some(f => f(quien))) {      // (hay reglas que ignoran los cambios de LPA)
       const activo = quien.ready && ((quien.used || []).length > 0 || quien.ap < quien.apl);
       quien.minaLPA = (quien.activaciones || 0) + (activo ? 1 : 0);
       quien.apl = Math.max(1, quien.apl - 1); quien.ap = Math.min(quien.ap, quien.apl);

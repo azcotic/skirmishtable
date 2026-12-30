@@ -151,6 +151,14 @@ export function abrirPelea({ est, ops }) {
   // lo que ocurre al terminar de luchar (Mordisco, Luchadores salvajes, ¿Ez lo mejor…?, Cazacabezas)
   async function despues(p) {
     const k = p.quien, r = 1 - k, n = ops[r].name;
+    if (p.tipo === "estrujar") {   // Jefe Garra: tiradas enfrentadas hasta que no gane, el otro caiga o llegue a 6
+      for (const t of p.tiradas) {
+        const mejor = t.mios.indexOf(Math.max(...t.mios)), fin = await actua(k, "Squeeze*", P.pasa.estruja(n, Math.max(...t.mios), t.suyo, t.d), { ok: t.d > 0, ms: 1200, tira: { antes: P.tiraEstrujar(t.mios.length), dados: [{ v: t.mios[mejor], ok: t.d > 0 }, { v: t.suyo, ok: !t.d, de: r }] } });
+        if (t.d > 0 && !fig[r].dataset.fuera) await herir(r, t.d);
+        await fin();
+      }
+      return;
+    }
     if (p.tipo === "cazacabezas") { const fin = await actua(k, "Headhunter", P.pasa.caza(p.d3, p.curadas), { tira: { antes: P.tiraD3, dados: [{ v: p.d3, ok: true }] } }); vida(k); return fin(); }
     const fin = await actua(k, p.tipo, p.tipo === "mordisco" ? P.pasa.remate(n, p.dado, p.dmg) : P.pasa.dano(n, p.dmg), { ok: p.dmg > 0, ms: 1400, tira: { antes: p.tipo === "mordisco" ? P.tira(5) : P.tiraD3, dados: [{ v: p.tipo === "mordisco" ? p.dado : Math.ceil(p.dado / 2), ok: p.dmg > 0 }] } });
     if (p.dmg > 0) await herir(r, p.dmg, { semilla: p.semilla });
@@ -279,6 +287,8 @@ export function abrirPelea({ est, ops }) {
     // las que cambian el daño de este golpe van antes de que caiga; las demás, después
     for (const id of ["baja", "quetzl"]) if (paso[id]) await luego(r, id, P.pasa.menos(otro, paso[id] === true ? 1 : paso[id]));
     if (paso.asqueroso) { const { v, min, ok } = paso.asqueroso; await luego(r, "asqueroso", v === null ? P.pasa.menos(otro, 1) : P.pasa.resiste(otro, v, min, ok), { ok, tira: v === null ? null : { antes: P.tira(min), dados: [{ v, ok }] } }); }
+    if (paso.cabPega) await luego(k, "cabreado", P.pasa.cabPega(yo, paso.cabPega.mas), { nombre: P.cabreado, tira: { antes: P.tiraD3, dados: [{ v: paso.cabPega.v, ok: true }] } });
+    if (paso.cabAguanta) await luego(r, "cabreado", P.pasa.cabAguanta(otro, paso.cabAguanta.menos), { nombre: P.cabreado, tira: { antes: P.tira(), dados: [{ v: paso.cabAguanta.v, ok: true }] } });
     if (paso.machaca) await luego(k, "Crush*", P.pasa.machaca(paso.machaca.yo, paso.machaca.rival, paso.machaca.mas), { ok: paso.machaca.mas > 0, tira: { antes: P.tiranDos, dados: [{ v: paso.machaca.yo - (paso.machaca.bono || 0), ok: paso.machaca.mas > 0 }, { v: paso.machaca.rival, ok: !paso.machaca.mas, de: r }] } });
     await impactar(k, paso, dado);
     if (paso.traga) { const { v, ok } = paso.traga; await luego(k, "Swallow Whole*", P.pasa.traga(yo, otro, v, ok), { ok, tira: { antes: P.tira(), dados: [{ v, ok }] } }); if (ok) vida(r); }

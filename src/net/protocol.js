@@ -238,6 +238,10 @@ export function cleanOps(incoming, local) {
       // Legión de los Condenados: reserva, LPA 3 del nivel 2, cuándo llegó, niveles de más y enemigos que incapacitó en esta activación
       reserva: o.reserva ? true : undefined, piroLPA: o.piroLPA ? true : undefined, aparicion: o.aparicion ? true : undefined,
       ...Object.fromEntries(["llegoTP", "llegoAct", "espectroAct", "vexilaTP", "bajasLC"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      // Peña de Noblez: ficha de Cabreado, machakado, Amenaza verde ya usada, a quién dañó cada Jefe Garra
+      cabreado: o.cabreado ? true : undefined, verdeUsada: o.verdeUsada ? true : undefined,
+      machakado: o.machakado && Number.isInteger(o.machakado.act) && (o.machakado.de === 0 || o.machakado.de === 1) ? { act: Math.max(0, Math.min(99, o.machakado.act)), de: o.machakado.de } : undefined,
+      garraDe: Array.isArray(o.garraDe) ? o.garraDe.filter(x => opTeam(x) !== null).slice(0, 4) : undefined,
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -300,7 +304,7 @@ export function cleanTray(t, d) {
     .filter(k => t.kachivache[i] && Number.isInteger(t.kachivache[i][k])).map(k => [k, t.kachivache[i][k]])));
   // Círculo Canóptico (src/ui/canoptico.js): usos por bando y punto de inflexión, Manipulador de matriz activo
   const tpPar = v => [0, 1].map(i => Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 && v[i] < 100 ? v[i] : null);
-  for (const k of ["enlaceTP", "tunelTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // Mántifex: Enlace sináptico y marcador de Túnel de este punto de inflexión
+  for (const k of ["enlaceTP", "tunelTP", "baztaTP", "lioPN"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // Mántifex: Enlace sináptico y marcador de Túnel de este punto de inflexión; Peña de Noblez: gambito del Kazike y ¡Al lío, chikoz!
   // Legión de los Condenados: marcadores de Manifestación y puntos de Rencor de este punto de inflexión, Tarot y usos por punto
   for (const k of ["manifLC", "rencorLC"]) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => { const v = t[k][i]; return v && Number.isInteger(v.tp) && Number.isInteger(v.n) ? { tp: v.tp, n: Math.max(0, Math.min(9, v.n)) } : null; });
   for (const k of ["vexilaTP", "aparicionTP", "llamasTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);

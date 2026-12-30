@@ -20,6 +20,7 @@ export const FACCION_INSIGNIA = {
   "3352896702": "Nightfiend",                // Mandrágoras
   "3499872484": "Ravener Prime",             // Mántifex
   "legion.condenados": "Sargento de la Legión",   // Legión de los Condenados
+  "pena.noblez": "Jefe Kazike (Akribillador pezado ezpezial)",   // Peña de Noblez
 };
 /**
  * Giro extra (grados) sobre el frente que se adivina solo (frenteAuto, por dónde pesan mochila y capa) cuando la
