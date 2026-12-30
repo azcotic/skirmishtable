@@ -179,7 +179,7 @@ export async function ventanaArdides(momento, ctx) {
   // la computadora: usa sola los ardides que saben decidir (d.ia), sin ventana
   for (const { d, bando } of candidatos(tray, momento, ctx).filter(({ d, bando }) => esDeLaIA(bando) && d.ia && d.ia(ctx))) {
     if (!activar(tray, bando, d.ardid, !!d.gratis, costeDe(d, ctx))) continue;
-    logLine(d.gratis ? T.ventanaArdid.logEquipo(TEAMNAME[bando], d.ardid) : T.ventanaArdid.log(TEAMNAME[bando], d.ardid, costeDe(d, ctx)));
+    if (!d.callado) logLine(d.gratis ? T.ventanaArdid.logEquipo(TEAMNAME[bando], d.ardid) : T.ventanaArdid.log(TEAMNAME[bando], d.ardid, costeDe(d, ctx)));
     sonar("ardid");
     await d.efecto(ctx);
   }
@@ -192,7 +192,7 @@ export async function ventanaArdides(momento, ctx) {
     if (no.includes(d.id)) silenciar(tray, bando, d.ardid);
     if (si.includes(d.id) && d.yaNo && !d.condicion(ctx)) { d.yaNo(ctx); continue; }   // lo que se activó antes en esta ventana lo impide
     if (si.includes(d.id) && activar(tray, bando, d.ardid, !!d.gratis, costeDe(d, ctx))) {
-      logLine(d.gratis ? T.ventanaArdid.logEquipo(TEAMNAME[bando], d.ardid) : T.ventanaArdid.log(TEAMNAME[bando], d.ardid, costeDe(d, ctx)));
+      if (!d.callado) logLine(d.gratis ? T.ventanaArdid.logEquipo(TEAMNAME[bando], d.ardid) : T.ventanaArdid.log(TEAMNAME[bando], d.ardid, costeDe(d, ctx)));
       sonar("ardid");
       await d.efecto(ctx); hechos.push(d);
     }

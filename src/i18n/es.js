@@ -2033,7 +2033,10 @@ export const T = {
     antorchaNadie: 'La franja no toca a ningún agente.',
     antorchaVuela: (n, d) => `<b>${n}</b> vuela ${d} con el lanzallamas encendido.`,
     antorchaQuema: (n, l) => `Asalto con antorcha celeste: ${n} quema a ${l}, del más lejano al más cercano.`,
-    armaCorta: { 'av.rifleN': 'Normal', 'av.rifleA': 'Apuntado', 'av.aguijonN': 'Aguijón', 'av.granadaN': 'Granada' },
+    armaCorta: { 'av.rifleN': 'Normal', 'av.rifleA': 'Apuntado', 'av.aguijonN': 'Aguijón', 'av.granadaN': 'Granada',
+      // Peña de Noblez: los perfiles de una misma arma, por su perfil
+      'pn.akribillador': 'Akribi.', 'pn.pezadoConcentrado': 'Concentr.', 'pn.pezadoBarrido': 'Barrido', 'pn.kombiAkribillador': 'Akribi.', 'pn.kombiKobete': 'Kobete', 'pn.dakkaConcentrado': 'Concentr.', 'pn.dakkaSalva': 'Salva', 'pn.dakkaRociar': 'Rociar',
+      'pn.kemaRafaga': 'Ráfaga', 'pn.kemaConcentrado': 'Concentr.', 'pn.kemaQuemar': 'Quemar', 'pn.bolsaBombas': 'Bolsa', 'pn.cuchilloRajar': 'Rajar', 'pn.cuchilloClavar': 'Clavar', 'pn.kanijoAkribillador': 'Akribi.', 'pn.kanijoKobete': 'Kobete' },
   },
   // Círculo Canóptico (src/game/canoptico.js, src/ui/canoptico.js)
   canoptico: {

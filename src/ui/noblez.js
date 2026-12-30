@@ -99,7 +99,7 @@ ajustesSalvacion.push(op => conArmadura(op) ? op.save - 1 : null);
 reduceMove.push(op => conArmadura(op) ? 1 : 0);
 // Garrapato pikón: al activarse un enemigo cerca, 1D6 contra su LPA; al primer éxito se acaba para toda la batalla
 registrarDisparador({
-  id: 'garrapatoPikon', ardid: 'Garrapato pikón', momento: 'inicioActivacion', gratis: true,
+  id: 'garrapatoPikon', ardid: 'Garrapato pikón', momento: 'inicioActivacion', gratis: true, callado: true,
   quien: ctx => ctx.op ? 1 - ctx.op.team : null,
   condicion: ctx => { const o = ctx.op, s = o ? 1 - o.team : 0; return !!o && enMesa(o) && !o.bajoTierra && !o.reaccion && !o.pikado && !o.aturdido && o.apl > 1 && equipoPN(s, 'garrapatoPikon') && !(tray.pikonPN || [])[s]
     && !ignoraAturdir.some(f => f(o)) && OPS.some(n => esNoble(n) && enMesa(n) && n.team === s && opGap(n, o) <= P.ALCANCE.pikon + 1e-9 && P.ve(n, o)); },
@@ -117,7 +117,7 @@ registrarDisparador({
 // Ezpezial del Mekániko: +1 a los dos Daños en esta acción; cada fallo descartado le hace 1 de daño al terminar
 const mekVale = k => { const w = WPN[k]; return !!w && String(k).startsWith('pn.') && ((P.esAkribillador(w) && !/pezado/i.test(w.name)) || /^Piztola/.test(w.name)); };
 registrarDisparador({
-  id: 'ezpezialMekaniko', ardid: 'Ezpezial del Mekániko', momento: 'elegirBlanco', gratis: true,
+  id: 'ezpezialMekaniko', ardid: 'Ezpezial del Mekániko', momento: 'elegirBlanco', gratis: true, callado: true,
   quien: ctx => ctx.a.team,
   condicion: ctx => !ctx.combate && esPN(ctx.a) && equipoPN(ctx.a.team, 'ezpezialMekaniko') && !porTP('mekPN', ctx.a.team) && mekVale(ctx.a.weapon),
   ia: ctx => ctx.b.wounds <= 6 && ctx.a.wounds >= 9,
@@ -172,7 +172,7 @@ ajustesDefensa.push((dfn, b, w, ctx) => {
 MOMENTOS.push('dadosPN', 'dadosTirados', 'dadosDefensa', 'trasDadoPN', 'finAtaquePN');
 // Al reunir dados puede pasar de ocultarse a trabarse: así gasta la ficha ahora, o puede reaccionar después
 registrarDisparador({
-  id: 'fuertezTrabarse', ardid: 'Loz fuertez mandan', momento: 'dadosPN', gratis: true,
+  id: 'fuertezTrabarse', ardid: 'Loz fuertez mandan', momento: 'dadosPN', gratis: true, callado: true,
   quien: ctx => ctx.op.team,
   condicion: ctx => esNoble(ctx.op) && ctx.op.alive && ctx.op.order === 'conceal',
   ia: ctx => (!!ctx.op.cabreado && ctx.op.cabGana !== P.accionPN()) || !ctx.op.ready,
@@ -200,7 +200,7 @@ export async function reunirDados(op) {            // también antes de cada bla
 export const ataqueResueltoPN = () => { if (ataque) ataque.soltar(); };       // ya se tiró contra todos: los ¡Boom! pueden salir
 // Gastarla para aguantar: 1D6 menos del daño de los dados normales
 registrarDisparador({
-  id: 'cabreadoAguanta', ardid: 'Cabreado: aguantar', momento: 'recibirDano', gratis: true,
+  id: 'cabreadoAguanta', ardid: 'Cabreado: aguantar', momento: 'recibirDano', gratis: true, callado: true,
   quien: ctx => ctx.b ? ctx.b.team : null,
   condicion: ctx => !!ctx.b && !!ctx.w && !!ctx.r && puedeGastar(ctx.b) && (ctx.normales || 0) > 0 && ctx.w.dmgN > 0 && ctx.r.dmg > 0,
   ia: ctx => ctx.normales * ctx.w.dmgN >= 3,
@@ -216,7 +216,7 @@ registrarDisparador({
 });
 // Gastarla para pegar: 1D3 más en este golpe
 registrarDisparador({
-  id: 'cabreadoPega', ardid: 'Cabreado: pegar', momento: 'recibirDano', gratis: true,
+  id: 'cabreadoPega', ardid: 'Cabreado: pegar', momento: 'recibirDano', gratis: true, callado: true,
   quien: ctx => ctx.a ? ctx.a.team : null,
   condicion: ctx => !!ctx.a && !!ctx.w && ctx.w.type === 'M' && !!ctx.r && puedeGastar(ctx.a) && !ctx.a.verdeDado && ctx.r.dmg < (ctx.vidaB ?? ctx.b.wounds),
   ia: ctx => (ctx.vidaB ?? ctx.b.wounds) <= ctx.r.dmg + 2,
@@ -254,7 +254,7 @@ export function finDisparoEnLineaPN(b, r) { if (h.enLinea() && (r.notes || []).s
 /* =========================================== a mitad de una tirada =========================================== */
 // Amenaza verde (Kazike), una vez por batalla: al disparar, un dado más por cada éxito de la primera tirada, y ya no se repite nada
 registrarDisparador({
-  id: 'verdeDisparo', ardid: 'Amenaza verde', momento: 'dadosTirados', gratis: true,
+  id: 'verdeDisparo', ardid: 'Amenaza verde', momento: 'dadosTirados', gratis: true, callado: true,
   quien: ctx => ctx.a.team,
   condicion: ctx => clavePN(ctx.a) === 'kazike' && !ctx.a.verdeUsada && !ctx.what.sinRepetir && P.esAkribillador(ctx.w) && ctx.dados.some(ctx.exito),
   ia: ctx => ctx.dados.filter(ctx.exito).length >= 3,
@@ -306,14 +306,14 @@ registrarDisparador({
 });
 // Después de cada dado: Amenaza verde (otro dado seguido, sin gastar la ficha en ninguno de los dos) y Luchador taimado (cortar e irse)
 registrarDisparador({
-  id: 'verdeCombate', ardid: 'Amenaza verde', momento: 'trasDadoPN', gratis: true,
+  id: 'verdeCombate', ardid: 'Amenaza verde', momento: 'trasDadoPN', gratis: true, callado: true,
   quien: ctx => ctx.a.team,
   condicion: ctx => ctx.turno === 0 && clavePN(ctx.a) === 'kazike' && ctx.primero && !ctx.a.verdeUsada && !ctx.op.cabPega && !ctx.est.fin && ctx.est.pools[0].crit + ctx.est.pools[0].norm > 0,
   ia: ctx => ctx.est.pools[1].crit + ctx.est.pools[1].norm > 0,
   efecto: ctx => { ctx.a.verdeUsada = true; ctx.a.verdeDado = true; ctx.est.turno = 0; contar(N().logVerdeCombate(ctx.a.name)); },
 });
 registrarDisparador({
-  id: 'taimado', ardid: 'Luchador taimado', momento: 'trasDadoPN', gratis: true,
+  id: 'taimado', ardid: 'Luchador taimado', momento: 'trasDadoPN', gratis: true, callado: true,
   quien: ctx => (ctx.turno === 0 ? ctx.a : ctx.b).team,
   condicion: ctx => ctx.op.tipo === 'golpe' && clavePN(ctx.turno === 0 ? ctx.a : ctx.b) === 'kuchilloz' && ctx.est.vida[ctx.turno].alive && !ctx.est.escapa,
   ia: ctx => ctx.est.vida[1 - ctx.turno].alive,
@@ -379,7 +379,7 @@ registrarDisparador({
 // ¡Déjame probar ezo! (Kanijo Piztolaz), una vez por punto de inflexión: el Noble repite la secuencia con el kombikobete (akribillador)
 const piztolazDe = a => { const k = P.kanijoCerca(a, P.ALCANCE.probar); return k && clavePN(k) === 'piztolaz' ? k : OPS.find(o => clavePN(o) === 'piztolaz' && enMesa(o) && o.team === a.team && opGap(o, a) <= P.ALCANCE.probar + 1e-9 && P.ve(o, a)) || null; };
 registrarDisparador({
-  id: 'dejameProbar', ardid: '¡Déjame probar ezo!', momento: 'finAtaquePN', gratis: true,
+  id: 'dejameProbar', ardid: '¡Déjame probar ezo!', momento: 'finAtaquePN', gratis: true, callado: true,
   quien: ctx => ctx.a.team,
   condicion: ctx => !ctx.combate && !!ctx.shot && esNoble(ctx.a) && ctx.a.alive && !!ctx.b && ctx.b.alive && ctx.b.team !== ctx.a.team && !!ataque && (ctx.a.danoHecho || 0) <= ataque.dano && !porTP('probarPN', ctx.a.team) && !!piztolazDe(ctx.a),
   ia: () => true,

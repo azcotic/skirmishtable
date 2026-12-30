@@ -21,7 +21,8 @@ export const MOMENTOS = ['inicioActivacion', 'antesAtaque', 'trasAtaque', 'antes
 
 // La lista de disparadores: se llena desde src/ui/ardides.js con registrarDisparador.
 // { id, ardid (nombre oficial), momento, quien(ctx) -> bando, condicion(ctx) -> bool,
-//   efecto(ctx) -> void | promesa, coste?(ctx) -> PM (1 si falta; 0 con alguna regla de equipo) }
+//   efecto(ctx) -> void | promesa, coste?(ctx) -> PM (1 si falta; 0 con alguna regla de equipo),
+//   callado?: su efecto ya cuenta en el registro qué pasó, sin la línea de «usa…» }
 export const DISPARADORES = [];
 export function registrarDisparador(d) {
   if (!MOMENTOS.includes(d.momento)) throw new Error(`Momento desconocido: ${d.momento}`);
