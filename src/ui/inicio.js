@@ -320,7 +320,28 @@ let volviendoDeHerramienta = false;
 
 let paso = "modo";
 const pila = [];
-let tirada = null;          // fase de estrategia en línea: {dados: [a, b], decide: 0|1|null}
+let tirada = null;          // fase de estrategia en línea y contra la computadora: {dados: [a, b], decide: 0|1|null, rueda: los dados aún giran}
+const tiraConIA = () => !online() && control.ia !== null;
+// contra la computadora: los dos dados ruedan un momento y se sabe quién decide
+function rodarIniciativa() {
+  const esta = tirada, reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  esta.rueda = true; render(); sonar("dados");
+  const giro = reducido ? 0 : setInterval(() => document.querySelectorAll("#inicio .ini-dado .mdie").forEach(d => { d.dataset.f = 1 + (+d.dataset.f + Math.floor(Math.random() * 5)) % 6; }), 80);
+  setTimeout(() => { clearInterval(giro); delete esta.rueda; if (tirada === esta && paso === "iniciativa") render(); }, reducido ? 0 : 950);
+}
+// la pantalla de esa tirada: el dado de cada uno y, cuando paran, quién decide. La computadora siempre se queda con la iniciativa
+function iniciativaConIA(astucia) {
+  const E = T.estrategia, ia = control.ia, yo = 1 - ia, titulo = `${E.titulo(tray.tp)} · ${E.iniTitulo}`;
+  const dado = s => `<span class="ini-dado eq${s}${tirada && tirada.rueda ? " rueda" : tirada && tirada.decide === s ? " gana" : ""}"><b>${s === ia ? E.computadora : E.tu}</b>` +
+    `<span class="mdie" data-f="${tirada ? tirada.dados[s] : 6}"${tirada && !tirada.rueda ? ` role="img" aria-label="${tirada.dados[s]}"` : ""}>${"<i></i>".repeat(9)}</span><small>${esc((teamOf(s) || {}).name || "")}</small></span>`;
+  const dados = `<div class="ini-dados${tirada ? "" : " sin"}">${dado(yo)}${dado(ia)}</div>`;
+  if (!tirada) return { titulo, sub: E.tirarIASub, html: dados + opcion("tirar", E.tirar, "", { activa: true }) };
+  if (tirada.rueda) return { titulo, sub: E.rodando, html: dados };
+  if (tirada.decide === null) return { titulo, sub: E.empate, html: dados + opcion("tirar", E.tirar, "", { activa: true }) + astucia };
+  const empate = tirada.dados[0] === tirada.dados[1], mas = tray.tp > 1;
+  if (tirada.decide === ia) return { titulo, sub: E.decideIA(empate, mas), html: dados + opcion("ini" + ia, E.seguir, "", { activa: true }) + astucia };
+  return { titulo, sub: E.decidesTu(empate), html: dados + opcion("ini" + yo, E.empiezoYo, E.empiezoYoD(mas)) + opcion("ini" + ia, E.empiezaIA, E.empiezaIAD(mas)) + astucia };
+}
 let ordenArdides = [0, 1];  // quién elige ardides primero (quien tiene la iniciativa)
 const SIN_ATRAS = ["invitar", "listo", "iniciativa", "ardidesA", "ardidesB", "fin", "ardidesT"];
 const bando = s => { const t = teamOf(s); return t ? `${TEAMNAME[s]} · ${t.name}` : TEAMNAME[s]; };
@@ -499,14 +520,15 @@ function contenido() {
     case "iniciativa": {
       const E = T.estrategia;
       const opciones = d => [0, 1].map(s => opcion("ini" + s, esc(bando(s)), E.iniOpDesc, { deshabilitada: d, extra: `<span class="pant-marca-eq eq${s}"></span>` })).join("");
-      if (!online()) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.iniSoloSub, html: opciones(false) };
-      if (!tirada) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.tirarSub, html: opcion("tirar", E.tirar) };
-      const dados = `<div class="pant-dados"><span class="eq0">${esc(TEAMNAME[0])} <b>${tirada.dados[0]}</b></span><span class="eq1">${esc(TEAMNAME[1])} <b>${tirada.dados[1]}</b></span></div>`;
+      if (!online() && control.ia === null) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.iniSoloSub, html: opciones(false) };
+      if (!tirada && !tiraConIA()) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.tirarSub, html: opcion("tirar", E.tirar) };
+      const dados = !tirada ? "" : `<div class="pant-dados"><span class="eq0">${esc(TEAMNAME[0])} <b>${tirada.dados[0]}</b></span><span class="eq1">${esc(TEAMNAME[1])} <b>${tirada.dados[1]}</b></span></div>`;
       // Astucia lupina (Jefe de Manada de los Exploradores Lobo): una vez por batalla, repetir tu D6
-      const astucia = [0, 1].filter(s => mayControl({ team: s }) && puedeAstucia(OPS, s, (tray.astucia || [])[s]))
+      const astucia = !tirada || tirada.rueda ? "" : [0, 1].filter(s => mayControl({ team: s }) && !esDeLaIA(s) && puedeAstucia(OPS, s, (tray.astucia || [])[s]))
         .map(s => opcion("astucia" + s, esc(T.lobos.astuciaNombre), esc(T.lobos.astuciaDesc(bando(s), tirada.dados[s])))).join("")
         // Sentidos agudizados (equipo de los Mántifex): una vez por batalla, lo mismo
-        + [0, 1].filter(s => mayControl({ team: s }) && puedeSentidos(s)).map(s => opcion("sentidos" + s, sprite("sentidosAgudizados", "3499872484") + esc(T.mantifex.sentidosNombre), esc(T.mantifex.sentidosDesc(bando(s), tirada.dados[s])))).join("");
+        + [0, 1].filter(s => mayControl({ team: s }) && !esDeLaIA(s) && puedeSentidos(s)).map(s => opcion("sentidos" + s, sprite("sentidosAgudizados", "3499872484") + esc(T.mantifex.sentidosNombre), esc(T.mantifex.sentidosDesc(bando(s), tirada.dados[s])))).join("");
+      if (tiraConIA()) return iniciativaConIA(astucia);
       if (tirada.decide === null) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.empate, html: dados + opcion("tirar", E.tirar) + astucia };
       const mio = mayControl({ team: tirada.decide });
       return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: mio ? E.decide(esc(TEAMNAME[tirada.decide])) : E.esperaDecision(esc(TEAMNAME[tirada.decide])),
@@ -699,11 +721,13 @@ function elegir(v) {
       return render();
     }
     case "iniciativa":
+      if (tiraConIA() && v !== "tirar" && (!tirada || tirada.rueda || (v.startsWith("ini") && (tirada.decide === null || (esDeLaIA(tirada.decide) && v !== "ini" + tirada.decide))))) return;
       if (v === "tirar") {
+        if (tiraConIA() && tirada && (tirada.rueda || tirada.decide !== null)) return;      // un doble toque no vuelve a tirar
         tirada = { dados: [tirarD6(), tirarD6()] };
         tirada.decide = quienDecide(tirada.dados, tray.ini);
         logLine(T.estrategia.logDados(TEAMNAME[0], tirada.dados[0], TEAMNAME[1], tirada.dados[1]));
-        return render();
+        return tiraConIA() ? rodarIniciativa() : render();
       }
       if (v.startsWith("astucia") && tirada) {   // Astucia lupina: repite el D6 de ese bando (una vez por batalla)
         const s = +v.slice(7);
@@ -807,6 +831,7 @@ export function abrirFaseEstrategia() {
   const el = pantalla();
   if (!el) return;
   tirada = null;
+  if (tray.tp === 1 && !online()) tray.ini = null;      // batalla nueva: en el primer empate se vuelve a tirar
   tray.ardides = [[], []];
   tray.doctrina = [null, null]; tray.flex = [null, null]; tray.guerraPI = [null, null];
   paso = "iniciativa"; pila.length = 0;
@@ -1155,7 +1180,7 @@ export function restaurarPantalla(p) {
   paso = p.paso; pila.length = 0;
   if (Array.isArray(p.ordenArdides)) ordenArdides = p.ordenArdides;
   if (p.ladoTiroteo === 0 || p.ladoTiroteo === 1) ladoTiroteo = p.ladoTiroteo;
-  tirada = p.tirada || null;
+  tirada = p.tirada || null; if (tirada) delete tirada.rueda;
   el.hidden = false;
   render();
 }

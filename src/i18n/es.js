@@ -695,6 +695,13 @@ export const T = {
     iniOpDesc: 'Tiene la iniciativa en este punto de inflexión',
     tirarSub: 'Cada jugador tira 1D6: quien saque más decide quién tiene la iniciativa.',
     tirar: 'Tirar los dados',
+    // contra la computadora: los dos tiran y quien gana decide
+    tu: 'Tú', computadora: 'Computadora', rodando: 'Ruedan los dados…', seguir: 'Continuar',
+    tirarIASub: 'Los dos tiran un dado. Quien saque más decide quién tiene la iniciativa y activa primero.',
+    decideIA: (empate, mas) => `${empate ? 'Empate: decide quien no tuvo la iniciativa antes. La' : 'La'} computadora se queda con la iniciativa.${mas ? ` Tú recibes 1 ${PM} más.` : ''}`,
+    decidesTu: empate => `${empate ? 'Empate, y no tuviste la iniciativa antes: decides tú.' : '¡Ganaste la tirada! Decides tú.'} ¿Quién empieza?`,
+    empiezoYo: 'Empiezo yo', empiezoYoD: mas => `Activas primero.${mas ? ` La computadora recibe 1 ${PM} más.` : ''}`,
+    empiezaIA: 'Empieza la computadora', empiezaIAD: mas => `Juegas después de ver su primera activación${mas ? ` y recibes 1 ${PM} más` : ''}.`,
     empate: 'Empate: vuelvan a tirar.',
     decide: equipo => `Decide ${equipo}: ¿quién tiene la iniciativa?`,
     esperaDecision: equipo => `Decide ${equipo}. Espera su elección.`,

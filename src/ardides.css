@@ -157,3 +157,14 @@ body:has(#inicio:not([hidden])) dialog.ficha[open] { z-index: 105; }
   .app .mc-emb { width: 24px; height: 24px; } .app .mc-lado { gap: 3px; }
   .app .agentesel { overflow: hidden; } .app .as-gana { display: none; } .app .as-cuerpo { grid-template-columns: auto minmax(56px, 72px) minmax(0, 1fr); column-gap: 6px; }
 }
+
+/* la tirada de iniciativa contra la computadora (inicio.js, iniciativaConIA) */
+.ini-dados { display: flex; justify-content: center; gap: 28px; padding: 6px 0 12px; }
+.ini-dado { flex: 1 1 0; max-width: 170px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; font-family: "Big Shoulders", sans-serif; } .ini-dado b { font-size: 22px; line-height: 1; color: #efe6d2; } .ini-dado small { font-size: 16px; line-height: 1.1; color: #b9ac8e; }
+.ini-dado .mdie { position: relative; width: 76px; height: 76px; box-sizing: border-box; padding: 13px; cursor: default; background: #e9dfc6; } .ini-dado .mdie i { width: 13px; height: 13px; }
+.ini-dados.sin .mdie { opacity: .45; } .ini-dado.gana .mdie { background: #e9b54a; box-shadow: 0 0 0 3px #1a1004, 0 0 24px 6px rgba(255, 200, 70, .75); } .ini-dado.gana b { color: #ffd77a; }
+.ini-dado.rueda .mdie { animation: ini-rueda .95s cubic-bezier(.3, .6, .4, 1) both; } @keyframes ini-rueda { from { transform: translateY(-120px) rotate(-560deg) scale(.6); opacity: 0; } 45% { transform: translateY(8px) rotate(-220deg); opacity: 1; } 65% { transform: translateY(-34px) rotate(-90deg); } 85% { transform: translateY(3px) rotate(-10deg); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ini-dado.rueda .mdie { animation: none; } }
+.pant[data-paso="iniciativa"] .pant-op { min-height: 58px; padding: 6px 16px; justify-content: center; border: 10px solid transparent; border-radius: 0; background: none; box-shadow: none; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; }
+.pant[data-paso="iniciativa"] .pant-op.activa { text-align: center; border-image-source: url("./assets/hud/boton-oro.svg"); } .pant[data-paso="iniciativa"] .pant-op.activa .pant-op-t { width: 100%; color: #1a1004; text-shadow: none; }
+.pant[data-paso="iniciativa"] :is(.pant-sub, .pant-op-d) { font: 500 18px/1.25 "Big Shoulders", sans-serif; color: #cdbd9c; }
