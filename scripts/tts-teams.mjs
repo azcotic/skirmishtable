@@ -88,10 +88,28 @@ MAPEOS['3499872484'] = { nombre: 'Raveners', agentes: {
   'E {20/20} Warrior': [['Tremorscythe', 18, [0]]],   // el mod no trae Combatiente: usa ahí los de los demás, y el primero es la Guadaña trémula
   'E {20/20} Wrecker': [['Wrecker', 18]],
 }, mezclar: [{ id: '3295693597', agentes: { 'Ravener': [['Ravener Warrior', 18, [2]]] }, pinta: '#mantifex' }] };   // el Combatiente: el Ravener clásico de cuatro guadañas (Seaborne), repintado como los demás
+// Peña de Noblez (KT3 - Nobz Mob - Proxy): trae a todos menos al Jefe Noble, que usa los Kazikes que no lleva el comando
+MAPEOS['3851844456'] = { nombre: 'Nobz Mob', agentes: {
+  'C {16/16} Killa Boss (Kustom Shoota)': [['Jefe Kazike (Akribillador pezado ezpezial)', 16]],
+  'C {16/16} Killaboss (Shoota/Klaw)': [['Jefe Kazike (Garra d\'energía)', 16], ['Jefe Noble (Garra d\'energía)', 15]],
+  'C {16/16} Killa Boss (Shoota/Choppa)': [['Jefe Kazike (Rebanadora ezpezial)', 16], ['Jefe Noble (Rebanadora ezpezial)', 15]],
+  'C {16/16} Killa Boss (Rokkit/Klaw)': [['Jefe Noble (Kombikobete)', 15]],
+  'C {16/16} Killa Boss (Rokkit/Choppa)': [['Jefe Noble (Kombikobete)', 15]],
+  'C {15/15} Dakka Boss': [['Jefe Dakka', 15]], 'C {15/15} Hacka Boss': [['Jefe Korta', 15]], 'C {15/15} Klaw Boss': [['Jefe Garra', 15]],
+  'C {15/15} Klobber Boss (Shoota)': [['Jefe Machaka (Akribillador ezpezial)', 15]], 'C {15/15} Klobber Boss (Rokkit)': [['Jefe Machaka (Kombikobete)', 15]],
+  'C {15/15} Skorcha Boss': [['Jefe Kema', 15]],
+  'C {5/5} Bomb Grot': [['Kanijo Bombaz', 5]], 'C {5/5} Knife Grot': [['Kanijo Kuchilloz', 5]], 'C {5/5} Gun Grot': [['Kanijo Piztolaz', 5]],
+} };
+// Legión de los Condenados
+MAPEOS['3862324754'] = { nombre: 'Legion of the Damned', agentes: {
+  'E {13/13} LEGIONNAIRE SERGEANT': [['Sargento de la Legión', 13]], 'E {12/12} LEGIONNAIRE ANCIENT': [['Anciano de la Legión', 12]],
+  'E {12/12} LEGIONNAIRE GUNNER': [['Tirador de la Legión (Rifle de plasma)', 12, [0]], ['Tirador de la Legión (Rifle de fusión)', 12, [1]]], 'E {12/12} LEGIONNAIRE INCINERATOR': [['Incinerador de la Legión', 12]],
+  'E {12/12} SPECTRAL LEGIONNAIRE': [['Espectro de la Legión', 12]],
+} };
 TEAMS.push(...Object.keys(MAPEOS));
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
-const ID_CATALOGO = { '3685236310': '3356062570' }, REPINTAR = { '3685236310': '#tau' };
+const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados' }, REPINTAR = { '3685236310': '#tau' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)
@@ -116,9 +134,12 @@ const r4 = v => +(+v || 0).toFixed(4);
 const tf = t => ({ p: [r4(t.posX), r4(t.posY), r4(t.posZ)], r: [r4(t.rotX), r4(t.rotY), r4(t.rotZ)], s: [r4(t.scaleX), r4(t.scaleY), r4(t.scaleZ)] });
 const col = c => c && [c.r, c.g, c.b].some(v => Math.abs(v - 1) > 1e-3) ? [r4(c.r), r4(c.g), r4(c.b)] : null;
 // one drawable: an OBJ (with texture) or a Unity bundle, plus its local transform and tint
+// Una textura de varios MB, reducida por el propio servidor de imágenes de Steam (como en src/pve/modelos.js)
+const chica = u => u ? cdn(u).replace(`//${CDN}/`, '//images.steamusercontent.com/') + '?imw=1024&imh=1024&ima=fit&impolicy=Letterbox' : undefined;
 function part(o, local) {
-  const cm = o.CustomMesh, ca = o.CustomAssetbundle;
-  const e = cm ? { obj: cdn(cm.MeshURL), tex: cdn(cm.DiffuseURL) || undefined, material: cm.MaterialIndex || 0 }
+  const cm = o.CustomMesh, ca = o.CustomAssetbundle, md = o.Model && o.Model.Source ? o.Model : null;      // Custom_Object: el formato nuevo de Tabletop Simulator 2
+  const e = md ? { obj: cdn(md.Source), tex: chica((md.Materials || []).map(m => m.Texture).find(Boolean)), material: 1 }
+    : cm ? { obj: cdn(cm.MeshURL), tex: cdn(cm.DiffuseURL) || undefined, material: cm.MaterialIndex || 0 }
     : ca ? { bundle: cdn(ca.AssetbundleURL), material: ca.MaterialIndex || 0 } : null;
   if (!e || !(e.obj || e.bundle)) return null;
   const c = col(o.ColorDiffuse);
