@@ -301,7 +301,7 @@ export function cleanTray(t, d) {
     .filter(k => t.kachivache[i] && Number.isInteger(t.kachivache[i][k])).map(k => [k, t.kachivache[i][k]])));
   // Círculo Canóptico (src/ui/canoptico.js): usos por bando y punto de inflexión, Manipulador de matriz activo
   const tpPar = v => [0, 1].map(i => Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 && v[i] < 100 ? v[i] : null);
-  for (const k of ["enlaceTP", "tunelTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // Mántifex: Enlace sináptico y marcador de Túnel de este punto de inflexión
+  for (const k of ["enlaceTP", "tunelTP", "baztaTP", "lioPN"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // Mántifex: Enlace sináptico y marcador de Túnel de este punto de inflexión; Peña de Noblez: gambito del Kazike y ¡Al lío, chikoz!
   if (Array.isArray(t.sentidosMX)) out.sentidosMX = [0, 1].map(i => !!t.sentidosMX[i]);
   for (const k of ["reanimarTP", "escabullirseTP", "heroicoTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // heroicoTP: Líder heroico (Ángeles de la Muerte)
   // Mandrágoras (src/game/mandragoras.js): usos por punto de inflexión, puntos de Cosecha de almas y fichas de Persecución obsesiva

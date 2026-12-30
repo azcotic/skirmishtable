@@ -583,8 +583,10 @@ export async function alLio(s, elegido = null) {
   if (e.que === 'fight') await h.luchar({ by: e.op.id, at: e.b.id, gratis: true });
   else hecho = e.que === 'kortar' ? await kortar(e.op, { gratis: true }) : await machakar(e.op, { gratis: true, a: e.b });
   await h.asentado();
+  if (hecho) anotarTP('lioPN', s);
   return hecho;
 }
+export const lioHecho = s => porTP('lioPN', s);       // ya se pegó: ese PM no se puede devolver
 // La pantalla de ardides de tiroteo (inicio.js): estos salen en su ventana; aquí solo dicen cuándo
 export const motivoArdidPN = (lado, nombre) => P.juegaPN(lado) && OPS.some(o => o.team === lado && esPN(o)) && N().cuando[nombre] ? N().cuando[nombre] : null;
 
@@ -598,7 +600,7 @@ export function finActivacionPN(op) {
 }
 export function prepararPN() {
   P.repartirEquipoPN(OPS);
-  for (const k of ['mekPN', 'probarPN', 'baztaTP']) tray[k] = [null, null];
+  for (const k of ['mekPN', 'probarPN', 'baztaTP', 'lioPN']) tray[k] = [null, null];
   tray.pikonPN = [false, false]; tray.accPN = 1;
   ataque = null; state.areaPN = null;
 }

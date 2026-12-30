@@ -58,7 +58,7 @@ import { ardidDesdePantalla, comunionAlEmpezarPI, costeVespid, estrategiaVespidI
 import { ARDID_MX, ardidDesdePantallaMX, enlaceSinaptico, enlaceUsado, gastarSentidos, haySibilina, motivoArdidMX, prepararMX, puedeSentidos, sibilina, tieneEnlace } from './mantifex.js';
 import { colocarTunel0, faltaTunel0, pedirTunel, tieneTunel, tunelSolo, tunelUsado } from './mantifex-mapa.js';
 import { estrategiaMXIA } from './mantifex-ia.js';
-import { ARDID_PN, alLio, bazta, baztaUsado, candidatosBazta, motivoArdidPN, opcionesLio, prepararPN, tieneBazta } from './noblez.js';
+import { ARDID_PN, alLio, bazta, baztaUsado, candidatosBazta, lioHecho, motivoArdidPN, opcionesLio, prepararPN, tieneBazta } from './noblez.js';
 import { estrategiaPNIA } from './noblez-ia.js';
 import { juegaMX, siguienteTunel } from '../game/mantifex.js';
 import { pasarTurno } from './panels.js';
@@ -906,6 +906,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (motivoMX === "") { ardidDesdePantallaMX(); cerrar(); renderAll(); return; }
     if (motivoArdidPN(lado, n)) return;        // Peña de Noblez: los cuatro salen en su ventana
   }
+  if (n === ARDID_PN.lio && usados.includes(n) && lioHecho(lado)) { hint(T.noblez.lioYa); logLine(T.noblez.lioYa, false, true); return; }
   snapshot();
   const [base, coste] = costesArdid(lado, n, clave);
   if (usados.includes(n)) {

@@ -1891,7 +1891,7 @@ export const T = {
     salva: 'Salva', rociar: 'Rociar',
     otroBlanco: ya => `Ya apunta a ${ya}. ¿A quién más le dispara? Cada blanco tiene su propia tirada.`,
     aTodos: n => `A los ${n} que quedan`, yaEsta: 'Listo, a disparar', soloEse: n => `Solo a ${n}`,
-    kortarA: (todos, amigos) => `Hará 2D3 de daño a cada uno: ${todos}.${amigos ? ` ¡Ojo, son de los tuyos: ${amigos}!` : ''}`,
+    kortarA: (todos, amigos) => `Hará 2D3 de daño a cada uno: ${todos}.${amigos ? ` ¡Ojo, de los tuyos: ${amigos}!` : ''}`,
     kortarSi: n => n === 1 ? 'Kortar al que está cerca' : `Kortar a los ${n}`,
     logKortar: n => `<b>${n}</b> reparte a diestra y siniestra.`, logMachakar: n => `<b>${n}</b> usa Machakar.`,
     sufre: (n, dados, d) => `<b>${n}</b> sufre ${dados} de daño${dados.split(' + ').reduce((s, x) => s + +x, 0) === d ? '' : ` (le entran ${d})`}.`,
@@ -1909,7 +1909,7 @@ export const T = {
     bazta: "¡Bazta d'azer el kateto!", baztaDesc: 'Gambito del Jefe Kazike, gratis: un Noble que él vea a 6″ o menos (también él mismo) gana una ficha de Cabreado.',
     baztaElige: 'Elige quién gana la ficha de Cabreado: tiene que verlo el Jefe Kazike, a 6″ o menos, y no tener ya una.',
     logBazta: (k, n) => `¡Bazta d'azer el kateto!: <b>${n}</b> gana una ficha de Cabreado${k === n ? '' : ` por los gritos de ${k}`}.`,
-    lioElige: 'Elige quién se lanza y qué hace. Es gratis y no gasta su activación.', lioNadie: '¡Al lío, chikoz!: ningún Noble tuyo con orden de trabarse tiene a quién pegar ahora.',
+    lioElige: 'Elige quién se lanza y qué hace. Es gratis y no gasta su activación.', lioYa: '¡Al lío, chikoz! ya está hecho: no se puede devolver.', lioNadie: '¡Al lío, chikoz!: ningún Noble tuyo con orden de trabarse tiene a quién pegar ahora.',
     lioCombatir: (n, e) => `${n} combate contra ${e}`, lioKortar: (n, c) => `${n} usa Kortar (alcanza a ${c})`, lioMachakar: (n, e) => `${n} usa Machakar contra ${e}`,
     // en la pantalla de ardides de tiroteo: estos se ofrecen solos en su momento
     cuando: {
