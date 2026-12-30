@@ -60,7 +60,7 @@ export const HOJAS = {
   "filas": 5
  },
  "lc": {
-  "url": "./iconos/lc.webp?v=5a2059575e",
+  "url": "./iconos/lc.webp?v=60d9537d70",
   "filas": 4
  },
  "nz": {
@@ -530,11 +530,15 @@ export const SPRITES = {
   "Apariciones inmortales": 2,
   "Fuerza sobrenatural": 3,
   "Mártires eternos": 4,
+  "piromortisLC": 5,
   "Piromortis": 5,
-  "Proyectiles aparición": 6,
-  "Lector del tarot imperial": 7,
-  "Sellos de execración": 8,
+  "proyectilesAparicion": 6,
+  "Proyectiles Aparición": 6,
+  "lectorTarot": 7,
+  "sellosExecracion": 8,
+  "llamasFantasmales": 9,
   "Llamas fantasmales": 9,
+  "llegarLC": 10,
   "Llegar en momentos de necesidad": 10,
   "Anclado en la realidad": 11,
   "Aura de hierro": 12,
@@ -544,8 +548,9 @@ export const SPRITES = {
   "Formas espectrales": 16,
   "Portador del icono": 17,
   "Venganza llameante": 18,
-  "Manifestación": 19,
-  "La ira del Emperador": 20
+  "manifestacionLC": 19,
+  "La ira del Emperador": 20,
+  "Rifle de fusión y rifle de plasma": 21
  },
  "nz": {
   "¡Al lío, chikoz!": 0,

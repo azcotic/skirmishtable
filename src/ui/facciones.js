@@ -64,7 +64,7 @@ export function precargarVecinas(lista, idx) {
 }
 
 // Emblema de cada equipo: pixel art propio (src/assets/ui/emb-*.png, scripts/ui-pixelart.mjs), inspirado en su temática
-const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc', '3356062570': 'av', '3352896702': 'md', '3499872484': 'mx' };
+const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc', '3356062570': 'av', '3352896702': 'md', '3499872484': 'mx', 'legion.condenados': 'lc', 'pena.noblez': 'nz' };
 export const emblemaDe = id => EMBLEMA[id] || null;
 // Emblema de un equipo: su logo de battlekit (src/data/battlekit.js) si carga; si no, el de pixel art propio que hay debajo
 const emblema = (id, clase) => { const e = emblemaDe(id), logo = logoDe(id);
