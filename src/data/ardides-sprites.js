@@ -58,6 +58,14 @@ export const HOJAS = {
  "mx": {
   "url": "./iconos/mx.webp?v=9b5a8e5968",
   "filas": 5
+ },
+ "lc": {
+  "url": "./iconos/lc.webp?v=5a2059575e",
+  "filas": 4
+ },
+ "nz": {
+  "url": "./iconos/nz.webp?v=25cc17ad2d",
+  "filas": 6
  }
 };
 export const FONDOS = {
@@ -73,7 +81,9 @@ export const FONDOS = {
  "cc": "./iconos/fondo-cc.webp?v=87605da2ba",
  "md": "./iconos/fondo-md.webp?v=c7a16a3b1f",
  "mx": "./iconos/fondo-mx.webp?v=4a9ac0c56f",
- "av": "./iconos/fondo-av.webp?v=bcb5129d73"
+ "av": "./iconos/fondo-av.webp?v=bcb5129d73",
+ "lc": "./iconos/fondo-lc.webp?v=fcece471fb",
+ "nz": "./iconos/fondo-nz.webp?v=28ed597801"
 };
 export const SPRITES = {
  "am": {
@@ -513,5 +523,61 @@ export const SPRITES = {
   "excavar": 24,
   "excavarMX": 24,
   "Excavar": 24
+ },
+ "lc": {
+  "Proyectiles de condenación": 0,
+  "Rencor ardiente": 1,
+  "Apariciones inmortales": 2,
+  "Fuerza sobrenatural": 3,
+  "Mártires eternos": 4,
+  "Piromortis": 5,
+  "Proyectiles aparición": 6,
+  "Lector del tarot imperial": 7,
+  "Sellos de execración": 8,
+  "Llamas fantasmales": 9,
+  "Llegar en momentos de necesidad": 10,
+  "Anclado en la realidad": 11,
+  "Aura de hierro": 12,
+  "Vexila Mortis": 13,
+  "Vanguardia llameante": 14,
+  "Sembrar el miedo": 15,
+  "Formas espectrales": 16,
+  "Portador del icono": 17,
+  "Venganza llameante": 18,
+  "Manifestación": 19,
+  "La ira del Emperador": 20
+ },
+ "nz": {
+  "¡Al lío, chikoz!": 0,
+  "Loz orkoz nunka pierden": 1,
+  "Kon ganaz de bronka": 2,
+  "Kanijo zuertudo": 3,
+  "Apalizar": 4,
+  "¡Allá vamoz!": 5,
+  "Paloz de jefe": 6,
+  "Garrapato pikón": 7,
+  "Ezpezial del Mekániko": 8,
+  "Armadura pezada": 9,
+  "Loz fuertez mandan": 10,
+  "Kanijo furriel": 11,
+  "¡Bazta d'azer el kateto!": 12,
+  "Amenaza verde": 13,
+  "Perzonalizá": 14,
+  "Akorazado": 15,
+  "Kortar": 16,
+  "Tránkaloz": 17,
+  "Manoz de garraz": 18,
+  "Tiparrako duro": 19,
+  "Machakar": 20,
+  "Bombaz palo": 21,
+  "Furtivo": 22,
+  "Luchador taimado": 23,
+  "¡Eh, ezo ez mío!": 24,
+  "¡Déjame probar ezo!": 25,
+  "¡Boom!": 26,
+  "¡Waaagh!": 27,
+  "¡Dakka! ¡Dakka! ¡Dakka!": 28,
+  "Quemar": 29,
+  "Estrujar": 30
  }
 };
