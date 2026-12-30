@@ -95,6 +95,7 @@ import { accionesHooks } from './ui/acciones.js';
 import { estadosExtra } from './ui/agentesel.js';
 import { vigilarMX } from './ui/mantifex.js';
 import { wirePVE } from './pve/juego.js';
+import { bandoEnTurno } from './ui/turno.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
@@ -207,7 +208,7 @@ if (/[?&]editor=puertas/.test(location.search)) abrirEditorPuertas();
 // Debug/test handle: live views of the engine modules and UI state, for the browser
 // console and the Playwright tests (e.g. skirmishtable.movement.findPath(...)).
 revisarRuta();                  // si la dirección es #/encuadres (solo desarrollo)
-window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, ops: opsState, sonido: { estado: estadoSonido, medir: medirSonidos, sonar },
+window.skirmishtable = { world, grid, movement, sight, rules, table3d, state, loadMap, useRuleset, renderAll, diceTrays, minis, teams: TTS_TEAMS, tray, control, moverA, bandoEnTurno, ops: opsState, sonido: { estado: estadoSonido, medir: medirSonidos, sonar },
   // solo lectura, para el banco de rendimiento (scripts/rendimiento.mjs): bytes de la mesa 3D y miniaturas pendientes
   foto: { intentar: intentarFoto, de: fotoDe },
   rendimiento: { modelos: progresoModelos, miniaturasPendientes, alcance: alcanceStats } };

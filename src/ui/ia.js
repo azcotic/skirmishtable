@@ -148,7 +148,7 @@ export async function jugarTurnoIA() {
   mostrado = null; state.sel = null; state.target = null; state.lastShot = null;   // lo que elijas desde aquí es para mirarlo
   const mia = ++jugada, sigo = () => mia === jugada && bandoEnTurno() === bando && esDeLaIA(bando);
   try {
-    if (tray.pve) { await jugarPVE({ mostrar, atacarCon, sigo }); return; }      // la campaña: los ANJ juegan con su mazo
+    if (tray.pve && bando === 1) { await jugarPVE({ mostrar, atacarCon, sigo }); return; }      // la campaña: los ANJ juegan con su mazo
     // sin agentes apostados: solo puede reaccionar. La IA fácil reacciona disparando si tiene
     // un buen disparo desde donde está; si no, pasa.
     if (ventanaReaccion() === bando) {

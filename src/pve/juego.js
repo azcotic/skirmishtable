@@ -4,15 +4,16 @@
  * T.campana (src/i18n/es.js). Se conecta desde main.js con wirePVE().
  */
 import { T } from '../i18n/es.js';
-import { WPN } from '../config.js';
-import { BH, KINDS, MAP, OPS } from '../engine/world.js';
+import { OBJ_R, WPN } from '../config.js';
+import { BH, KINDS, MAP, OBJECTIVES, OPS } from '../engine/world.js';
 import { px } from '../engine/geometry.js';
 import { judgeShot } from '../engine/shots.js';
 import { d6 } from '../engine/dice.js';
+import { aturdir, danarAgente, finAturdido } from '../engine/efectos.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { blancoValidoCon, enZonaDeControl, puedeReaccionar } from '../game/acciones.js';
 import { modelosPara } from '../data/teams/index.js';
-import { planesDe } from '../ai/facil.js';
+import { ajusteBlanco, mejorDisparo, planesDe } from '../ai/facil.js';
 import { state } from '../state.js';
 import { doFight, doShoot, endActivation, pasarTurno, snapshot, tray } from '../ui/panels.js';
 import { antesDePintar, capasMapa, renderAll } from '../ui/board.js';
@@ -27,25 +28,47 @@ import { aviso, hint, logLine } from '../ui/dom.js';
 import { sonar } from '../ui/sonido.js';
 import { vibrar } from '../ui/tacto.js';
 import { seguir } from '../ui/vista2d.js';
-import { decisionAbierta } from '../ui/tirada.js';
+import { decisionAbierta, elegirOpcion } from '../ui/tirada.js';
 import { setPick, syncBases, teamOf } from '../view3d/units.js';
 import * as A from './anj.js';
-import { decir, enseñarCarta, mostrarFinal, voz } from './dialogo.js';
-import { apuntarMision } from './campana.js';
+import { decir, enseñarCarta, mostrarFinal, silencio, voz } from './dialogo.js';
+import { apuntarMision, dificultadElegida, quedoMision } from './campana.js';
+import { CARTAS_GUARIDA, MISION, cartaDe, siguienteMision } from './datos.js';
 
 const C = () => T.campana;
 const P = () => tray.pve || null;
+const d3 = () => 1 + Math.floor(Math.random() * 3);
+// Lo que se cuenta en esta misión o, si no tiene su versión, lo de siempre
+const escena = k => ((C().episodio[P().mision] || {})[k]) || C().escena[k];
 const azar = lista => lista[Math.floor(Math.random() * lista.length)];
 
 /* ---------- empezar ---------- */
 export function prepararPVE(mision) {
-  tray.pve = { mision, tp: 1, mazo: A.barajar(), fuera: [], total: OPS.filter(o => o.team === 0).length, escaneos: [], salvos: [], madriguera: null, vistos: {}, fin: null };
-  const t = A.terror();
-  Object.assign(t, { alive: true, ready: true, ap: t.apl, used: [], order: 'conceal', base: 100, regenera: 0 });
+  const aparte = A.barajar(Math.random, [], MISION[mision].aparte), dif = dificultadElegida();
+  const pve = tray.pve = { mision, dif, tp: 1, mazo: A.barajar(Math.random, aparte), aparte, fuera: [], total: OPS.filter(o => o.team === 0).length, escaneos: [], salvos: [], madriguera: null, vistos: {}, fin: null,
+    fichas: 0, buscados: {}, guaridas: [], salta: 0, revisadas: [], falta: mision === 5 };
+  const t = A.terror(), { mas, heridas } = A.dificultad(pve);
+  Object.assign(t, { maxW: heridas, wounds: heridas, alive: true, ready: true, ap: t.apl, used: [], order: 'conceal', base: 100, regenera: 0 });
   delete t.deployed;
   A.ponerComportamiento(t, false); A.enterrar(t);
+  const zonas = MAP.zonas.anj.map((z, i) => i + 1);
+  if (mision === 3) for (const zona of zonas) for (let k = 0; k < mas; k++) A.llegaTermagante(pve, { zona });
+  if (mision === 4) for (let k = 0; k < 10 + mas; k++) A.llegaTermagante(pve);
+  if (mision === 5) for (const zona of zonas) for (let k = d3() + mas; k > 0; k--) { const r = A.llegaTermagante(pve, { zona, arriba: true }); if (r) r.op.zona = zona; }
+  vestir();
 }
-export const abrirMision = comando => decir([...(C().llegan[comando] || C().llegan.otros), ...C().intro]);
+// a cada ANJ, su modelo
+function vestir() {
+  syncBases();
+  const suyos = OPS.filter(o => o.team === 1 && !A.esTerror(o));
+  for (const [id, i] of Object.entries(modelosPara(suyos, teamOf(1)))) setPick(1, id, i);
+}
+// Lo que dicen al empezar: el saludo de Oriel a cada comando y, desde el segundo episodio, según cómo quedó el anterior
+export function abrirMision(comando) {
+  const n = P().mision, E = C().episodio[n];
+  if (n === 3) return decir([...(C().llegan[comando] || C().llegan.otros), ...C().intro]);
+  return decir([...E.antes[quedoMision(n - 1) ? 'gana' : 'pierde'], ...E.intro]);
+}
 
 /* ---------- los turnos ---------- */
 // Los ANJ roban una carta cada vez que les toca, tengan o no a alguien apostado. El punto de inflexión acaba cuando no queda nadie apostado
@@ -65,19 +88,34 @@ const nombre = op => `${op.id} ${(KINDS[op.kind] || {}).nombre || op.name}`;
 export async function jugarPVE(h) {
   const pve = P();
   if (!pve || pve.fin) return;
-  await asentado();
-  if (!h.sigo()) return;
+  await asentado(); await silencio();
+  if (!h.sigo() || pve.fin) return;
   snapshot();
-  const c = A.sacar(pve);
-  const vivos = OPS.filter(o => A.esTermagante(o) && o.alive), hace = c.hace === 'termagante' && !vivos.length ? 'llega' : c.hace;
-  const nada = hace === 'termagante' && !vivos.some(o => o.ready);
+  let c = A.sacar(pve);
+  if (c.hace === 'terror' && pve.salta) {      // Sin biodatos (Búsqueda): una vez, ignorar la carta y robar otra
+    const S = C().busca.salta;
+    if (await elegirOpcion({ titulo: S.titulo, quien: '', texto: S.texto(c.n), opciones: [{ id: true, etiqueta: S.si }, { id: false, etiqueta: S.no }], porDefecto: false })) {
+      pve.salta = 0; logLine(C().log.salta(c.n), true); c = A.sacar(pve);
+    }
+    if (!h.sigo()) return;
+  }
+  const vivos = OPS.filter(o => (A.esTermagante(o) || (c.hace !== 'dos' && A.esEnjambre(o))) && o.alive), hace = c.llegaSiNo && !vivos.length ? 'llega' : c.hace;
+  const nada = hace === 'terror' ? pve.falta : hace !== 'llega' && !vivos.some(o => o.ready);
   logLine(C().log.carta(c.n, nada ? C().carta.nada : C().carta[hace]));
   await enseñarCarta(c.n, nada ? C().carta.nada : C().carta[hace], hace === 'terror');
   if (!h.sigo()) return;
   let activado = null;
   if (hace === 'llega') await llega(pve);
+  else if (nada) ;
   else if (hace === 'terror') activado = await activarTerror(pve, h, c);
-  else if (!nada) activado = await activarTermagante(vivos.filter(o => o.ready), h);
+  else {
+    activado = await activarMenor(vivos.filter(o => o.ready), h);
+    const otros = vivos.filter(o => o !== activado && o.alive && o.ready);
+    if (hace === 'dos' && otros.length && P() === pve && !A.resultado(pve)) {
+      if (activado && activado.alive) { finAturdido(activado); Object.assign(activado, { ready: false, used: [], ap: activado.apl }); }
+      renderAll(); activado = await activarMenor(otros, h);
+    }
+  }
   if (P() !== pve || pve.fin) return;
   await asentado();
   if (activado && activado.alive && activado.ready) return endActivation(activado);
@@ -86,30 +124,90 @@ export async function jugarPVE(h) {
   control.alTerminarActivacion();
 }
 async function llega(pve) {
-  const r = A.llegaTermagante();
-  if (!r) return;
-  syncBases();
-  const i = modelosPara(OPS.filter(o => o.team === 1 && !A.esTerror(o)), teamOf(1))[r.op.id];
-  if (i !== undefined) setPick(1, r.op.id, i);
-  renderAll(); seguir(r.op); sonar('chillido', { vol: 0.5 });
-  logLine(C().log.llega(nombre(r.op), r.zona), true);
-  if (primera(pve, 'termagante')) await decir(C().escena.termagante); else voz(azar(C().radio.llega));
+  let alguno = false;
+  for (let k = 0; k <= A.dificultad(pve).mas; k++) {      // uno, y más según la dificultad
+    const r = A.llegaTermagante(pve);
+    if (!r) break;
+    alguno = true; vestir();
+    renderAll(); seguir(r.op); sonar('chillido', { vol: 0.5 });
+    logLine(C().log.llega(nombre(r.op), r.zona), true);
+    await esperar(350);
+  }
+  if (!alguno) return;
+  if (primera(pve, 'termagante')) await decir(escena('termagante')); else voz(azar(C().radio.llega));
   await esperar(600);
 }
 // ¿es la primera vez que pasa esto en la misión?
 function primera(pve, que) { if (pve.vistos[que]) return false; pve.vistos[que] = 1; return true; }
 
 /* ---------- Termagantes: disparar si puede, y si no buscar un sitio a cubierto desde el que pueda ---------- */
+// Quien lleva un escaneo es el blanco que más daño te hace perder
+ajusteBlanco.push((op, x, y, z, e) => tray.pve && A.esANJ(op) && tray.pve.escaneos.includes(e.id) ? -8 : 0);
+// Cuál se activa: mirarlos a todos a fondo sería lento en el teléfono, así que primero se eligen los tres que más prometen
+function prometen(listos) {
+  const nota = op => {
+    const c = A.cercano(op), g = c ? c.g : 30;
+    if (enZonaDeControl(op, OPS).length) return 40;
+    if (A.esEnjambre(op)) return g < 8 ? 45 : -g;
+    const d = mejorDisparo(op, op.x, op.y);
+    return d ? 50 + d.puntos : A.encerrado(op, P()) ? -60 : -g;
+  };
+  return listos.map(op => ({ op, n: nota(op) })).sort((a, b) => b.n - a.n).slice(0, 3).map(k => k.op);
+}
+const respiro = () => new Promise(r => setTimeout(r, 0));
+async function activarMenor(listos, h) {
+  const tres = prometen(listos);
+  return A.esEnjambre(tres[0]) ? activarEnjambre(tres[0], h) : activarTermagante(tres.filter(o => !A.esEnjambre(o)), h);
+}
+/* ---------- Enjambre de Devoradores: Combatir, Cargar al más cercano o acercarse a cubierto ---------- */
+async function activarEnjambre(op, h) {
+  h.mostrar(op); renderAll();
+  hint(C().activa(nombre(op)));
+  await esperar(control.pausa);
+  for (let k = 0; k < 3 && op.alive && op.ready && op.ap > 0 && !P().fin; k++) {
+    const cerca = enZonaDeControl(op, OPS), hizo = u => op.used.includes(u);
+    if (cerca.length) {
+      if (hizo('fight')) break;
+      await atacar(op, [...cerca].sort((a, b) => a.wounds - b.wounds || (b.ready ? 1 : 0) - (a.ready ? 1 : 0))[0], doFight, h);
+      continue;
+    }
+    const planes = planesDe(op, Math.random, {}), lejos = f => { const c = A.cercano({ ...op, x: f.x, y: f.y }); return c ? c.g : 0; };
+    const carga = !hizo('reposition') && !hizo('dash') && planes.filter(p => p.tipo === 'cargar').sort((a, b) => Math.hypot(a.pasos[0].x - op.x, a.pasos[0].y - op.y) - Math.hypot(b.pasos[0].x - op.x, b.pasos[0].y - op.y))[0];
+    if (carga) {
+      op.order = 'engage';
+      const p = carga.pasos[0];
+      if (!moverA(op, p.x, p.y, 'charge', p.capa || 0)) break;
+      await asentado(); await esperar(control.pausa / 3);
+      continue;
+    }
+    if (hizo('reposition') || hizo('charge')) break;
+    op.order = 'conceal';
+    const va = planes.filter(p => p.tipo === 'cubrirse').map(p => ({ p: p.pasos[0], n: lejos(p.pasos[0]) - 0.15 * p.puntos })).sort((a, b) => a.n - b.n)[0];
+    if (!va || !moverA(op, va.p.x, va.p.y, 'reposition', va.p.capa || 0)) break;
+    await asentado(); await esperar(control.pausa / 3);
+    const c = A.cercano(op);      // y corre lo que pueda hacia él, sin acabar en su zona de control
+    if (c && op.ap > 0 && c.g > 1.6) for (const d of [3, 2]) for (const giro of [0, 0.5, -0.5]) {
+      if (op.used.includes('dash')) break;
+      const a = Math.atan2(c.op.y - op.y, c.op.x - op.x) + giro, l = Math.min(d, c.g - 1.4);
+      if (l > 0.4 && moverA(op, op.x + Math.cos(a) * l, op.y + Math.sin(a) * l, 'dash')) await asentado();
+    }
+    break;
+  }
+  return op;
+}
+
 const MUEVEN = ['reposition', 'dash', 'fallBack', 'charge'];
 async function activarTermagante(listos, h) {
+  const tipos = ['disparar', 'moverYDisparar', 'cubrirse', ...(P().mision === 4 ? ['objetivo'] : [])];
   const deUno = op => {
-    const planes = planesDe(op, Math.random, {}).filter(p => ['disparar', 'moverYDisparar', 'cubrirse'].includes(p.tipo));
+    const planes = planesDe(op, Math.random, {}).filter(p => tipos.includes(p.tipo) && (!A.encerrado(op, P()) || p.pasos.every(s => s.x === undefined || A.enSuZona(op, s.x, s.y))));
     const c = A.cercano(op), fin = p => p.pasos.filter(s => s.x !== undefined).pop();
     for (const p of planes) { const f = fin(p); if (p.tipo === 'cubrirse' && f && c) p.puntos -= 0.25 * Math.hypot(f.x - c.op.x, f.y - c.op.y); if (p.tipo === 'disparar') p.puntos += 100; if (p.tipo === 'moverYDisparar') p.puntos += 50; }
     return planes.sort((a, b) => b.puntos - a.puntos);
   };
-  const mejores = listos.map(op => ({ op, trabado: enZonaDeControl(op, OPS).length > 0, planes: deUno(op) }))
-    .sort((a, b) => (b.trabado ? 30 : 0) + (b.planes[0] ? b.planes[0].puntos : -99) - (a.trabado ? 30 : 0) - (a.planes[0] ? a.planes[0].puntos : -99));
+  const vistos = [];
+  for (const op of listos) { vistos.push({ op, trabado: enZonaDeControl(op, OPS).length > 0, planes: deUno(op) }); await respiro(); }
+  const mejores = vistos.sort((a, b) => (b.trabado ? 30 : 0) + (b.planes[0] ? b.planes[0].puntos : -99) - (a.trabado ? 30 : 0) - (a.planes[0] ? a.planes[0].puntos : -99));
   const { op, trabado, planes } = mejores[0];
   h.mostrar(op); renderAll();
   hint(C().activa(nombre(op)));
@@ -144,11 +242,13 @@ async function atacar(op, blanco, accion, h) {
   await h.atacarCon(op, blanco, accion);
   await esperar(control.pausa / 3);
   const caidos = OPS.filter(o => o.team === 0 && !o.alive && antes.has(o.id));
-  if (caidos.length && !A.resultado(pve)) { if (primera(pve, 'baja')) await decir(C().escena.baja(caidos[0].name)); else voz(azar(C().radio.baja)); }
+  if (caidos.length && !A.resultado(pve)) { if (primera(pve, 'baja')) await decir(escena('baja')(caidos[0].name)); else voz(azar(C().radio.baja)); }
   return caidos.length > 0;
 }
 
 /* ---------- el Red Terror ---------- */
+// A quién ataca primero: al que antes puede hacer caer, y sobre todo a quien lleva un escaneo
+const presa = (pve, o) => o.wounds - (pve.escaneos.includes(o.id) ? 20 : 0);
 async function activarTerror(pve, h, carta) {
   const op = A.terror();
   Object.assign(op, { ready: true, ap: op.apl, used: [], order: 'conceal' });
@@ -174,11 +274,16 @@ async function activarTerror(pve, h, carta) {
       if (!p) break;
       await excavar(op, 'emerger', p, 1); pve.madriguera = null; lento = 2;
       logLine(C().log.emerge, true); sonar('rugido'); vibrar([80, 40, 120]);
-      if (primera(pve, 'terror')) await decir(C().escena.terror); else voz(azar(C().radio.emerge));
+      if (primera(pve, 'terror')) await decir(escena('terror')); else voz(azar(C().radio.emerge));
+      if (pve.mision === 5) {      // Acorralado: si sale cerca de los tuyos, tiene 1 PA menos
+        const v = d6() + d6(), c = A.cercano(op), cerca = !!c && c.g <= v;
+        if (cerca) op.ap = Math.max(0, op.ap - 1);
+        logLine(C().log.acorralado(v, cerca), cerca);
+      }
       continue;
     }
     if (cerca.length && !hizo('fight')) {
-      const b = [...cerca].sort((x, y) => x.wounds - y.wounds || (y.ready ? 1 : 0) - (x.ready ? 1 : 0))[0];
+      const b = [...cerca].sort((x, y) => presa(pve, x) - presa(pve, y) || (y.ready ? 1 : 0) - (x.ready ? 1 : 0))[0];
       if (await atacar(op, b, doFight, h)) caprichoso(op);
       continue;
     }
@@ -191,7 +296,7 @@ async function activarTerror(pve, h, carta) {
       if (p) { await excavar(op, 'reposition', p, 1); continue; }
     }
     if (!cerca.length && !hizo('shoot')) {
-      const w = WPN['td.cola'], b = A.tuyos().map(o => ({ o, s: judgeShot({ x: op.x, y: op.y, z: 0, team: 1, op }, o) })).filter(x => blancoValidoCon(w, x.s)).sort((x, y) => x.o.wounds - y.o.wounds)[0];
+      const w = WPN['td.cola'], b = A.tuyos().map(o => ({ o, s: judgeShot({ x: op.x, y: op.y, z: 0, team: 1, op }, o) })).filter(x => blancoValidoCon(w, x.s)).sort((x, y) => presa(pve, x.o) - presa(pve, y.o))[0];
       if (b) { op.weapon = 'td.cola'; const cae = await atacar(op, b.o, doShoot, h); if (!op.acecho) op.weapon = 'td.fauces'; if (cae) caprichoso(op); if (hizo('shoot')) continue; }
     }
     if (!cerca.length && !hizo('dash') && !hizo('charge')) {
@@ -205,7 +310,8 @@ async function activarTerror(pve, h, carta) {
 }
 // Depredador caprichoso: cuando hace caer a uno de los tuyos, se retira a acechar
 function caprichoso(op) {
-  if (op.acecho || !op.alive) return;
+  const pve = P();
+  if (op.acecho || !op.alive || !MISION[pve.mision].caprichoso || A.dificultad(pve).voraz) return;
   A.ponerComportamiento(op, true); logLine(C().log.caprichoso, true);
 }
 // Se mueve excavando: desaparece y sale en otro sitio, apartando a quien estorbe
@@ -223,16 +329,18 @@ async function excavar(op, accion, p, coste) {
 async function hundirse(op, pve) {
   snapshot();
   pve.madriguera = { x: op.x, y: op.y };
-  op.used.push('hundirse'); op.ap = 0; op.regenera = (op.regenera || 0) + 1;
+  op.used.push('hundirse'); op.ap = 0; A.ganaFicha(op);
   A.enterrar(op);
   renderAll(); sonar('impacto'); vibrar([30, 30, 60]);
   logLine(C().log.hunde, true);
-  if (primera(pve, 'hunde')) await decir(C().escena.hunde); else voz(azar(C().radio.hunde));
+  if (A.resultado(pve)) return;
+  if (primera(pve, 'hunde')) await decir(escena('hunde')); else voz(azar(C().radio.hunde));
 }
+A.alGanarFicha.push(() => { const pve = P(); if (!pve) return; pve.fichas = (pve.fichas || 0) + 1; if (pve.mision === 5) logLine(C().log.ficha(pve.fichas), true); });
 A.avisoAguanta.push(op => {
   const pve = P();
   if (!pve) return null;
-  setTimeout(async () => { await asentado(); sonar('rugido'); if (primera(pve, 'aguanta')) decir(C().escena.aguanta); else voz(azar(C().radio.aguanta)); }, 500);
+  setTimeout(async () => { await asentado(); sonar('rugido'); if (primera(pve, 'aguanta')) decir(escena('aguanta')); else voz(azar(C().radio.aguanta)); }, 500);
   return ' ' + (op.regenera ? C().log.aguantaMas : C().log.aguanta);
 });
 
@@ -241,6 +349,8 @@ const puedeTocar = op => op.alive && op.ready && op.team === 0 && !op.anj && pue
 function botones(op) {
   const pve = P();
   if (!pve || pve.fin || op.team !== 0 || enDespliegue(OPS)) return [];
+  if (pve.mision === 4) return botonBuscar(op, pve);
+  if (pve.mision !== 3) return [];
   const lista = [], porque = porQueNoEscanea(op), max = A.maximoEscaneo(op);
   if (!pve.escaneos.includes(op.id)) lista.push({ id: 'pveescaner', ico: 'mision', corto: C().escanear, pa: 1, activo: !porque, primero: !porque, title: porque || C().escanearTitulo(max), hacer: () => escanear(op) });
   if (A.juntoASalida(op)) lista.push({ id: 'pvesalir', ico: 'mover', corto: C().escapar, activo: true, primero: true, title: C().escaparTitulo, hacer: () => escapar(op) });
@@ -269,6 +379,103 @@ async function escanear(op) {
   if (ok) { sonar('ardid'); if (primera(pve, 'escaneo')) await decir(C().escena.escaneo); else voz(azar(C().radio.escaneo)); } else voz(azar(C().radio.falla));
   renderAll();
 }
+/* ---------- misión 4: Buscar en los túneles ---------- */
+function porQueNoBusca(op, pve) {
+  const m = C().motivo;
+  if (!puedeTocar(op)) return m.turno;
+  if (op.ap < 1) return m.sinPABuscar;
+  if ((op.used || []).includes('buscar')) return m.yaBusco;
+  if (enZonaDeControl(op, OPS).length) return m.trabadoBuscar;
+  const x = A.motivoBuscar(op, pve);
+  return x ? m[x] : null;
+}
+function botonBuscar(op, pve) {
+  const t = A.tunelDe(op);
+  if (!t || pve.buscados[t.id] || !pve.aparte.length) return [];
+  const no = porQueNoBusca(op, pve);
+  return [{ id: 'pvebuscar', ico: 'mision', corto: C().buscar, pa: 1, activo: !no, primero: !no, title: no || C().buscarTitulo, hacer: () => buscar(op) }];
+}
+let buscando = false;
+async function buscar(op) {
+  const pve = P(), no = porQueNoBusca(op, pve), B = C().busca;
+  if (buscando) return;
+  if (no) { hint(no); aviso(no, false, { siempre: true, clave: 'pve' }); return; }
+  buscando = true;
+  try {
+    snapshot();
+    const t = A.tunelDe(op), c = pve.aparte.shift(), guarida = CARTAS_GUARIDA.includes(c);
+    op.ap -= 1; op.used.push('buscar');
+    pve.fuera.push(c); pve.buscados[t.id] = c;      // al barajar, esa carta despierta al Red Terror
+    if (guarida) pve.guaridas.push(t.id);
+    logLine(C().log.busca(op.name, c, B[c].corto, guarida), guarida);
+    renderAll(); sonar('dados');
+    await enseñarCarta(c, B[c].corto, c === 11 || c === 12, B.titulo);
+    if (primera(pve, 'busca')) await decir(escena('busca'));
+    if (guarida) await decir(escena('guaridas')[pve.guaridas.length - 1]);
+    if (c === 8) { pve.salta = 1; voz(B[8].voz); }
+    if (c === 9 && pve.aparte.length) {
+      const s = pve.aparte[0];
+      if (await elegirOpcion({ titulo: B.rastro, quien: op.name, texto: B.siguiente(s, B[s].corto), opciones: [{ id: 'encima', etiqueta: B.encima }, { id: 'fondo', etiqueta: B.fondo }], porDefecto: 'encima' }) === 'fondo') pve.aparte.push(pve.aparte.shift());
+    }
+    if (c === 10) { const n = d3(); tray.cp[0] += n; logLine(C().log.pm(n), true); voz(B[10].voz); }
+    if (c === 12) { const n = d3() + 1; danarAgente(op, n, d6); logLine(C().log.bioacido(op.name, n), true); sonar('golpe'); vibrar(80); voz(B[12].voz); }
+    if (c === 13 && aturdir(op, ['Stun'], 1)) logLine(C().log.restos(op.name), true);
+    if (c === 11) await devoradores(op, pve);
+    renderAll();
+    if (!op.alive && !A.resultado(pve)) { state.sel = state.target = null; pasarTurno(0); renderAll(); control.alTerminarActivacion(); }      // cayó en plena activación
+  } finally { buscando = false; }
+}
+// ¡Devoradores!: el Enjambre sale trabado con quien buscaba y combate gratis en el acto
+async function devoradores(op, pve) {
+  const e = A.llegaEnjambre(op);
+  if (!e) return;
+  vestir(); renderAll(); seguir(e); sonar('chillido');
+  logLine(C().log.devoradores(op.name), true);
+  await decir(escena('devoradores'));
+  const antes = control.jugando;
+  control.jugando = true;
+  try { await doFight({ by: e.id, at: op.id, gratis: true }); await asentado(); } finally { control.jugando = antes; }
+  Object.assign(e, { ready: false, used: [], ap: e.apl });
+  if (op.alive) { state.sel = op; state.target = null; }
+  if (P() === pve) renderAll();
+}
+// La computadora no la puntúa: se mira al acabar cada punto de inflexión (controls.js). true: la batalla termina aquí
+control.pveCierra = () => {
+  const pve = P();
+  if (!pve || pve.fin) return !!pve;
+  if (pve.mision !== 4 || !A.cumpleGuaridas(pve, tray.tp)) return false;
+  pve.gana = true; renderAll();
+  return true;
+};
+
+/* ---------- misión 5: las zonas, con sorpresa ---------- */
+function revisarZonas(pve) {
+  if (enDespliegue(OPS)) return;
+  for (const zona of A.zonasPorRevisar(pve)) {
+    pve.revisadas.push(zona);
+    const ultima = pve.revisadas.length === MAP.zonas.anj.length, c = pve.aparte.length ? pve.aparte.shift() : null, sale = pve.falta && (ultima || c === 13), mas = A.dificultad(pve).mas;
+    if (c) pve.fuera.push(c);
+    const nuevos = [];
+    if (sale) {
+      const t = A.terror(), p = A.sitioEmerger(t, null, Math.random, [MAP.zonas.anj[zona - 1]]) || A.sitioEmerger(t, null);
+      pve.falta = false;
+      if (p) { A.colocar(t, p); A.empujar(t); }
+      MAP.zonas.anj.forEach((z, i) => { if (!pve.revisadas.includes(i + 1)) for (let k = d3() + mas; k > 0; k--) { const r = A.llegaTermagante(pve, { zona: i + 1, apostado: false }); if (r) { r.op.zona = i + 1; nuevos.push(r.op); } } });
+      pve.fuera.push(...pve.aparte.splice(0));
+    } else for (let k = d3() + mas; k > 0; k--) { const r = A.llegaTermagante(pve, { zona }); if (r) nuevos.push(r.op); }
+    vestir();
+    logLine(C().log.zona(zona, sale, nuevos.length), true);
+    contarZona(pve, zona, sale);
+  }
+}
+async function contarZona(pve, zona, sale) {
+  await asentado();
+  if (P() !== pve) return;
+  sonar(sale ? 'rugido' : 'chillido'); vibrar(sale ? [80, 40, 120] : 60);
+  seguir(sale ? A.terror() : { x: MAP.zonas.anj[zona - 1].x + 3, y: MAP.zonas.anj[zona - 1].y + 3 });
+  if (sale) { pve.vistos.terror = 1; await decir(escena('sale')); } else if (primera(pve, 'zona')) await decir(escena('zona')); else voz(azar(C().radio.zona));
+}
+
 function escapar(op) {
   const pve = P();
   if (!puedeTocar(op) || !A.juntoASalida(op)) { hint(C().motivo.turno); return; }
@@ -288,10 +495,13 @@ let acabando = false;
 function vigilar() {
   const pve = P();
   if (!pve || state.leccion) return;
-  if (pve.tp !== tray.tp) { pve.tp = tray.tp; pve.mazo = A.barajar(); pve.fuera = []; }      // cada fase de estrategia se baraja todo
+  if (pve.tp !== tray.tp) { pve.tp = tray.tp; pve.mazo = A.barajar(Math.random, pve.aparte); pve.fuera = []; }      // cada fase de estrategia se baraja todo
   tray.cp[1] = 0; tray.vp = [0, 0];
   const t = A.terror();
   if (t) { t.apl = 2; if (t.ap > 2) t.ap = 2; }      // su LPA no cambia
+  // mientras ninguna carta pueda despertarlo (misiones 4 y 5), el punto de inflexión no lo espera
+  if (t && t.ready && t.bajoTierra && (pve.falta || ![...pve.mazo, ...pve.fuera].some(c => cartaDe(pve.mision, c).hace === 'terror'))) t.ready = false;
+  if (pve.mision === 5 && !pve.fin && !state.drag) revisarZonas(pve);
   if (!pve.fin && !acabando && A.resultado(pve)) { acabando = true; acabar(pve); }
 }
 async function acabar(pve) {
@@ -300,18 +510,28 @@ async function acabar(pve) {
     while (decisionAbierta() || document.body.classList.contains('en-pelea') || document.body.classList.contains('en-combate')) await new Promise(r => setTimeout(r, 200));
     const r = A.resultado(pve);
     if (!r || P() !== pve || pve.fin) return;
-    pve.fin = r; apuntarMision(pve.mision, r === 'gana');
+    pve.fin = r; apuntarMision(pve.mision, r === 'gana', pve.dif);
     renderAll(); sonar(r === 'gana' ? 'victoria' : 'derrota');
     const datos = pve.salvos.some(id => pve.escaneos.includes(id));
-    await decir(r === 'gana' ? C().escena.gana : !pve.salvos.length ? C().escena.nadie : !datos ? C().escena.sinDatos : C().escena.pocos);
-    mostrarFinal(pve, r, A.hacenFalta(pve), datos);
+    await decir(r === 'gana' ? escena('gana') : pve.mision !== 3 || !pve.salvos.length ? escena('nadie') : !datos ? C().escena.sinDatos : C().escena.pocos);
+    mostrarFinal(r, filasFinal(pve, datos), C().tras[pve.mision][r], C().dificultad.niveles[pve.dif || 0].nombre, siguienteMision(pve.mision));
   } finally { acabando = false; }
+}
+
+function filasFinal(pve, datos) {
+  const F = C().final, vivos = A.tuyos().length, f = A.hacenFalta(pve);
+  if (pve.mision === 4) return [[pve.guaridas.length >= 3, F.guaridas(pve.guaridas.length)], [A.guaridasTuyas(pve) >= 2, F.control(A.guaridasTuyas(pve))], [vivos > 0, F.enPie(vivos, pve.total)]];
+  if (pve.mision === 5) return [[pve.fichas >= A.FICHAS_FIN, F.fichas(Math.min(pve.fichas, A.FICHAS_FIN))], [vivos > 0, F.enPie(vivos, pve.total)]];
+  return [[pve.salvos.length >= f, F.salvos(pve.salvos.length, pve.total, f)], [datos, datos ? F.datos : F.sinDatos]];
 }
 
 /* ---------- la misión a la vista: en el marcador de arriba ---------- */
 marcadorPropio.f = () => {
   const pve = P(), h = C().hud;
   if (!pve || state.leccion) return null;
+  const dato = (t, n, ok, va) => `<span class="mp-dato ${ok ? 'ok' : va ? 'va' : ''}"><small>${t}</small><b>${n}</b></span>`;
+  if (pve.mision === 4) { const g = pve.guaridas.length, c = A.guaridasTuyas(pve); return { titulo: h.titulo, html: dato(h.guaridas, `${g}/3`, g >= 3, g) + dato(h.control, `${c}/2`, c >= 2, c) }; }
+  if (pve.mision === 5) { const n = Math.min(3, pve.fichas); return { titulo: h.titulo, html: dato(h.zonas, `${pve.revisadas.length}/3`, !pve.falta, pve.revisadas.length) + dato(h.fichas, `${n}/3`, n >= 3, n) }; }
   const fuera = pve.salvos.some(id => pve.escaneos.includes(id)), lleva = pve.escaneos.some(id => OPS.some(o => o.id === id && o.alive)), f = A.hacenFalta(pve), n = pve.salvos.length;
   return { titulo: h.titulo, html: `<span class="mp-dato ${fuera ? 'ok' : lleva ? 'va' : ''}"><small>${h.escaneo}</small><b>${fuera ? h.fuera : lleva ? h.mesa : h.no}</b></span><span class="mp-dato ${n >= f ? 'ok' : ''}"><small>${h.salvo}</small><b>${n}/${f}</b></span>` };
 };
@@ -321,10 +541,11 @@ export function verMision() {
   document.getElementById('pvehoja')?.remove();
   const d = document.createElement('dialog'); d.id = 'pvehoja'; d.className = 'pve-hoja';
   const linea = (a, b) => `<li><b>${a}</b><span>${b}</span></li>`;
-  const estado = !t ? '' : t.bajoTierra ? (t.acecho ? M.estado.regenera(t.regenera || 0) : M.estado.abajo) : t.acecho ? M.estado.acecha : M.estado.caza(t.wounds);
+  const estado = !t ? '' : pve.falta ? M.estado.falta : t.bajoTierra ? (t.acecho ? M.estado.regenera(t.regenera || 0) : M.estado.abajo) : t.acecho ? M.estado.acecha : M.estado.caza(t.wounds, t.maxW);
   d.innerHTML = `<header><h2>${C().misiones[pve.mision].nombre}</h2><button type="button" class="pve-x" aria-label="${M.cerrar}">✕</button></header><div class="pve-cuerpo">` +
-    `<p>${M.objetivo(A.hacenFalta(pve), pve.total)}</p><h3>${M.terror}</h3><p>${estado}</p><ul>${M.reglas.map(([a, b]) => linea(a, b)).join('')}</ul>` +
-    `<h3>${M.mazo}</h3><ul class="pve-mazo">${[['termagante', M.cartas.termagante], ['llega', M.cartas.llega], ['terror', M.cartas.terror]].map(([k, n]) => linea(A.quedanCartas(pve, k), n)).join('')}</ul></div>`;
+    `<p>${M.objetivo[pve.mision](A.hacenFalta(pve), pve.total)}</p><p>${M.dificultad(C().dificultad.niveles[pve.dif || 0].nombre)}</p>${(M.propias[pve.mision] || []).length ? `<h3>${M.mision}</h3><ul>${M.propias[pve.mision].map(([a, b]) => linea(a, b)).join('')}</ul>` : ''}` +
+    `<h3>${M.terror}</h3><p>${estado}</p><ul>${M.reglas.map(([a, b]) => linea(a, b)).join('')}</ul>` +
+    `<h3>${M.mazo}</h3><ul class="pve-mazo">${['termagante', 'dos', 'llega', 'terror'].filter(k => MISION[pve.mision].cartas.some(c => c.hace === k)).map(k => [k, M.cartas[k]]).map(([k, n]) => linea(A.quedanCartas(pve, k), n)).join('')}</ul></div>`;
   d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('.pve-x')) d.close(); });
   d.addEventListener('close', () => d.remove());
   document.body.appendChild(d); d.showModal();
@@ -333,9 +554,13 @@ export function verMision() {
 /* ---------- el mapa: la salida y la madriguera ---------- */
 function capas() {
   const pve = P();
-  if (!pve || !MAP || !MAP.bordeSalida) return [];
-  const x = MAP.bordeSalida, out = [{ d: `M${px(x - 0.9)} 0h${px(0.9)}v${px(BH)}h${-px(0.9)}z`, fill: '#3fe07a', opacidad: 0.55, nombre: 'salida' }];
-  if (pve.madriguera) { const { x: a, y: b } = pve.madriguera, r = px(1.1); out.push({ d: `M${px(a) - r} ${px(b)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`, fill: '#5a1220', opacidad: 0.75, borde: '#ff7a5c', nombre: 'madriguera' }); }
+  if (!pve || !MAP) return [];
+  const x = MAP.bordeSalida, out = [], aro = (a, b, r) => `M${px(a) - r} ${px(b)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+  // misión 4: rojo, guarida; gris, túnel ya buscado · misión 5: borde ámbar en las zonas sin revisar
+  if (pve.mision === 4) for (const o of OBJECTIVES) if (pve.buscados[o.id]) { const g = pve.guaridas.includes(o.id); out.push({ d: aro(o.x, o.y, px(OBJ_R) + 7), fill: g ? '#ff4a2e' : '#6d7a7a', opacidad: g ? 0.6 : 0.45, borde: g ? '#ffb199' : '#b9c4c4', nombre: g ? 'guarida' : 'vacio' }); }
+  if (pve.mision === 5) MAP.zonas.anj.forEach((z, i) => { if (!pve.revisadas.includes(i + 1)) out.push({ d: `M${px(z.x)} ${px(z.y)}h${px(z.w)}v${px(z.h)}h${-px(z.w)}z`, fill: '#ffb02e', opacidad: 0.12, borde: '#ffb02e', nombre: 'sinrevisar' }); });
+  if (x) out.push({ d: `M${px(x - 0.9)} 0h${px(0.9)}v${px(BH)}h${-px(0.9)}z`, fill: '#3fe07a', opacidad: 0.55, nombre: 'salida' });
+  if (pve.madriguera) { const { x: a, y: b } = pve.madriguera, r = px(1.1); out.push({ d: aro(a, b, r), fill: '#5a1220', opacidad: 0.75, borde: '#ff7a5c', nombre: 'madriguera' }); }
   return out;
 }
 

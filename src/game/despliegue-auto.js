@@ -23,7 +23,7 @@ import { nearestFree } from '../engine/movement.js';
 import { dist, opR } from '../engine/geometry.js';
 import { cruce, firmaSegmentos, lineBlocked, segmentosCobertura, sightAnalysis } from '../engine/sight.js';
 import { sinCoberturaLigera, validoEnCoberturaLigera } from '../engine/shots.js';
-import { chocaConAgente, dentroDeEmboscada, dentroDeZona, distanciaAZona } from '../engine/deploy.js';
+import { cajaDeZona, chocaConAgente, dentroDeEmboscada, dentroDeZona, distanciaAZona } from '../engine/deploy.js';
 import { RULES } from '../rules/index.js';
 import { TIPOS } from './marcadores.js';
 import { apoyarEscalera, motivoObjeto } from './objetos.js';
@@ -165,7 +165,7 @@ function sitios(t, R, fuera, rng) {
   if (memo.has(c)) return memo.get(c);
   const mia = DROPZONES.find(z => z.team === t), suya = DROPZONES.find(z => z.team !== t), V = mirada(t, rng), M = pasable(R), ruta = campo(M, V.objs);
   const segs = segmentosCobertura.flatMap(f => f()), op = { base: R * 50.8 }, l = [], paso = fuera ? 0.9 : PASO;
-  const z = fuera ? { x: 0, y: 0, w: BW, h: BH } : mia, B = R + 0.01, nx = Math.max(1, Math.ceil((z.w - 2 * B) / paso)), ny = Math.max(1, Math.ceil((z.h - 2 * B) / paso));
+  const z = fuera ? { x: 0, y: 0, w: BW, h: BH } : cajaDeZona(mia), B = R + 0.01, nx = Math.max(1, Math.ceil((z.w - 2 * B) / paso)), ny = Math.max(1, Math.ceil((z.h - 2 * B) / paso));
   onLayer(0, () => {
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
       const x = +(z.x + B + (z.w - 2 * B) * i / nx).toFixed(2), y = +(z.y + B + (z.h - 2 * B) * j / ny).toFixed(2);

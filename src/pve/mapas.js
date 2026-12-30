@@ -3,7 +3,8 @@
  * [clave, x, y, giro, escala] en pulgadas de la mesa (30 × 22, tu borde a la izquierda). Solo posiciones; las medidas del
  * terreno salen de fine-pieces.js y volkus-pieces.js, como en los demás mapas.
  *
- * zonas: tu zona de descenso y las de los ANJ (se numeran en la misión) · bordeSalida: x por donde se escapa.
+ * zonas: tu zona de descenso (`mas`: otros rectángulos que la completan) y las de los ANJ (se numeran en la misión) · bordeSalida: x por
+ * donde se escapa · objetivos: [x, y] de cada marcador.
  */
 const P = { A: ['31A59AADFE3AB5A2', 1.02], B: ['CBEB9D46D0A30182', 1], C: ['329CEBBDF7CA55AE', 1.13], D: ['4D2F38A31D165FA8', 1.13],
   E: ['5B84E393C179222E', 1.18], F: ['7EAB718986CB6FCE', 1.25], G: ['D89DFA2BC6FAF24E', 1.15], H: ['D516D672AD00F4E9', 1.1],
@@ -20,4 +21,14 @@ export const MAPAS_PVE = {
     L: [2.95, 4.2, 90], M: [22.4, 18.85, 0], N: [7.5, 2.45, 90] }),
     zonas: { tuya: { x: 0, y: 0, w: 2, h: 22 }, anj: [{ x: 15, y: 0, w: 13, h: 3 }, { x: 28, y: 0, w: 2, h: 22 }, { x: 15, y: 19, w: 13, h: 3 }] },
     bordeSalida: 30 },
+  devlan4: { nick: 'Devlan 4', name: 'Devlan · 4', items: items({
+    A: [26.85, 3.98, 0], B: [15, 11.02, 180], C: [24.65, 17, 180], D: [3.38, 8.05, 90], E: [4.49, 18.98, 270], G: [22.5, 11.02, 0],
+    H: [15.05, 4.1, 0], I: [14.98, 17.4, 0], J: [16.37, 11, 90], K: [26.96, 14.64, 0], L: [17, 8.23, 0], M: [28.4, 6.9, 0], N: [18.55, 12.6, 0] }),
+    zonas: { tuya: { x: 0, y: 16, w: 5.9, h: 6 }, anj: [{ x: 24, y: 0, w: 6, h: 8 }] },
+    objetivos: [[14.98, 2.83], [3.79, 5.23], [26.8, 5.23], [14.98, 11], [14.98, 19.25], [27.2, 16.2]] },
+  devlan5: { nick: 'Devlan 5', name: 'Devlan · 5', items: items({
+    A: [8.08, 2.94, 270], B: [26, 14.07, 180], C: [5.54, 15.1, 180], D: [19.98, 2.37, 0], E: [11.17, 16.6, 180], F: [13.4, 10.45, 180],
+    G: [1.54, 10.5, 0], H: [9.3, 13.7, 135], I: [16, 20.2, 90], J: [18.36, 15.27, 90], K: [19.06, 7.63, 0], L: [28.06, 11.2, 0],
+    M: [5.25, 4.4, 90], N: [29.6, 15.6, 0] }),
+    zonas: { tuya: { x: 0, y: 11, w: 4, h: 11, mas: [{ x: 0, y: 18, w: 15, h: 4 }] }, anj: [{ x: 4, y: 0, w: 8, h: 6 }, { x: 18, y: 0, w: 8, h: 5 }, { x: 22, y: 10, w: 8, h: 8 }] } },
 };

@@ -16,14 +16,26 @@ Fuente de las reglas: pack oficial de GW «Joint Ops: Terror on Devlan» (inglé
 El estado va en `tray.pve` (se guarda y se deshace con la partida). Los turnos: `turnoPropio` en `src/ui/turno.js`.
 
 ## Hecho
-Misión 3 (Conoce a tu enemigo), el Red Terror completo y los Termagantes.
+| Episodio | Misión oficial | Lo suyo |
+|---|---|---|
+| 1. Conoce a tu enemigo | 3 | Escanear, Escapar |
+| 2. La guarida de la bestia | 4 | Buscar (mazo de Búsqueda), guaridas, Enjambre de Devoradores |
+| 3. Al descubierto | 5 | Zonas con emboscada, fichas de Regeneración, Acorralado |
+
+Las cartas que empiezan en otro mazo están en `pve.aparte`; al descartarse (`pve.fuera`) entran al barajar. Mientras ninguna despierte al Red Terror,
+este cuenta como usado (si no, el punto de inflexión no acabaría).
+
+**Dificultad** (`DIFICULTADES` en `datos.js`): Oficial, Difícil (la inicial) y Pesadilla. Usa las dos palancas del pack (más ANJ cada vez que se despliegan y
+más heridas del Red Terror, de 5 en 5) y dos cosas propias: termagantes desde el principio en el episodio 1 y, en Pesadilla, armas Equilibradas y
+el Red Terror no se retira tras hacer caer a alguien.
 
 ## Falta
-- Misiones 1, 2 y 4 a 9, y el orden de la campaña según ganes o pierdas. El Enjambre de Devoradores ya tiene perfil y modelo, pero sale
-  desde la misión 2 y le falta su comportamiento.
-- Jugarla entre dos (cooperativo) y dificultad (más o menos ANJ, heridas del Red Terror).
+- Misiones 1 y 2 (irían como prólogo), 6 a 9, y el orden de la campaña según ganes o pierdas (perder la 4 lleva a la 6; ganar la 5, a la 7).
+- Jugarla entre dos (cooperativo).
 
 ## Simplificaciones
 - Escapar es un botón que sale al llegar al borde, en vez de cruzarlo.
 - Los escombros que el Red Terror aparta siguen dibujados debajo de él.
-- Los Termagantes eligen el mejor sitio con la misma inteligencia de la computadora, limitada a su lista de acciones.
+- Los Termagantes eligen el mejor sitio con la misma inteligencia de la computadora, limitada a su lista de acciones; se miran a fondo solo
+  los tres que más prometen (en el teléfono, mirar a diez era lento).
+- Episodio 2: la batalla termina sola al cumplirse la victoria, sin preguntar si quieres seguir.

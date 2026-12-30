@@ -19,6 +19,8 @@ const quien = q => T.campana.personajes[q];
 let cola = Promise.resolve();
 // Una conversación: [[quién, texto], …]. Se cumple al terminar o al saltarla. Si hay otra abierta, espera su turno
 export function decir(lineas) { cola = cola.then(() => hablar(lineas)).catch(e => console.error('Campaña:', e)); return cola; }
+// Cuando nadie esté hablando (los ANJ esperan a que termines de leer)
+export async function silencio() { let c; do { c = cola; await c; } while (c !== cola); }
 function hablar(lineas) {
   return new Promise(listo => {
     const D = T.campana.dialogo, caja = document.createElement('div');
@@ -54,19 +56,24 @@ export async function enseñarCarta(n, texto, peligro = false, titulo = T.campan
   const c = document.createElement('div');
   c.id = 'cartaanj'; c.className = 'pve-carta' + (peligro ? ' peligro' : ''); c.setAttribute('role', 'status');
   c.innerHTML = `<small>${titulo}</small><b>${n}</b><span>${texto}</span>`;
+  // en tu turno, nada se toca hasta que se lea (si no, se podía pulsar Fin a mitad de la acción)
+  const tapa = control.jugando ? null : document.createElement('div');
+  if (tapa) { tapa.className = 'pve-tapa'; document.body.appendChild(tapa); }
   document.body.appendChild(c); sonar('ardid', { vol: 0.5 });
   if (control.jugando) await esperar(1500); else await new Promise(r => setTimeout(r, 1500));
+  if (tapa) tapa.remove();
   c.classList.add('sale'); setTimeout(() => c.remove(), 260);
 }
-export const finalHooks = { repetir: () => {}, campana: () => {}, menu: () => {} };
-export function mostrarFinal(pve, r, faltan, datos) {
-  const F = T.campana.final, e = document.createElement('div');
+export const finalHooks = { repetir: () => {}, campana: () => {}, menu: () => {}, mision: () => {} };
+// filas: [[se cumplió, texto]] · tras: la frase del final · sig: la misión siguiente, o null
+export function mostrarFinal(r, filas, tras, dificultad, sig) {
+  const F = T.campana.final, e = document.createElement('div'), boton = (f, t, oro) => `<button type="button"${oro ? ' class="pve-oro"' : ''} data-f="${f}">${t}</button>`;
   document.getElementById('pvefinal')?.remove();
   e.id = 'pvefinal'; e.className = 'pve-final ' + r; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true');
-  const fila = (ok, t) => `<li class="${ok ? 'si' : 'no'}">${t}</li>`;
-  e.innerHTML = `<section><i class="pve-emblema" aria-hidden="true"></i><h2>${F[r]}</h2><ul>${fila(pve.salvos.length >= faltan, F.salvos(pve.salvos.length, pve.total, faltan))}${fila(datos, datos ? F.datos : F.sinDatos)}</ul>` +
-    `<p>${F.tras[r]}</p><button type="button" class="pve-oro" data-f="${r === 'gana' ? 'campana' : 'repetir'}">${r === 'gana' ? F.campana : F.repetir}</button>` +
-    `<div><button type="button" data-f="${r === 'gana' ? 'repetir' : 'campana'}">${r === 'gana' ? F.repetir : F.campana}</button><button type="button" data-f="menu">${F.menu}</button></div></section>`;
-  e.addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; e.remove(); finalHooks[b.dataset.f](); });
+  const gana = r === 'gana';
+  e.innerHTML = `<section><i class="pve-emblema" aria-hidden="true"></i><h2>${F[r]}</h2><ul>${filas.map(([ok, t]) => `<li class="${ok ? 'si' : 'no'}">${t}</li>`).join('')}</ul><p class="pve-dif">${F.dificultad(dificultad)}</p>` +
+    `<p>${tras}</p>${gana && sig ? boton('mision', F.siguiente(T.campana.misiones[sig].nombre), true) : gana ? boton('campana', F.campana, true) : boton('repetir', F.repetir, true)}` +
+    `<div>${gana ? boton('repetir', F.repetir) : ''}${gana && !sig ? '' : boton('campana', F.campana)}${boton('menu', F.menu)}</div></section>`;
+  e.addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; e.remove(); finalHooks[b.dataset.f](sig); });
   document.body.appendChild(e);
 }

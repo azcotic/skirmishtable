@@ -31,9 +31,17 @@ export function turnoDespliegue(ops, inicia = 0) {
 }
 
 // La peana completa dentro de la zona de descenso.
+// (una zona puede sumar más rectángulos en `mas`: las de la campaña, en L)
 export function dentroDeZona(op, x, y, dz) {
   const R = opR(op);
+  if (dz && dz.mas && dz.mas.some(z => dentroDeZona(op, x, y, z))) return true;
   return !!dz && x - R >= dz.x - 1e-9 && x + R <= dz.x + dz.w + 1e-9 && y - R >= dz.y - 1e-9 && y + R <= dz.y + dz.h + 1e-9;
+}
+
+// El rectángulo que encierra la zona entera
+export function cajaDeZona(dz) {
+  const l = [dz, ...(dz.mas || [])], x = Math.min(...l.map(z => z.x)), y = Math.min(...l.map(z => z.y));
+  return { x, y, w: Math.max(...l.map(z => z.x + z.w)) - x, h: Math.max(...l.map(z => z.y + z.h)) - y };
 }
 
 // Distancia del punto (x, y) al rectángulo `dz` (0 si está dentro).

@@ -4,21 +4,27 @@
  *
  * Estado en tray.pve (se guarda con la partida y lo deshace el botón de deshacer):
  *   mision, tp (del último barajado), mazo [cartas por salir], fuera [descartadas], total (tus agentes al empezar),
- *   escaneos [ids que llevan un escaneo], salvos [ids que escaparon], madriguera {x, y} | null, vistos {escenas ya contadas}, fin
+ *   escaneos [ids que llevan un escaneo], salvos [ids que escaparon], madriguera {x, y} | null, vistos {escenas ya contadas}, fin,
+ *   dif (dificultad), aparte [cartas del mazo de Búsqueda o de Emboscada], fichas (de Regeneración que ha ganado en toda la batalla)
+ *   misión 4: buscados {objetivo: carta}, guaridas [objetivos], salta (puede ignorar una carta), gana (se cumplió al acabar un punto)
+ *   misión 5: revisadas [zonas], falta (el Red Terror aún no ha salido). op.zona: la zona de la que un termagante no se mueve
  * En el Red Terror: op.acecho (comportamiento) y op.regenera (fichas de Regeneración).
  */
-import { BH, BW, KINDS, MAP, OPS, addOp } from '../engine/world.js';
+import { BH, BW, KINDS, MAP, OBJECTIVES, OPS, addOp } from '../engine/world.js';
 import { CTRL } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
-import { C_LIGHT, C_WALL, FEATS, G, GRES, clearAt } from '../engine/grid.js';
-import { agenteAlto } from '../engine/control.js';
-import { SHOT_KINDS, blancoEnorme, judgeShot } from '../engine/shots.js';
+import { C_LIGHT, C_WALL, FEATS, G, GRES, LEVELS, clearAt, onLayer } from '../engine/grid.js';
+import { agenteAlto, enControl } from '../engine/control.js';
+import { SHOT_KINDS, blancoEnorme, judgeShot, sinBlancoEnCobertura } from '../engine/shots.js';
 import { reglasOp } from '../engine/dice.js';
 import { noCae } from '../engine/efectos.js';
-import { ARMAS_TERROR, MAX_TERMAGANTES, cartaDe } from './datos.js';
+import { distanciaAZona } from '../engine/deploy.js';
+import { controlDe, enRangoDe } from '../engine/objetivos.js';
+import { ARMAS_TERROR, DIFICULTADES, MAX_TERMAGANTES, cartaDe } from './datos.js';
 
 export const esTerror = op => !!op && op.kind === 'td.terror';
 export const esTermagante = op => !!op && op.kind === 'td.termagante';
+export const esEnjambre = op => !!op && op.kind === 'td.devoradores';
 export const esANJ = op => !!op && (KINDS[op.kind] || {}).comando === 'pve.terror';
 export const terror = () => OPS.find(esTerror) || null;
 export const tuyos = () => OPS.filter(o => o.team === 0 && o.alive && o.deployed !== false);
@@ -28,14 +34,18 @@ agenteAlto.push(esTerror);
 blancoEnorme.push(esTerror);
 reglasOp.push(op => esTerror(op) ? { sinLesion: true } : null);      // nunca está lesionado
 
+sinBlancoEnCobertura.push((op, d) => esEnjambre(op) && op.order === 'conceal' && d > 2 ? 'horrores' : false);      // Horrores ocultos
+export const dificultad = pve => DIFICULTADES[pve.dif || 0];
+
 /* ---------- el mazo ---------- */
-export function barajar(rng = Math.random) {
-  const m = Array.from({ length: 13 }, (_, i) => i + 1);
+// aparte: las que están en el mazo de Búsqueda o de Emboscada
+export function barajar(rng = Math.random, aparte = [], de = Array.from({ length: 13 }, (_, i) => i + 1)) {
+  const m = de.filter(c => !aparte.includes(c));
   for (let i = m.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
   return m;
 }
 export function sacar(pve, rng = Math.random) {
-  if (!pve.mazo.length) { pve.mazo = barajar(rng); pve.fuera = []; }
+  if (!pve.mazo.length) { pve.mazo = barajar(rng, pve.aparte); pve.fuera = []; }
   const c = pve.mazo.shift();
   pve.fuera.push(c);
   return { n: c, ...cartaDe(pve.mision, c) };
@@ -47,13 +57,16 @@ export function ponerComportamiento(op, acecho) {
   op.acecho = !!acecho;
   op.weapons = [...ARMAS_TERROR[acecho ? 'acecho' : 'caza']]; op.weapon = op.weapons[0];
 }
+// Una ficha de Regeneración: la que gasta bajo tierra y la cuenta de toda la batalla (misión 5)
+export const alGanarFicha = [];
+export function ganaFicha(op) { op.regenera = (op.regenera || 0) + 1; for (const f of alGanarFicha) f(op); }
 export function enterrar(op) { Object.assign(op, { x: -30, y: -30, z: 0, bajoTierra: true, wounds: op.maxW }); }
 // Instinto de supervivencia: en vez de caer recupera todas sus heridas y pasa a acechar; si ya acechaba, gana una ficha de Regeneración
 export const avisoAguanta = [];
 noCae.push(op => {
   if (!esTerror(op)) return null;
   op.wounds = op.maxW; op.alive = true;
-  if (op.acecho) op.regenera = (op.regenera || 0) + 1; else ponerComportamiento(op, true);
+  if (op.acecho) ganaFicha(op); else ponerComportamiento(op, true);
   for (const f of avisoAguanta) { const t = f(op); if (t) return t; }
   return ' ';
 });
@@ -143,9 +156,9 @@ export function sitioHuida(op, hasta) {
   return mejor;
 }
 // Emerger: en su madriguera o, si no dejó, en una zona de los ANJ al azar (el sitio que más te perjudica: junto al más cercano)
-export function sitioEmerger(op, madriguera, rng = Math.random) {
+export function sitioEmerger(op, madriguera, rng = Math.random, donde = MAP.zonas.anj) {
   if (madriguera && cabeTerror(op, madriguera.x, madriguera.y)) return madriguera;
-  const zonas = [...MAP.zonas.anj].sort(() => rng() - 0.5), r = opR(op);
+  const zonas = [...donde].sort(() => rng() - 0.5), r = opR(op);
   for (const z of zonas) {
     let mejor = null;
     for (let y = Math.max(r, z.y); y <= Math.min(BH - r, z.y + z.h); y += 0.5) for (let x = Math.max(r, Math.min(z.x, BW - r)); x <= Math.min(BW - r, z.x + z.w); x += 0.5) {
@@ -158,38 +171,84 @@ export function sitioEmerger(op, madriguera, rng = Math.random) {
   }
   return null;
 }
-// Un termagante nuevo en una zona al azar: a más de 2″ de los demás si puede, sin que lo vean y lo más cerca de los tuyos
-export function llegaTermagante(rng = Math.random) {
-  const vivos = OPS.filter(o => esTermagante(o) && o.alive).length;
-  if (vivos >= MAX_TERMAGANTES) return null;
-  for (let i = OPS.length - 1; i >= 0; i--) if (esTermagante(OPS[i]) && !OPS[i].alive && OPS[i].finalOfrecido !== 'nuevo') OPS.splice(i, 1);      // los caídos dejan sitio
+// Un termagante nuevo en una zona al azar: a más de 2″ de los demás si puede, sin que lo vean y lo más cerca de los tuyos.
+// zona: el número de la zona, si no es al azar · arriba: en un piso superior (terreno aventajado) · apostado: false si llega usado
+export function llegaTermagante(pve, { zona = 0, arriba = false, apostado = true } = {}, rng = Math.random) {
+  const D = dificultad(pve), vivos = OPS.filter(o => esTermagante(o) && o.alive).length;
+  if (vivos >= MAX_TERMAGANTES + D.mas) return null;
+  for (let i = OPS.length - 1; i >= 0; i--) if (esTermagante(OPS[i]) && !OPS[i].alive) OPS.splice(i, 1);      // los caídos dejan sitio
   const op = addOp(1, 'Termagante', 'td.termagante');
   if (!op) return null;
   op.base = 28; op.name = KINDS['td.termagante'].nombre;
-  const zonas = [...MAP.zonas.anj].map((z, n) => ({ ...z, n: n + 1 })).sort(() => rng() - 0.5), r = opR(op);
+  if (D.voraz) { op.weapons = op.weapons.map(k => k === 'td.perforacarnes' ? 'td.perforavoraz' : k); op.weapon = op.weapons[0]; }
+  const zonas = MAP.zonas.anj.map((z, n) => ({ ...z, n: n + 1 })).filter(z => !zona || z.n === zona).sort(() => rng() - 0.5), r = opR(op);
   let mejor = null;
   for (const z of zonas) {
-    for (let k = 0; k < 90; k++) {
-      const x = z.x + r + rng() * Math.max(0, z.w - 2 * r), y = z.y + r + rng() * Math.max(0, z.h - 2 * r);
-      if (!cabe(op, x, y) || !libreDe(x, y, r, op)) continue;
-      const cerca = Math.min(9, ...OPS.filter(o => o !== op && enMesa(o)).map(o => dist(o.x, o.y, x, y) - opR(o) - r)), aqui = { ...op, x, y, z: 0, order: 'conceal' };
-      const visto = k % 3 === 0 && tuyos().some(o => SHOT_KINDS[judgeShot({ x: o.x, y: o.y, z: o.z || 0, team: 0, op: o }, aqui).kind].valid);
-      const c = cercano(aqui), d = (cerca > 2 ? 0 : 60) + (visto ? 12 : 0) + (c ? c.g : 0);
-      if (!mejor || d < mejor.d) mejor = { x, y, d, zona: z.n };
+    for (const L of arriba ? [...LEVELS, null] : [null]) {
+      if (!L && mejor) break;
+      for (let k = 0; k < 90; k++) {
+        const x = z.x + r + rng() * Math.max(0, z.w - 2 * r), y = z.y + r + rng() * Math.max(0, z.h - 2 * r), alto = L ? L.z : 0;
+        if (!(L ? onLayer(L.l, () => clearAt(x, y)) >= r - 0.02 : cabe(op, x, y)) || !libreDe(x, y, r, op)) continue;
+        const cerca = Math.min(9, ...OPS.filter(o => o !== op && enMesa(o)).map(o => dist(o.x, o.y, x, y) - opR(o) - r)), aqui = { ...op, x, y, z: alto, order: 'conceal' };
+        const visto = k % 3 === 0 && tuyos().some(o => SHOT_KINDS[judgeShot({ x: o.x, y: o.y, z: o.z || 0, team: 0, op: o }, aqui).kind].valid);
+        const c = cercano(aqui), d = (cerca > 2 ? 0 : 60 - 10 * cerca) + (visto ? 12 : 0) + (c ? c.g : 0);
+        if (!mejor || d < mejor.d) mejor = { x, y, z: alto, d, zona: z.n };
+      }
     }
     if (mejor) break;
   }
   if (!mejor) { OPS.splice(OPS.indexOf(op), 1); return null; }
-  colocar(op, mejor); op.order = 'conceal'; op.ready = true; op.ap = op.apl;
+  colocar(op, mejor); op.z = mejor.z; op.order = 'conceal'; op.ready = apostado; op.ap = op.apl;
   return { op, zona: mejor.zona };
 }
+// El Enjambre de Devoradores sale pegado a `junto` (misión 4: usado y trabado con él)
+export function llegaEnjambre(junto) {
+  const op = addOp(1, 'Enjambre de Devoradores', 'td.devoradores');
+  if (!op) return null;
+  op.base = 40; op.name = KINDS['td.devoradores'].nombre;
+  const r = opR(op);
+  for (const g of [0.1, 0.4, 0.8]) for (let k = 0; k < 36; k++) {
+    const t = k * Math.PI / 18, x = junto.x + Math.cos(t) * (opR(junto) + r + g), y = junto.y + Math.sin(t) * (opR(junto) + r + g);
+    if (!cabe(op, x, y) || !libreDe(x, y, r, op)) continue;
+    colocar(op, { x, y });
+    if (!enControl(op, junto)) continue;
+    Object.assign(op, { order: 'engage', ready: false, ap: op.apl });
+    return op;
+  }
+  OPS.splice(OPS.indexOf(op), 1);
+  return null;
+}
+
+/* ---------- misión 4: buscar en los túneles ---------- */
+export const tunelDe = op => OBJECTIVES.find(o => enRangoDe(op, o)) || null;
+// Por qué no puede Buscar ahí, o null
+export function motivoBuscar(op, pve) {
+  const t = tunelDe(op);
+  if (!t) return 'sinTunel';
+  if (pve.buscados[t.id]) return 'buscado';
+  return controlDe(t, OPS).controla === op.team ? null : 'sinControl';
+}
+export const guaridasTuyas = pve => OBJECTIVES.filter(o => pve.guaridas.includes(o.id) && controlDe(o, OPS).controla === 0).length;
+// Se mira al acabar un punto de inflexión, después del tercero
+export const cumpleGuaridas = (pve, tp) => tp > 3 && pve.guaridas.length >= 3 && guaridasTuyas(pve) >= 2;
+
+/* ---------- misión 5: las zonas ---------- */
+export const FICHAS_FIN = 3;
+// Las zonas sin revisar a las que ha llegado alguno de los tuyos (a 2″ o menos)
+export const zonasPorRevisar = pve => MAP.zonas.anj.map((z, i) => ({ z, n: i + 1 })).filter(({ z, n }) => !pve.revisadas.includes(n)
+  && tuyos().some(o => distanciaAZona(o.x, o.y, z) - opR(o) <= 2 + 1e-9)).map(k => k.n);
+export const enSuZona = (op, x, y) => { const z = MAP.zonas.anj[op.zona - 1], r = opR(op); return !z || (x - r >= z.x - 0.05 && x + r <= z.x + z.w + 0.05 && y - r >= z.y - 0.05 && y + r <= z.y + z.h + 0.05); };
+export const encerrado = (op, pve) => !!op.zona && !!pve.revisadas && !pve.revisadas.includes(op.zona);
 
 /* ---------- la misión ---------- */
 export const hacenFalta = pve => Math.ceil(pve.total / 3);
 // null mientras quede alguien; al salir o caer el último: 'gana' o 'pierde'
 export function resultado(pve) {
+  if (pve.gana) return 'gana';
+  const t = terror();
+  if (pve.mision === 5 && pve.fichas >= FICHAS_FIN && t && t.bajoTierra) return 'gana';
   if (OPS.some(o => o.team === 0 && (o.alive || o.deployed === false))) return null;
-  return pve.salvos.length >= hacenFalta(pve) && pve.salvos.some(id => pve.escaneos.includes(id)) ? 'gana' : 'pierde';
+  return pve.mision === 3 && pve.salvos.length >= hacenFalta(pve) && pve.salvos.some(id => pve.escaneos.includes(id)) ? 'gana' : 'pierde';
 }
 export const juntoASalida = op => !!MAP.bordeSalida && op.x + opR(op) >= MAP.bordeSalida - 0.3;
 // Escanear: 1D6 + la distancia al Red Terror; con 9 o menos, sale bien. Devuelve el resultado máximo del dado que sirve (0: imposible)

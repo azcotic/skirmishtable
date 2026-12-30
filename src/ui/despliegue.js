@@ -12,7 +12,7 @@
 import { T } from '../i18n/es.js';
 import { TEAMCOL, TEAMNAME } from '../config.js';
 import { BH, BW, DROPZONES, MAP, OPS } from '../engine/world.js';
-import { chocaConAgente, dentroDeEmboscada, dentroDeZona, desplegar, enDespliegue, porDesplegar, retirarParaDesplegar, turnoDespliegue } from '../engine/deploy.js';
+import { cajaDeZona, chocaConAgente, dentroDeEmboscada, dentroDeZona, desplegar, enDespliegue, porDesplegar, retirarParaDesplegar, turnoDespliegue } from '../engine/deploy.js';
 import { nearestFree, useBase } from '../engine/movement.js';
 import { opR } from '../engine/geometry.js';
 import { mayControl, online } from '../net/sync.js';
@@ -285,7 +285,8 @@ function colocarSolo(t) {
 function huecoEnZona(op) {
   const dz = DROPZONES.find(d => d.team === op.team), R = opR(op);
   useBase(R);
-  for (let y = dz.y + R; y <= dz.y + dz.h - R + 1e-6; y += 0.25) for (let x = dz.x + R; x <= dz.x + dz.w - R + 1e-6; x += 0.25) {
+  const caja = cajaDeZona(dz);
+  for (let y = caja.y + R; y <= caja.y + caja.h - R + 1e-6; y += 0.25) for (let x = caja.x + R; x <= caja.x + caja.w - R + 1e-6; x += 0.25) {
     const p = nearestFree(x, y, op.id, 0, 0.2);
     if (p && dentroDeZona(op, p[0], p[1], dz) && !chocaConAgente(op, p[0], p[1], OPS)) return { x: p[0], y: p[1] };
   }

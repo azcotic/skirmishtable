@@ -81,9 +81,10 @@ export function buildStatic() {
   else
     el("line", {x1:px(BW/2), y1:0, x2:px(BW/2), y2:px(BH), stroke:"#a89a80", "stroke-width":1, "stroke-dasharray":"6 5"}, gStatic);
   // drop zones
-  for (const dz of MAP && MAP.zonas ? [DROPZONES[0], ...MAP.zonas.anj.map((z, n) => ({ team: 1, n: n + 1, ...z }))] : DROPZONES) {
+  for (const dz of MAP && MAP.zonas ? [DROPZONES[0], ...(MAP.zonas.tuya.mas || []).map(z => ({ team: 0, muda: true, ...z, ...(z.x === MAP.zonas.tuya.x ? { x: z.x + MAP.zonas.tuya.w, w: z.w - MAP.zonas.tuya.w } : {}) })), ...MAP.zonas.anj.map((z, n) => ({ team: 1, n: n + 1, ...z }))] : DROPZONES) {
     el("rect", {x:px(dz.x), y:px(dz.y), width:px(dz.w), height:px(dz.h),
       fill: TEAMCOL[dz.team], opacity: foto ? 0.17 : 0.14}, gStatic);
+    if (dz.muda) continue;
     // de pie (vista2d.js) el rótulo va al centro de la zona: a lo ancho, o a lo alto si la zona es un borde largo
     const aLoAlto = lienzo.girarTextos && MAP && MAP.dropEdge === "long";
     const rotuloY = dz.n ? px(dz.y + dz.h * (dz.h > 10 ? 0.2 : 0.5)) + 5 : aLoAlto ? px(dz.y+dz.h/2)+5 : lienzo.girarTextos ? px(BH/2) : dz.y < BH/2 ? px(Math.min(1.1, dz.y+dz.h-0.4)) : px(BH-0.5);

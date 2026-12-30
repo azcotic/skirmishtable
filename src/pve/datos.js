@@ -14,6 +14,7 @@ export const comandoTerror = {
     fauces:     M('Espolones afilados y fauces', 6, 3, 4, 6, ['Swallow Whole*']),
     espolones:  M('Espolones afilados', 6, 4, 4, 6),                              // al acecho: solo contraataca
     perforacarnes: R('Perforacarnes', 4, 4, 3, 4),
+    perforavoraz: R('Perforacarnes', 4, 4, 3, 4, ['Balanced']),                  // en Pesadilla
     colmillos:  M('Garras y colmillos', 3, 4, 2, 3),
     enjambre:   M('Garras y colmillos', 5, 4, 1, 2),
   },
@@ -27,12 +28,28 @@ export const comandoTerror = {
 export const ARMAS_TERROR = { caza: ['td.fauces', 'td.cola'], acecho: ['td.espolones'] };
 
 // Las misiones de la campaña. cartas: qué hace cada carta del mazo de activación (1 a 13)
-//   termagante: activa uno apostado (si no hay ninguno en la mesa, `si no`) · llega: despliega uno · terror: activa al Red Terror
-//   (vuelve: si ya está en la mesa, primero pasa a acechar)
-export const MISIONES_PVE = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ n, lista: n === 3 }));
+//   termagante: activa uno apostado (o al Enjambre) · dos: activa dos termagantes · llega: despliega uno · terror: activa al Red Terror
+//   (llegaSiNo: si no hay ninguno en la mesa, llega uno · vuelve: si el Red Terror ya está en la mesa, primero pasa a acechar)
+// aparte: cartas que empiezan en otro mazo (Búsqueda o Emboscada) · caprichoso: el Red Terror se retira cuando hace caer a uno de los tuyos
+// En la app salen como episodios seguidos; n es el número de la misión oficial.
+export const MISIONES_PVE = [3, 4, 5].map((n, i) => ({ n, episodio: i + 1 }));
+export const siguienteMision = n => (MISIONES_PVE[MISIONES_PVE.findIndex(m => m.n === n) + 1] || {}).n || null;
 export const MISION = {
-  3: { mapa: 'devlan3', cartas: [
-    { de: 1, a: 4, hace: 'termagante' }, { de: 5, a: 6, hace: 'llega' }, { de: 7, a: 11, hace: 'terror' }, { de: 12, a: 13, hace: 'terror', vuelve: true }] },
+  3: { mapa: 'devlan3', caprichoso: true, aparte: [], cartas: [
+    { de: 1, a: 4, hace: 'termagante', llegaSiNo: true }, { de: 5, a: 6, hace: 'llega' }, { de: 7, a: 11, hace: 'terror' }, { de: 12, a: 13, hace: 'terror', vuelve: true }] },
+  4: { mapa: 'devlan4', aparte: [8, 9, 10, 11, 12, 13], cartas: [
+    { de: 1, a: 3, hace: 'termagante' }, { de: 4, a: 5, hace: 'dos' }, { de: 6, a: 7, hace: 'llega' }, { de: 8, a: 13, hace: 'terror' }] },
+  5: { mapa: 'devlan5', aparte: [10, 11, 12, 13], cartas: [
+    { de: 1, a: 4, hace: 'termagante' }, { de: 5, a: 6, hace: 'dos' }, { de: 7, a: 13, hace: 'terror' }] },
 };
 export const cartaDe = (mision, c) => MISION[mision].cartas.find(k => c >= k.de && c <= k.a);
 export const MAX_TERMAGANTES = 10;
+// Misión 4: las cartas de Búsqueda que descubren una guarida
+export const CARTAS_GUARIDA = [9, 11, 13];
+/**
+ * Dificultad: 0 las reglas oficiales · 1 y 2 con las dos palancas que da el pack (más ANJ cada vez que llegan y más heridas del Red
+ * Terror, de 5 en 5) y algo propio: en la misión 3 ya hay termagantes esperando en cada zona; en Pesadilla, además, sus armas son
+ * Equilibradas y el Red Terror no se retira al hacer caer a uno de los tuyos.
+ */
+export const DIFICULTADES = [{ mas: 0, heridas: 30 }, { mas: 1, heridas: 35 }, { mas: 2, heridas: 40, voraz: true }];
+export const DIFICULTAD_INICIAL = 1;

@@ -241,7 +241,7 @@ export function initMaps() {
       {group: "Volkus 20" + L.nick.slice(7, 9), short: L.name.replace(/^.*AO /, "")});
   for (const [key, L] of Object.entries(MAPAS_PVE))
     MAPS[key] = Object.assign(convertVolkusBag({ Nickname: L.nick, items: L.items }, L.name, "Steam Workshop 3573927734 (KT24 Killzone Mod)"),
-      { group: 'Devlan', short: L.name.replace(/^.*· /, ''), objectives: [], zonas: L.zonas, bordeSalida: L.bordeSalida, pve: true });
+      { group: 'Devlan', short: L.name.replace(/^.*· /, ''), objectives: (L.objetivos || []).map(([x, y], i) => ({ id: `OBJ-${i + 1}`, x, y })), zonas: L.zonas, bordeSalida: L.bordeSalida, pve: true });
   // Gallowdark: the walls above stay as measured (they are the rules); the mod's models are only the 3D picture
   for (const [key, L] of Object.entries(GALLOWDARK_LAYOUTS))
     if (MAPS[key]) Object.assign(MAPS[key], gallowdarkModels3d(L), {ground3d: true});
