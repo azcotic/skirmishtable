@@ -181,6 +181,8 @@ export function agenteDeMuestra(side, teamId, clave) {
 // mejor si entre paréntesis lleva una de sus armas;
 // si ya se usaron todos los de ese agente (dos combatientes y un solo modelo), se repite uno.
 export function modelosPara(ops, team) {
+  // dos agentes distintos pueden venir en el mod con el mismo escaneo (el Kazike y un Noble con garra d'energía): si hay otro libre, no se repite
+  const firma = m => (m.parts || []).map(p => p.obj || p.bundle || '').join() || (m.base || {}).bundle || m.name, puestas = new Set();
   const veces = new Map(), usados = { has: j => veces.has(j) }, picks = {};   // veces: cuántos agentes llevan ya ese modelo
   if (!team || !team.models) return picks;
   for (const op of ops) {
@@ -190,13 +192,16 @@ export function modelosPara(ops, team) {
     // mejor uno que porte su arma ("Purgador (Psicañón)" para el que lleva psicañón: Caballeros Grises)
     const armas = (op.weapons || []).map(k => WPN[k] && WPN[k].name).filter(Boolean);
     // (o con el arma de su paréntesis al principio: "Trepatumbas Canóptico (Segador gauss doble)" para el "Segador gauss doble (concentrado)")
-    const detalle = m => (/(([^()]+))$/.exec(m.name) || [])[1];
+    const detalle = m => (/\(([^()]+)\)$/.exec(m.name) || [])[1];
     const conArma = m => armas.some(n => m.name.includes(`(${n}`) || (!!detalle(m) && n.startsWith(detalle(m))));
-    let i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m) && conArma(m));
+    const nueva = m => !puestas.has(firma(m));
+    let i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m) && conArma(m) && nueva(m));
+    if (i < 0) i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m) && nueva(m));
+    if (i < 0) i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m) && conArma(m));
     if (i < 0) i = team.models.findIndex((m, j) => !usados.has(j) && suyo(m));
     // más agentes que modelos: se reparten, para que no salga siempre el primero
     if (i < 0) team.models.forEach((m, j) => { if (suyo(m) && (i < 0 || veces.get(j) < veces.get(i))) i = j; });
-    if (i >= 0) { veces.set(i, (veces.get(i) || 0) + 1); picks[op.id] = i; }
+    if (i >= 0) { puestas.add(firma(team.models[i])); veces.set(i, (veces.get(i) || 0) + 1); picks[op.id] = i; }
   }
   return picks;
 }

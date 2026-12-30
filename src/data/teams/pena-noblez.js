@@ -9,7 +9,7 @@
 const R = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "R", atk, hit, dmgN, dmgC, rules });
 const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, hit, dmgN, dmgC, rules });
 
-// Este comando no sale del catálogo de Steam: su id es propio. Los modelos 3D se le añaden aparte (src/data/sin-modelo.js)
+// Su id es propio, no el del mod de Steam. Sus miniaturas entran en el catálogo con él (scripts/tts-teams.mjs)
 export const ID_NOBLEZ = "pena.noblez";
 
 const KOBETE = ['Range 8"', 'Blast 1"', "Limited 1"];

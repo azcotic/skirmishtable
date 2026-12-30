@@ -73,7 +73,6 @@ import { minis, miniaturasPendientes, onMinisChange, pausarRetratos2D, prepararM
 import { progress as progresoModelos } from './view3d/models.js';
 import { onRetrato } from './view3d/retratos.js';
 import { TTS_TEAMS } from './data/tts-teams.js';
-import { completarCatalogo } from './data/sin-modelo.js';
 import { aplicarTextos } from './i18n/aplicar.js';
 import { T } from './i18n/es.js';
 import { traducirCatalogo, traducirArmasDemo } from './i18n/nombres.js';
@@ -101,7 +100,6 @@ import { wirePVE } from './pve/juego.js';
 import { bandoEnTurno } from './ui/turno.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
-completarCatalogo();             // comandos que aún no tienen miniaturas: se juegan con su ficha simple
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
