@@ -345,7 +345,7 @@ function pintarMarcas(op, g) {
     const i = n[m.lado]++, col = Math.floor(i / 3), x = m.lado === "izq" ? cx - R - 3 : cx + R + 4 + col * 15, y = m.lado === "izq" ? cy : cy + (i % 3 - (Math.min(3, total - col * 3) - 1) / 2) * 15;
     el("circle", {cx:x, cy:y, r:7.6, fill:m.fill, stroke:"#0b0d10", "stroke-width":1.3}, capa);
     if (m.d) el("path", {d:m.d, fill:m.color, transform:`translate(${(x - 5).toFixed(1)} ${(y - 5).toFixed(1)}) scale(.417)`}, capa);
-    if (m.texto) el("text", {x, y:y + 4, "text-anchor":"middle", fill:m.color, "font-family":"'Big Shoulders',sans-serif", "font-size":11, "font-weight":800}, capa).textContent = m.texto;
+    if (m.texto) el("text", {x, y:y + 4, transform:"rotate(0)", "text-anchor":"middle", fill:m.color, "font-family":"'Big Shoulders',sans-serif", "font-size":11, "font-weight":800}, capa).textContent = m.texto;
     capa.lastChild.appendChild(document.createElementNS(NS, "title")).textContent = m.titulo;
   }
 }

@@ -1891,15 +1891,15 @@ export const T = {
     // desplegar
     desplegarPista: ' A la mesa van solo el Sargento y otro; los demás esperan en reserva.',
     faltaSargento: 'Ya hay uno en la mesa: el otro tiene que ser el Sargento.',
-    logReserva: (b, n) => `<b>${b}</b>: ${pl(n, 'agente espera', 'agentes esperan')} en reserva.`,
+    logReserva: (b, n) => `${b}: ${pl(n, 'agente espera', 'agentes esperan')} en reserva.`,
     // marcadores de Manifestación
-    gambitoNombre: n => `Manifestación: ${n === 1 ? 'colocar el marcador que falta' : 'colocar 2 marcadores'}`, gambitoHecho: 'Manifestación: marcadores colocados',
+    gambitoNombre: n => n === 1 ? 'Manifestación: falta 1 marcador' : 'Manifestación: 2 marcadores', gambitoHecho: 'Manifestación: marcadores colocados',
     gambitoDesc: n => `Completamente a ${pulg(n)} o menos de tu zona de descenso. Junto a ellos aparecerán los de la reserva.`,
     manifNombre: n => `Marcador de Manifestación ${n} de 2`,
     manifPista: (n, d) => `Marcador de Manifestación ${n} de 2: toca lo verde, a ${d} o menos de tu zona de descenso.`,
     manifNo: { terreno: 'Ahí hay terreno.', lejos: 'Queda fuera de tu alcance de manifestación.', encima: 'Ya hay otro marcador tuyo ahí.' },
     manifSinSitio: 'No queda sitio libre para otro marcador.',
-    logManif: (b, n) => `<b>${b}</b> coloca un marcador de Manifestación (${n} de 2).`,
+    logManif: (b, n) => `${b} coloca un marcador de Manifestación (${n} de 2).`,
     // materializarse
     llegarCorto: 'Aparecer', llegarTitulo: 'Materializarse: elige dónde aparece',
     elegirBajo: n => `${n}, en reserva. Toca para elegirlo`,
