@@ -20,17 +20,19 @@ import circuloCanoptico from './circulo-canoptico.js';
 import aguijonesVespid from './aguijones-vespid.js';
 import mandragoras from './mandragoras.js';
 import mantifex from './mantifex.js';
+import { comandoTerror } from '../../pve/datos.js';
 
 export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
-export const comandoPorId = id => COMANDOS.find(c => c.id === id || (c.ids || []).includes(id)) || null;
+const TODOS = [...COMANDOS, comandoTerror];      // y los ANJ de la campaña, que no se ofrecen para jugar
+export const comandoPorId = id => TODOS.find(c => c.id === id || (c.ids || []).includes(id)) || null;
 
 let registrado = false;
 export function registrarComandos() {
   if (registrado) return;
   registrado = true;
-  for (const c of COMANDOS) {
+  for (const c of TODOS) {
     for (const [k, w] of Object.entries(c.armas)) WPN[`${c.prefijo}.${k}`] = { ...w, rules: [...w.rules],
       ...((c.armasPesadasAstartes || []).includes(k) ? { recargaAstartes: true } : {}) };
     for (const [k, a] of Object.entries(c.agentes))

@@ -513,6 +513,13 @@ export function aplicarCombate(est, op) {
     }
     const semilla = danarVida(est, 1 - i, dmg, est.die, op.con), furia = est.furiaEv || null;
     est.furiaEv = null;
+    // Engullir* (Red Terror): tras cada golpe crítico tira 1D6; si supera las heridas que le quedan al rival, lo incapacita y él las recupera
+    let traga = null;
+    if (op.con === "crit" && regla(p.w.rules, "Swallow Whole*") && est.die && rival.alive && est.ops) {
+      const v = est.die(), ok = v > rival.wounds;
+      if (ok) { rival.wounds = 0; rival.alive = false; est.vida[i].wounds = Math.min(est.ops[i].maxW, est.vida[i].wounds + v); }
+      traga = { v, ok, quedaban: ok ? null : rival.wounds };
+    }
     let choque = false;
     if (op.con === "crit" && !p.shock && regla(p.w.rules, "Shock") && !rr.sinChoque) {
       p.shock = true; choque = true;
@@ -521,7 +528,7 @@ export function aplicarCombate(est, op) {
     // Sangre ácida (equipo de los Mántifex): cada dado que le hace daño tira 1D6; con 5+, 1 de daño a quien golpeó
     let acida = null;
     if (rr.acida && dmg > 0 && est.die) { const v = est.die(); acida = { v, ok: v >= 5 }; if (acida.ok) { const s = danarVida(est, i, 1), f = est.furiaEv; est.furiaEv = null; if (s) acida.semilla = s; if (f) acida.furia = f.tipo; } }
-    est.pasos.push({ quien: i, ...op, dmg, choque, aura, ...bajo, ...(semilla ? { semilla } : {}), ...(furia ? { furia: furia.tipo } : {}), ...(machaca ? { machaca } : {}), ...(acida ? { acida } : {}) });
+    est.pasos.push({ quien: i, ...op, dmg, choque, aura, ...bajo, ...(semilla ? { semilla } : {}), ...(furia ? { furia: furia.tipo } : {}), ...(machaca ? { machaca } : {}), ...(acida ? { acida } : {}), ...(traga ? { traga } : {}) });
     // Cazador sensorial (Triturador): contra un agente usado, tras el primer golpe crítico de la secuencia, resuelve otro
     // éxito como golpe, antes que el rival (cuando hay un crítico guardado lo prefiere)
     if (op.con === "crit" && regla(p.w.rules, "Sensory") && est.oponenteUsado && est.oponenteUsado[i] && !u["sens" + i] && rival.alive && p.crit + p.norm > 0) {

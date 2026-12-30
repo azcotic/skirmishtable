@@ -48,7 +48,7 @@ const q = s => raiz.querySelector(s);
 
 /* ---------- la escena ---------- */
 function montar() {
-  zona = null;
+  zona = null; tray.pve = null;
   const clave = t => t.tipo, COM = L.comandos || COMANDOS;
   control.ia = null;
   Object.assign(tray, { tacticas: [null, null], flex: [null, null], equipoFaccion: [[], []], equipoUniversal: [[], []] });

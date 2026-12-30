@@ -128,7 +128,7 @@ export function nombreBlanco(id, blanco) {
 /* ---------- las bajas, antes de cada pintado ---------- */
 function vigilarBajas() {
   const m = misionActual();
-  if (!OPS.length || state.replay || m.ases) return;
+  if (!OPS.length || state.replay || m.ases || tray.pve) return;
   const g = geo();
   let cambio = false;
   for (const o of OPS) {

@@ -64,7 +64,7 @@ import { nearestFree, opLayer, useBase } from '../engine/movement.js';
 import { SHOT_KINDS, cannotShoot, judgeShot, shotsFrom } from '../engine/shots.js';
 import { KINDS, OPS } from '../engine/world.js';
 import { finAturdido, danarAgente, ignoraAturdir, aturdir, critDanoCombate, danoDevastadoraArea, quemarMente, quitarAturdido, quitarQuemarMente, terrotoxinas,
-  veneno } from '../engine/efectos.js';
+  veneno, aguanta } from '../engine/efectos.js';
 import { SHOT_COL, renderAll, renderOverlay } from './board.js';
 import { HINT0, aviso, fmtDice, hint, logLine } from './dom.js';
 import { vista } from './vista.js';
@@ -286,6 +286,7 @@ export function blancosSecundarios(a, b, w, shot) {
 // ni para la computadora (ventanaArdides no se las ofrece).
 let revisionFinal = null;
 function revisarFinal() {
+  for (const o of OPS) if (!o.alive && o.deployed !== false && !o.escapo) aguanta(o);      // por si cayó por otra vía (veneno, un efecto)
   if (online()) return Promise.resolve();
   if (revisionFinal) return revisionFinal;
   revisionFinal = (async () => {
@@ -458,7 +459,9 @@ async function disparosSecundarios(a, what, lista, caido = false, regla = "") {
         if (r.semilla) b.semillaUsada = true;     // Semilla de renacimiento (r.dmg ya la cuenta)
         if (r.aura) gastarHabilidad(b, "aura");
         let line = (reanimador ? T.canoptico.logReanimar(reanimador.name, b.name) + ' ' : '') + `${what.sinPrincipal ? "" : T.disparo.secundario + " "}` + T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
-        if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; if (a.team !== b.team) alIncapacitar(a, b); }
+        const sigueS = b.wounds === 0 ? aguanta(b) : null;      // Red Terror: no cae
+        if (sigueS) line += sigueS;
+        else if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; if (a.team !== b.team) alIncapacitar(a, b); }
         else if (isInjured(b)) line += T.heridas.lesionado;
         line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die) + trasDisparoCC(a, b, r, die) + trasDisparoVespid(a, b, r) + trasDisparoMX(a, b, r);
         const escena = escenaDisparo(a, b, r, what, vidaAntes, line, T.escenaCombate.blanco(k + desde, total, regla));
@@ -669,7 +672,9 @@ export async function doShoot() {
     a.disparadas = [...(a.disparadas || []), what.w.split("~")[0]];   // Astartes: armas psíquicas ya usadas
     a.usos = { ...(a.usos || {}), [what.w]: ((a.usos || {})[what.w] || 0) + 1 };   // Limitada
     let line = T.disparo.log(a.name, b.name, r.w.name, fmtDice(r.atk.dice), fmtDice(r.dfn.dice), r.dfn.cover, r.dmg, r.notes);
-    if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; alIncapacitar(a, b); }
+    const sigue = b.wounds === 0 ? aguanta(b) : null;      // Red Terror: no cae
+    if (sigue) line += sigue;
+    else if (b.wounds === 0) { b.alive = false; line += T.heridas.incapacitado; alIncapacitar(a, b); }
     else if (isInjured(b)) line += T.heridas.lesionado;
     if (r.selfDmg) {                     // Sobrecalentamiento: el tirador se daña
       a.wounds = Math.max(0, a.wounds - r.selfDmg);
@@ -834,7 +839,8 @@ export function doFight(opts = {}) {
       terrotoxinas(b, a, r.wb.rules, critDanoCombate(r.pasos, 1)) && a].filter(Boolean);
     // quien la recibe en plena activación (el atacante, en el contraataque) sufre el veneno en la siguiente
     for (const o of envenenados) if (o.ready && ((o.used && o.used.length) || o.ap < o.apl)) o.venenoTP = tray.tp;
-    let line = T.combate.log(a.name, b.name, fmtDice(r.ra.dice), fmtDice(r.rb.dice), a.wounds, b.wounds);
+    const siguen = [a, b].map(o => o.alive ? null : aguanta(o)).filter(Boolean);      // Red Terror: no cae
+    let line = T.combate.log(a.name, b.name, fmtDice(r.ra.dice), fmtDice(r.rb.dice), a.wounds, b.wounds) + siguen.join('');
     if ((n != null || online()) && (r.wa.asiste || r.wb.asiste)) line += ' ' + T.combate.asistidos(r.wa.asiste || 0, r.wb.asiste || 0);
     if (!b.alive) line += T.combate.cae(b.name);
     if (!a.alive) line += T.combate.cae(a.name);

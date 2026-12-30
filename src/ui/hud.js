@@ -37,7 +37,12 @@ function lado(s) {
     `${com ? `<small class="mc-pm mc-com" title="${esc(com.titulo)}">${com.n}<i>${com.corto}</i></small>` : ""}<small class="mc-pm">${tray.cp[s]}<i>${G.pm.abrev}</i></small><span class="mc-emb${e ? ` emb-${e}` : ""}" aria-hidden="true"></span>` +
     `<b class="mc-pv">${tray.vp[s]}</b></span>`;
 }
+// otra cara del marcador (la campaña: src/pve/juego.js): () => { html, titulo } o null
+export const marcadorPropio = { f: () => null };
 function marcador() {
+  const suyo = marcadorPropio.f();
+  if (suyo) return `<button class="marcador pve" id="hudbug" title="${esc(suyo.titulo)}" aria-label="${esc(suyo.titulo)}"><span class="mc-lado s0" style="--eqlt:${TEAMCOL_LT[0]}"><small class="mc-pm">${tray.cp[0]}<i>${G.pm.abrev}</i></small></span>` +
+    `<span class="mc-pi"><small>${G.puntoInflexion.abrev}</small><b>${tray.tp}</b></span>${suyo.html}</button>`;
   return `<button class="marcador" id="hudbug" aria-expanded="${sheetOpen}" title="${esc(T.hud.hojaTitulo)}" ` +
     `aria-label="${esc(T.hud.pi(tray.tp) + ". " + T.hud.marcadorAria(teamName(0), tray.vp[0], teamName(1), tray.vp[1]) + " " + T.hud.pm(tray.cp[0]) + " / " + T.hud.pm(tray.cp[1]) + [0, 1].map(s => (comunionHUD(s) || {}).titulo).filter(Boolean).map(t => ". " + t).join(""))}">` +
     `${lado(0)}<span class="mc-pi"><small>${G.puntoInflexion.abrev}</small><b>${tray.tp}</b></span>${lado(1)}</button>`;

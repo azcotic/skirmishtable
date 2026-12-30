@@ -210,6 +210,7 @@ export function trasCombateMX(a, b, r) {
     if (esMX(yo) && w && w.rules.includes(POISON) && (r.pasos || []).some(p => p.quien === q && p.tipo === 'golpe' && p.con === 'crit' && p.dmg > 0) && darVenenoMX(yo, rival)) t += ' ' + N().ficha(rival.name);
   for (const p of r.pasos || []) {
     const yo = p.quien ? b : a, otro = p.quien ? a : b;
+    if (p.traga) t += ' ' + T.campana.engulle(yo.name, otro.name, p.traga.v, p.traga.ok);      // Engullir* (Red Terror)
     if (p.machaca) t += ' ' + N().machaca(yo.name, p.machaca.yo, p.machaca.rival, p.machaca.mas);
     if (p.acida) t += ' ' + N().acida(otro.name, yo.name, p.acida.v, p.acida.ok)
       + (!p.acida.semilla ? '' : ' ' + (p.acida.semilla.rudo ? T.lobos.rudo(yo.name) : T.combateSL.semilla(yo.name, p.acida.semilla.dado, p.acida.semilla.ok)))

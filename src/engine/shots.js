@@ -79,9 +79,16 @@ export const elevado = [];
 // Reglas por las que un blanco no es válido desde lejos aunque no esté a cubierto (Ingenio espectral de la Cepasombría):
 // (blanco, distancia en pulgadas) => código del motivo | false (judgeShot lo deja en `escurridizo`)
 export const noValidoLejos = [];
+// Blancos enormes (Red Terror): el terreno de menos de 3″ de alto ni les da cobertura ni los ofusca. (blanco) => true
+export const blancoEnorme = [];
+const BAJOS = /rubble|fire step/i;
 export function judgeShot(eye, target) {
   const shooter = eye.op || eye;
   const s = sightAnalysis(eye, target);
+  if (blancoEnorme.length && blancoEnorme.some(f => f(target))) {
+    if (s.coverBy && BAJOS.test(s.coverBy.id)) { s.coverBy = null; s.hardCover = false; }
+    if (s.obscBy && BAJOS.test(s.obscBy.id)) s.obscBy = null;
+  }
   // Un mismo elemento de terreno no da cobertura y ofusca a la vez: el defensor elige. La app elige por él lo que más lo protege: oculto,
   // la cobertura (así no es blanco válido); trabado, la ofuscación, salvo contra un arma que la ignora.
   if (s.mismo && RULES.obscure && RULES.obscure.notSameAsCover) {

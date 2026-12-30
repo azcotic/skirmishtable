@@ -45,7 +45,7 @@ const bando = (id, quien) => {
 // Lo primero es el tutorial mientras no lo termine ni diga que ya sabe jugar; lo principal, Reanudar si hay partida y, si no, Nueva partida.
 export function pantallaPortada(e, { propia = false, partida = null, tutorial = null } = {}) {
   const P = T.portada, nombre = id => (comandoPorId(id) || {}).nombre || id, t = tutorial;
-  const rival = m => m === 'ia' ? P.computadora : m === 'linea' ? P.amigoLinea : P.amigoAqui;
+  const rival = m => m === 'ia' ? P.computadora : m === 'linea' ? P.amigoLinea : m === 'pve' ? P.computadora : P.amigoAqui;
   const sec = (a, ico, titulo, d, cls = '') => `<button class="pt-sec${cls}" data-a="${a}">${icono(ico)}<span class="pt-sec-t"><b>${titulo}</b><span>${d}</span></span></button>`;
   const principal = (a, titulo, dentro) => `<section class="pt-jugar marco"><button class="pt-boton" data-a="${a}">${dentro}<span class="pt-accion">${titulo}</span></button></section>`;
   const con = partida && partida.comando && partida.comando.every(Boolean) ? partida : null;
@@ -62,6 +62,7 @@ export function pantallaPortada(e, { propia = false, partida = null, tutorial = 
       <div class="pt-principal">${t && t.pendiente ? aprender : ''}${reanudar || principal('personalizar', P.nueva, `<span class="pt-nueva">${P.nuevaDesc}</span>`)}</div>
       <nav class="pt-lista" aria-label="${P.masOpciones}">
         ${reanudar ? sec('personalizar', 'ic-faccion', P.nueva, P.nuevaReemplaza) : ''}
+        ${sec('campana', 'ic-terror', T.campana.portada, T.campana.portadaDesc, ' pt-campana')}
         ${sec('jugar', 'ic-mov', P.rapida, esc(`${propia ? P.rapidaUltima : P.rapidaRecomendada}: ${P.contra(nombre(e.comando[0]), nombre(e.comando[1]))}`))}
         ${sec('amigo', 'ic-espada', P.amigo, P.amigoDesc)}
         ${t && !t.pendiente ? aprender : ''}

@@ -81,17 +81,18 @@ export function buildStatic() {
   else
     el("line", {x1:px(BW/2), y1:0, x2:px(BW/2), y2:px(BH), stroke:"#a89a80", "stroke-width":1, "stroke-dasharray":"6 5"}, gStatic);
   // drop zones
-  for (const dz of DROPZONES) {
+  for (const dz of MAP && MAP.zonas ? [DROPZONES[0], ...MAP.zonas.anj.map((z, n) => ({ team: 1, n: n + 1, ...z }))] : DROPZONES) {
     el("rect", {x:px(dz.x), y:px(dz.y), width:px(dz.w), height:px(dz.h),
       fill: TEAMCOL[dz.team], opacity: foto ? 0.17 : 0.14}, gStatic);
     // de pie (vista2d.js) el rótulo va al centro de la zona: a lo ancho, o a lo alto si la zona es un borde largo
     const aLoAlto = lienzo.girarTextos && MAP && MAP.dropEdge === "long";
-    const rotuloY = aLoAlto ? px(dz.y+dz.h/2)+5 : lienzo.girarTextos ? px(BH/2) : dz.y < BH/2 ? px(Math.min(1.1, dz.y+dz.h-0.4)) : px(BH-0.5);
+    const rotuloY = dz.n ? px(dz.y + dz.h * (dz.h > 10 ? 0.2 : 0.5)) + 5 : aLoAlto ? px(dz.y+dz.h/2)+5 : lienzo.girarTextos ? px(BH/2) : dz.y < BH/2 ? px(Math.min(1.1, dz.y+dz.h-0.4)) : px(BH-0.5);
     el("text", {x:px(dz.x+dz.w/2), y: rotuloY, ...(aLoAlto ? {transform:"rotate(0)"} : {}),
       "text-anchor":"middle", ...(foto ? {stroke:"#0b0d10", "stroke-width":3, "paint-order":"stroke"} : {}), fill: foto ? TEAMCOL_LT[dz.team] : !esquemaTelefono() ? (dz.team===0?"#b4571f":"#4a7a8c") : esAliado(dz.team) ? COLOR_ALIADO.txt : COLOR_ENEMIGO.txt,
       "font-family":"'Big Shoulders',sans-serif", "font-size":15, "font-weight":700,
-      "letter-spacing":"2"}, gStatic).textContent = T.terreno.zonaDescenso(TEAMNAME[dz.team]);
+      "letter-spacing":"2"}, gStatic).textContent = dz.n ? T.terreno.zonaANJ(dz.n) : T.terreno.zonaDescenso(TEAMNAME[dz.team]);
   }
+  if (MAP && MAP.bordeSalida) el('text', { x: px(MAP.bordeSalida - 0.62), y: px(BH / 2) + 5, 'text-anchor': 'middle', fill: '#0c3a1c', 'font-family': "'Big Shoulders',sans-serif", 'font-size': 14, 'font-weight': 900, 'letter-spacing': 3, 'pointer-events': 'none' }, gStatic).textContent = T.campana.salida;      // la campaña: por dónde se escapa
   // terrain: walls as clean strips, rubble as irregular ruin footprints
   el("clipPath", {id:"boardclip"}, gStatic).appendChild(
     (() => { const r = document.createElementNS(NS, "rect");

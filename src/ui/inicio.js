@@ -19,6 +19,10 @@ import { elegirPersecucion, estrategiaMDIA, persecElegida, tienePersecucion } fr
 import { repartirDardos } from '../game/mandragoras.js';
 import { MAP, MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
+import { ID_TERROR, MISION } from '../pve/datos.js';
+import { pantallaCampana } from '../pve/campana.js';
+import { abrirMision, prepararPVE } from '../pve/juego.js';
+import { finalHooks } from '../pve/dialogo.js';
 import { loadMap } from './controls.js';
 import { setTeam } from '../view3d/units.js';
 import { renderMinis } from './minis.js';
@@ -153,7 +157,7 @@ function trasConfig(s) {
 const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antiguo/.test(location.search));
 let flujo = false;
 const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "mision", "resumen"];
-const PASOS_NUEVOS = /^t(portada|modo|faccion|formacion|aviso|carga|aprender)\d?$/;
+const PASOS_NUEVOS = /^t(portada|modo|faccion|formacion|aviso|carga|aprender|campana)\d?$/;
 const tmodo = { modo: "ia", pref: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
 const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
 const avisoUI = [{ guardar: false, nombre: "", error: "" }, { guardar: false, nombre: "", error: "" }];
@@ -164,6 +168,7 @@ function contenidoNuevo() {
   const s = +paso.slice(-1);
   switch (paso) {
     case "taprender": return pantallaAprender();
+    case "tcampana": return pantallaCampana();
     case "tmodo": {
       const r = pantallaModoMapa(tmodo), H = T.herramientas;
       const herr = `<div class="tel-herr"><button class="tel-herr-b" data-a="herr:retratos" title="${H.retratosTitulo}"><span aria-hidden="true">▣</span> ${H.retratos}</button><button class="tel-herr-b" data-a="herr:puertas" title="${H.puertasTitulo}"><span aria-hidden="true">⌗</span> ${H.puertas}</button></div>`;
@@ -201,7 +206,7 @@ function renderNuevo(el) {
   }
   const c = contenidoNuevo();
   const i = ORDEN_NUEVO.indexOf(paso.replace(/^taviso/, "tformacion"));
-  const puntos = i < 0 ? "" : ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
+  const puntos = i < 0 || eleccion.modo === "pve" ? "" : ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
   // al repintar se conserva el desplazamiento de las zonas con scroll (panel del agente, listas de equipo y reglas)
   const ZONAS = [".fm2-panel-cont", ".fm2-lista", ".fm2-cuadricula", ".fm2-det", ".fc-lista", ".fm2-hoja"];
   const scr = ZONAS.map(z => { const e = el.querySelector(z); return e ? [e.scrollTop, e.dataset.scr] : [0]; });
@@ -244,12 +249,16 @@ function accionNuevo(btn) {
   switch (paso) {
     case "tportada":
       if (a === "aprender") return ir("taprender");
+      if (a === "campana") return ir("tcampana");
       if (a === "ensename") { yaSabe(false); const l = siguienteLeccion(); return l && lecciones.empezar(l.id) ? undefined : ir("taprender"); }
       if (a === "ya-se") { yaSabe(true); return render(); }
       if (a === "jugar") return jugarRapido();
       if (a === "continuar-partida") return continuarPartida();
       if (a === "amigo") { prepararPersonalizar(); tmodo.modo = "linea"; return ir("tmodo"); }
       if (a === "personalizar") { prepararPersonalizar(); return ir("tmodo"); }
+      return;
+    case "tcampana":
+      if (a.startsWith("mision:")) { eleccion.modo = "pve"; eleccion.pve = +a.slice(7); eleccion.mapa = MISION[eleccion.pve].mapa; return ir("tfaccion0"); }
       return;
     case "taprender":
       if (a.startsWith("leccion:")) lecciones.empezar(a.slice(8));
@@ -311,6 +320,7 @@ function accionNuevo(btn) {
           borrador[s].origen = r.equipo.id; borrador[s].nombre = r.equipo.nombre; u.guardar = false;
           hint(A.guardado);
         }
+        if (eleccion.modo === "pve") { Object.assign(eleccion, { despliegue: "turnos", mision: null }); eleccion.comando[1] = ID_TERROR; eleccion.plantilla[1] = ["terror"]; return empezar(); }
         return s === 0 ? ir("tfaccion1") : ir("despliegue");
       }
     }
@@ -332,7 +342,7 @@ function rodarIniciativa() {
 // la pantalla de esa tirada: el dado de cada uno y, cuando paran, quién decide. La computadora siempre se queda con la iniciativa
 function iniciativaConIA(astucia) {
   const E = T.estrategia, ia = control.ia, yo = 1 - ia, titulo = `${E.titulo(tray.tp)} · ${E.iniTitulo}`;
-  const dado = s => `<span class="ini-dado eq${s}${tirada && tirada.rueda ? " rueda" : tirada && tirada.decide === s ? " gana" : ""}"><b>${s === ia ? E.computadora : E.tu}</b>` +
+  const dado = s => `<span class="ini-dado eq${s}${tirada && tirada.rueda ? " rueda" : tirada && tirada.decide === s ? " gana" : ""}"><b>${s === ia ? (tray.pve ? T.campana.tiranidos : E.computadora) : E.tu}</b>` +
     `<span class="mdie" data-f="${tirada ? tirada.dados[s] : 6}"${tirada && !tirada.rueda ? ` role="img" aria-label="${tirada.dados[s]}"` : ""}>${"<i></i>".repeat(9)}</span><small>${esc((teamOf(s) || {}).name || "")}</small></span>`;
   const dados = `<div class="ini-dados${tirada ? "" : " sin"}">${dado(yo)}${dado(ia)}</div>`;
   if (!tirada) return { titulo, sub: E.tirarIASub, html: dados + opcion("tirar", E.tirar, "", { activa: true }) };
@@ -512,9 +522,7 @@ function contenido() {
       `<dt>${I.rDespliegue}</dt><dd>${I[eleccion.despliegue] || I.turnos}</dd>` +
       `<dt>${T.mision.resumen}</dt><dd>${T.mision.resumenValor((eleccion.mision || {}).modo, (eleccion.mision || {}).sencillo)}</dd></dl>`,
       principal: `<button class="pant-jugar" id="pantjugar">${I.jugar}</button>` };
-    case "listo": return { titulo: I.listoTitulo, sub: I.listoSub, html:
-      `<p class="pant-nota">${I.opcionales}</p>` +
-      opcion("operaciones", I.opsT, I.opsD, { deshabilitada: true, extra: `<span class="pant-pronto">${I.pronto}</span>` }),
+    case "listo": return { titulo: I.listoTitulo, sub: I.listoSub, html: "",
       principal: `<button class="pant-jugar" id="pantempezar">${I.empezar}</button>` +
         `<button class="pant-secundario" id="pantdeshacer">${I.deshacerUltimo}</button>` };
     case "iniciativa": {
@@ -836,6 +844,7 @@ export function abrirFaseEstrategia() {
   tray.doctrina = [null, null]; tray.flex = [null, null]; tray.guerraPI = [null, null];
   paso = "iniciativa"; pila.length = 0;
   el.hidden = false;
+  if (tray.pve && tray.tp === 1) return fijarIniciativa(0);      // la campaña: en el primero, empiezas tú
   render();
 }
 // Quien decide elige quién tiene la iniciativa: se reparten los PM del punto de inflexión.
@@ -851,8 +860,9 @@ function fijarIniciativa(s) {
   comunionAlEmpezarPI();             // puntos de Comunión (Aguijones Alados Véspid)
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
   ordenArdides = [s, 1 - s];
-  if (tray.tp === 1) revelarCritica(s);   // la operación crítica: 1D3 de quien tiene la iniciativa (o carta del mazo 2025)
-  if (control.ia !== null) gambitosIA(control.ia);   // la computadora: su primaria y los gambitos de su misión
+  if (tray.pve) tray.cp[1] = 0;
+  if (tray.tp === 1 && !tray.pve) revelarCritica(s);   // la operación crítica: 1D3 de quien tiene la iniciativa (o carta del mazo 2025)
+  if (control.ia !== null && !tray.pve) gambitosIA(control.ia);   // la computadora: su primaria y los gambitos de su misión
   renderAll();
   irArdides("ardidesA");
 }
@@ -989,8 +999,9 @@ function empezarYa() {
   pausarRetratos2D(false); renderOps();   // ya se pueden bajar las cartas y fichas del panel de operaciones
   ultimaEleccion = JSON.parse(JSON.stringify(eleccion)); partidaIniciada = true;   // para Reiniciar y para guardar
   pantallaPendiente = null; partidaHooks.nueva();
-  if (flujo) guardarUltima(ultimaEleccion);   // lo que repetirá «Jugar» en la pantalla de inicio
-  control.ia = eleccion.modo === "ia" ? 1 : null;   // contra la computadora: la IA lleva el comando rival
+  if (flujo && eleccion.modo !== "pve") guardarUltima(ultimaEleccion);   // lo que repetirá «Jugar» en la pantalla de inicio
+  tray.pve = null;
+  control.ia = eleccion.modo === "ia" || eleccion.modo === "pve" ? 1 : null;   // contra la computadora: la IA lleva el comando rival
   setOption("despliegue", eleccion.despliegue);
   setTeam(0, eleccion.comando[0] || null);
   setTeam(1, eleccion.comando[1] || null);
@@ -1025,8 +1036,10 @@ function empezarYa() {
     const picks = modelosPara(OPS.filter(o => o.team === s), teamOf(s));
     for (const [id, i] of Object.entries(picks)) setPick(s, id, i);
   }
+  if (eleccion.modo === "pve") { prepararPVE(eleccion.pve); }
   renderMinis();
   cerrarHoja();
+  if (tray.pve) { cerrar(); renderAll(); abrirMision(eleccion.comando[0]); return; }
   if (eleccion.modo === "linea" && !online()) { hostGame(); ir("invitar"); return; }
   const conTunel = () => { for (const s of faltaTunel0()) tunelSolo(s); };      // automático: también el marcador de Túnel 0 de los Mántifex
   if (aPasos && despliegueActivo()) { cerrar(); desplegarTodo(() => { conTunel(); abrirFaseEstrategia(); }); return; }
@@ -1035,7 +1048,8 @@ function empezarYa() {
   else cerrar();
 }
 
-const eleccionVacia = () => ({ modo: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } });
+finalHooks.repetir = () => reiniciarPartida(); finalHooks.menu = () => abrirInicio(); finalHooks.campana = () => { abrirInicio(); ir("tcampana"); };
+const eleccionVacia = () => ({ modo: null, pve: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } });
 // La partida de «Jugar» la primera vez: contra la computadora, con un equipo recomendado de cada comando (src/data/teams)
 function eleccionRecomendada() {
   const e = { ...eleccionVacia(), modo: "ia", despliegue: "turnos" };

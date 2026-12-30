@@ -281,6 +281,7 @@ export function abrirPelea({ est, ops }) {
     if (paso.asqueroso) { const { v, min, ok } = paso.asqueroso; await luego(r, "asqueroso", v === null ? P.pasa.menos(otro, 1) : P.pasa.resiste(otro, v, min, ok), { ok, tira: v === null ? null : { antes: P.tira(min), dados: [{ v, ok }] } }); }
     if (paso.machaca) await luego(k, "Crush*", P.pasa.machaca(paso.machaca.yo, paso.machaca.rival, paso.machaca.mas), { ok: paso.machaca.mas > 0, tira: { antes: P.tiranDos, dados: [{ v: paso.machaca.yo - (paso.machaca.bono || 0), ok: paso.machaca.mas > 0 }, { v: paso.machaca.rival, ok: !paso.machaca.mas, de: r }] } });
     await impactar(k, paso, dado);
+    if (paso.traga) { const { v, ok } = paso.traga; await luego(k, "Swallow Whole*", P.pasa.traga(yo, otro, v, ok), { ok, tira: { antes: P.tira(), dados: [{ v, ok }] } }); if (ok) vida(r); }
     if (paso.aura) await luego(r, "aura", P.pasa.aura(otro));
     if (paso.furia) await luego(r, "furia", paso.furia === "gana" ? P.pasa.furiaGana(otro) : P.pasa.furiaCae(otro));
     if (paso.acida) await salpicar(k, r, paso.acida);

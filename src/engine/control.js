@@ -82,7 +82,17 @@ export function vistaDeZona(o, r, R, z = 0) {
 }
 const loVe = (a, b, r) => { const v = vistaDeZona(b, r, opR(a), a.z || 0); return !v || v.ve(a.x, a.y); };
 // ¿Están los agentes `a` y `b` cada uno en la zona de control del otro?
-export const enControl = (a, b) => opGap(a, b) <= CTRL + 1e-9 && loVe(a, b, opR(b));
+// Agentes enormes (Red Terror): su zona de control llega a 1″ en horizontal y 6″ en vertical, para él y contra él. (agente) => true
+export const agenteAlto = [];
+export const esAlto = op => !!op && agenteAlto.some(f => f(op));
+export const ALTO_CONTROL = 6;
+export const enControl = (a, b) => {
+  if (!a.bajoTierra && !b.bajoTierra && (esAlto(a) || esAlto(b))) {
+    const dz = Math.abs((a.z || 0) - (b.z || 0));
+    return dist(a.x, a.y, b.x, b.y) - opR(a) - opR(b) <= CTRL + 1e-9 && dz <= ALTO_CONTROL && (dz > 0.5 || loVe(a, b, opR(b)));
+  }
+  return opGap(a, b) <= CTRL + 1e-9 && loVe(a, b, opR(b));
+};
 // ¿Está el punto o marcador `p` {x, y, z?} de radio `r` en la zona de control de `a`?
 export const puntoEnControl = (a, p, r = 0) =>
   gap3(dist(a.x, a.y, p.x, p.y) - opR(a) - r, Math.abs((a.z || 0) - (p.z || 0))) <= CTRL + 1e-9 && loVe(a, p, r);

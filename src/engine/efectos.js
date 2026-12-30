@@ -17,6 +17,10 @@ export const avisoRudo = [];
 
 // Reglas que miran las heridas perdidas fuera de una tirada de ataque (Bendición del Abuelo): (agente, cuántas) => void
 export const alPerderHeridas = [];
+// Reglas por las que un agente que iba a quedar incapacitado no cae (Instinto de supervivencia del Red Terror): (agente) => texto para el
+// registro, o null. Lo deja en pie con sus heridas.
+export const noCae = [];
+export function aguanta(op) { for (const f of noCae) { const t = f(op); if (t) return t; } return null; }
 // Quita heridas a un agente fuera de una tirada propia (Devastadora de área, veneno): si iba a quedar incapacitado y
 // puede renacer (Semilla de renacimiento), tira 1D6 con `die` (sin dado, no hay segunda oportunidad). Devuelve { dado, ok } o null.
 export function danarAgente(op, dmg, die = null, callado = false) {
@@ -40,6 +44,7 @@ function danar(op, dmg, die, callado) {
     return { dado: null, ok: true, rudo: true };
   }
   op.alive = false;
+  if (aguanta(op)) return null;
   if (!die || !puedeRenacer(op)) return null;
   const dado = die(), ok = renaceCon(dado);
   op.semillaUsada = true;

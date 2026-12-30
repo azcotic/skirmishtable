@@ -13,7 +13,8 @@ import './hud.css';                // HUD único de la partida: franja, barra de
 import './formacion.css';          // formación, equipo y reglas del comando (src/ui/formacion.js)
 import './ficha.css';
 import './tutorial.css';              // «Aprender a jugar» y la portada
-import './jerarquia.css';             // qué botón manda en cada pantalla: oro macizo = seguir; borde encendido = elegido
+import './jerarquia.css';
+import './pve/campana.css';             // qué botón manda en cada pantalla: oro macizo = seguir; borde encendido = elegido
 import { vista } from './ui/vista.js';
 import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)
 import * as world from './engine/world.js';
@@ -93,6 +94,7 @@ import { lecciones } from './ui/inicio.js';
 import { accionesHooks } from './ui/acciones.js';
 import { estadosExtra } from './ui/agentesel.js';
 import { vigilarMX } from './ui/mantifex.js';
+import { wirePVE } from './pve/juego.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
@@ -100,6 +102,7 @@ aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
 wireRegistro();
 antesDePintar.push(vigilarMX);        // Mántifex: el saco dorsal y la emboscada interrumpida
+wirePVE();                            // la campaña del Red Terror
 antesDePintar.push(revisarOrdenes);   // la orden cambiada y no usada vuelve atrás si se activa a otro
 // el mapa 2D con textura (foto-cenital.js): se redibuja al tener la foto, y se intenta al volver del 3D con la mesa ya bajada
 const redibujarMapa = () => { buildStatic(); renderAll(); };

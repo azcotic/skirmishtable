@@ -141,7 +141,7 @@ function delAgente(s) {
     lista.push(dePanel(mis.id, "mision", "ok", { corto: mis.textContent.replace(/^◎\s*/, "").split(" · ")[0], sub: mis.textContent.split(" · ")[2] || "", cls: ["mision"] }));
   // volar (Vuelo inmaterial): pulsa el original de input.js
   if (accionesHooks.volar()) lista.push({ id: "volar", ico: "volar", corto: T.mover.volarCorto, cls: accionesHooks.volando() ? ["active"] : [], attrs: 'data-press="volarsel"', title: accionesHooks.volarTitulo() || T.mover.volarTitulo, estado: "ok" });
-  for (const x of accionesHooks.extra.flatMap(f => f(s))) lista.push({ id: x.id, ico: x.ico, corto: x.corto, pa: x.pa, title: x.title, cls: x.activo ? ["active"] : [], attrs: `data-extra="${x.id}"`, estado: "ok" });
+  for (const x of accionesHooks.extra.flatMap(f => f(s))) lista[x.primero ? "unshift" : "push"]({ id: x.id, ico: x.ico, corto: x.corto, pa: x.pa, title: x.title, cls: x.activo ? ["active"] : [], attrs: `data-extra="${x.id}"`, estado: "ok" });
   return fin ? [...lista, fin] : lista;
 }
 

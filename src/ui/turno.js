@@ -31,6 +31,13 @@ export const alternasObligatorias = () => options.activaciones !== "libres";
 // (la Guadaña trémula de los Mántifex que interrumpe a otro manda mientras dure su emboscada)
 export const enActivacion = () => interrumpeMX() || OPS.find(o => o.alive && o.ready && ((o.used && o.used.length) || o.ap < o.apl)) || null;
 
+// Otra manera de repartir los turnos (la campaña: src/pve/juego.js): (iniciativa, último bando) => bando, null o undefined si no aplica
+export const turnoPropio = { f: null };
+function toca() {
+  const ini = fuente.tray.ini ?? 0, u = fuente.ultimo(), v = turnoPropio.f ? turnoPropio.f(ini, u) : undefined;
+  return v === undefined ? turnoDeActivacion(OPS, ini, u) : v;
+}
+
 // a qué bando le toca activar (0, 1, o null si todos están usados)
 const enGrupo = () => OPS.find(o => o.alive && o.ready && o.grupo) || null;   // Rebaño mutante: dos agentes activan a la vez
 export const bandoEnTurno = () => {
@@ -39,7 +46,7 @@ export const bandoEnTurno = () => {
   const g = enGrupo();
   if (g) return g.team;
   const a = enActivacion();
-  return a ? a.team : turnoDeActivacion(OPS, fuente.tray.ini ?? 0, fuente.ultimo());
+  return a ? a.team : toca();
 };
 
 // Por qué `op` no puede actuar ahora (texto para la pista), o null si puede.
@@ -68,7 +75,7 @@ export function porQueNoActua(op) {
     const sig = OPS.find(o => o.id === per.sig);
     if (sig && sig.alive && sig.ready && sig.team === op.team) return T.mandragoras.persecSolo(`${sig.id} ${queEs(sig)}`);
   }
-  const t = turnoDeActivacion(OPS, fuente.tray.ini ?? 0, fuente.ultimo());
+  const t = toca();
   if (t !== null && op.team !== t) return T.turno.noEsTuTurno(TEAMNAME[t]);
   return null;
 }

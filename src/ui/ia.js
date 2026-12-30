@@ -27,6 +27,7 @@ import { moverA } from './input.js';
 import { iniciarReaccion, pasar, reaccionables, pistaReaccion, ventanaReaccion } from './reaccion.js';
 import { mejorDisparo } from '../ai/facil.js';
 import { control, esDeLaIA } from './control.js';
+import { jugarPVE } from '../pve/juego.js';
 import { seguir } from './vista2d.js';
 import { bandoEnTurno } from './turno.js';
 import { flashOp2D, renderAll } from './board.js';
@@ -147,6 +148,7 @@ export async function jugarTurnoIA() {
   mostrado = null; state.sel = null; state.target = null; state.lastShot = null;   // lo que elijas desde aquí es para mirarlo
   const mia = ++jugada, sigo = () => mia === jugada && bandoEnTurno() === bando && esDeLaIA(bando);
   try {
+    if (tray.pve) { await jugarPVE({ mostrar, atacarCon, sigo }); return; }      // la campaña: los ANJ juegan con su mazo
     // sin agentes apostados: solo puede reaccionar. La IA fácil reacciona disparando si tiene
     // un buen disparo desde donde está; si no, pasa.
     if (ventanaReaccion() === bando) {

@@ -162,9 +162,9 @@ export function wireControls() {
     control.saltando = false;
     for (const bando of [0, 1]) await ventanaArdides('finTiroteo', { bando });   // al final de la fase de tiroteo (¡Machakazloz!)
     snapshot();
-    const ganados = puntuarFinDePI(tray.tp);   // la operación crítica (y el modo sencillo) al terminar el PI
-    const ultimo = state.leccionLibre ? 2 : 4;      // la batalla final del tutorial dura dos puntos de inflexión
-    if (tray.tp >= ultimo || control.sinAgentes()) {
+    const ganados = tray.pve ? [0, 0] : puntuarFinDePI(tray.tp);   // la operación crítica (y el modo sencillo) al terminar el PI
+    const ultimo = tray.pve ? Infinity : state.leccionLibre ? 2 : 4;      // la batalla final del tutorial dura dos puntos de inflexión
+    if (tray.tp >= ultimo || (!tray.pve && control.sinAgentes())) {
       for (const o of OPS) if (caeAlTerminar(o)) logLine(T.fellgor.furiaFinBatalla(o.name));   // Furia asesina: con ficha, quedan incapacitados
       finBatallaMX();             // los Mántifex que siguen bajo tierra quedan incapacitados
       logLine(tray.tp >= ultimo ? T.partida.finBatalla : T.fin.aniquilado(tray.tp)); control.alFinBatalla(tray.tp >= ultimo ? "pi" : "aniquilado"); return; }
@@ -179,8 +179,7 @@ export function wireControls() {
     if ((tray.marcadores || []).some(m => m.tipo === 'humo')) logLine(T.granadas.humoDura);
     tray.marcadores = marcadoresAlNuevoPI(tray.marcadores, () => 1 + Math.floor(Math.random() * 3));   // humo: 1D3 de activaciones; nube: se retira; el resto no cambia
     misionNuevoPI();              // los objetivos dejan de transmitir y se pueden volver a saquear
-    avisoFinPI(tray.tp - 1, ganados);
-    revelarSiFalta();             // la operación crítica, si aún no salió (p. ej. sin la fase de estrategia)
+    if (!tray.pve) { avisoFinPI(tray.tp - 1, ganados); revelarSiFalta(); }            // la operación crítica, si aún no salió (p. ej. sin la fase de estrategia)
     logLine(T.partida.nuevoPI(tray.tp));
     equipoNuevoPI();              // Plumas incandescentes (Saurios de Lustria)
     await inicioPuntoDeInflexion({ esIA: esDeLaIA, controla: team => mayControl({ team }) });   // Gran Plan: Asterismos y Lector de estrellas

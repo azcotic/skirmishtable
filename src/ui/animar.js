@@ -151,7 +151,7 @@ function comparar() {
       if (!v || !v.vivo || (!remoto && v.op !== o)) continue;
       const en = { x: o.x, y: o.y, z: o.z || 0 };
       if (o.wounds !== v.w) cola.push({ t: "dano", id: o.id, team: o.team, en, n: v.w - o.wounds });
-      if (o.alive) continue;
+      if (o.alive || o.escapo) continue;
       const g = !view3D && document.querySelector(`#board g[data-oid="${o.id}"]`);
       const nodo = g ? copiaDe(g, o, false) : null;   // su ficha sigue a la vista hasta que le toque caer
       if (nodo) { nodo.classList.add("fx-caido"); capaFx.appendChild(nodo); }

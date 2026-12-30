@@ -7,6 +7,7 @@
  * Each model's base is measured when it loads and becomes its operative's base size.
  */
 import { TTS_TEAMS } from '../data/tts-teams.js';
+import { TTS_PVE } from '../pve/modelos.js';
 import { snapBase } from '../config.js';
 import { opR } from '../engine/geometry.js';
 import { BH, BW, KINDS, MAP, OPS } from '../engine/world.js';
@@ -42,7 +43,7 @@ function changed() {
   notify();
 }
 function notify() { const bases = syncBases(); for (const fn of listeners) fn(bases); }   // bases: an operative's base size changed
-export const teamOf = side => TTS_TEAMS.find(t => t.id === minis.sides[side].team) || null;
+export const teamOf = side => { const id = minis.sides[side].team; return TTS_TEAMS.find(t => t.id === id) || TTS_PVE.find(t => t.id === id) || null; };
 export function setTeam(side, id) { minis.sides[side] = { team: id || null, picks: {} }; changed(); }
 export function setPick(side, opId, index) { minis.sides[side].picks[opId] = index; changed(); }
 // online: the host's picks for both sides (not saved as this browser's own choice)

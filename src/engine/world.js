@@ -7,6 +7,7 @@ import { GDMAPS } from '../data/gallowdark.js';
 import { VOLKUS_LAYOUTS } from '../data/volkus-layouts.js';
 import { GALLOWDARK_LAYOUTS } from '../data/gallowdark-layouts.js';
 import { VOLKUS_TERRAIN } from '../data/volkus-ruins.js';
+import { MAPAS_PVE } from '../pve/mapas.js';
 import { dist, opR } from './geometry.js';
 import { buildClearance, buildLevels, clearAt, composeFine, deriveFineLists, marcarAccesible, marcarPuertasPiezas, newGrid, rasterizeRects } from './grid.js';
 import { buildNav } from './movement.js';
@@ -220,6 +221,7 @@ export function buildWorld(map, roster = DEFAULT_ROSTER) {
   DROPZONES = MAP.dropEdge === "long" // long-edge deployment: shallow zones top & bottom
     ? [{team:0, x:0, y:0, w:BW, h:dd}, {team:1, x:0, y:BH-dd, w:BW, h:dd}]
     : [{team:0, x:0, y:0, w:dd, h:BH}, {team:1, x:BW-dd, y:0, w:dd, h:BH}];
+  if (MAP.zonas) DROPZONES = [{ team: 0, ...MAP.zonas.tuya }, { team: 1, ...MAP.zonas.anj[0] }];   // la campaña: zonas propias de la misión
   buildNav();
   rosterInit(roster);
 }
@@ -237,6 +239,9 @@ export function initMaps() {
   for (const [key, L] of Object.entries(VOLKUS_LAYOUTS))
     MAPS[key] = Object.assign(convertVolkusBag({Nickname: L.nick, items: L.items}, L.name, "Steam Workshop 3573927734 (KT24 Killzone Mod)"),
       {group: "Volkus 20" + L.nick.slice(7, 9), short: L.name.replace(/^.*AO /, "")});
+  for (const [key, L] of Object.entries(MAPAS_PVE))
+    MAPS[key] = Object.assign(convertVolkusBag({ Nickname: L.nick, items: L.items }, L.name, "Steam Workshop 3573927734 (KT24 Killzone Mod)"),
+      { group: 'Devlan', short: L.name.replace(/^.*· /, ''), objectives: [], zonas: L.zonas, bordeSalida: L.bordeSalida, pve: true });
   // Gallowdark: the walls above stay as measured (they are the rules); the mod's models are only the 3D picture
   for (const [key, L] of Object.entries(GALLOWDARK_LAYOUTS))
     if (MAPS[key]) Object.assign(MAPS[key], gallowdarkModels3d(L), {ground3d: true});
