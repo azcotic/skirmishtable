@@ -67,7 +67,7 @@ function salirYCargar(op, e, sitios) {
   return null;
 }
 planesPropios.push((op, { rng = Math.random } = {}) => {
-  if (!op.bajoTierra || !trayMX()) return null;
+  if (!op.bajoTierra || op.reserva || !trayMX()) return null;
   const tp = trayMX().tp, planes = [], ruido = () => PESOS.azar * (rng() - 0.5), sitios = M.sitiosSalida(op);
   const pon = (tipo, orden, pasos, puntos, razon = {}) => planes.push({ op, tipo, orden, pasos, puntos: puntos + ruido(), razon });
   pon('esperarBajo', op.order, [], [0, 3, 0.5, -8, -40][Math.min(4, tp)]);

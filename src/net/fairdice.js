@@ -25,6 +25,7 @@
  */
 import { fightRoll, shootRoll } from '../engine/dice.js';
 import { ganarFuria, sincronizarFuria } from '../game/fellgor.js';
+import { desmaterializar, esLC } from '../game/legion.js';
 import { alActivarVeneno, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
 import { aturdir, critDanoCombate, danarAgente, danoDevastadoraArea, quemarMente, terrotoxinas, veneno } from '../engine/efectos.js';
 import { cleanDiceTrays } from './protocol.js';
@@ -166,6 +167,13 @@ export function applyRoll(what, s, st, die, touched, sides) {
     if (!a || !b || a.team !== s || b.team === s || a.kind !== "mx.garravil" || !a.alive || !b.alive) return "a lunge that can't happen";
     danarAgente(b, Math.ceil(die() / 2) + 2, die);
     touched.add(b.id);
+    return null;
+  }
+  if (what.k === "desmaterialLC") {      // Piromortis, nivel 4 (Legión de los Condenados): 1D3 por enemigo que incapacitó
+    const op = st.ops.find(o => o.id === what.by), en = (Array.isArray(what.en) ? what.en : []).map(id => st.ops.find(o => o.id === id)).filter(o => o && op && o.alive && o.team !== op.team);
+    if (!op || !op.alive || !esLC(op) || !(what.n > 0)) return "a dematerialise test for an operative that takes none";
+    for (const x of desmaterializar(op, Math.min(9, what.n | 0), en, die).danos) touched.add(x.op.id);
+    touched.add(op.id);
     return null;
   }
   if (what.k === "venenoPlaga") {        // Veneno de los Marines de Plaga: 1 de daño al activarse

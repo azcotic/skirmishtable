@@ -139,9 +139,12 @@ ajustesArma.push((w, a, b, modo) =>
 /* ---------- incapacitar: Trofeo atroz y Predisposición homicida ---------- */
 const asesino = victima => victima && victima.incapacitadoPor ? OPS.find(o => o.id === victima.incapacitadoPor) || null : null;
 // `killer` acaba de incapacitar a `victim` (disparo, combate o daño directo)
+// Otras reglas que miran quién incapacitó a quién (Piromortis de la Legión de los Condenados): (asesino, víctima) => void
+export const alCaer = [];
 export function alIncapacitar(killer, victim) {
   if (!killer || !victim || victim.alive) return;
   victim.incapacitadoPor = killer.id;
+  for (const f of alCaer) f(killer, victim);
   if (ganaTrofeo(killer, victim)) registro(N().logTrofeo(killer.name));
 }
 // Predisposición homicida (1 PM): se ofrece en la ventana 'incapacitado' (src/ui/panels.js: revisarFinal)

@@ -27,7 +27,8 @@ import { cajaDeZona, chocaConAgente, dentroDeEmboscada, dentroDeZona, distanciaA
 import { RULES } from '../rules/index.js';
 import { TIPOS } from './marcadores.js';
 import { apoyarEscalera, motivoObjeto } from './objetos.js';
-import { claveMX, puedeDesplegarBajo } from './mantifex.js';
+import { claveMX, desplegarBajo, puedeDesplegarBajo } from './mantifex.js';
+import { aReserva, claveLC, puedeReserva } from './legion.js';
 
 export const REGLAS_DESPLIEGUE = {
   "3352828814": {},                                   // Garra Némesis
@@ -53,6 +54,16 @@ export const REGLAS_DESPLIEGUE = {
       return [...lista].sort((a, b) => orden.indexOf(claveMX(a)) - orden.indexOf(claveMX(b))).slice(0, Math.max(0, equipo.length - 3 - ya)).map(o => o.id);
     },
     nota: 'Excavar (PDF oficial). El marcador de Túnel 0 se coloca al final del despliegue: tunelSolo, src/ui/mantifex-mapa.js.',
+  },
+  "legion.condenados": {                              // Legión de los Condenados
+    // A la mesa, el Sargento y otro: el Anciano, que desde el principio sube el nivel de quien aparezca cerca. Los demás, a la reserva
+    bajo: lista => {
+      const equipo = lista.length ? OPS.filter(o => o.team === lista[0].team) : [], puestos = equipo.filter(o => o.deployed !== false && !o.reserva);
+      const orden = ['sargento', 'anciano', 'tirador', 'incinerador', 'espectro'], cabe = Math.max(0, 2 - puestos.length);
+      return [...lista].sort((a, b) => orden.indexOf(claveLC(a)) - orden.indexOf(claveLC(b))).slice(cabe).map(o => o.id);
+    },
+    papel: { anciano: 'lider' },
+    nota: 'Llegar en momentos de necesidad (PDF oficial): el Sargento y otro agente se despliegan de forma normal; los demás, en reserva, y aparecen en la fase de tiroteo.',
   },
 };
 const clave = op => (KINDS[op.kind] || {}).clave || '';
@@ -250,6 +261,8 @@ export function vanBajo(lista) {
   const f = lista.length && reglaDespliegue(lista[0]).bajo;
   return f ? f(lista) : [];
 }
+// Lo deja fuera de la mesa como dicen las reglas de su comando: bajo tierra (Mántifex) o en reserva (Legión de los Condenados)
+export const dejarAbajo = op => (claveLC(op) ? aReserva(op) : desplegarBajo(op));
 // A quién colocar ahora de los que faltan de un bando: primero los tiradores (necesitan el sitio), después quien va adelante y el líder; los
 // que irán bajo tierra, al final. -> { op, bajo: true } | { op, sitio } | { op, sitio: null }
 const TURNO = { tirador: 0, cuerpo: 1, normal: 2, lider: 3 };
@@ -257,7 +270,7 @@ export function siguienteAuto(lista, rng = Math.random) {
   const abajo = new Set(vanBajo(lista));
   const op = [...lista].sort((a, b) => (abajo.has(a.id) - abajo.has(b.id)) || TURNO[papelDe(a)] - TURNO[papelDe(b)])[0];
   if (!op) return null;
-  if (abajo.has(op.id) && puedeDesplegarBajo(op)) return { op, bajo: true };
+  if (abajo.has(op.id) && (puedeDesplegarBajo(op) || puedeReserva(op))) return { op, bajo: true };
   return { op, sitio: sitioPara(op, rng) };
 }
 

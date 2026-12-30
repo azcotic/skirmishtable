@@ -36,7 +36,8 @@ import { KINDS } from '../engine/world.js';
 import { abrirFicha } from './ficha.js';
 import { control, esDeLaIA } from './control.js';
 import { desplegarBajo, puedeDesplegarBajo } from '../game/mantifex.js';
-import { olvidarDespliegue, siguienteAuto, sitioObjeto } from '../game/despliegue-auto.js';
+import { aReserva, esLC, motivoDespliegue, puedeReserva } from '../game/legion.js';
+import { dejarAbajo, olvidarDespliegue, siguienteAuto, sitioObjeto } from '../game/despliegue-auto.js';
 
 // qué es el agente: su perfil de la ficha del comando (p. ej. "Hechicero del Destino"); si no
 // tiene, el modelo del mod de su bando; si no, su tipo genérico ("Líder", "Francotirador"…)
@@ -226,12 +227,13 @@ export function pista() {
   if (t === null) return T.despliegue.terminaPista;
   if (!mayControl({ team: t }) || esDeLaIA(t)) return T.despliegue.esperando(nombreEquipo(t));
   const op = siguiente();
-  return T.despliegue.toca(nombreEquipo(t), queEs(op), op.id) + (puedeDesplegarBajo(op) ? T.mantifex.puedeBajo : "");
+  return T.despliegue.toca(nombreEquipo(t), queEs(op), op.id) + (puedeDesplegarBajo(op) ? T.mantifex.puedeBajo : esLC(op) ? T.legion.desplegarPista : "");
 }
 
 // Un toque en el mapa 2D durante el despliegue: coloca al siguiente agente ahí (o lo más
 // cerca donde quepa su peana). Devuelve true si el toque era para el despliegue.
 const cabe = (op, x, y, dz) => {   // el sitio más cercano donde cabe, o el motivo por el que no
+  if (motivoDespliegue(op)) return { no: T.legion.faltaSargento };
   useBase(opR(op));
   const spot = nearestFree(x, y, op.id, 0, 1);
   if (!spot) return { no: T.despliegue.noCabe };
@@ -253,12 +255,19 @@ export function colocarEn(x, y) {
   desplegar(op, spot[0], spot[1]);
   elegido = null;
   logLine(emboscada ? T.unicasSL.emboscador.log(op.name, op.id) : T.despliegue.log(op.name, op.id));
+  reservar(t);
   renderAll();
   hint(pista());
   if (!despliegueActivo()) alTerminar(); else siLeTocaALaIA();
   return true;
 }
 
+// Legión de los Condenados: con el Sargento y otro en la mesa, los demás se quedan en reserva
+function reservar(t) {
+  const l = porDesplegar(OPS, t).filter(puedeReserva);
+  for (const o of l) aReserva(o);
+  if (l.length) logLine(T.legion.logReserva(nombreEquipo(t), l.length), true, true);
+}
 // Mántifex: a partir del tercero, el agente elegido puede quedarse bajo tierra
 function dejarBajoTierra() {
   const op = siguiente();
@@ -274,7 +283,8 @@ function colocarSolo(t) {
   sincronizarObjetos(tray.marcadores);
   const s = siguienteAuto(porDesplegar(OPS, t));
   if (!s) return false;
-  if (s.bajo) { desplegarBajo(s.op); logLine(T.mantifex.logDesplegarBajo(s.op.name)); return true; }
+  if (s.bajo && esLC(s.op)) { reservar(t); return true; }
+  if (s.bajo) { dejarAbajo(s.op); logLine(T.mantifex.logDesplegarBajo(s.op.name)); return true; }
   // no cabe en ningún sitio bueno: el primer hueco de su zona, para no parar la partida
   const p = s.sitio || huecoEnZona(s.op);
   if (!p) return false;

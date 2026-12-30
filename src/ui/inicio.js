@@ -59,6 +59,10 @@ import { ARDID_MX, ardidDesdePantallaMX, enlaceSinaptico, enlaceUsado, gastarSen
 import { colocarTunel0, faltaTunel0, pedirTunel, tieneTunel, tunelSolo, tunelUsado } from './mantifex-mapa.js';
 import { estrategiaMXIA } from './mantifex-ia.js';
 import { juegaMX, siguienteTunel } from '../game/mantifex.js';
+import { ARDID_LC, aparicionesInmortales, ardidDesdePantallaLC, haySanables, motivoArdidLC, prepararLC, tarotDe, tirarTarot } from './legion.js';
+import { pedirManifestacion } from './legion-mapa.js';
+import { estrategiaLCIA } from './legion-ia.js';
+import { ULTIMO_GAMBITO, faltanMarcas, juegaLC, puntosRencor } from '../game/legion.js';
 import { pasarTurno } from './panels.js';
 import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
 import { ventanaInicioPI } from './sacerdotes-sl.js';
@@ -89,7 +93,7 @@ import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './ap
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -379,6 +383,13 @@ function gambitoNodosHTML(lado, mio) {
   return `<div class="pant-grupo"><h3>${N.gambitoTitulo}</h3>` +
     opcion("nodos:gambito", dib("nodos") + (colocar ? N.gambitoColocar : N.gambitoMover), colocar ? N.gambitoColocarDesc : N.gambitoMoverDesc, { deshabilitada: !mio }) + escab + "</div>";
 }
+// Legión de los Condenados: los marcadores de Manifestación y los dados del Lector del Tarot imperial
+function gambitoLegionHTML(lado, mio) {
+  if (!juegaLC(lado)) return "";
+  const N = T.legion, id = (teamOf(lado) || {}).id, faltan = faltanMarcas(lado), t = tarotDe(lado);
+  return (tray.tp <= ULTIMO_GAMBITO ? opcion("lc:manif", sprite("manifestacionLC", id) + esc(faltan ? N.gambitoNombre(faltan) : N.gambitoHecho), esc(N.gambitoDesc(2 * tray.tp)), { activa: !faltan, deshabilitada: !mio || !faltan }) : "")
+    + (t ? `<div class="pant-op lc-tarot"><span class="pant-op-t">${sprite("lectorTarot", id)}${esc(T.equipo.nombre.lectorTarot)}</span><span class="tdados">${t.dados.map((v, i) => `<span class="tdado${t.pm && t.dados.filter(x => x === v).length > 1 ? " exito" : ""}" style="--n:${i}">${v}</span>`).join("")}</span><span class="pant-op-d">${esc(N.tarotNota(t.pm, t.total, t.fin))}</span></div>` : "");
+}
 function notaPlan(lado) {
   const f = formacion(lado);
   if (!f) return "";
@@ -552,7 +563,7 @@ function contenido() {
       const usados = (tray[clave] && tray[clave][lado]) || [];
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
-        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
+        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
         return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
@@ -592,15 +603,16 @@ function contenido() {
         }
         // Doctrina de combate: una vez usado, se elige la doctrina
         if (usado && n === ARDID.doctrina) carta.variantes = { titulo: T.doctrinas.titulo, lista: DOCTRINAS.map(d => ({ v: "doc:" + d, id: d, nombre: T.doctrinas[d], activa: doctrina(lado) === d })) };
+        if (usado && n === ARDID_LC.rencor && juegaLC(lado)) carta.extra = `<p class="ar-nota">${esc(T.legion.rencorQuedan(puntosRencor(lado)))}</p>`;
         return carta;
       });
       const ultimo = paso === "ardidesB";
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
       const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
-      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito;
+      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio);
       return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
-        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
+        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
         botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
     case "fin": {
@@ -758,6 +770,12 @@ function elegir(v) {
       }
       return fijarIniciativa(+v.slice(3));
     case "ardidesA": case "ardidesB":
+      if (v === "lc:manif") {           // Legión de los Condenados: colocar los marcadores de Manifestación en el mapa
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado }) || !faltanMarcas(lado)) return;
+        cerrar();
+        return pedirManifestacion(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v === "mx:tunel" || v === "mx:enlace") {   // Mántifex: gambitos del Túnel y del Primus
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -859,6 +877,7 @@ function fijarIniciativa(s) {
   for (const [b, n] of prepararClarividencia()) logLine(T.nemesis.logClarividencia(TEAMNAME[b], n));   // Clarividencia (Visionario de la Garra Némesis)
   ppcAlEmpezarPI(b => TEAMNAME[b], logLine, b => mayControl({ team: b }) && !esDeLaIA(b), () => { renderAll(); render(); });   // Psíquico Colectivo (Caballeros Grises)
   for (const m of faltaTunel0()) tunelSolo(m);   // Mántifex: el marcador 0, si nadie lo colocó (en línea)
+  for (const l of [s, 1 - s]) tirarTarot(l);      // Lector del Tarot imperial (Legión de los Condenados)
   comunionAlEmpezarPI();             // puntos de Comunión (Aguijones Alados Véspid)
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
   ordenArdides = [s, 1 - s];
@@ -894,6 +913,9 @@ function alternarArdid(lado, n, clave = "ardides") {
     const motivoMX = motivoArdidMX(lado, n);   // Mántifex: Evasión serpenteante; los otros tres salen en su ventana
     if (motivoMX) return;
     if (motivoMX === "") { ardidDesdePantallaMX(); cerrar(); renderAll(); return; }
+    const motivoLC = motivoArdidLC(lado, n);   // Legión de los Condenados: Formas espectrales; los otros tres salen en su ventana
+    if (motivoLC) return;
+    if (motivoLC === "") { cerrar(); ardidDesdePantallaLC(); renderAll(); return; }
   }
   snapshot();
   const [base, coste] = costesArdid(lado, n, clave);
@@ -914,6 +936,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID_P.nurgletes && !objetivosNurgletes(lado).length) { hint(T.plaga.sinNurgletes); return; }
     if (n === 'Horror reptante' && tray.tp <= 1) { hint(T.mandragoras.horrorPrimero); return; }   // Mandrágoras: no en el primer punto de inflexión
     if (n === ARDID_MX.sibilina && clave === "ardides" && juegaMX(lado) && !haySibilina(lado)) { hint(T.mantifex.sibilinaNadie); logLine(T.mantifex.sibilinaNadie, false, true); return; }
+    if (n === ARDID_LC.apariciones && juegaLC(lado) && !haySanables(lado)) { hint(T.legion.sanaNadie); logLine(T.legion.sanaNadie, false, true); return; }
     if (n === ARDID_K.ssshhhh && tray.tp <= 1) { hint(T.kommandos.ssshhhhPrimero); return; }   // no en el primer punto de inflexión
     usados.push(n); tray.cp[lado] -= coste;
     if (coste < base) usarHeroico(lado, n);   // Líder heroico (Capitán)
@@ -937,6 +960,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, oDevolver); }
     if (n === ARDID_MX.sibilina && clave === "ardides" && juegaMX(lado)) { cerrar(); sibilina(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Mántifex
     if (n === ARDID_K.ssshhhh) { cerrar(); pedirSsshhhh(lado, oDevolver); }
+    if (n === ARDID_LC.apariciones) { cerrar(); aparicionesInmortales(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Legión de los Condenados
     if (n === ARDID_P.nurgletes) { cerrar(); usarNurgletes(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // con la mesa a la vista: la tarjeta quedaba debajo de esta pantalla
     if (n === ARDID.doctrina) { elegirDoctrina(lado, "devastadora"); if (guerraDoctrinas(lado, "devastadora")) logLine(T.doctrinas.guerra(TEAMNAME[lado])); }
     logLine(T.estrategia.logArdid(TEAMNAME[lado], n));
@@ -969,7 +993,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -1023,6 +1047,7 @@ function empezarYa() {
   repartirDardos(OPS, tray.equipoFaccion);        // y sus Dardos de hueso
   repartirEquipoOrkos(OPS, tray.equipoFaccion);   // Orkomandos: Rebanadoraz, Dinamita, Arpón y Culata plegable
   prepararMX(); tray.tunelTP = [null, null];      // Mántifex
+  prepararLC();                                   // Legión de los Condenados
   tray.comunion = null; tray.convergencia = [null, null];   // Aguijones Alados Véspid: los puntos salen en la fase de estrategia
   lanzarRunasInicio(TEAMNAME);                    // Exploradores Lobo: Lanzar las runas (3D6 antes de la batalla)
   prepararNodosDespiertos(() => 1 + Math.floor(Math.random() * 3));   // Círculo Canóptico: 1D3 usos de Animar nodos sin coste

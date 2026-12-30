@@ -58,7 +58,7 @@ export function updateProblem(prev, next, seat) {
   // despliegue por turnos: solo en tu turno, y de a un agente
   const turno = turnoDespliegue(prev.ops);
   if (turno !== null) {
-    const nuevos = next.ops.filter(n => n && n.deployed !== false && prev.ops.some(p => p.id === n.id && p.deployed === false));
+    const nuevos = next.ops.filter(n => n && n.deployed !== false && prev.ops.some(p => p.id === n.id && p.deployed === false) && !n.reserva);      // la reserva de la Legión de los Condenados va de una vez
     if (nuevos.length && (turno !== seat || nuevos.length > 1)) return "it's not your turn to deploy";
   }
   const mine = next.ops.filter(o => opTeam(o && o.id) === seat).length;
@@ -235,6 +235,9 @@ export function cleanOps(incoming, local) {
       bajoTierra: o.bajoTierra ? true : undefined, saco: o.saco ? true : undefined, evasion: o.evasion ? true : undefined, golpeCav: o.golpeCav ? true : undefined,
       excavo: o.excavo === 1 || o.excavo === 2 ? o.excavo : undefined, venenoMX: o.venenoMX === 0 || o.venenoMX === 1 ? o.venenoMX : undefined,
       ...Object.fromEntries(["excavoTP", "venenoMXTP", "retroTP", "carneTP"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      // Legión de los Condenados: reserva, LPA 3 del nivel 2, cuándo llegó, niveles de más y enemigos que incapacitó en esta activación
+      reserva: o.reserva ? true : undefined, piroLPA: o.piroLPA ? true : undefined, aparicion: o.aparicion ? true : undefined,
+      ...Object.fromEntries(["llegoTP", "llegoAct", "espectroAct", "vexilaTP", "bajasLC"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -242,7 +245,7 @@ export function cleanOps(incoming, local) {
       // dos agentes que actúan a la vez (Rebaño mutante, Control canóptico) y lo que el constructo recupera al acabar su acción libre
       grupo: typeof o.grupo === "string" && /^[a-zA-Z0-9-]{1,16}$/.test(o.grupo) ? o.grupo : undefined,
       controlCanoptico: controlCC(o.controlCanoptico),
-      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) + (o.cosechaLPA ? 1 : 0) + (o.lpaMatriz ? 1 : 0) - (o.reanimarAPL ? 1 : 0) : l.apl,
+      apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) + (o.cosechaLPA ? 1 : 0) + (o.piroLPA ? 1 : 0) + (o.lpaMatriz ? 1 : 0) - (o.reanimarAPL ? 1 : 0) : l.apl,
       disparadas: Array.isArray(o.disparadas) ? o.disparadas.filter(k => typeof k === "string" && Object.hasOwn(WPN, k)).slice(0, 8) : [],
       base: BASE_SIZES.includes(o.base) ? o.base : undefined,
       weapon: armas.includes(o.weapon) ? o.weapon : armas.includes(l.weapon) ? l.weapon : armas[0],
@@ -298,6 +301,10 @@ export function cleanTray(t, d) {
   // Círculo Canóptico (src/ui/canoptico.js): usos por bando y punto de inflexión, Manipulador de matriz activo
   const tpPar = v => [0, 1].map(i => Array.isArray(v) && Number.isInteger(v[i]) && v[i] >= 0 && v[i] < 100 ? v[i] : null);
   for (const k of ["enlaceTP", "tunelTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // Mántifex: Enlace sináptico y marcador de Túnel de este punto de inflexión
+  // Legión de los Condenados: marcadores de Manifestación y puntos de Rencor de este punto de inflexión, Tarot y usos por punto
+  for (const k of ["manifLC", "rencorLC"]) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => { const v = t[k][i]; return v && Number.isInteger(v.tp) && Number.isInteger(v.n) ? { tp: v.tp, n: Math.max(0, Math.min(9, v.n)) } : null; });
+  for (const k of ["vexilaTP", "aparicionTP", "llamasTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);
+  if (Array.isArray(t.tarotLC)) out.tarotLC = [0, 1].map(i => { const v = t.tarotLC[i]; return v && Number.isInteger(v.tp) && Array.isArray(v.dados) ? { tp: v.tp, dados: v.dados.filter(n => Number.isInteger(n) && n >= 1 && n <= 6).slice(0, 3), pm: v.pm === 1 ? 1 : 0, total: Math.max(0, Math.min(2, v.total | 0)), fin: !!v.fin } : null; });
   if (Array.isArray(t.sentidosMX)) out.sentidosMX = [0, 1].map(i => !!t.sentidosMX[i]);
   for (const k of ["reanimarTP", "escabullirseTP", "heroicoTP"]) if (Array.isArray(t[k])) out[k] = tpPar(t[k]);   // heroicoTP: Líder heroico (Ángeles de la Muerte)
   // Mandrágoras (src/game/mandragoras.js): usos por punto de inflexión, puntos de Cosecha de almas y fichas de Persecución obsesiva

@@ -98,7 +98,7 @@ export function renderAgenteSel() {
   const orden = !porPoner && RULES.orders && (op.order === "engage" || op.order === "conceal")
     ? `<span class="as-orden ${op.order}" title="${esc(T.ordenColor[op.order])}" aria-label="${esc(T.ordenColor[op.order])}">${op.order === "engage" ? ICONO.trabarse : ICONO.ocultarse}</span>` : "";
   const estados = [isInjured(op) ? `<em class="lesion">${esc(T.acciones.fichaHud.lesionado)}</em>` : "", !op.ready && !porPoner ? `<em class="usado">${esc(T.acciones.fichaHud.activado)}</em>` : ""].join("");
-  const bajo = !porPoner && op.bajoTierra ? `<em class="usado">${esc(T.mantifex.tagBajo)}</em>` : !porPoner && (op.venenoMX === 0 || op.venenoMX === 1) ? `<em class="lesion">${esc(T.mantifex.tagVeneno)}</em>` : "";   // Mántifex
+  const bajo = !porPoner && op.bajoTierra ? `<em class="usado">${esc(op.reserva ? T.legion.estado.reserva[0] : T.mantifex.tagBajo)}</em>` : !porPoner && (op.venenoMX === 0 || op.venenoMX === 1) ? `<em class="lesion">${esc(T.mantifex.tagVeneno)}</em>` : "";   // Mántifex
   const frag = !porPoner && op.fragmentos ? `<em class="lesion" title="${esc(T.vespid.tagFragmentos(op.fragmentos))}">✦${op.fragmentos}</em>` : "";   // Fragmento de neutrones
   tips = {};
   const todos = iconos(op, perfil), MAX = maxIconos() + (todos.length && todos[0].cls === "enuso" ? 1 : 0), ics = todos.length > MAX ? todos.slice(0, MAX - 1) : todos, resto = todos.length - ics.length;

@@ -6,8 +6,8 @@ import { TTS_TEAMS } from '../../src/data/tts-teams.js';
 import { modeloInsignia, conexionLenta, retratoDeFaccion, TAM_CUERPO } from '../../src/view3d/retratos.js';
 
 describe('faccion-insignia', () => {
-  it('cada comando tiene un modelo insignia que existe en su equipo del catálogo', () => {
-    for (const c of COMANDOS) {
+  it('cada comando con modelos tiene un modelo insignia que existe en su equipo del catálogo', () => {
+    for (const c of COMANDOS.filter(x => !x.sinModelos)) {
       expect(typeof FACCION_INSIGNIA[c.id], c.nombre).toBe('string');
       const m = modeloInsignia(c.id);
       expect(m, c.nombre).not.toBeNull();

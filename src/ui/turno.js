@@ -13,6 +13,7 @@ import { KINDS, OPS } from '../engine/world.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
 import { persecActiva, susurroBloquea } from '../game/mandragoras.js';
 import { interrumpeMX } from '../game/mantifex.js';
+import { esperaReserva } from '../game/legion.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { turnoDeActivacion } from '../game/acciones.js';
 import { options } from './options.js';
@@ -63,6 +64,7 @@ export function porQueNoActua(op) {
   const a = enActivacion();
   if (a && a !== op) return T.turno.terminaPrimero(`${a.id} ${queEs(a)}`);
   if (a) return null;
+  if (esperaReserva(op)) return T.legion.espera(queEs(op));      // reserva de la Legión de los Condenados: primero, los de la mesa
   // Impulso sangriento (Expoliagores Impíos): su bando vuelve a activar, pero solo al agente elegido
   const imp = fuente.tray.impulso;
   if (imp && imp.activo && imp.tp === fuente.tray.tp && op.team === imp.team && op.id !== imp.sig) {
