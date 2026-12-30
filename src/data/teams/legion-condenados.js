@@ -5,8 +5,7 @@
  * Todas sus reglas de arma son las comunes. Las del comando (Llegar en momentos de necesidad, Piromortis, ardides, equipo y fichas):
  * src/game/legion.js (sin DOM), src/ui/legion.js, src/ui/legion-mapa.js y src/ui/legion-ia.js.
  *
- * sinModelos: todavía no está en el catálogo de Steam (src/data/tts-teams.js); se juega con ficha simple. Al añadir los modelos, su
- * equipo del catálogo tiene que llevar este id, y se quita la marca.
+ * El id no es el de un mod de Steam: las miniaturas salen de varios (scripts/tts-teams.mjs) y en el catálogo van con este mismo id.
  */
 const R = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "R", atk, hit, dmgN, dmgC, rules });
 const M = (name, atk, hit, dmgN, dmgC, rules = []) => ({ name, type: "M", atk, hit, dmgN, dmgC, rules });
@@ -16,7 +15,6 @@ export const LEGION_CONDENADOS = 'legion.condenados';
 
 export default {
   id: LEGION_CONDENADOS,
-  sinModelos: true,
   nombre: "Legión de los Condenados",
   arquetipos: ["Buscar y destruir", "Seguridad"],
   prefijo: "lc",

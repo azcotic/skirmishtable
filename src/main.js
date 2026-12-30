@@ -64,7 +64,7 @@ import { wireAnimar } from './ui/animar.js';
 import { wireTacto } from './ui/tacto.js';
 import { estadoSonido, medirSonidos, sonar, wireSonido } from './ui/sonido.js';
 import { wireReaccion } from './ui/reaccion.js';
-import { COMANDOS, registrarComandos } from './data/teams/index.js';
+import { registrarComandos } from './data/teams/index.js';
 registrarComandos();              // perfiles reales de Garra Némesis y Aquelarre Disforme (KINDS y WPN)
 import { cancelMode } from './ui/panels.js';
 import * as table3d from './view3d/table3d.js';
@@ -100,8 +100,6 @@ import { wirePVE } from './pve/juego.js';
 import { bandoEnTurno } from './ui/turno.js';
 
 traducirArmasDemo(WPN);          // armas de la partida de prueba en español
-// un comando que aún no está en el catálogo de Steam se juega igual, con ficha simple
-for (const c of COMANDOS) if (!TTS_TEAMS.some(t => t.id === c.id)) TTS_TEAMS.push({ id: c.id, name: c.nombre, models: [] });
 traducirCatalogo(TTS_TEAMS);     // nombres de comandos y agentes en español oficial (src/i18n/nombres.js)
 aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();

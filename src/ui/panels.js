@@ -30,7 +30,7 @@ import { colocacionSalida, colocacionTunel, empezarSalida } from './mantifex-map
 import { crestaCerca, esMX } from '../game/mantifex.js';
 import { conectarLegion, etiquetasLC, finActivacionLC, finDisparoLC, finLC, hayFinLC, llegoAhora, trasTirarLC } from './legion.js';
 import { colocacionLlegada, colocacionManif } from './legion-mapa.js';
-import { esLC } from '../game/legion.js';
+import { esLC, motivoMaterializar } from '../game/legion.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { conectarCaballeros, etiquetasCG, usarUnicaCG, ofrecerMaestria } from './caballeros.js';
 import { esCG } from '../game/caballeros.js';
@@ -1641,6 +1641,7 @@ export const cierreActivacion = () => cierre || Promise.resolve();
 // activación" (Plan caprichoso): si dan una acción libre de Correr, la activación sigue abierta.
 export function endActivation(op) {
   if (!op || !op.alive || !op.ready || !mayControl(op) || !puedeActuar(op)) return;
+  if (op.reserva && !motivoMaterializar(op)) { hint(T.legion.finReserva); return; }      // al activarse aparece: no se puede pasar
   if (!cerrando && hayFinLC(op)) {      // Legión de los Condenados: chequeo de desmaterializarse y Mártires eternos
     cerrando = true;
     cierre = (async () => {

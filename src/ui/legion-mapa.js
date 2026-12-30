@@ -184,7 +184,7 @@ export const marcasLC = op => estadosLC(op).filter(e => e.id === 'nivel' || e.id
   : { lado: 'der', fill: '#2b2320', color: '#ffb04a', d: 'M6 2h2v20H6zM8 3h10l-2.5 4L18 11H8z', texto: '', glifo: '⚑', titulo: e.titulo });
 const ICO = { nivel: LLAMA, reserva: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 4v6l4 3-1.2 1.6L11 13V6z', vexila: 'M6 2h2v20H6zM8 3h10l-2.5 4L18 11H8z', rencor: 'M12 2l2.6 6.6L21 7l-3.4 5.6L22 17l-6.6.4L12 23l-3.4-5.6L2 17l4.4-4.4L3 7l6.4 1.6z' };
 // Para la franja del agente elegido (agentesel.js): los mismos estados, como iconos que se explican al tocarlos
-export const iconosLC = op => estadosLC(op).map(e => ({ k: 'lc:' + e.id, ico: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="r" fill="currentColor" d="${ICO[e.id]}"/></svg>${e.n ? `<i class="as-ini lc-n" aria-hidden="true">${e.n}</i>` : ''}`, cls: 'enuso', titulo: e.titulo, texto: e.texto }));
+export const iconosLC = op => estadosLC(op).map(e => ({ k: 'lc:' + e.id, ico: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="r" fill="currentColor" d="${ICO[e.id]}"/></svg>`, ini: e.n, cls: 'enuso', titulo: e.titulo, texto: e.texto }));
 // Formas espectrales preparada: hasta dónde llega (capasMapa de board.js)
 export function capasLC() {
   const op = state.sel;

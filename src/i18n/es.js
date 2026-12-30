@@ -1907,6 +1907,7 @@ export const T = {
     sitioNo: { cabe: 'Ahí no cabe.', lejos: 'Queda fuera de tu alcance de manifestación.', marcador: 'Tiene que quedar a 1″ de uno de tus marcadores, o del todo dentro de tu zona.' },
     no: { usado: 'Ya no se activa en este punto de inflexión.', tope: 'Ya llegaron dos en este punto de inflexión.', espera: 'Antes tienen que activarse los que ya están en la mesa.',
       sinPA: `No tiene ${G.pa.abrev} para aparecer.`, sinSitio: 'No hay ningún sitio libre donde aparecer.' },
+    finReserva: 'Al activarse tiene que aparecer: toca «Aparecer» y elige dónde.',
     espera: n => `${n} está en reserva: antes tienen que activarse los que ya están en la mesa.`,
     pide: {
       orden: 'Elige su orden', ordenTexto: 'Aparece dentro de tu zona, sin enemigos cerca.', trabarse: 'Puede disparar', ocultarse: 'Más difícil de alcanzar',
@@ -2750,7 +2751,7 @@ export const T = {
       ordenFijada: 'la orden se elige al empezar la activación y ya hizo una acción',
       psiquicaRepetida: 'ya disparó con esa arma psíquica en esta activación (regla Astartes: elige otra)',
       dosPsiquicas: 'ya disparó con un arma psíquica en esta activación: la segunda no puede ser psíquica (Astartes a la caza)',
-      sinBolter: 'el primer disparo no fue con un arma bólter: el segundo tiene que serlo (regla Astartes)',
+      sinBolter: 'el primer disparo no fue con un arma bólter: el segundo tiene que serlo',
       fueraDeAlcance: 'ningún blanco válido está al alcance de su arma',
       armaAgotada: 'su arma Limitada ya no tiene usos en esta batalla',
     },

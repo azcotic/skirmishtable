@@ -82,7 +82,7 @@ function delAgente(s) {
   if (cambia) { const con = { ...s, weapon: arma }; legal.shoot = { accion: "shoot", coste: costeAccion(con, "shoot"), ...puede(con, "shoot", OPS) }; }
   const coste = a => legal[a] && legal[a].coste > 0 ? legal[a].coste : 0;
   const ordSrc = document.getElementById("ordbtn");
-  const ord = RULES.orders && ordSrc ? { fija: ordSrc.classList.contains("fijada") } : null;
+  const ord = RULES.orders && ordSrc && !s.reserva ? { fija: ordSrc.classList.contains("fijada") } : null;
   const enMano = s.weapons.filter(k => WPN[k] && !WPN[k].rules.includes("Skytorch*"));   // la antorcha celeste solo sale con su acción
   const r = relevancia({
     listo: !!s.ready, oculto: !!ord && s.order === "conceal", silenciosa: !!arma, ocultoPuede: cargarOculto.some(f => f(s)), trabado: enZonaDeControl(s, OPS).length > 0, enPuerta: peleaEnPuerta(s, OPS).ok, disparaTrabado: !!(s.contundente && s.gratisDisparar), autoBlanco: esAutoBlanco(s), legal,
