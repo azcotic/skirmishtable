@@ -7,7 +7,7 @@
 import { createServer } from 'vite';
 const arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1] || true; };
 const srv = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' }), L = f => srv.ssrLoadModule('/src/' + f);
-const [w, T, A, D, M, geo, S, cfg, mv, grid, mx] = await Promise.all(['engine/world.js', 'data/teams/index.js', 'game/despliegue-auto.js', 'engine/deploy.js', 'data/tts-teams.js', 'engine/geometry.js', 'engine/shots.js', 'config.js', 'engine/movement.js', 'engine/grid.js', 'game/mantifex.js'].map(L));
+const [w, T, A, D, M, geo, S, cfg, mv, grid] = await Promise.all(['engine/world.js', 'data/teams/index.js', 'game/despliegue-auto.js', 'engine/deploy.js', 'data/tts-teams.js', 'engine/geometry.js', 'engine/shots.js', 'config.js', 'engine/movement.js', 'engine/grid.js'].map(L));
 T.registrarComandos(); w.initMaps();
 let sem = 11; const rng = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
 const filtro = arg('comando'), mapas = arg('mapas') ? arg('mapas').split(',') : cfg.MAPAS_OFRECIDOS;
@@ -37,7 +37,7 @@ function legal(quien) {
     const z = w.DROPZONES.find(d => d.team === o.team), rival = w.DROPZONES.find(d => d.team !== o.team);
     if (o.deployed === false) { mal(quien, o.name, 'sin colocar'); continue; }
     if (o.order !== 'conceal') mal(quien, o.name, 'sin orden de ocultarse');
-    if (o.bajoTierra) { bajo++; if (w.OPS.filter(q => q.team === o.team && !q.bajoTierra).length < 2) mal(quien, 'menos de dos Mántifex en la mesa'); continue; }
+    if (o.bajoTierra) { bajo++; if (w.OPS.filter(q => q.team === o.team && !q.bajoTierra).length < 2) mal(quien, 'menos de dos agentes en la mesa'); continue; }
     if (!D.dentroDeZona({ base: o.base }, o.x, o.y, z)) {
       if (A.reglaDespliegue(o).fuera?.(o) === 'emboscada' && D.dentroDeEmboscada(o, o.x, o.y, rival, w.BW, w.BH)) fuera++;
       else if (D.distanciaAZona(o.x, o.y, z) > 0 || Math.min(o.x, o.y) < 0) mal(quien, o.name, 'fuera de zona', o.x, o.y); else mal(quien, o.name, 'la peana asoma de la zona', o.x, o.y);
@@ -56,13 +56,13 @@ for (const [im, m] of mapas.entries()) {
     for (const o of w.OPS) o.base = peana(o);
     const E = [ojos(0), ojos(1)];
     for (const modo of ['auto', 'azar']) {
-      D.retirarParaDesplegar(w.OPS); for (const o of w.OPS) delete o.bajoTierra;
+      D.retirarParaDesplegar(w.OPS); for (const o of w.OPS) { delete o.bajoTierra; delete o.reserva; }
       if (modo === 'auto') {
         A.olvidarDespliegue();
         const t0 = performance.now();
         for (let t; (t = D.turnoDespliegue(w.OPS)) !== null;) {
           const s = A.siguienteAuto(D.porDesplegar(w.OPS, t), rng);
-          if (s.bajo) mx.desplegarBajo(s.op); else if (s.sitio) D.desplegar(s.op, s.sitio.x, s.sitio.y); else { mal(m, c.nombre, s.op.name, 'sin sitio'); break; }
+          if (s.bajo) A.dejarAbajo(s.op); else if (s.sitio) D.desplegar(s.op, s.sitio.x, s.sitio.y); else { mal(m, c.nombre, s.op.name, 'sin sitio'); break; }
         }
         const d = performance.now() - t0; ms += d; veces++; peor = Math.max(peor, d);
         legal(`${m} ${c.nombre}:`);

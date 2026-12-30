@@ -20,9 +20,10 @@ import circuloCanoptico from './circulo-canoptico.js';
 import aguijonesVespid from './aguijones-vespid.js';
 import mandragoras from './mandragoras.js';
 import mantifex from './mantifex.js';
+import legionCondenados from './legion-condenados.js';
 import { comandoTerror } from '../../pve/datos.js';
 
-export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex];
+export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
 const TODOS = [...COMANDOS, comandoTerror];      // y los ANJ de la campaña, que no se ofrecen para jugar

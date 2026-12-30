@@ -22,6 +22,7 @@ import circuloCanoptico from '../data/teams/circulo-canoptico.js';
 import aguijonesVespid from '../data/teams/aguijones-vespid.js';
 import mandragoras from '../data/teams/mandragoras.js';
 import mantifex from '../data/teams/mantifex.js';
+import legionCondenados from '../data/teams/legion-condenados.js';
 
 export const COMANDOS = {
   'Angels of Death': 'Ángeles de la Muerte',
@@ -37,6 +38,7 @@ export const COMANDOS = {
   'Wolf scouts': 'Exploradores Lobo',
   'Canoptek Circle': 'Círculo Canóptico',
   'Mandrakes': 'Mandrágoras',
+  'Legion of the Damned': 'Legión de los Condenados',
 };
 
 export const AGENTES = {
@@ -153,11 +155,17 @@ export const AGENTES = {
   'Skinthief': 'Robapieles',
   'Ventrilokar': 'Ventrilokar',
   'Night Lord Warrior': 'Combatiente',
+  // Legión de los Condenados
+  'Legionnaire Sergeant': 'Sargento de la Legión',
+  'Legionnaire Ancient': 'Anciano de la Legión',
+  'Legionnaire Gunner': 'Tirador de la Legión',
+  'Legionnaire Incinerator': 'Incinerador de la Legión',
+  'Spectral Legionnaire': 'Espectro de la Legión',
 };
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 

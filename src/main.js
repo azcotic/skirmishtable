@@ -94,6 +94,8 @@ import { lecciones } from './ui/inicio.js';
 import { accionesHooks } from './ui/acciones.js';
 import { estadosExtra } from './ui/agentesel.js';
 import { vigilarMX } from './ui/mantifex.js';
+import { vigilarLC } from './ui/legion.js';
+import { capasLC, iconosLC, marcasLC } from './ui/legion-mapa.js';
 import { wirePVE } from './pve/juego.js';
 import { bandoEnTurno } from './ui/turno.js';
 
@@ -103,6 +105,7 @@ aplicarTextos();                 // textos de index.html desde src/i18n/es.js
 wireInput();
 wireRegistro();
 antesDePintar.push(vigilarMX);        // Mántifex: el saco dorsal y la emboscada interrumpida
+antesDePintar.push(vigilarLC); marcasAgente.push(marcasLC); capasMapa.push(capasLC); estadosExtra.push(iconosLC);   // Legión de los Condenados: LPA y marca de su nivel de Piromortis
 wirePVE();                            // la campaña del Red Terror
 antesDePintar.push(revisarOrdenes);   // la orden cambiada y no usada vuelve atrás si se activa a otro
 // el mapa 2D con textura (foto-cenital.js): se redibuja al tener la foto, y se intenta al volver del 3D con la mesa ya bajada

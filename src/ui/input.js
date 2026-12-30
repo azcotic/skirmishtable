@@ -41,6 +41,8 @@ import { h as ayudasMD, motivoCargaOculta, pagarAtravesar, puedeAtravesar } from
 import { decisionAbierta } from './tirada.js';   // con una decisión de tirada a la espera, la mesa solo se mira
 import { alcanceHooks } from './alcance.js';
 import { barraBajoTierra, botonesMX, tocarBajoTierra } from './mantifex-mapa.js';
+import { botonesLC, tocarReserva } from './legion-mapa.js';
+import { maxFormas, pagarFormas, puedeFormas } from './legion.js';
 import { trasMoverEnemigo } from './mantifex.js';
 import { esMX } from '../game/mantifex.js';
 import { alcanceVuelo, anotarCarga, cobrar, conectarMuros, esAlado, formasDePago, pagoCarga, trasMover } from './vespid.js';
@@ -208,7 +210,7 @@ function planBrecha(d, gx, gy, gl, charging, retroceso) {
  * puede pasar por la zona de control de un enemigo ni terminar en ella. */
 function planAtraviesa(d, gx, gy, gl, charging, retroceso) {
   const op = d.op, R = opR(op), tipo = retroceso ? "fallBack" : charging ? "charge" : state.moveType === "dash" ? "dash" : "reposition";
-  const dz = layerZ(gl) - (op.z || 0), alto = Math.ceil(dz > 0 ? climbUp(dz) : dz < 0 ? climbDown(-dz) : 0), max = tipo === "dash" ? 3 : effMove(op), llano = Math.max(0, max - alto);
+  const dz = layerZ(gl) - (op.z || 0), alto = Math.ceil(dz > 0 ? climbUp(dz) : dz < 0 ? climbDown(-dz) : 0), max = puedeFormas(op) ? maxFormas(op, tipo) : tipo === "dash" ? 3 : effMove(op), llano = Math.max(0, max - alto);      // Formas espectrales: 2″ menos
   let ex = gx, ey = gy;
   const lejos = dist(op.x, op.y, ex, ey);
   if (lejos > llano) {
@@ -385,7 +387,7 @@ function planear(x, y, hint, up) {
   repulsionActual = 0;
   if (state.recolocar && state.recolocar.id === d.op.id) return planLibre(d, gx, gy, gl);   // Formación de los Saurios
   if (d.op.brecha) return planBrecha(d, gx, gy, gl, charging, retroceso);   // Brecha molecular (Círculo Canóptico)
-  if (state.atraviesa === d.op.id && puedeAtravesar(d.op)) return planAtraviesa(d, gx, gy, gl, charging, retroceso);
+  if (state.atraviesa === d.op.id && (puedeAtravesar(d.op) || puedeFormas(d.op))) return planAtraviesa(d, gx, gy, gl, charging, retroceso);
   repulsionActual = repulsionPara(d.op, gx, gy);
   // Vuelo inmaterial: en línea recta, sin rodear el terreno (Reposicionarse o Cargar); Paso disforme: Reposicionarse o Retroceder
   const paso = !tieneEfecto(d.op, "vuelo");
@@ -475,6 +477,7 @@ export function tocarDestino(x, y, capa) {
   if (state.recolocar && !state.mode && !despliegueActivo()) return tocarRecolocar(x, y, capa);
   const op = state.sel;
   if (!op || !op.alive || state.mode || despliegueActivo() || state.recolocar) return false;
+  if (op.reserva) return tocarReserva(op, x, y);         // Legión de los Condenados: dónde aparece
   if (op.bajoTierra) return tocarBajoTierra(op, x, y);   // Mántifex bajo tierra: por dónde sale
   const prev = state.drag && state.drag.toque ? state.drag : null;
   if (prev && prev.op === op && dist(x, y, prev.lx, prev.ly) <= 1.0) {   // segundo toque en el mismo sitio: confirma
@@ -586,7 +589,7 @@ function landDrag(d) {
   if (d.vuelo && d.paso) { state.volar = null; logLine(pagarPaso(d.op)); }   // Paso disforme: 1 PPC
   else if (d.vuelo && esAlado(d.op)) logLine(T.vespid.vuela(d.op.name));
   else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
-  if (d.atraviesa) { const t = pagarAtravesar(d.op); if (t) logLine(t, true, true); }   // No hay donde esconderse: 1 PM la primera vez
+  if (d.atraviesa) { const t = puedeFormas(d.op) ? pagarFormas(d.op) : pagarAtravesar(d.op); if (t) logLine(t, true, true); }   // No hay donde esconderse: 1 PM la primera vez
   if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
   if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
   if (state.aPie === d.op.id) state.aPie = null;
@@ -648,7 +651,7 @@ export function clickOp(oid) {
   renderAll();
 }
 
-accionesHooks.extra.push(botonesMX);
+accionesHooks.extra.push(botonesMX, botonesLC);
 accionesHooks.elegir = id => clickOp(id);
 
 // Open an operative's right-click menu. A long press arms a drag first: drop it.

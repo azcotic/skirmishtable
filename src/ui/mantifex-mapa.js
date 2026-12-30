@@ -228,7 +228,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 export const barraBajoTierra = {
   html: () => trayMX() ? [0, 1].filter(propio).flatMap(s => M.enterrados(s)).map(o => {
     const r = retrato(o), n = (KINDS[o.kind] || {}).nombre || o.name;
-    return `<button class="accion bajo-carta${o.ready ? '' : ' usado'}" data-bajo="${o.id}" style="--eq:${TEAMCOL[o.team]}" title="${esc(N().elegirBajo(n))}" aria-label="${esc(N().elegirBajo(n))}">` +
+    return `<button class="accion bajo-carta${o.ready ? '' : ' usado'}" data-bajo="${o.id}" style="--eq:${TEAMCOL[o.team]}" title="${esc((o.reserva ? T.legion : N()).elegirBajo(n))}" aria-label="${esc((o.reserva ? T.legion : N()).elegirBajo(n))}">` +
       `<span class="ac-ico">${r ? `<img src="${esc(r)}" alt="" draggable="false">` : `<b>${esc(o.id)}</b>`}</span><span class="ac-txt">${esc(n.split(' ')[0])}</span></button>`;
   }).join('') : '',
 };

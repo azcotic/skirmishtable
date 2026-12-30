@@ -77,6 +77,12 @@ export const cargarTrabado = [];
 export const cargarOculto = [];
 // Reglas que dan dos acciones de Combatir en una activación (La hora de laz tortaz): (op) => true
 export const combatirDoble = [];
+// Reglas que dan, en una activación, dos acciones de Disparar (al menos una con un arma bólter) o dos de Combatir, no las dos cosas
+// (Piromortis de la Legión de los Condenados): (op) => true
+export const dobleAtaque = [];
+const conDoble = op => dobleAtaque.some(f => f(op));
+// Reglas que hacen ignorar la regla de arma Pesada (Vanguardia llameante): (op) => true
+export const sinPesada = [];
 // Reglas que impiden una acción (Eztúpido): (op, accion) => true
 export const accionesVetadas = [];
 // Reglas que impiden elegir una orden ('engage' | 'conceal') (Eztúpido, Ezkurridizo): (op, orden) => true
@@ -104,7 +110,7 @@ function yaHecha(op, accion) {
   if (accion === "fight" && !op.reaccion && combatirDoble.some(f => f(op))) return n >= 2;
   // Campeón (Cuernoentrañas): puede combatir dos veces en su activación
   if (accion === "fight" && !op.reaccion && !esAstartes(op) && KINDS[op.kind] && KINDS[op.kind].dobleCombate) return n >= 2;
-  if (op.reaccion || !esAstartes(op) || (accion !== "shoot" && accion !== "fight")) return true;
+  if (op.reaccion || !(esAstartes(op) || conDoble(op)) || (accion !== "shoot" && accion !== "fight")) return true;
   const otra = accion === "shoot" ? "fight" : "shoot";
   return n >= 2 || veces(op, otra) >= 2;
 }
@@ -146,7 +152,8 @@ export function puede(op, accion, ops) {
   const usado = a => (op.used || []).includes(a);
   const trabado = enZonaDeControl(op, ops).length > 0;
   // un arma Pesada: si ya disparó con ella, no se mueve (salvo el movimiento que la regla permita)
-  const pesadaUsada = usado("shoot") && armas(op).some(w => w === WPN[op.weapon] && tieneRegla(w, "Heavy"));
+  const ligera = sinPesada.some(f => f(op));
+  const pesadaUsada = usado("shoot") && !ligera && armas(op).some(w => w === WPN[op.weapon] && tieneRegla(w, "Heavy"));
   switch (accion) {
     case "reposition":
       if (trabado) return no("enZonaDeControl");
@@ -177,14 +184,14 @@ export function puede(op, accion, ops) {
       if (trabado && !auto && !enZona) return no("enZonaDeControl");
       if (op.order === "conceal" && !tieneRegla(w, "Silent")) return no("ocultarse");
       // Pesada: no dispara si ya se movió en esta activación (salvo el movimiento permitido)
-      if (tieneRegla(w, "Heavy")) {
+      if (tieneRegla(w, "Heavy") && !ligera) {
         const permitido = tieneRegla(w, "Heavy (Reposition only)") ? "reposition" : tieneRegla(w, "Heavy (Dash only)") ? "dash" : null;
         if (MOVIMIENTOS.some(m => usado(m) && m !== permitido)) return no("armaPesada");
       }
       if (agotada(op, op.weapon)) return no("armaAgotada");
       if (tieneRegla(w, "PSYCHIC") && (op.disparadas || []).includes(sinDon(op.weapon))) return no("psiquicaRepetida");
       if ((op.vetadas || []).includes(op.weapon)) return no("psiquicaRepetida");   // Cábala psíquica: la usa otro agente
-      if (conBolter(op) && !op.reaccion && veces(op, "shoot") === 1 && primerDisparo(op)
+      if ((conBolter(op) || conDoble(op)) && !op.reaccion && veces(op, "shoot") === 1 && primerDisparo(op)
         && !esArmaBolter(primerDisparo(op)) && !esArmaBolter(w)) return no("sinBolter");
       if (auto) return { ok: true };
       const todos = shotsFrom({ x: op.x, y: op.y, z: op.z || 0, team: op.team, op }).filter(s => !enZona || !blancoFueraDeZona(op, s.target, ops));
@@ -236,7 +243,7 @@ export function accionesLegales(op, ops) {
 // al empezar la fase de tiroteo). Devuelve 0, 1 o null si el punto de inflexión terminó.
 // Reaccionar: un agente usado, con orden de trabarse (un Astartes, con cualquiera), que no
 // reaccionó en este punto de inflexión.
-export const puedeReaccionar = o => o.alive && !o.ready && o.deployed !== false
+export const puedeReaccionar = o => o.alive && !o.ready && o.deployed !== false && !o.reserva
   && (o.order === "engage" || esAstartes(o) || reaccionaOculto.some(f => f(o))) && !o.reacciono;
 
 export function turnoDeActivacion(ops, ini, ultimo = null) {

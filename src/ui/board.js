@@ -40,6 +40,7 @@ import { retrato } from '../view3d/units.js';
 import { alcanceActual } from './alcance.js';
 import { urlSombra } from './sombra.js';
 import { dibujarFragmentos, dibujarLluvia, dibujarVespid } from './vespid.js';
+import { dibujarManifestacion } from './legion-mapa.js';
 import { dibujarEnterrados, dibujarTunel, dibujarVenenoMX } from './mantifex-mapa.js';
 import { filtroDibujo, fotoAjustada, opacidadPenumbra } from './terreno.js';
 import { dibujarPisos, pisoSobre, placa } from './alturas.js';
@@ -344,7 +345,7 @@ function pintarMarcas(op, g) {
     const i = n[m.lado]++, col = Math.floor(i / 3), x = m.lado === "izq" ? cx - R - 3 : cx + R + 4 + col * 15, y = m.lado === "izq" ? cy : cy + (i % 3 - (Math.min(3, total - col * 3) - 1) / 2) * 15;
     el("circle", {cx:x, cy:y, r:7.6, fill:m.fill, stroke:"#0b0d10", "stroke-width":1.3}, capa);
     if (m.d) el("path", {d:m.d, fill:m.color, transform:`translate(${(x - 5).toFixed(1)} ${(y - 5).toFixed(1)}) scale(.417)`}, capa);
-    if (m.texto) el("text", {x, y:y + 4, "text-anchor":"middle", fill:m.color, "font-family":"'Big Shoulders',sans-serif", "font-size":11, "font-weight":800}, capa).textContent = m.texto;
+    if (m.texto) el("text", {x, y:y + 4, transform:"rotate(0)", "text-anchor":"middle", fill:m.color, "font-family":"'Big Shoulders',sans-serif", "font-size":11, "font-weight":800}, capa).textContent = m.texto;
     capa.lastChild.appendChild(document.createElementNS(NS, "title")).textContent = m.titulo;
   }
 }
@@ -392,6 +393,7 @@ function renderOps() {
       if (!seg) el("path", {d:`M${px(m.x) - 9} ${px(m.y)}h18M${px(m.x)} ${px(m.y) - 9}v18`, ...o}, gOps);
     }
     if (m.tipo === "lluvia") dibujarLluvia({el, g: gOps, px}, m);   // Lluvia de neutrones (Aguijones Alados Véspid)
+    if (m.tipo === "manifestacion") dibujarManifestacion({el, g: gOps, px, derecho}, m);   // Legión de los Condenados
     if (m.tipo === "nodo") {   // Nodo de obeliscos: aro del color del bando y un obelisco verde encima
       const cx = px(m.x), cy = px(m.y), r = px(m.r);
       el("circle", {cx, cy, r, fill:"#0a1418", stroke:m.equipo === 0 || m.equipo === 1 ? TEAMCOL[m.equipo] : t.color, "stroke-width":2.5, "pointer-events":"none"}, gOps);

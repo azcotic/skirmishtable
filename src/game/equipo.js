@@ -36,6 +36,7 @@ const FACCION = {
   '3352896702': [{ id: 'cepoMandragora' }, { id: 'glifoSombrio' }, { id: 'gemaAlma' }, { id: 'dardosHueso' }],   // Mandrágoras
   '3499872484': [{ id: 'cromatoesporas' }, { id: 'sentidosAgudizados' }, { id: 'sangreAcida' }, { id: 'carneMetamorfica' }],   // Mántifex
   '2272196183': [{ id: 'sellos' }, { id: 'relicarios' }, { id: 'escudos' }, { id: 'auspex' }],                              // Ángeles de la Muerte
+  'legion.condenados': [{ id: 'proyectilesAparicion' }, { id: 'lectorTarot' }, { id: 'sellosExecracion' }, { id: 'llamasFantasmales' }],   // Legión de los Condenados
 };
 
 export const equipoDeFaccion = comando => (comando && FACCION[comando.id]) || [];

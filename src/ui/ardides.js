@@ -503,7 +503,7 @@ export function aplicarSellos(op, dice, hit, rules) {
   if (fallos.length < 2) return false;
   dice[fallos[0]] = hit; dice.splice(fallos[1], 1);
   tray.sellos = tray.sellos || [null, null]; tray.sellos[op.team] = tray.tp;
-  registro(otro || T.ardidesAM.sellos(op.name));
+  registro(otro || T.ardidesAM.sellos(op.name), !!otro, !!otro);
   return true;
 }
 // Escudos decorativos (una vez por PI): tras tirar el rival sus dados en un combate de un Ángel, sin

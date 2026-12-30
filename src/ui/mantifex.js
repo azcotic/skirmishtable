@@ -65,7 +65,7 @@ reaccionaOculto.push(esMX);
 ordenAlReaccionar.push(esMX);
 
 /* =========================================== bajo tierra y Excavar =========================================== */
-vetoAccion.push(op => op.bajoTierra ? 'bajoTierra' : null);
+vetoAccion.push(op => op.bajoTierra ? (op.reserva ? 'reserva' : 'bajoTierra') : null);   // reserva: Legión de los Condenados
 reduceMove.push(op => op && op.excavo === 1 ? 2 : 0);
 const hizoMision = op => (op.used || []).some(u => u.startsWith('unica:mision'));
 const hizo = (op, id) => (op.used || []).includes('unica:' + id);
@@ -74,6 +74,7 @@ paExtraUnica.push((op, id) => {
   return UNICAS[id].mision && id !== 'misionDejar' && M.crestaCerca(op) ? 1 : 0;       // Cresta neurodepredadora
 });
 vetoUnica.push((op, id) => {
+  if (op.reserva) return 'reserva';
   if (op.bajoTierra && id !== 'excavar' && id !== 'embestidaToxica') return 'bajoTierra';
   if (UNICAS[id].mision && esMX(op) && op.reaccion && hizo(op, 'excavar')) return 'reaccionExcavo';
   if (!UNICAS[id].mantifex) return null;
@@ -470,12 +471,12 @@ export function vigilarMX() {
 export const prepararMX = () => { for (const k of ['emboscadaTP', 'enlaceTP']) tray[k] = [null, null]; tray.sentidosMX = [false, false]; tray.emboscada = null; tray.emboscadaDebe = null; };
 // Fin de la batalla: los que siguen bajo tierra quedan incapacitados
 export function finBatallaMX() {
-  for (const o of OPS) if (o.alive && o.bajoTierra) { o.alive = false; o.wounds = 0; o.incapacitadoPor = o.id; o.finalOfrecido = true; h.registro(N().logSepultado(o.name), true); }
+  for (const o of OPS) if (o.alive && o.bajoTierra && !o.reserva) { o.alive = false; o.wounds = 0; o.incapacitadoPor = o.id; o.finalOfrecido = true; h.registro(N().logSepultado(o.name), true); }
 }
 // Repetir también con Equilibrada después de Incesante (Muerte desde abajo da las dos)
 export const equilibradaDespues = (op, regla, w) => esMX(op) && regla === 'Ceaseless' && w.rules.includes('Balanced');
 
 /* =========================================== lo que se ve =========================================== */
-export const etiquetasMX = op => [op.bajoTierra ? `<span class="tag">${N().tagBajo}</span>` : '', esMX(op) && enTunel(op) ? `<span class="tag">${N().enTunel}</span>` : '',
+export const etiquetasMX = op => [op.bajoTierra && !op.reserva ? `<span class="tag">${N().tagBajo}</span>` : '', esMX(op) && enTunel(op) ? `<span class="tag">${N().enTunel}</span>` : '',
   op.saco ? `<span class="tag">${T.unicas.sacoDorsal.nombre}</span>` : '', op.evasion ? `<span class="tag">${A.evasion}</span>` : '',
   op.venenoMX === 0 || op.venenoMX === 1 ? `<span class="tag warn">${N().tagVeneno}</span>` : ''].filter(Boolean).map(t => ' ' + t).join('');

@@ -11,7 +11,7 @@ import { TEAMNAME, WPN } from '../config.js';
 import { OPS } from '../engine/world.js';
 import { state } from '../state.js';
 import { decidirActivacion, decidirActivacionPoco } from '../ai/facil.js';
-import { doFight, doShoot, endActivation, refreshSight, snapshot, tray, ventanaArdides } from './panels.js';
+import { cierreActivacion, doFight, doShoot, endActivation, refreshSight, snapshot, tray, ventanaArdides } from './panels.js';
 import { puedeUnica } from '../game/unicas.js';
 import { accionesDe, contextoIA, hacerAccionMision } from './misionjuego.js';
 import { vocogritoBloquea } from '../game/nemesis.js';
@@ -21,6 +21,9 @@ import { darPasoIA, pasoIA } from './mandragoras-mapa.js';
 import { esMX } from '../game/mantifex.js';
 import { esperarEmboscada } from './mantifex.js';
 import { TEXTOS_PLAN, pasoMXIA, reaccionMXIA, rematarMXIA } from './mantifex-ia.js';
+import { TEXTOS_LC, pasoLCIA, rematarLCIA } from './legion-ia.js';
+import { esperarLlamas } from './legion.js';
+import { claveLC, esLC } from '../game/legion.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
 import { online } from '../net/sync.js';
 import { moverA } from './input.js';
@@ -54,7 +57,7 @@ export function explicar(plan) {
     case "cubrirse": t = P.cubrirse(op) + (r.meta && !r.meta.motivo ? P.hacia : ""); break;
     case "avanzar": t = P.avanzar(op); break;
     case "pasoSombrio": t = P.pasoSombrio(op); break;
-    default: t = TEXTOS_PLAN.includes(plan.tipo) ? P[plan.tipo](op, b) : P.esperar(op);   // Mántifex bajo tierra
+    default: t = TEXTOS_PLAN.includes(plan.tipo) || TEXTOS_LC.includes(plan.tipo) ? P[plan.tipo](op, b) : P.esperar(op);   // Mántifex bajo tierra
   }
   const fin = plan.pasos.filter(p => p.x !== undefined).pop(), z0 = plan.op.z || 0;
   if (fin && (fin.z || 0) > z0) t += P.sube(fin.z);
@@ -155,6 +158,7 @@ export async function jugarTurnoIA() {
       await esperar(control.pausa / 2);
       let mejor = null;
       for (const o of reaccionables(bando)) {
+        if (esLC(o) && o.order === "conceal" && claveLC(o) !== "sargento") continue;      // oculto puede reaccionar, pero no disparar
         const d = mejorDisparo(o, o.x, o.y);
         if (d && d.puntos >= 3 && (!mejor || d.puntos > mejor.d.puntos)) mejor = { o, d };
       }
@@ -162,14 +166,14 @@ export async function jugarTurnoIA() {
       if (!mejor) { if (!(await reaccionMXIA(reaccionables(bando), iniciarReaccion, atacarMX))) pasar(bando); return; }   // Mántifex: salir y combatir
       iniciarReaccion(mejor.o);
       mejor.o.weapon = mejor.d.arma;
-      if (esMX(mejor.o)) mejor.o.order = "engage";   // Instintos de depredador: puede cambiarla al reaccionar
+      if (esMX(mejor.o) || claveLC(mejor.o) === "sargento") mejor.o.order = "engage";   // Instintos de depredador: puede cambiarla al reaccionar
       mostrado = mejor.o;                    // iniciarReaccion ya lo eligió
       mostrar(mejor.o, mejor.d.blanco); renderAll();
       hint(T.ia.activa(nombre(mejor.o), T.reaccion.iaDispara(nombre(mejor.d.blanco))));
       await esperar(control.pausa);
       await atacarCon(mejor.o, mejor.d.blanco, doShoot);
       await esperar(control.pausa / 3);
-      if (mejor.o.alive && mejor.o.ready) endActivation(mejor.o);
+      if (mejor.o.alive && mejor.o.ready) { endActivation(mejor.o); await cierreActivacion(); }
       return;
     }
     hint(T.ia.pensando);
@@ -205,7 +209,7 @@ export async function jugarTurnoIA() {
     const mov = plan.pasos.find(p => p.x !== undefined);
     if (mov) flashOp2D({ ...op, x: mov.x, y: mov.y });
     await esperar(control.pausa);
-    if (op.order !== plan.orden) {           // la orden se elige al activarse
+    if (op.order !== plan.orden && !op.reserva) {           // la orden se elige al activarse
       snapshot(); op.order = plan.orden;
       logLine(T.orden.log(op.name, op.order));
       renderAll();
@@ -213,7 +217,7 @@ export async function jugarTurnoIA() {
     }
     for (const paso of plan.pasos) {
       if (!op.alive) break;
-      if (await pasoMXIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica
+      if (await pasoMXIA(op, paso) || await pasoLCIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica. Legión de los Condenados: materializarse
         await asentado(); await esperar(control.pausa / 2);
       } else if (paso.accion === "pasoSombrio") {
         const ficha = mirando();
@@ -226,7 +230,7 @@ export async function jugarTurnoIA() {
         const ok = moverA(op, paso.x, paso.y, paso.accion, paso.capa || 0);
         if (ok && !ficha) seguir(op);           // con zoom, el mapa lo acompaña
         volverA(ficha);
-        await asentado();
+        await asentado(); await esperarLlamas();      // Llamas fantasmales (Legión de los Condenados)
         if (await esperarEmboscada()) {        // la Guadaña trémula lo interrumpió: ya terminó, y él sigue si puede
           control.jugando = true; await asentado();
           if (!sigo()) return;
@@ -245,6 +249,8 @@ export async function jugarTurnoIA() {
       }
     }
     await rematarMXIA(op, async (o, e) => { mostrar(o, e); renderAll(); await atacarCon(o, e, doFight); });   // Mántifex: segundo Combatir y volver bajo tierra
+    const ataca = f => async (o, e) => { mostrar(o, e); renderAll(); await atacarCon(o, e, f); };
+    await rematarLCIA(op, ataca(doFight), ataca(doShoot));      // Legión de los Condenados: segundo Disparar o Combatir
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda
     // mientras le queden PA (heurística sencilla: siempre valen la pena; nunca deja lo que lleva)
     for (let n = 0; n < 3 && op.alive && op.ready; n++) {
@@ -255,7 +261,7 @@ export async function jugarTurnoIA() {
       if (!(await hacerAccionMision(op, accion))) break;
       renderAll(); await esperar(control.pausa / 2);
     }
-    if (op.alive && op.ready) endActivation(op);
+    if (op.alive && op.ready) { endActivation(op); await cierreActivacion(); }
   } catch (e) {                // un error en su jugada: se avisa y se detiene (el botón "Jugar su turno" lo reintenta)
     console.error("IA:", e);
     logLine(T.ia.fallo(String((e && e.message) || e)));

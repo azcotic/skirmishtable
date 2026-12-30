@@ -98,7 +98,7 @@ export function renderAgenteSel() {
   const orden = !porPoner && RULES.orders && (op.order === "engage" || op.order === "conceal")
     ? `<span class="as-orden ${op.order}" title="${esc(T.ordenColor[op.order])}" aria-label="${esc(T.ordenColor[op.order])}">${op.order === "engage" ? ICONO.trabarse : ICONO.ocultarse}</span>` : "";
   const estados = [isInjured(op) ? `<em class="lesion">${esc(T.acciones.fichaHud.lesionado)}</em>` : "", !op.ready && !porPoner ? `<em class="usado">${esc(T.acciones.fichaHud.activado)}</em>` : ""].join("");
-  const bajo = !porPoner && op.bajoTierra ? `<em class="usado">${esc(T.mantifex.tagBajo)}</em>` : !porPoner && (op.venenoMX === 0 || op.venenoMX === 1) ? `<em class="lesion">${esc(T.mantifex.tagVeneno)}</em>` : "";   // Mántifex
+  const bajo = !porPoner && op.bajoTierra ? `<em class="usado">${esc(op.reserva ? T.legion.estado.reserva[0] : T.mantifex.tagBajo)}</em>` : !porPoner && (op.venenoMX === 0 || op.venenoMX === 1) ? `<em class="lesion">${esc(T.mantifex.tagVeneno)}</em>` : "";   // Mántifex
   const frag = !porPoner && op.fragmentos ? `<em class="lesion" title="${esc(T.vespid.tagFragmentos(op.fragmentos))}">✦${op.fragmentos}</em>` : "";   // Fragmento de neutrones
   tips = {};
   const todos = iconos(op, perfil), MAX = maxIconos() + (todos.length && todos[0].cls === "enuso" ? 1 : 0), ics = todos.length > MAX ? todos.slice(0, MAX - 1) : todos, resto = todos.length - ics.length;
@@ -113,7 +113,7 @@ export function renderAgenteSel() {
       `<div class="as-f1 verficha" title="${esc(A.verFicha(op.name))}"><b class="as-nom">${esc(op.name)}</b>${perfil.lider ? `<span class="as-lider">${esc(T.fichaDatos.lider)}</span>` : ""}${orden}${op.z && !porPoner ? `<span class="as-alt" title="${esc(T.mover.destino.arriba)}">▲ ${pulg(op.z)}</span>` : ""}${estados}${frag}${bajo}</div>` +
       `<div class="as-f2">` + (porPoner ? `<span class="as-poner">${esc(T.despliegue.arrastra)}</span>` : `<span class="as-pa verficha${op.ready ? "" : " usado"}" title="${esc(T.acciones.paTitulo(libres, op.apl))}" aria-label="${esc(T.acciones.paTitulo(libres, op.apl))}">${pipsPA(libres, total)}</span>` +
         `<span class="as-h verficha" aria-label="${esc(A.heridasAria(op.wounds, op.maxW))}"><span class="as-barra"><i class="${tramo(pct)}" style="width:${pct}%"></i></span><b>${op.wounds}/${op.maxW}</b></span>`) +
-        (ics.length ? `<span class="as-ics">${ics.map(c => `<button class="as-ic ${c.cls}${c.dibujo ? " con-sprite" : ""}" data-tip="${esc(c.k)}" aria-label="${esc(c.titulo)}">${c.dibujo || `${c.ico}<i class="as-ini" aria-hidden="true">${esc(iniciales(c.titulo))}</i>`}</button>`).join("")}` +
+        (ics.length ? `<span class="as-ics">${ics.map(c => `<button class="as-ic ${c.cls}${c.dibujo ? " con-sprite" : ""}" data-tip="${esc(c.k)}" aria-label="${esc(c.titulo)}">${c.dibujo || `${c.ico}<i class="as-ini" aria-hidden="true">${esc(c.ini ?? iniciales(c.titulo))}</i>`}</button>`).join("")}` +
           (resto ? `<button class="as-ic mas verficha" aria-label="${esc(A.masIconos(resto))}" title="${esc(A.masIconos(resto))}">+${resto}</button>` : "") + `</span>` : "") + `</div>` +
       `<div class="as-f3"><span class="as-st" title="${esc(G.movimiento.es)}">${ICONO.statMov}<b>${pulg(RULES.moves.primary.allow(op))}</b></span>` +
         `<span class="as-st" title="${esc(G.salvacion.es)}">${ICONO.statSalv}<b>${esMD(op) && !porPoner ? effSave(op) : op.save}+</b></span>${porPoner ? `<span class="as-st" title="${esc(G.heridas.es)}">${ICONO.statVida}<b>${op.maxW}</b></span>` : ""}${arma}` +

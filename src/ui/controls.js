@@ -31,6 +31,7 @@ import { mayControl, mayPlay, maySetUp, pump, requestUndo } from '../net/sync.js
 import { restartRecording } from '../net/replayer.js';
 import { equipoNuevoPI, finUltimoDeber } from './ardides.js';
 import { finBatallaMX } from './mantifex.js';
+import { reservarSobrantes } from '../game/legion.js';
 import { pedirFin } from './finpunto.js';
 import { misionNuevoPI, puntuarFinDePI } from './ops.js';
 import { avisoFinPI, revelarSiFalta } from './misiones.js';
@@ -49,7 +50,7 @@ export function loadMap(keyOrMap, { desplegar = true } = {}) {
   syncBases();                    // the new roster stands on its miniatures' bases
   // cómo empieza la partida (opción "Despliegue" en ⚙; ?deploy=zones|auto|scatter en la dirección)
   const modo = modoDespliegue();
-  if (modo === "azar") scatterRoster();
+  if (modo === "azar") { scatterRoster(); reservarSobrantes(); }      // Legión de los Condenados: solo dos empiezan en la mesa
   else if (modo === "turnos" || modo === "auto") prepararDespliegue();
   reiniciarVista();               // mapa completo, en vertical u horizontal según la pantalla (vista2d.js)
   state.sel = null; state.target = null; state.lastShot = null; state.drag = null;

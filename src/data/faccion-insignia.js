@@ -19,6 +19,7 @@ export const FACCION_INSIGNIA = {
   "3356062570": "Vespid Strain Leader",      // Aguijones Alados Véspid
   "3352896702": "Nightfiend",                // Mandrágoras
   "3499872484": "Ravener Prime",             // Mántifex
+  "legion.condenados": "Sargento de la Legión",   // Legión de los Condenados
 };
 /**
  * Giro extra (grados) sobre el frente que se adivina solo (frenteAuto, por dónde pesan mochila y capa) cuando la
