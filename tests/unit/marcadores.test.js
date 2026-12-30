@@ -18,7 +18,7 @@ const obj = (x = 10, y = 6) => nuevoMarcador('objetivo', x, y);
 
 describe('catalogo y creacion', () => {
   it('declara todos los tipos con su clave i18n', () => {
-    expect(NOMBRES_TIPO).toHaveLength(22);   // + tunel (Mántifex), lluvia (Aguijones Alados Véspid), portalSombrio y tinieblas (Mandrágoras), brecha (Orkomandos), tormenta y minaDisrupcion (Exploradores Lobo), nodo (Círculo Canóptico), flujo (Aquelarre)
+    expect(NOMBRES_TIPO).toHaveLength(23);   // + quemar (Peña de Noblez), tunel (Mántifex), lluvia (Aguijones Alados Véspid), portalSombrio y tinieblas (Mandrágoras), brecha (Orkomandos), tormenta y minaDisrupcion (Exploradores Lobo), nodo (Círculo Canóptico), flujo (Aquelarre)
     for (const k of NOMBRES_TIPO) expect(TIPOS[k].i18n).toBe('marcadores.' + k);
   });
   it('crea, redondea y rechaza tipos o coordenadas invalidos', () => {
