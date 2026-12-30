@@ -884,9 +884,9 @@ export function doFight(opts = {}) {
     if (pelea) { registrarAtaque({ ...datos, conEscena: true }); pelea.final(datos); }
     const escena = !!pelea || escenaCombate(datos);
     logLine(line + fairNote(n), true, !escena);
-    rolled(n, done);
-    if (!b.alive) alIncapacitar(a, b);
+    if (!b.alive) alIncapacitar(a, b);      // antes de rolled: su revisión ofrece ya los ardides de «al incapacitar»
     if (!a.alive) alIncapacitar(b, a);
+    rolled(n, done);
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga) y Predisposición homicida (Garra Némesis)
     const hieren = k => (r.pasos || []).filter(q => q.quien === k && q.tipo === "golpe" && q.dmg > 0).length;
     await festinMD(a, b, hieren(0), lpas[1]); await festinMD(b, a, hieren(1), lpas[0]);   // Festín de almas (Mandrágoras)
