@@ -31,7 +31,7 @@ No tocamos `src/engine/` salvo que la interfaz lo exija.
 - **Solo Kill Team.** Los rulesets Infinity y Ashfall no se muestran.
 - **Dos vistas:** 3D con modelos de Steam y 2D con fichas circulares con la imagen de cada miniatura
   (estilo VTT). Las imágenes se generan en el navegador desde el modelo 3D (ver §3b del plan).
-- **Comandos:** hay quince jugables (`src/data/teams/index.js`). Para añadir otro o revisar una regla, seguir la skill
+- **Comandos:** hay dieciséis jugables (`src/data/teams/index.js`). Para añadir otro o revisar una regla, seguir la skill
   `.claude/skills/comando-nuevo/SKILL.md`: dice de dónde bajar los PDF oficiales de GW en español y qué archivos tocar.
   Todo comando nuevo declara y verifica sus reglas de despliegue Automático (`REGLAS_DESPLIEGUE` en `src/game/despliegue-auto.js`; paso 8 de la skill).
 - **Colocar en el mapa se confirma:** todo lo que ponga o mueva algo en la mesa usa Colocar / Volver

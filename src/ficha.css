@@ -322,6 +322,7 @@ body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
 }
 
 .ec-eti small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; font: 600 14px/1.1 "Big Shoulders", sans-serif; letter-spacing: 0; text-transform: none; color: #cfc4aa; }
+.ec-eti { max-width: 100%; min-width: 0; } .ec-eti small { white-space: normal; overflow-wrap: anywhere; }      /* «Segador gauss doble (concentrado)» se salía por la derecha y descuadraba la pantalla en teléfonos de 360 px */
 .ec-motivo { margin: 0; text-align: center; font: 500 15px/1.25 "Big Shoulders", sans-serif; color: #cfc4aa; }
 
 /* confirmar un movimiento con el dedo (destino.js): qué pasa, arriba o suelo, cancelar y mover; mide lo mismo que la barra para que el mapa no se mueva */
