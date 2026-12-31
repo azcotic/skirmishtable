@@ -84,11 +84,10 @@ import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
 import { nombreMapa, orientacionDe, pantallaModoMapa, prefRecordada, prefValida, recordarPref, sortearMapa, textoPref } from './modomapa.js';
-import { cargarRetrato, facciones, pantallaFaccion, precargarVecinas } from './facciones.js';
+import { abrirEstandarte, cargarRetrato, facciones, figurasGuardadas, filtrar, pantallaFaccion, precargarVecinas, verTodos } from './facciones.js';
 import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
 import * as FM from '../game/formacion.js';
 import { guardarEquipo } from '../game/equiposGuardados.js';
-import { acompanar, montarRuleta, pasoCorto } from './ruleta.js';
 import { RAPIDA, guardarUltima, leerUltima, pantallaPortada } from './portada.js';
 import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './aprender.js';
 
@@ -214,7 +213,7 @@ function renderNuevo(el) {
   const i = ORDEN_NUEVO.indexOf(paso.replace(/^taviso/, "tformacion"));
   const puntos = i < 0 || eleccion.modo === "pve" ? "" : ORDEN_NUEVO.map((_, k) => `<i class="${k < i ? "hecho" : k === i ? "ahora" : ""}"></i>`).join("");
   // al repintar se conserva el desplazamiento de las zonas con scroll (panel del agente, listas de equipo y reglas)
-  const ZONAS = [".fm2-panel-cont", ".fm2-lista", ".fm2-cuadricula", ".fm2-det", ".fc-lista", ".fm2-hoja"];
+  const ZONAS = [".fm2-panel-cont", ".fm2-lista", ".fm2-cuadricula", ".fm2-det", ".fc-lista", ".fm2-hoja", ".est-lista"];
   const scr = ZONAS.map(z => { const e = el.querySelector(z); return e ? [e.scrollTop, e.dataset.scr] : [0]; });
   el.classList.add("inicio-nuevo");
   el.innerHTML = `<div class="tel" data-paso="${paso}">
@@ -224,33 +223,16 @@ function renderNuevo(el) {
   ZONAS.forEach((z, k) => { const e = el.querySelector(z); if (e && scr[k][0] && scr[k][1] === e.dataset.scr) e.scrollTop = scr[k][0]; });   // con otro agente elegido, desde arriba
   if (/^tfaccion/.test(paso)) {
     const t = tfac[+paso.slice(-1)], lista = facciones();
-    cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx);
-    montarRuleta(el.querySelector(".fc-minis"), t.idx, k => pasarFaccion(t, t.idx + pasoCorto(t.idx, k, lista.length)));
-    // la tarjeta nueva ya llegó al centro con la pista (pasarFaccion): solo crece
-    const centro = entradaFac && el.querySelector(".fc-tarjeta.centro");
-    if (centro) centro.classList.add("fc-asienta");
-    entradaFac = 0;
+    if (!t.reglas) { cargarRetrato(lista[t.idx]); precargarVecinas(lista, t.idx); figurasGuardadas(); abrirEstandarte(el, t.idx, { mover: false }); }
   }
 }
-// Cambio de comando en el carrusel (flechas, vecinas, tira o deslizar): d = +1 siguiente, -1 anterior. Entra animado y,
-// en teléfonos que lo admiten, con una vibración muy corta.
-let entradaFac = 0;
-let pasando = 0;
-function pasarFaccion(t, idx) {
-  const n = facciones().length, nuevo = (idx % n + n) % n;
-  if (nuevo === t.idx) return render();
-  const d = pasoCorto(t.idx, nuevo, n) > 0 ? 1 : -1, turno = ++pasando;
-  t.idx = nuevo; entradaFac = d;
+// Abre otro estandarte en la lista de comandos, sin rehacer la pantalla
+function pasarFaccion(t, k) {
+  t.idx = k;
   try { if (navigator.vibrate) navigator.vibrate(8); } catch { /* sin vibración */ }
-  // la pista termina de deslizarse hasta la vecina y entonces se pinta la nueva en el centro
-  const el = pantalla(), pista = el && el.querySelector(".fc-pista"), centro = pista && pista.querySelector(".centro"), vecina = pista && pista.querySelector(d > 0 ? ".der" : ".izq");
-  if (!centro || !vecina || matchMedia("(prefers-reduced-motion: reduce)").matches) return render();
-  const cx = e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
-  pista.style.transition = "transform .17s cubic-bezier(.3, .7, .4, 1)";
-  pista.style.transform = `translateX(${cx(centro) - cx(vecina)}px)`;
-  setTimeout(() => { if (turno === pasando && /^tfaccion/.test(paso)) render(); }, 170);
+  abrirEstandarte(pantalla(), k); cargarRetrato(facciones()[k]); precargarVecinas(facciones(), k);
 }
-function aMision(n) { eleccion.modo = "pve"; eleccion.pve = n; eleccion.mapa = MISION[n].mapa; return ir("tfaccion0"); }
+function aMision(n) { verTodos(); eleccion.modo = "pve"; eleccion.pve = n; eleccion.mapa = MISION[n].mapa; return ir("tfaccion0"); }
 function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
   switch (paso) {
@@ -288,14 +270,12 @@ function accionNuevo(btn) {
       const t = tfac[s], lista = facciones();
       if (t.reglas) { if (a === "vista:formacion") t.reglas = null; else accionFormacion(a, t.reglas.b, t.reglas.ui, s, ctxPlan); return render(); }
       if (a === "fac-reglas") { t.reglas = { b: FM.borradorInicial(lista[t.idx]), ui: { ...nuevoEstadoUI(), vista: "reglas" } }; return render(); }
-      const mover = d => pasarFaccion(t, t.idx + d);
-      if (a === "fac-ant") return mover(-1);
-      if (a === "fac-sig") return mover(1);
+      if (a.startsWith("fac-filtro:")) { const k = filtrar(pantalla(), a.slice(11), t.idx); return pasarFaccion(t, k); }
       if (a.startsWith("faccion:")) return pasarFaccion(t, +a.slice(8));
       if (a.startsWith("miniatura:")) { cargarRetrato(a.slice(10), { forzar: true }); return; }
       if (a === "continuar") {
         const id = lista[t.idx];
-        eleccion.comando[s] = id;
+        eleccion.comando[s] = id;  verTodos();
         if (s === 1 && eleccion.modo === "ia") {   // la computadora lleva un equipo recomendado al azar
           borrador[1] = FM.recomendadoAlAzar(id);
           FM.aplicarAEleccion(borrador[1], eleccion, 1, borrador[1].nombre);
@@ -1113,6 +1093,7 @@ function prepararPersonalizar() {
   const u = leerUltima(), lista = facciones();
   Object.assign(eleccion, eleccionVacia());
   Object.assign(tmodo, { modo: (u && u.modo) || "ia", pref: prefRecordada(), sorteo: null });
+  verTodos();
   [0, 1].forEach(s => { const k = u ? lista.indexOf(u.comando[s]) : -1; tfac[s].idx = k >= 0 ? k : s; tfac[s].reglas = null; });
   borrador[0] = borrador[1] = null;
   uiForm[0] = nuevoEstadoUI(); uiForm[1] = nuevoEstadoUI();
@@ -1313,40 +1294,6 @@ export function wireInicio() {
     if (ev.target.id === "avnombre") avisoUI[s].nombre = ev.target.value;
     if (ev.target.id === "fmnombre") uiForm[s].nombreTmp = ev.target.value;
   });
-  // deslizar el carrusel de facciones: la pista sigue al dedo; al soltar pasa a la vecina o vuelve a su sitio.
-  // Solo arrastres horizontales (los verticales desplazan la información). Tras arrastrar no cuenta como toque.
-  let arr = null, trasArrastre = false;
-  const soltarPista = (pasa) => {
-    const a = arr; arr = null;
-    if (!a || !a.horiz) return;
-    trasArrastre = true; setTimeout(() => { trasArrastre = false; }, 80);
-    if (pasa) { const t = tfac[+paso.slice(-1)]; return pasarFaccion(t, t.idx + (a.dx < 0 ? 1 : -1)); }
-    a.pista.style.transition = "transform .2s ease-out"; a.pista.style.transform = ""; acompanar(tfac[+paso.slice(-1)].idx, 0);
-  };
-  el.addEventListener("pointerdown", ev => {
-    const pista = ev.isPrimary && /^tfaccion/.test(paso) && !tfac[+paso.slice(-1)].reglas && ev.target.closest(".fc-pista");
-    arr = pista ? { x0: ev.clientX, y0: ev.clientY, dx: 0, pista, horiz: null, id: ev.pointerId } : null;
-  });
-  el.addEventListener("pointermove", ev => {
-    if (!arr || ev.pointerId !== arr.id) return;
-    const dx = ev.clientX - arr.x0, dy = ev.clientY - arr.y0;
-    if (arr.horiz === null) {
-      if (Math.hypot(dx, dy) < 8) return;
-      arr.horiz = Math.abs(dx) > Math.abs(dy);
-      if (!arr.horiz) { arr = null; return; }
-      try { arr.pista.setPointerCapture(ev.pointerId); } catch { /* ya soltó */ }
-      const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
-    }
-    arr.dx = dx;
-    arr.pista.style.transition = "none"; arr.pista.style.transform = `translateX(${dx}px)`;
-    acompanar(tfac[+paso.slice(-1)].idx, Math.max(-1, Math.min(1, -dx / (arr.pista.clientWidth * .8))));
-  });
-  el.addEventListener("pointerup", ev => {
-    if (!arr || ev.pointerId !== arr.id) return;
-    soltarPista(Math.abs(arr.dx) > Math.min(60, arr.pista.clientWidth * .15));
-  });
-  el.addEventListener("pointercancel", () => soltarPista(false));
-  el.addEventListener("click", ev => { if (trasArrastre) { trasArrastre = false; ev.stopPropagation(); ev.preventDefault(); } }, true);
   // al volver de la herramienta de retratos (#/encuadres), se muestra de nuevo el inicio donde estaba
   window.addEventListener("hashchange", () => {
     if (volviendoDeHerramienta && !/^#\/?encuadres/.test(location.hash)) { volviendoDeHerramienta = false; el.hidden = false; }

@@ -29,4 +29,6 @@ export const FACCION_INSIGNIA = {
 export const GIRO_INSIGNIA = {
   "2591533422": 180,                          // Caballeros Grises: el Justicar salía de espaldas
   "3356062570": 270,                          // Aguijones Alados Véspid: el Himenóptero salía de espaldas
+  "3352896702": 270,                          // Mandrágoras: el Demonio Nocturno salía de lado
+  "3466172522": 45,                           // Marines de Plaga: el Campeón salía girado
 };

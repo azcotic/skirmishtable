@@ -912,11 +912,10 @@ export const T = {
   herramientas: { retratos: 'Retratos', retratosTitulo: 'Herramienta de encuadres de retratos', puertas: 'Puertas', puertasTitulo: 'Editor de puertas del mapa' },
   facciones: {
     titulo: 'Elige tu facción', tituloRival: 'Elige la facción rival',
-    anterior: 'Facción anterior', siguiente: 'Facción siguiente',
     elegir: 'Elegir esta facción', elegirRival: 'Elegir como rival', elegirCorto: 'Elegir', elegirRivalCorto: 'Elegir rival',
-    cargando: 'Cargando miniatura…',
     verMiniatura: mb => `Ver miniatura (≈${mb} MB)`,
-    dificultadEt: 'Dificultad', estiloEt: 'Estilo', agentesEt: 'Agentes',
+    dificultadEt: 'Dificultad', agentes: n => pl(n, 'agente', 'agentes'), reglas: 'Reglas',
+    filtrosEt: 'Forma de jugar', filtros: { todos: 'Todos', combate: 'Combate', disparo: 'Disparo', sigilo: 'Sigilo', aguante: 'Aguante' },
     dificultad: { baja: 'Baja', media: 'Media', alta: 'Alta' },
     // descripciones con nuestras palabras
     datos: {

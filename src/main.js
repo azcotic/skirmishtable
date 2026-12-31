@@ -14,6 +14,7 @@ import './formacion.css';          // formación, equipo y reglas del comando (s
 import './ficha.css';
 import './tutorial.css';              // «Aprender a jugar» y la portada
 import './jerarquia.css';
+import './estandartes.css';
 import './pve/campana.css';             // qué botón manda en cada pantalla: oro macizo = seguir; borde encendido = elegido
 import { vista } from './ui/vista.js';
 import './game/nemesis.js';   // reglas de la Garra Némesis (Ataviados de medianoche)

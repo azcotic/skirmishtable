@@ -1,14 +1,18 @@
 /**
- * Carrusel de facciones (teléfono, paso 3 del flujo, docs/SELECCION-EQUIPO.md §3): una tarjeta grande con el retrato
- * de la facción, su descripción y sus datos; flechas, puntos y deslizar para pasar a la siguiente. El retrato sale de
- * `retratoDeFaccion` (src/view3d/retratos.js: baja UN solo modelo y lo guarda como imagen en la caché del navegador).
- * Sin red, sin WebGL o con ahorro de datos, se muestran las iniciales de la facción sobre su color y, con ahorro de
- * datos, un botón "Ver miniatura (≈N MB)". Los textos (con nuestras palabras) están en T.facciones.
+ * Elegir comando: una lista de estandartes, uno por comando, con su color, su emblema y su figura. Tocar uno lo abre ahí mismo, con la
+ * descripción, sus reglas y el botón de elegir; arriba, pestañas por forma de jugar. La figura sale de `retratoDeFaccion`
+ * (src/view3d/retratos.js: baja UN solo modelo y lo guarda como imagen en la caché del navegador); mientras no está, el emblema del
+ * comando, que no hay que esperar. Los textos (con nuestras palabras) están en T.facciones.
  */
 import { T } from '../i18n/es.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { comandoPorId, seleccionesMax } from '../data/teams/index.js';
-import { logoDe, retratoCirculoDe } from '../data/battlekit.js';
+import { logoDe } from '../data/battlekit.js';
+import logoSL from '../assets/ui/logo-sl.webp';
+import logoCG from '../assets/ui/logo-cg.webp';
+import logoEL from '../assets/ui/logo-el.webp';
+import logoLC from '../assets/ui/logo-lc.webp';
+import logoNZ from '../assets/ui/logo-nz.webp';
 import { conexionLenta, modeloInsignia, retratoDeFaccion, retratoDeFaccionEnCache } from '../view3d/retratos.js';
 
 // Los comandos que se ofrecen (ids del catálogo de Steam), en este orden
@@ -29,7 +33,7 @@ export const retratoConocido = id => retratos.get(id);
 function pintarRetrato(id) {
   if (typeof document === 'undefined') return;
   const url = retratos.get(id), hay = !!url && url !== 'cargando';
-  for (const caja of document.querySelectorAll(`[data-retrato="${id}"]`)) {   // la tarjeta central y, si asoma, la vecina
+  for (const caja of document.querySelectorAll(`[data-retrato="${id}"]`)) {
     caja.classList.toggle('con-imagen', hay);
     caja.classList.toggle('cargando', url === 'cargando');
     const img = caja.querySelector('img');
@@ -66,48 +70,76 @@ export function precargarVecinas(lista, idx) {
 // Emblema de cada equipo: pixel art propio (src/assets/ui/emb-*.png, scripts/ui-pixelart.mjs), inspirado en su temática
 const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc', '3356062570': 'av', '3352896702': 'md', '3499872484': 'mx', 'legion.condenados': 'lc', 'pena.noblez': 'nz' };
 export const emblemaDe = id => EMBLEMA[id] || null;
-// Emblema de un equipo: su logo de battlekit (src/data/battlekit.js) si carga; si no, el de pixel art propio que hay debajo
-const emblema = (id, clase) => { const e = emblemaDe(id), logo = logoDe(id);
-  return `<span class="${clase}${e ? ` emb-${e}` : ''}" aria-hidden="true">${logo ? `<img class="fc-logo" alt="" src="${logo}" onload="this.parentNode.classList.add('con-logo')" onerror="this.remove()">` : ''}</span>`; };
+// Cómo juega cada comando, para las pestañas
+const TIPO = { '3352828814': ['sigilo'], '3348897103': ['disparo', 'aguante'], '2272196183': ['combate', 'disparo'], '3272457903': ['combate'], '3466172522': ['aguante'], '3348911404': ['combate', 'sigilo'], '3464059773': ['combate'],
+  '2591533422': ['disparo', 'aguante'], '3604255424': ['sigilo'], '3592724257': ['disparo', 'aguante'], '3356062570': ['disparo'], '3352896702': ['sigilo'], '3499872484': ['combate', 'sigilo'], 'legion.condenados': ['disparo', 'aguante'], 'pena.noblez': ['combate', 'aguante'] };
+export const FILTROS = ['todos', 'combate', 'disparo', 'sigilo', 'aguante'];
+let filtro = 'todos';
+const pasaFiltro = id => filtro === 'todos' || (TIPO[id] || []).includes(filtro);
+const DIBUJO = {      // siluetas propias, 24 × 24
+  todos: 'M12 2c5.5 0 9 3.6 9 8.4 0 2.700-1.200 4.600-3 5.800V20l-2 2h-2v-2.500h-1.200V22h-1.600v-2.500H10V22H8l-2-2v-3.800c-1.800-1.200-3-3.100-3-5.800C3 5.600 6.500 2 12 2zM8.200 9A2.300 2.300 0 1 0 8.200 13.600 2.300 2.300 0 1 0 8.200 9zM15.800 9a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 1 0 0-4.600zM12 13.500 10.700 16.500h2.600z',
+  combate: 'M3 2l3.500.500L17 13l2-2 1.500 1.500-2.800 2.800L22 19.600 19.600 22l-4.300-4.300-2.800 2.800L11 19l2-2L2.500 6.500zM21 2l-.500 4.500-6 6-2.500-2.500 5.500-7.500zM9 13l2.300 2.300L8.800 17.800l1.200 1.200-1.500 1.500-2.300-2.300L4.400 22 2 19.600l3.800-1.800-2.300-2.300L5 14l1.200 1.200z',
+  disparo: 'M11 1h2v3.100A8 8 0 0 1 19.900 11H23v2h-3.100A8 8 0 0 1 13 19.900V23h-2v-3.100A8 8 0 0 1 4.100 13H1v-2h3.100A8 8 0 0 1 11 4.100zM12 6.500A5.500 5.500 0 1 0 12 17.500 5.500 5.500 0 1 0 12 6.500zM12 9.700a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 1 1 0-4.600z',
+  sigilo: 'M12 1c4 1.600 7 5.600 7 10.500L22 23H2l3-11.500C5 6.600 8 2.600 12 1zM12 6c-2.600 1.300-4 3.600-4 6.500 0 2.400 1.600 4.500 4 5.500 2.400-1 4-3.100 4-5.500C16 9.600 14.600 7.300 12 6zM9.300 11.500l2.200 1.200-.300 1.300-1.900-.900zM14.700 11.500v1.600l-1.900.900-.300-1.300z',
+  aguante: 'M12 1l9 3v7.500c0 5.500-3.600 9.500-9 11.500-5.400-2-9-6-9-11.500V4zM10.700 6v4H7v2.600h3.700V18h2.600v-5.400H17V10h-3.700V6z',
+};
+// El emblema de cada comando: el oficial (battlekit) o, si no tiene, uno propio con el mismo trazo. Si el oficial no carga, el de pixel art
+const LOGO_PROPIO = { '3272457903': logoSL, '2591533422': logoCG, '3604255424': logoEL, 'legion.condenados': logoLC, 'pena.noblez': logoNZ };
+export const logoEquipo = id => logoDe(id) || LOGO_PROPIO[id] || null;
+const logo = id => { const u = logoEquipo(id), e = emblemaDe(id); return u ? `<img alt="" src="${u}"${e ? ` onerror="this.parentNode.classList.add('emb-${e}');this.remove()"` : ' onerror="this.remove()"'}>` : ''; };
 
-// Una tarjeta del carrusel: la central (completa) o una vecina (miniatura, emblema y nombre; tocarla la trae al centro)
-function tarjeta(id, papel, estado) {
+function estandarte(id, k, abierto, estado) {
   const F = T.facciones, c = comandoPorId(id), d = F.datos[id] || {}, nombre = c ? c.nombre : id;
-  const url = retratoConocido(id), conImg = typeof url === 'string' && url !== 'cargando';
-  const figura = `<div class="fc-escena"><div class="fc-fig fac-retrato${conImg ? ' con-imagen' : ''}${url === 'cargando' ? ' cargando' : ''}" data-retrato="${id}" style="--fac:${COLOR[id] || '#555'}">
-      <img alt=""${conImg ? ` src="${url}"` : ''}><span class="fac-iniciales" aria-hidden="true">${esc(iniciales(nombre))}</span><span class="fac-cargando">${F.cargando}</span></div>
-      <span class="fc-ped" aria-hidden="true"></span></div>`;
-  if (papel !== 'centro') {
-    return `<button class="fc-tarjeta fac-tarjeta ${papel} marco" data-a="${papel === 'izq' ? 'fac-ant' : 'fac-sig'}" aria-label="${esc(nombre)}">
-      ${emblema(id, 'fc-emb')}${figura}<span class="fc-nom">${esc(nombre)}</span></button>`;
-  }
-  const lenta = conexionLenta(), mb = Math.round(pesoRetratoMB(id) * 10) / 10;
-  return `<article class="fc-tarjeta fac-tarjeta centro marco" data-id="${id}">
-    ${figura}
-    <div class="fc-info">
-      <header class="fc-cab">${emblema(id, 'fc-emb')}<h3 class="fc-nombre">${esc(nombre)}</h3></header>
-      <p class="fc-desc">${esc(d.desc || '')}</p>
-      <div class="fc-datos">
-        <div class="fc-dato dif-${d.dificultad || 'media'}"><span>${F.dificultadEt}</span><b>${F.dificultad[d.dificultad || 'media']}</b></div>
-        <div class="fc-dato"><span>${F.estiloEt}</span><b>${esc(d.estilo || '')}</b></div>
-        <div class="fc-dato"><span>${F.agentesEt}</span><b>${c ? seleccionesMax(c) : ''}</b></div>
-      </div>
-      <button class="fm2-btn fac-mini" data-a="miniatura:${id}"${conImg || url === 'cargando' || !lenta ? ' hidden' : ''}>${F.verMiniatura(mb)}</button>
-      <div class="fc-acc"><button class="fm2-libro" data-a="fac-reglas" aria-label="${T.fm2.reglasComando}" title="${T.fm2.reglasComando}"><i class="ico ico-libro"></i></button>
-        <button class="tel-principal fc-elegir" data-a="continuar">${estado.lado === 0 ? F.elegirCorto : F.elegirRivalCorto}</button></div>
-    </div></article>`;
+  const url = retratoConocido(id), hay = typeof url === 'string' && url !== 'cargando';
+  return `<article class="est${abierto ? ' abierto' : ''}" data-k="${k}" data-id="${id}" style="--fac:${COLOR[id] || '#555'}"${pasaFiltro(id) ? '' : ' hidden'}>
+    <span class="est-emb" aria-hidden="true">${logo(id)}</span>
+    <span class="est-fig${hay ? ' con-imagen' : ''}${url === 'cargando' ? ' cargando' : ''}" data-retrato="${id}" aria-hidden="true"><img alt=""${hay ? ` src="${url}"` : ''}>
+      <span class="est-previa">${logo(id)}</span></span>
+    <button class="est-tapa" data-a="faccion:${k}" aria-expanded="${abierto}"><b>${esc(nombre)}</b><small>${esc(d.estilo || '')} · ${F.agentes(c ? seleccionesMax(c) : 0).replace(' ', '\u00a0')}</small></button>
+    <div class="est-mas"><p>${esc(d.desc || '')}</p><p class="est-dif dif-${d.dificultad || 'media'}">${F.dificultadEt}: <b>${F.dificultad[d.dificultad || 'media']}</b></p>
+      <button class="est-mini" data-a="miniatura:${id}"${hay || url === 'cargando' || !conexionLenta() ? ' hidden' : ''}>${F.verMiniatura(Math.round(pesoRetratoMB(id) * 10) / 10)}</button>
+      <div class="est-acc"><button class="pant-secundario" data-a="fac-reglas">${F.reglas}</button><button class="tel-principal" data-a="continuar">${estado.lado === 0 ? F.elegirCorto : F.elegirRivalCorto}</button></div></div>
+  </article>`;
 }
 
 // El cuerpo de la pantalla: { cuerpo, pie }. estado: { idx, lado } (lado: 0 = tuyo, 1 = rival)
-// Tres tarjetas: la del centro es la elegida (grande); a los lados asoman la anterior y la siguiente, más pequeñas.
 export function pantallaFaccion(estado) {
-  const lista = facciones(), n = lista.length, id = lista[estado.idx];
-  const ant = lista[(estado.idx - 1 + n) % n], sig = lista[(estado.idx + 1) % n];
-  // selector rápido: el retrato redondo de cada equipo (battlekit) o, si no hay, su emblema
-  const puntos = lista.map((x, k) => { const r = retratoCirculoDe(x);
-    return `<button class="fc-mini${k === estado.idx ? ' ahora' : ''}" data-a="faccion:${k}" aria-label="${esc((comandoPorId(x) || {}).nombre || x)}">${emblema(x, 'fc-emb')}${r ? `<img class="fc-mini-img" alt="" src="${r}" onerror="this.remove()">` : ''}${emblemaDe(x) || r ? '' : `<span class="fc-ini" style="background:${COLOR[x] || '#555'}">${esc(iniciales((comandoPorId(x) || {}).nombre || x))}</span>`}</button>`; }).join('');
-  const cuerpo = `<div class="fc eq${estado.lado}">
-    <div class="fc-pista">${tarjeta(ant, 'izq', estado)}${tarjeta(id, 'centro', estado)}${tarjeta(sig, 'der', estado)}</div>
-    <div class="fc-minis" role="tablist">${puntos}</div></div>`;
-  return { cuerpo, pie: '' };
+  const F = T.facciones, lista = facciones();
+  const pestana = f => `<button role="tab" data-a="fac-filtro:${f}" aria-selected="${f === filtro}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${DIBUJO[f]}"/></svg><span>${F.filtros[f]}</span></button>`;
+  return { cuerpo: `<div class="ests eq${estado.lado}"><div class="est-tabs" role="tablist" aria-label="${F.filtrosEt}">${FILTROS.map(pestana).join('')}</div>
+    <div class="est-lista">${lista.map((id, k) => estandarte(id, k, k === estado.idx, estado)).join('')}</div></div>`, pie: '' };
+}
+
+const suave = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+// Abre el estandarte k sin rehacer la pantalla (las figuras no parpadean) y lo deja entero a la vista
+export function abrirEstandarte(raiz, k, { mover = true } = {}) {
+  let este = null;
+  for (const e of raiz.querySelectorAll('.est')) {
+    const si = +e.dataset.k === k;
+    e.classList.toggle('abierto', si); e.querySelector('.est-tapa').setAttribute('aria-expanded', si);
+    if (si) este = e;
+  }
+  const lista = raiz.querySelector('.est-lista');
+  if (!este || !lista) return;
+  const a = este.offsetTop - lista.offsetTop, b = a + este.offsetHeight;
+  const alto = lista.clientHeight, top = a < lista.scrollTop + 8 || b - a > alto - 16 ? a - 8 : b > lista.scrollTop + alto - 8 ? b - alto + 8 : null;
+  if (top !== null) lista.scrollTo({ top: Math.max(0, top), behavior: mover ? suave() : 'auto' });
+}
+// Cambia la pestaña. Devuelve el comando que queda abierto: el mismo si sigue a la vista o el primero de la pestaña
+export function filtrar(raiz, f, idx) {
+  if (!FILTROS.includes(f)) return idx;
+  filtro = f;
+  for (const b of raiz.querySelectorAll('.est-tabs button')) b.setAttribute('aria-selected', b.dataset.a === 'fac-filtro:' + f);
+  for (const e of raiz.querySelectorAll('.est')) e.hidden = !pasaFiltro(e.dataset.id);
+  const lista = facciones();
+  return pasaFiltro(lista[idx]) ? idx : lista.findIndex(pasaFiltro);
+}
+export const verTodos = () => { filtro = 'todos'; };
+// Las figuras que este navegador ya guardó, sin bajar nada
+export async function figurasGuardadas() {
+  for (const id of facciones()) {
+    if (retratos.get(id) !== undefined || !modeloInsignia(id)) continue;
+    const u = await retratoDeFaccionEnCache(id).catch(() => null);
+    if (u && retratos.get(id) === undefined) { retratos.set(id, u); pintarRetrato(id); }
+  }
 }
