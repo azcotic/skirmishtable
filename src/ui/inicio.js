@@ -89,6 +89,7 @@ import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pan
 import * as FM from '../game/formacion.js';
 import { guardarEquipo } from '../game/equiposGuardados.js';
 import { acompanar, montarRuleta, pasoCorto } from './ruleta.js';
+import { precargarFigura, precargarMenu } from './precarga.js';
 import { RAPIDA, guardarUltima, leerUltima, pantallaPortada } from './portada.js';
 import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './aprender.js';
 
@@ -666,7 +667,10 @@ function render() {
   el.scrollTop = 0;
 }
 
-function ir(siguiente) { pila.push(paso); paso = siguiente; render(); }
+function ir(siguiente) {
+  pila.push(paso); paso = siguiente; render();
+  if (siguiente === "tmodo" || siguiente === "tcampana") precargarFigura(facciones()[tfac[0].idx]);   // la siguiente parada es el menú de equipos
+}
 function atras() {
   if (flujo && /^tformacion/.test(paso) && atrasFormacion(uiForm[+paso.slice(-1)])) return render();   // de Equipo o Reglas a la formación
   if (flujo && /^tfaccion/.test(paso) && tfac[+paso.slice(-1)].reglas) { tfac[+paso.slice(-1)].reglas = null; return render(); }
@@ -1150,6 +1154,7 @@ export function abrirInicio({ conservar = false } = {}) {
   if (flujo) prepararPersonalizar();
   el.hidden = false;
   render();
+  if (flujo) precargarMenu(facciones()[tfac[0].idx]);   // insignias, retratos y planos del menú de equipos, en ratos libres
 }
 // Las lecciones de «Aprender»: guion.js las presta al cargar (así no hay ciclo de módulos), y al salir de una vuelve al menú de lecciones.
 // hay: si se recuperó la partida que estaba en curso
