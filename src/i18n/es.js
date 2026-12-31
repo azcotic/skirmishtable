@@ -555,6 +555,7 @@ export const T = {
       concealed: id => `tiene orden de ocultarse 🕵️ y está a cubierto${id ? ` (${id})` : ''}`,
       horrores: () => 'Horrores ocultos: con orden de ocultarse y a cubierto no es blanco válido a más de 2″',
       escurridizo: id => `Ezkurridizo: tras cobertura${id ? ` (${id})` : ''} no es blanco válido a más de 2″`,
+      sigilo: () => 'Campos de sigilo: con orden de ocultarse nadie lo ve a más de 3″; acércate a 3″ o cárgalo',
       dron: () => 'Dron evasivo: con orden de ocultarse y a cubierto no es blanco válido a más de 2″',
       espectral: () => 'Ingenio espectral: con orden de ocultarse no es blanco válido a más de 6″',
       capa: id => `Capa de oscuridad: con orden de ocultarse y a cubierto${id ? ` (${id})` : ''} no es blanco válido`,
@@ -594,6 +595,7 @@ export const T = {
         soulstrike: `Rompealmas: salva con ${v} o menos`, mortaja: 'Mortaja de crepúsculo: una defensa guardada', oubliex: 'Oubliex: un golpe ignorado',
         emboscada: 'Emboscada', determinacion: 'Determinación temeraria', ezkondidoz: 'Ezkondidoz', fisiologia: 'Fisiología transhumana: una salvación pasa a crítica', indomitus: 'Indomitus', ocultos: 'Ocultos en la tormenta',
         colmillo: 'Colmillo en la brecha', estrellas: 'Lector de estrellas', sigilosos: 'Sigilosos: mejor cobertura', veloCeleste: 'Velo celeste', furiaAnimal: 'Furia animal: más daño', gong: 'Tañido de gong', portento: 'Portento: un golpe ignorado',
+        holo: 'Oleada holográfica: se descarta un éxito', filtros: 'Filtros solnegro: no se descarta un éxito por estar ofuscado',
         camuflado: 'Camuflado: la cobertura cuenta como crítica', agilidad: `Agilidad aérea: saca ${v} e ignora un dado normal`, agilidadNo: `Agilidad aérea: saca ${v}, no ignora nada`, sobrecarga: `Sobrecarga de neutrones: ${v} de daño más`,
         croma: 'Camuflaje de cromatoesporas: otra salvación guardada',
         nunka: 'Loz orkoz nunka pierden: la defensa copia la suerte del ataque', akorazado: 'Akorazado: solo los 6 son críticos', cabreadoAguanta: `Cabreado: ignora ${v} de daño`,
@@ -664,6 +666,7 @@ export const T = {
       concealed: 'NO ES BLANCO VÁLIDO', cover: 'VÁLIDO: A CUBIERTO', clear: 'BLANCO VÁLIDO',
     },
     aliadoCerca: (n, rango) => `el aliado ${n} está a ${pulg(rango)} o menos de él`,
+    sigilo: 'Campos de sigilo: oculto, nadie lo ve a más de 3″. Acércate a 3″ o cárgalo',
     sinLinea: 'no hay línea de visión despejada: el terreno la bloquea',
     ofuscado: (id, desdeTirador, desdeBlanco) => `${id ? `el terreno pesado ${id} cruza una línea de cobertura a más de ${pulg(desdeTirador)} del tirador y ${pulg(desdeBlanco)} del blanco` : 'una regla del agente (sombras, humo…) lo ofusca a esta distancia'} → se descarta un éxito y los críticos cuentan como normales`,
     tambienCubierto: (id, aventajado) => `además a cubierto tras ${id}${aventajado ? ' (orden de ocultarse, visto desde terreno aventajado)' : ''} → salvación por cobertura`,
@@ -853,6 +856,8 @@ export const T = {
     fuertezMandan: ["Loz fuertez mandan", "Cada Noble (los que no son Kanijoz) puede Combatir dos veces en su activación. Cuando tira dados de ataque o de defensa, o va a sufrir daño, puede pasar de ocultarse a trabarse y gana una ficha de Cabreado, si no tenía. Con orden de trabarse la puede gastar para ignorar 1D6 de un daño (no de un crítico) o para que un golpe haga 1D3 más. No puede ganarla y gastarla en la misma acción."],
     kanijoFurriel: ["Kanijo furriel", "Un Kanijo con orden de ocultarse y a cubierto no es blanco válido a más de 2″, ni con Buscadora ni desde arriba. Un Noble a 3″ o menos de un Kanijo que lo vea puede Disparar dos veces en su activación, y al menos una con un arma akribillador (las que llevan esa palabra en el nombre)."],
     instintosMX: ["Instintos de depredador", "Cada Mántifex puede Combatir dos veces en su activación. Puede reaccionar con cualquier orden, y antes cambiarla (o solo cambiarla). Al reaccionar, además de su acción, puede Excavar gratis si no hizo una acción de misión."],
+    kauyonXV: ["Kauyon", "Cuando uno de tus agentes dispara, sus armas ganan Certera según dónde esté el blanco: Certera 1 a 3″ o menos de tu mitad de la mesa, Certera 2 dentro de ella y Certera 3 a 3″ o menos de tu zona de descenso. Deja que se acerquen: cuanto más entran, más duele."],
+    camposSigiloXV: ["Campos de sigilo", "Con orden de ocultarse, tus agentes no son visibles para ningún enemigo a más de 3″, haya terreno o no: no les pueden disparar ni elegir con nada que pida verlos. A 3″ o menos todo es normal, y los pueden cargar desde lejos. Además, ocultos, Retroceder les cuesta 1 PA menos."],
     llegarLC: ["Llegar en momentos de necesidad", "Al desplegar solo van a la mesa el Sargento y otro agente; los demás esperan en reserva. En la fase de estrategia de los tres primeros puntos de inflexión colocas dos marcadores de Manifestación a 2″, 4″ y 6″ como mucho de tu zona de descenso. Cuando ya no te queda nadie apostado en la mesa, se activan los de la reserva: cada uno aparece junto a uno de tus marcadores (y con orden de trabarse) o dentro de tu zona, gasta 1 PA como si se reposicionara, retira un marcador y sigue con su activación. Llegan dos por punto de inflexión como mucho; los demás quedan usados hasta el siguiente."],
     piromortisLC: ["Piromortis", "Cada agente tiene un nivel igual al punto de inflexión, hasta 4; algunas reglas lo suben en 1, y no se suman entre ellas. Los efectos se acumulan. Nivel 2: su LPA es 3 y puede reaccionar con cualquier orden. Nivel 3: en su activación puede Disparar dos veces (una de ellas con pistola bólter o bólter) o Combatir dos veces, y sus armas suman 1 a los dos Daños. Nivel 4: al acabar cada activación o reacción en la que incapacitó a alguien, tira 1D3 por cada baja; si sale algún 1, se desmaterializa: cada enemigo que vea a 2″ o menos sufre 1D3 y él queda incapacitado. El número junto a cada ficha es su nivel."],
     comunion: ["Comunión", "En cada fase de estrategia pierdes los puntos de Comunión que te quedaran y ganas 1D3, y 1 más si tu Dron de vigilancia está en la mesa. Sin gastar, un Véspid solo puede disparar al enemigo más cercano a 8″ o menos (sin contar a los que ya pelean con otro Véspid tuyo), y al Cargar tiene que acabar junto al más cercano que alcance. Con 1 punto eliges a otro. Recoger un marcador o hacer una acción de misión cuesta 1 punto, y al disparar puedes gastar 1 para repetir un dado de ataque viendo la tirada. El Dron no se ve afectado. El botón dice siempre si la jugada cuesta un punto."],
@@ -930,6 +935,7 @@ export const T = {
       '2591533422': { desc: 'Comando casero: seis Caballeros Grises, psíquicos de élite con armas némesis y bólter de tormenta.', dificultad: 'media', estilo: 'Élite y psíquicos' },
       'pena.noblez': { desc: 'Cinco jefazos orkos enormes y malhumorados con tres Kanijoz que les llevan la munición: pegan dos veces y, cuanto más les pegas, más se cabrean.', dificultad: 'media', estilo: 'Choque y aguante' },
       '3499872484': { desc: 'Cinco depredadores tiránidos que cavan un túnel por la mesa, salen de golpe junto a su presa y vuelven a desaparecer.', dificultad: 'alta', estilo: 'Emboscada y combate' },
+      'xv26.sigilo': { desc: 'Cinco exoarmaduras T’au y dos drones que nadie ve a más de 3″ mientras se esconden: esperan a que te acerques y te acribillan.', dificultad: 'alta', estilo: 'Sigilo y disparo' },
       'legion.condenados': { desc: 'Marines espectrales que aparecen de la nada: empiezan dos, llegan más cada turno y arden con más fuerza hasta consumirse.', dificultad: 'alta', estilo: 'Refuerzos y fuego' },
       '3356062570': { desc: 'Guerreros alados del Imperio T’au: vuelan sobre el terreno y disparan neutrones, pero hay que guiarlos con puntos de Comunión.', dificultad: 'media', estilo: 'Vuelo y disparo' },
       '3592724257': { desc: 'Un Geomante necrón y sus constructos canópticos, potenciados por una red de nodos de obeliscos en la mesa.', dificultad: 'alta', estilo: 'Control de la mesa' },
@@ -1009,6 +1015,7 @@ export const T = {
       '3604255424': 'Lobos Espaciales de élite con un Lobo Fenrisiano: se refuerzan dentro de su Tormenta y disparan o combaten dos veces.',
       'pena.noblez': 'Cinco Noblez orkos y tres Kanijoz: combaten dos veces por activación y gastan sus fichas de Cabreado para aguantar golpes o pegar más fuerte.',
       '3499872484': 'Cinco tiránidos de élite: esperan bajo tierra, salen de su túnel junto al enemigo y combaten dos veces por activación.',
+      'xv26.sigilo': 'Cinco exoarmaduras T’au y dos drones: ocultos, nadie los ve a más de 3″. Aciertan más cuanto más se mete el rival en tu mitad.',
       'legion.condenados': 'Ocho Marines espectrales: dos empiezan en la mesa y los demás se materializan junto a tus marcadores. Cada punto de inflexión pegan más fuerte.',
       '3356062570': 'Once agentes alados del Imperio T’au: vuelan en cada movimiento y sus armas de neutrones atraviesan armaduras; atacan al más cercano salvo que gastes Comunión.',
       '3592724257': 'Un Geomante necrón con sus constructos canópticos: tres nodos de obeliscos en la mesa forman una matriz que los potencia.',
@@ -1091,7 +1098,7 @@ export const T = {
     punishing: () => 'Castigadora: un fallo pasa a éxito', rending: () => 'Desgarradora: un éxito pasa a crítico', severe: () => 'Severa: un éxito pasa a crítico',
     devastating: v => `Devastadora: ${v} de daño directo`, piercing: v => `Penetración: ${v} ${v === '1' ? 'dado menos' : 'dados menos'} de defensa`,
     saturate: () => 'Saturación: sin cobertura', hot: v => `Sobrecalentamiento: el tirador pierde ${v}`, obscured: () => 'Ofuscado: un éxito menos',
-    camuflado: () => 'Camuflado: cobertura crítica', agilidad: v => `Agilidad aérea (${v}): un golpe ignorado`, agilidadNo: v => `Agilidad aérea (${v}): sin efecto`, sobrecarga: v => `Sobrecarga: +${v} de daño`, croma: () => 'Cromatoesporas: otra salvación',
+    holo: () => 'Oleada holográfica: un éxito menos', filtros: () => 'Filtros solnegro: no pierde un éxito', camuflado: () => 'Camuflado: cobertura crítica', agilidad: v => `Agilidad aérea (${v}): un golpe ignorado`, agilidadNo: v => `Agilidad aérea (${v}): sin efecto`, sobrecarga: v => `Sobrecarga: +${v} de daño`, croma: () => 'Cromatoesporas: otra salvación',
     soulstrike: v => `Rompealmas: salva con ${v === '1' ? 'un 1' : `${v} o menos`}`, mortaja: () => 'Mortaja: una defensa guardada', oubliex: () => 'Oubliex: un golpe ignorado', pesadilla: () => 'Pesadilla inescapable: dado repetido',
     nunka: () => 'Loz orkoz nunka pierden: mejor defensa', akorazado: () => 'Akorazado: solo los 6 son críticos', cabreadoAguanta: v => `Cabreado: ignora ${v} de daño`,
     relanzo: { pesadilla: 'Pesadilla inescapable' },   // el nombre de la regla que da la repetición, si no es del arma
@@ -1292,6 +1299,15 @@ export const T = {
     'Golpe cavador': 'Cuando un Mántifex excava, justo antes de bajar o al salir: cada enemigo en su zona de control sufre 1D3+1. No en la fase de estrategia, ni con un Garravil que use Embestida tóxica en esa activación.',
     'Frenesí de muerte': 'Cuando un Mántifex tuyo queda incapacitado: cada enemigo en su zona de control sufre 1D3 (2D3 si es un Escupeveneno con el saco dorsal distendido).',
     'Emboscada subterránea': 'Un enemigo se movió más de 2″ y acabó a 2″ o menos de tu túnel. Tu Guadaña trémula puede interrumpirlo: se activa (o reacciona) ya y tiene que atacarlo. Si no lo ataca, vuelve a estar como estaba. Una vez por punto de inflexión.',
+    // Exoarmaduras XV26 Sigilo (src/ui/xv26.js)
+    'Cazadores pacientes': 'Cuando uno de tus agentes dispara o combate contra un enemigo ya usado, su arma tiene Equilibrada, y si es a distancia, también Saturación.',
+    'Vínculos de unidad': 'Cuando se activa una exoarmadura que otra ve a 6″ o menos, ignora los cambios a su LPA y elige qué ignora por estar lesionada en esa activación: el Movimiento o el Impactar. Los drones no.',
+    'Preparar emboscada': 'Colocas un marcador en tu mitad, a más de 2″ de los enemigos. Una vez, al disparar a un enemigo a 2″ o menos de él, tu arma tiene Buscadora: le das aunque esté oculto y a cubierto. Tus marcadores telemétricos también marcan ahí a quien vean. Se retira al usarlo o en el siguiente punto de inflexión.',
+    'Contramedidas de oleada holográfica': 'Cuando disparan a uno de tus agentes desde más de 6″, el atacante descarta un éxito (uno normal, si tiene). No se suma a estar ofuscado.',
+    'Retropropulsores vectorizados': 'Un enemigo acaba de cargar contra una de tus exoarmaduras: se aparta gratis hasta 3″ antes de que la golpee. Después, él puede moverse con lo que le sobrara de la carga. Los drones no.',
+    'Camuflaje fantasmal': 'Al terminar la activación de uno de tus agentes con orden de trabarse, pasa a ocultarse. Cada agente, una sola vez en la batalla.',
+    'Propulsores al máximo': 'En la activación o reacción de una exoarmadura: en su próximo movimiento, la subida o la bajada más larga no le cuesta pulgadas. Se usa con el botón «Propulsar» de la barra: el PM se gasta al confirmar el movimiento.',
+    'Protocolos de salvamento': 'Le van a disparar a una exoarmadura: un dron que ella vea a 3″ o menos recibe el disparo en su lugar, con la misma cobertura. No vale contra armas con Área o Ráfaga.',
     // Legión de los Condenados (src/ui/legion.js)
     'Proyectiles de condenación': 'Cuando uno de tus agentes dispara con una pistola bólter o un bólter, si su nivel de Piromortis es igual o mayor que el LPA del blanco, el arma tiene Letal 5+.',
     'Rencor ardiente': 'Ganas tantos puntos de Rencor como el punto de inflexión (4 como mucho). Cuando uno de tus agentes dispara o combate, si saca menos éxitos que su nivel de Piromortis, puedes gastar 1 punto para repetir uno de sus dados de ataque, antes que ninguna otra repetición. Los que sobren se pierden al acabar el punto de inflexión.',
@@ -1563,7 +1579,7 @@ export const T = {
     objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
     mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
     escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado', brecha: 'Brecha',
-    tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos', flujo: 'Flujo temporal', lluvia: 'Lluvia de neutrones', tunel: 'Marcador de Túnel', manifestacion: 'Marcador de Manifestación', quemar: 'Marcador de Quemar', portalSombrio: 'Portal sombrío', tinieblas: 'Tinieblas (humo de la Tejesombras)',
+    tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos', flujo: 'Flujo temporal', lluvia: 'Lluvia de neutrones', tunel: 'Marcador de Túnel', manifestacion: 'Marcador de Manifestación', emboscadaXV: 'Marcador de Emboscada', quemar: 'Marcador de Quemar', portalSombrio: 'Portal sombrío', tinieblas: 'Tinieblas (humo de la Tejesombras)',
   },
   granadas: {
     colocaHumo: 'Toca el mapa para colocar el humo: a 6″ o menos y donde este agente pueda verlo.',
@@ -1572,6 +1588,14 @@ export const T = {
     chequeo: (n, d, ok, min = 3) => `${n} (${min}+): ${d}${ok ? ' (aturdido: 1 LPA menos)' : ' (resiste)'}.`,
   },
   unicas: {
+    // Exoarmaduras XV26 Sigilo (src/ui/xv26.js). corto: lo que se lee al elegir al enemigo
+    telemetriaXV: { nombre: 'Marcador telemétrico concentrado', corto: '¿A quién marca?',
+      desc: 'Marca a un enemigo visible. Una vez en este punto de inflexión, cuando uno de los tuyos le dispare, puede mejorar 1 su Impactar en ese disparo (no con granadas).' },
+    interferirXV: { nombre: 'Interferir sistemas', corto: '¿A quién le quita 1 LPA?',
+      desc: 'Un enemigo visible resta 1 a su LPA hasta el final de su siguiente activación. Con orden de ocultarse cuesta 1 PA más.' },
+    fotonesXV: { nombre: 'Lanzador de granada de fotones', corto: '¿A quién ciega? Con 3+ pierde 2″ de Movimiento.',
+      desc: 'Tira 1D6 contra un enemigo visible: con 3 o más, pierde 2″ de Movimiento hasta el final de su siguiente activación.' },
+    packXV: { nombre: 'Pack de sensores multiespectro', desc: 'Sale solo cuando el rival va a activar a un enemigo a 8″ o menos.' },
     // Caballeros Grises (src/ui/caballeros.js): poderes colectivos (0 PA, 1 PPC) y acciones psíquicas (1 PPC además de sus PA)
     resguardo: { nombre: 'Resguardo hexagrámico',
       desc: 'Poder colectivo (0 PA, 1 PPC). Hasta el final del punto de inflexión, cuando le disparan, un dado de ataque que le haría daño se ignora; en combate, el rival pierde un éxito al empezar.' },
@@ -1662,6 +1686,8 @@ export const T = {
       fueraTunel: 'Tiene que estar en tu túnel, en el suelo.', excavarCarga: 'No puede excavar mientras lleva un marcador.',
       reaccionExcavo: 'Ya excavó gratis en esta reacción: no puede hacer además una acción de misión.', reaccionMision: 'Ya hizo una acción de misión en esta reacción: no puede excavar gratis.',
       golpeCavador: 'Ya usó Golpe cavador en esta activación.', sinBlancoEmbestida: 'No hay ningún enemigo a su alcance (2″ y visible; bajo tierra, en tu túnel).',
+      dronXV: 'El dron solo puede Cargar, Combatir, Correr, Disparar, Reposicionarse y Retroceder (y el MV15, su granada de fotones), salvo con el Controlador de Dron.',
+      selectorXV: 'Reacciona con los Selectores de objetivo: solo puede disparar.', encubrimientoXV: 'Reacciona oculto: solo puede recoger o dejar marcadores y hacer acciones de misión.',
       dronEvasivo: 'El Dron de vigilancia solo puede Cargar, Combatir, Correr, Reposicionarse, Retroceder y hacer Guía aérea (Dron evasivo).',
       sinComunion: 'Cuesta 1 punto de Comunión y no te queda ninguno.',
       cascoUsado: 'El Casco de comunión ya se usó en esta activación.',
@@ -1975,6 +2001,63 @@ export const T = {
     logSepultado: n => `<b>${n}</b> seguía bajo tierra al final de la batalla: queda incapacitado.`,
     reaccionBajo: 'Puede salir', reaccionBajoSin: 'Sin salida libre',
     reaccionPista: 'Puedes cambiar su orden antes, y Excavar gratis además de su acción.',
+  },
+  // Exoarmaduras XV26 Sigilo (src/game/xv26.js, src/ui/xv26.js, src/ui/xv26-mapa.js, src/ui/xv26-ia.js)
+  xv26: {
+    // fase de estrategia
+    controlador: 'Controlador de Dron', controladorDesc: 'Un dron hace lo que cualquier otro agente (misiones, marcadores) hasta acabar su siguiente activación.',
+    controladorElige: '¿Qué dron?', logControlador: n => `Controlador de Dron: <b>${n}</b> puede hacer cualquier acción hasta el final de su siguiente activación.`,
+    interferidoresDesc: 'Elige un marcador: ahí, si un enemigo está a 3″ de los tuyos, su bando cuenta 1 LPA menos.',
+    interferidoresElige: '¿Qué marcador interfieres?', logInterferidores: (b, o) => `Interferidores de redes de ${b}: ${o}.`,
+    baliza: 'Baliza', balizaNota: (d, mas, pm) => `${mas ? `${d} + ${mas} por ${mas === 1 ? 'el objetivo cercano' : 'los objetivos cercanos'} = ${d + mas}` : `Sacó ${d}`}. ${pm ? `Ganaste 1 ${PM}.` : 'Hacía falta 5 o más.'}`,
+    logBaliza: (b, d, mas, pm) => `Baliza de ${b}: ${d}${mas ? ` + ${mas}` : ''} (5+): ${pm ? `gana 1 ${PM}` : 'nada'}.`,
+    logBalizaRota: n => `<b>${n}</b> destruye la baliza.`,
+    // Preparar emboscada
+    emboscadaPista: 'Marcador de Emboscada: toca lo verde, en tu mitad y a más de 2″ de los enemigos.', emboscadaSinSitio: 'No queda sitio libre para el marcador en tu mitad.',
+    emboscadaNo: { territorio: 'Tiene que quedar entero en tu mitad de la mesa.', enemigo: 'Muy cerca de un enemigo: a más de 2″.', terreno: 'Ahí hay terreno.' },
+    emboscadaTexto: n => `${n} está oculto y a cubierto, pero junto a tu marcador.`, emboscadaSi: 'Disparar con Buscadora', emboscadaDet: 'El marcador se retira',
+    logEmboscada: b => `${b} coloca un marcador de Emboscada.`, logEmboscadaUsa: n => `Preparar emboscada: el arma de ${n} tiene Buscadora en este disparo.`, logEmboscadaFin: 'Se retira el marcador de Emboscada.',
+    // al disparar
+    multiTexto: '¿Cómo barres?', multiDos: 'Ráfaga 2″', multiTres: 'Ráfaga 3″, un blanco', multiNadie: 'Nadie más tan cerca',
+    logMulti: (n, d) => `Multiapuntadores XV26: el cañón de ${n} tiene Ráfaga ${d}″${d === 3 ? ' contra un solo blanco secundario' : ''}.`,
+    logTelemetria: (n, b) => `Marcador telemétrico concentrado: ${n} apunta a <b>${b}</b>. El próximo disparo contra él impacta mejor.`,
+    logTelemetriaUsa: (n, b) => `Marcador telemétrico concentrado: ${n} mejora 1 su Impactar contra ${b}.`,
+    logBengala: (n, b) => `Electrobengalas de <b>${n}</b>: ${b} queda ofuscado y sin Penetración en su contra.`,
+    salvamentoElige: '¿Qué dron recibe el disparo?', logSalvamento: (d, n) => `Protocolos de salvamento: <b>${d}</b> recibe el disparo en lugar de ${n}.`,
+    // reaccionar oculto
+    reaccionTitulo: 'Reaccionar oculto', reaccionTexto: '¿Qué hace?', encubrimiento: 'Protocolos de encubrimiento', reaccionaDispara: 'Se descubre y dispara', reaccionaMision: 'Oculto: misión o marcadores',
+    logSelector: n => `Selectores de objetivo: <b>${n}</b> pasa a trabarse y solo puede disparar.`,
+    // Vínculos de unidad y Pack de sensores
+    vinculosTexto: 'Está lesionado: ¿qué ignora en esta activación?', vinculosImpactar: 'Impacta como si estuviera sano', vinculosMover: 'Se mueve como si estuviera sano',
+    logVinculos: (n, que, lpa) => `Vínculos de unidad: ${n} ${[que && (que === 'mover' ? 'no pierde Movimiento por estar lesionado' : 'no impacta peor por estar lesionado'), lpa && 'ignora los cambios a su LPA'].filter(Boolean).join(' e ')}.`,
+    pack: 'Pack de sensores', packTexto: '¿Quién se mueve o cambia de orden?', packFin: 'Listo', packQue: '¿Qué hace?', packCorrer: 'Hasta 3″, a más de 3″ de los enemigos', packOcultar: 'Pasar a ocultarse', packTrabar: 'Pasar a trabarse',
+    packPista: n => `${n} corre gratis: toca hasta dónde, a más de 3″ de los enemigos.`, logPack: n => `Pack de sensores multiespectro: <b>${n}</b> avisa a los suyos.`, logPackCorre: (n, d) => `<b>${n}</b> corre ${pulg(+d.toFixed(1))} (Pack de sensores).`,
+    // ardides de tiroteo
+    retroElige: '¿Quién se aparta?', retroPista: n => `${n} se aparta: toca hasta 3″, lejos de los enemigos. Si no lo mueves, recuperas el PM.`,
+    retroSigue: n => `Se le escapó. ${n} puede moverse con lo que le sobró de la carga.`,
+    logRetro: (n, d) => `Retropropulsores vectorizados: <b>${n}</b> se aparta ${pulg(+d.toFixed(1))}.`, logRetroSigue: (n, d) => `<b>${n}</b> sigue ${pulg(+d.toFixed(1))} con lo que le quedaba de la carga.`,
+    logFantasmal: n => `Camuflaje fantasmal: <b>${n}</b> pasa a ocultarse.`,
+    propulsoresCorto: 'Propulsar', propulsoresTitulo: 'Propulsores al máximo (1 PM): en su próximo movimiento, la subida o bajada más larga no cuesta pulgadas',
+    propulsoresPista: `Propulsores al máximo: elige el movimiento y toca el destino. La subida o bajada más larga sale gratis; el ${PM} se gasta solo si te sirve.`, propulsoresNo: 'Vuelve a contar toda la altura.',
+    logPropulsores: n => `<b>Propulsores al máximo</b> ${n} no cuenta una subida o bajada.`,
+    cuando: {
+      'Retropropulsores vectorizados': 'Sale solo cuando un enemigo termina de cargar contra una de tus exoarmaduras.',
+      'Camuflaje fantasmal': 'Sale solo al terminar la activación de un agente con orden de trabarse.',
+      'Propulsores al máximo': 'Elige en la mesa a la exoarmadura que se está activando y úsalo antes de moverla.',
+      'Protocolos de salvamento': 'Sale solo cuando disparan a una exoarmadura con un dron a 3″ o menos.',
+    },
+    // acciones únicas
+    logInterferir: (n, b) => `Interferir sistemas: ${n} le quita 1 LPA a <b>${b}</b> hasta el final de su siguiente activación.`, logInterferirNada: b => `Interferir sistemas: ${b} ignora los cambios de LPA, o ya tenía uno.`,
+    logFotones: (n, b, d, ok) => `Granada de fotones de ${n} contra ${b}: ${d} (3+). ${ok ? 'Pierde 2″ de Movimiento hasta el final de su siguiente activación' : 'Sin efecto'}.`,
+    fotonesSi: '−2″ de Movimiento', fotonesNo: 'Sin efecto', logFotonesFin: n => `${n} recupera su Movimiento.`,
+    estado: {
+      sigilo: ['En sigilo', 'Con orden de ocultarse, ningún enemigo lo ve a más de 3″.'],
+      libre: ['Dron controlado', 'Puede hacer cualquier acción, y cuenta toda su LPA, hasta el final de su siguiente activación.'],
+      fotones: ['Cegado', 'Pierde 2″ de Movimiento hasta el final de su siguiente activación.'],
+      telemetria: ['Marcado al detalle', 'El próximo disparo de las XV26 contra él mejora 1 su Impactar, y además tiene Severa si sigue marcado.'],
+      marcado: ['Marcado', 'El Designador o el MV75 lo tiene a tiro: las XV26 le disparan con Severa.'],
+      kauyon: n => `Kauyon: Certera ${n}`, kauyonTexto: ['Está a 3″ o menos de la mitad de las XV26: le disparan con Certera 1.', 'Está en la mitad de las XV26: le disparan con Certera 2.', 'Las XV26 le disparan con Certera 3.'],
+    },
   },
   // Legión de los Condenados (src/game/legion.js, src/ui/legion.js, src/ui/legion-mapa.js, src/ui/legion-ia.js)
   legion: {
@@ -2581,6 +2664,7 @@ export const T = {
       donEmperador: 'Don del Emperador', bendicionSanctica: 'Bendición sanctica', plataVerdadera: 'Armadura de plata verdadera',
       palozJefe: 'Paloz de jefe', garrapatoPikon: 'Garrapato pikón', ezpezialMekaniko: 'Ezpezial del Mekániko', armaduraPezada: 'Armadura pezada',
       cromatoesporas: 'Camuflaje de cromatoesporas', sentidosAgudizados: 'Sentidos agudizados', sangreAcida: 'Sangre ácida', carneMetamorfica: 'Carne metamórfica',
+      multiapuntadoresXV: 'Multiapuntadores XV26', interferidoresXV: 'Interferidores de redes', filtrosXV: 'Filtros solnegro avanzados', selectoresXV: 'Selectores de objetivo integrados',
       proyectilesAparicion: 'Proyectiles Aparición', lectorTarot: 'Lector del Tarot imperial', sellosExecracion: 'Sellos de execración', llamasFantasmales: 'Llamas fantasmales',
       neuroestimulante: 'Neuroestimulante', convergencia: 'Estimulante de convergencia', acelerador: 'Estimulante acelerador', agresividad: 'Estimulante de agresividad',
       ataud: 'Ataúd de nanoescarabajos', cambiafases: 'Cambiafases', manipulador: 'Manipulador de matriz', nodosDespiertos: 'Nodos de obeliscos despiertos',
@@ -2600,6 +2684,10 @@ export const T = {
       sentidosAgudizados: 'Una vez por batalla, tras tirar los dados de iniciativa, repites el tuyo si tienes a alguien bajo tierra y hay un enemigo a 5″ o menos de tu túnel. En la app sale en línea: en un mismo teléfono la iniciativa se elige sin tirar.',
       sangreAcida: 'Cuando un Mántifex tuyo combate o contraataca, cada dado que le hace daño tira 1D6: con 5+, quien lo golpeó sufre 1 de daño.',
       carneMetamorfica: 'Cada vez que se activa un Mántifex tuyo, recupera hasta 1D3 heridas perdidas.',
+      multiapuntadoresXV: 'Una vez por punto de inflexión, al disparar un cañón rotativo en barrido: alcanza a todos los blancos a 2″ del principal, o a uno solo a 3″.',
+      interferidoresXV: 'En cada fase de estrategia eliges un marcador de objetivo o de misión: durante el punto de inflexión, si algún enemigo que lo disputa está a 3″ o menos de uno de los tuyos, su bando cuenta 1 LPA menos en él.',
+      filtrosXV: 'Cuando uno de los tuyos dispara a un blanco ofuscado, no descarta un éxito por ello. Los críticos siguen contando como normales.',
+      selectoresXV: 'Al reaccionar puedes elegir a uno de los tuyos con orden de ocultarse, a más de 3″ de todo enemigo: pasa a trabarse y solo puede disparar. La app lo ofrece si tiene a quién.',
       proyectilesAparicion: 'Una vez por punto de inflexión, cuando uno de tus agentes dispara con su pistola bólter o su bólter, ese disparo puede tener Saturación y 1″ Devastadora 1.',
       lectorTarot: 'Al empezar cada fase de estrategia tiras 3D6: con dos o más iguales ganas 1 PM. Se acaba si salen los tres iguales o cuando hayas ganado 2 PM así.',
       sellosExecracion: 'Una vez por punto de inflexión, si uno de tus agentes saca dos fallos o más al disparar, combatir o contraatacar, descartas uno y guardas otro como éxito normal. La app lo usa sola la primera vez.',
@@ -2668,7 +2756,7 @@ export const T = {
   // Elecciones de facción (src/data/teams: `elecciones`): pantallas de inicio y ficha.
   // Las opciones se resumen con nuestras palabras, por su id.
   faccion: {
-    titulo: { veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasVisionario: 'Elige su equipo', armasPesado: 'Elige su arma pesada', armasCombatiente: 'Elige sus armas', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
+    titulo: { armaShasvre: 'Elige su arma (2 fundidores por comando)', armaXV: 'Elige su arma (2 fundidores por comando)', armaLiberador: 'Elige su arma (2 fundidores por comando)', veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasVisionario: 'Elige su equipo', armasPesado: 'Elige su arma pesada', armasCombatiente: 'Elige sus armas', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
       armasSargentoAsalto: 'Elige sus armas', armasSargento: 'Elige sus armas', armasTiradorIntercesor: 'Elige su rifle bólter', armasCombatienteIntercesor: 'Elige su arma', armasTrepatumbas: 'Elige su arma', armasCombatienteCC: 'Elige su arma', armasKazike: 'Elige sus armas', armasNoblez: 'Elige sus armas', armasMachaka: 'Elige sus armas', perzonaliza: 'Perzonalizá: la regla de las rebanadoraz de todos los Jefez Noblez', entrarComunion: 'Entrar en comunión: su ardid gratis' },
     tituloGenerico: 'Regla de facción: elige',
     sub: (n, i, total, unica, cuantos = 1) => `Para ${cuantos > 1 ? `los ${cuantos} ${n}` : n}${total > 1 ? ` (${i} de ${total})` : ''}.${unica && total > 1 ? ' Cada opción solo puede elegirla un agente.' : ''}`,
@@ -2682,6 +2770,8 @@ export const T = {
       vuelo: 'Una vez por punto de inflexión, al cargar o reposicionarse, puede volar: se levanta y se coloca a la distancia de su Movimiento, sin importar el terreno.',
       giro: 'Sus armas psíquicas a distancia ganan Críticos de penetración 1.',
       bombardeo: 'Una de sus armas psíquicas a distancia gana Devastadora 1; el Proyectil de condenación, que ya la tiene, pasa a Devastadora a 2″ (también daña a quien esté cerca del blanco). Con las armas del Fuego Disforme es Devastadora 1 o Buscadora (Ligero), no las dos: la app usa Buscadora solo si hace falta para ver al blanco.',
+      canonXV: 'Dos modos de disparo, sin límite de alcance: concentrado contra uno, o barrido contra varios juntos.',
+      fundidorXV: 'Muy fuerte de cerca (6″) y todavía peligroso a 12″. Como mucho, dos en el comando.',
       canon: 'Dos modos de disparo (concentrado y barrido) y puños.',
       lanzallamasD: 'Ráfaga 2″, Saturación y Penetración 1, a corto alcance; y puños.',
       granHacha: 'Brutal y Letal 5+.',
@@ -2806,12 +2896,12 @@ export const T = {
       shoot: G.disparar.es, fight: G.combatir.es },
     noPuede: (accion, motivo) => `No puede ${accion}: ${motivo}.`,
     // el motivo en el propio botón apagado (dos palabras; caben unas 11 letras)
-    corto: { sinPA: `Sin ${G.pa.abrev}`, sinPAExtra: `Sin ${G.pa.abrev}`, yaHecha: 'Ya hecha', sinBlanco: 'Sin blanco', fueraDeAlcance: 'Lejos', enZonaDeControl: 'Trabado', yaEnZona: 'Trabado',
+    corto: { selectorXV: 'Solo dispara', encubrimientoXV: 'Oculto', sinPA: `Sin ${G.pa.abrev}`, sinPAExtra: `Sin ${G.pa.abrev}`, yaHecha: 'Ya hecha', sinBlanco: 'Sin blanco', fueraDeAlcance: 'Lejos', enZonaDeControl: 'Trabado', yaEnZona: 'Trabado',
       sinEnemigoEnZona: 'Lejos', armaPesada: 'Ya movió', ocultarse: 'Oculto', armaAgotada: 'Gastada', ordenFijada: 'Fijada', yaSeMovio: 'Ya movió', yaCargo: 'Ya cargó', psiquicaRepetida: 'Otra arma',
       trankaloz: 'Agarrado', manozGarraz: 'No dispara', soloBoom: 'Otra arma', sinAkribillador: 'Akribillador', dosPsiquicas: 'Otra arma', dardosUsados: 'Otra arma', sinBolter: 'Usa bólter', sinArmaDistancia: 'Otra arma', reaccionNo: 'Reacción', otro: 'No puede',
-      blanco: { hidden: 'No lo ve', concealed: 'Oculto', engaged: 'En combate' } },
+      blanco: { sigilo: 'En sigilo', hidden: 'No lo ve', concealed: 'Oculto', engaged: 'En combate' } },
     // qué pasa con los enemigos cuando no hay ningún blanco válido
-    cuentaBlancos: { hidden: n => `${n} sin línea de visión`, concealed: n => `${n} con orden de ocultarse y a cubierto`, engaged: n => `${n} en combate con un amigo` },
+    cuentaBlancos: { sigilo: n => `${n} en sigilo a más de 3″`, hidden: n => `${n} sin línea de visión`, concealed: n => `${n} con orden de ocultarse y a cubierto`, engaged: n => `${n} en combate con un amigo` },
     enemigos: lista => ` (enemigos: ${lista})`,
     alcanceCuenta: (alcance, cerca) => `el blanco válido más cercano está a ${cerca.toFixed(1).replace('.', ',')}″ y su arma llega a ${alcance}″`,
     motivo: {
@@ -2840,6 +2930,7 @@ export const T = {
       bajoTierra: 'está bajo tierra: antes tiene que Excavar para salir',
       reserva: 'está en reserva: antes tiene que materializarse',
       dronEvasivo: 'el Dron de vigilancia no dispara',
+      selectorXV: 'reacciona con los Selectores de objetivo: solo puede disparar', encubrimientoXV: 'reacciona oculto: solo puede recoger o dejar marcadores y hacer acciones de misión',
       vueloRaudo: 'usó Vuelo raudo: no puede disparar ni combatir en este punto de inflexión',
       vueloRaudoAntes: 'usó Vuelo raudo: primero tiene que Reposicionarse',
       trankaloz: 'el Jefe Garra lo tiene agarrado: ya no puede Retroceder en esta activación (Tránkaloz)',
@@ -3040,6 +3131,33 @@ export const T = {
       '3499872484:demoledor': [
         ['Cascarón reforzado', 'Los daños normales y críticos de 4 o más le hacen 1 de daño menos.'],
         ['Machacar*', 'Con cada golpe los dos tiran 1D6 (sumas 1 si el rival tiene 9 Heridas o menos en su ficha). Si ganas, haces de más la diferencia, hasta 3.'],
+      ],
+      'xv26.sigilo:shasvre': [
+        ['Controlador de Dron XV26', 'Gambito en cada fase de estrategia, si está en la mesa: elige un dron tuyo. Hasta el final de su siguiente activación puede hacer cualquier acción y cuenta toda su LPA en los objetivos.'],
+        ['Por el Bien Supremo', 'Con él en la mesa y al menos dos exoarmaduras tuyas incapacitadas (los drones no cuentan), Kauyon da 1 de Certera más, hasta 3. Solo donde ya daba algo.'],
+      ],
+      'xv26.sigilo:designador': [
+        ['Marcador telemétrico', 'Todo enemigo que sea blanco válido suyo está marcado (también en el turno de los demás, y aunque él esté oculto), igual que quien vea a 2″ o menos de tu marcador de Emboscada. Los tuyos disparan a los marcados con Severa.'],
+      ],
+      'xv26.sigilo:telemetrico': [
+        ['Marcador telemétrico', 'Todo enemigo que sea blanco válido suyo está marcado (también en el turno de los demás, y aunque él esté oculto), igual que quien vea a 2″ o menos de tu marcador de Emboscada. Los tuyos disparan a los marcados con Severa.'],
+        ['Dron', 'Solo puede Cargar, Combatir, Correr, Disparar, Reposicionarse y Retroceder. Para controlar marcadores cuenta 1 LPA menos. No lleva granadas ni otras armas, y no cuenta para la operación de bajas de tu rival.'],
+      ],
+      'xv26.sigilo:dronCombate': [
+        ['Dron', 'Solo puede Cargar, Combatir, Correr, Disparar, Reposicionarse, Retroceder y lanzar su granada de fotones. Para controlar marcadores cuenta 1 LPA menos. No lleva otras armas, y no cuenta para la operación de bajas de tu rival.'],
+      ],
+      'xv26.sigilo:infiltrador': [
+        ['Protocolos de encubrimiento', 'Puede reaccionar también con orden de ocultarse, pero entonces solo recoge o deja marcadores y hace acciones de misión.'],
+      ],
+      'xv26.sigilo:liberador': [
+        ['Granadero', 'Tiene siempre granadas frag, perforantes, de humo y aturdidoras, sin gastar las del comando. Con las frag y las perforantes impacta 1 mejor.'],
+      ],
+      'xv26.sigilo:faro': [
+        ['Lanzador de electrobengalas', 'Una vez por punto de inflexión, cuando un enemigo va a disparar a una exoarmadura que él ve a 3″ o menos y a más de 2″ del tirador: los tuyos que cumplan eso quedan ofuscados e ignoran la Penetración en ese disparo. No si tiene enemigos encima.'],
+        ['Baliza', 'Lleva una baliza que puede dejar (Dejar marcador). Colocada, en cada fase de estrategia tira 1D6, y 1 más por cada objetivo a 6″ o menos: con 5+ ganas 1 PM. Si un enemigo la recoge, se destruye.'],
+      ],
+      'xv26.sigilo:neutralizador': [
+        ['Pack de sensores multiespectro', 'Una vez por punto de inflexión, cuando el rival va a activar a un enemigo a 8″ o menos de él: cada uno de los tuyos a 3″ o menos (también él) corre gratis, sin acabar a 3″ de un enemigo, o cambia de orden.'],
       ],
       'legion.condenados:sargento': [
         ['Anclado en la realidad', 'Su nivel de Piromortis es 1 mayor que el punto de inflexión. Siempre que reacciona, puede cambiar antes su orden.'],
@@ -3394,6 +3512,7 @@ export const T = {
         '2272196183': ['Una cápsula de desembarco cae del cielo como un martillo. Dentro, los Ángeles de la Muerte ya sueltan los arneses.'],
         '3604255424': ['La cápsula se clava en la pista. Antes de que caigan las rampas ya se oye un aullido.'],
         '2591533422': ['Una cápsula plateada cae en silencio. Seis voces rezan lo mismo, a la vez, sin mover los labios.'],
+        'xv26.sigilo': ['La arena de la pista se aparta sola. Nadie ve la nave. Nadie ve quién baja.'],
         'legion.condenados': ['No aterriza ninguna nave. El fuego se abre en la pista, y alguien sale caminando.'],
         '3592724257': ['Nadie llega de fuera. Bajo la arena, algo mucho más viejo abre los ojos.'],
         '3352896702': ['No aterriza nada. Simplemente, las sombras de la pista dejan de coincidir con lo que hay en ella.'],
@@ -3488,6 +3607,7 @@ export const T = {
       '3352896702': [['oriel', 'Aquí torre de control. Las cámaras muestran sombras donde no hay nadie. Si son ustedes, tosan. Si no, que nadie tosa.']],
       'pena.noblez': [['oriel', 'Aquí torre de control. Cinco orkos enormes discuten en la pista quién baja primero. Van por la tercera nariz rota. Avísenme cuando haya un ganador.']],
       '3499872484': [['oriel', 'Aquí torre de control. Los sensores dicen que ustedes son… del mismo tipo que él. El doctor insiste en que no se llevan bien. Espero que tenga razón.']],
+      'xv26.sigilo': [['oriel', 'Aquí torre de control. La puerta de la pista se abrió y se cerró sola. Siete veces. Si son ustedes, bienvenidos. Si no, no quiero saberlo.']],
       'legion.condenados': [['oriel', 'Aquí torre de control. Subieron al ascensor dos y bajaron ocho, en llamas. Los detectores de humo están apagados. De nada.']],
       '3272457903': [['oriel', 'Aquí torre de control. Lagartos con plumas y oro. En el manual no sale. En el manual tampoco sale lo otro, así que vamos bien.']],
     },
@@ -3989,6 +4109,7 @@ export const T = {
     lineas: (a, l) => [a && 'Rojo: ya.', l && 'Ámbar: si se mueven.'].filter(Boolean).join(' '),
     por: {
       angulo: '<b>No hay muro entre los dos</b>Ahí te ven de lado: no cuenta como cobertura.',
+      sigilo: '<b>A 3″ te ven</b>Los Campos de sigilo solo te esconden de quien esté más lejos.',
       cerca: '<b>Demasiado cerca</b>A 2″ o menos no hay cobertura, aunque estés oculto.',
       altura: '<b>Te ven desde arriba</b>Desde un piso alto superan tu cobertura ligera.',
       buscadora: '<b>Arma Buscadora</b>Ignora la cobertura que te protegía.',
@@ -4272,7 +4393,7 @@ export const T = {
     orbeDestino: '¿A qué objetivo va el orbe?',
     orbeDestinoTexto: 'Desde el central pasa al objetivo de un jugador.',
     elegirBlanco: 'Hay varios: ¿cuál?',
-    carga: { intel: 'Inteligencia', recup: 'Recuperación', estandarte: 'Estandarte', obj: 'Objetivo' },
+    carga: { baliza: 'Baliza', intel: 'Inteligencia', recup: 'Recuperación', estandarte: 'Estandarte', obj: 'Objetivo' },
     lleva: n => `Lleva: ${n}`,
     guiaTerritorio: 'Territorio rival (tu operación táctica)',
     gTitulo: 'Misión',

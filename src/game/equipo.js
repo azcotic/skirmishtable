@@ -37,6 +37,7 @@ const FACCION = {
   '3499872484': [{ id: 'cromatoesporas' }, { id: 'sentidosAgudizados' }, { id: 'sangreAcida' }, { id: 'carneMetamorfica' }],   // Mántifex
   'pena.noblez': [{ id: 'palozJefe' }, { id: 'garrapatoPikon' }, { id: 'ezpezialMekaniko' }, { id: 'armaduraPezada' }],   // Peña de Noblez
   '2272196183': [{ id: 'sellos' }, { id: 'relicarios' }, { id: 'escudos' }, { id: 'auspex' }],                              // Ángeles de la Muerte
+  'xv26.sigilo': [{ id: 'multiapuntadoresXV' }, { id: 'interferidoresXV' }, { id: 'filtrosXV' }, { id: 'selectoresXV' }],   // Exoarmaduras XV26 Sigilo
   'legion.condenados': [{ id: 'proyectilesAparicion' }, { id: 'lectorTarot' }, { id: 'sellosExecracion' }, { id: 'llamasFantasmales' }],   // Legión de los Condenados
 };
 

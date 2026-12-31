@@ -23,6 +23,9 @@ import { esperarEmboscada } from './mantifex.js';
 import { TEXTOS_PLAN, pasoMXIA, reaccionMXIA, rematarMXIA } from './mantifex-ia.js';
 import { TEXTOS_LC, pasoLCIA, rematarLCIA } from './legion-ia.js';
 import { esperarLlamas } from './legion.js';
+import { esperarXV } from './xv26.js';
+import { conSelectores, esXV } from '../game/xv26.js';
+import { plantadoXVIA, reaccionXVIA, rematarXVIA } from './xv26-ia.js';
 import { claveLC, esLC } from '../game/legion.js';
 import { reaccionPNIA, rematarPNIA } from './noblez-ia.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
@@ -160,12 +163,14 @@ export async function jugarTurnoIA() {
       let mejor = null;
       for (const o of reaccionables(bando)) {
         if (esLC(o) && o.order === "conceal" && claveLC(o) !== "sargento") continue;      // oculto puede reaccionar, pero no disparar
+        if (esXV(o) && o.order === "conceal" && !conSelectores(o)) continue;
         const d = mejorDisparo(o, o.x, o.y);
         if (d && d.puntos >= 3 && (!mejor || d.puntos > mejor.d.puntos)) mejor = { o, d };
       }
       const atacarMX = async (o, e) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 2); await atacarCon(o, e, doFight); };
       const atacarPN = (o, e) => atacarMX(o, e);
-      if (!mejor) { if (!(await reaccionMXIA(reaccionables(bando), iniciarReaccion, atacarMX)) && !(await reaccionPNIA(reaccionables(bando), iniciarReaccion, atacarPN, endActivation))) pasar(bando); return; }   // Mántifex: salir y combatir
+      const misionXV = async o => { const a = accionesDe(o).find(id => id !== "misionDejar" && puedeUnica(o, id, OPS, tray).ok); if (a) { mostrar(o); renderAll(); await hacerAccionMision(o, a); renderAll(); } };
+      if (!mejor) { if (!(await reaccionXVIA(reaccionables(bando), iniciarReaccion, misionXV, endActivation)) && !(await reaccionMXIA(reaccionables(bando), iniciarReaccion, atacarMX)) && !(await reaccionPNIA(reaccionables(bando), iniciarReaccion, atacarPN, endActivation))) pasar(bando); return; }   // Mántifex: salir y combatir
       iniciarReaccion(mejor.o);
       mejor.o.weapon = mejor.d.arma;
       if (esMX(mejor.o) || claveLC(mejor.o) === "sargento") mejor.o.order = "engage";   // Instintos de depredador: puede cambiarla al reaccionar
@@ -233,6 +238,12 @@ export async function jugarTurnoIA() {
         if (ok && !ficha) seguir(op);           // con zoom, el mapa lo acompaña
         volverA(ficha);
         await asentado(); await esperarLlamas();      // Llamas fantasmales (Legión de los Condenados)
+        const plantado = await esperarXV();           // Retropropulsores vectorizados (XV26 Sigilo): el blanco de la carga se escapó
+        if (plantado) {
+          const d = await plantadoXVIA(plantado), k0 = op.weapon;
+          if (d) { op.weapon = d.arma; if (puede(op, "shoot", OPS).ok) { mostrar(op, d.blanco); renderAll(); await atacarCon(op, d.blanco, doShoot); } else op.weapon = k0; }
+          break;
+        }
         if (await esperarEmboscada()) {        // la Guadaña trémula lo interrumpió: ya terminó, y él sigue si puede
           control.jugando = true; await asentado();
           if (!sigo()) return;
@@ -253,6 +264,7 @@ export async function jugarTurnoIA() {
     await rematarMXIA(op, async (o, e) => { mostrar(o, e); renderAll(); await atacarCon(o, e, doFight); });   // Mántifex: segundo Combatir y volver bajo tierra
     const ataca = f => async (o, e) => { mostrar(o, e); renderAll(); await atacarCon(o, e, f); };
     await rematarLCIA(op, ataca(doFight), ataca(doShoot));      // Legión de los Condenados: segundo Disparar o Combatir
+    await rematarXVIA(op, ataca(doShoot));      // Exoarmaduras XV26 Sigilo: marcar, interferir, fotones, la baliza y Camuflaje fantasmal
     await rematarPNIA(op, async (o, e, que) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 3); await atacarCon(o, e, que === "shoot" ? doShoot : doFight); });   // Peña de Noblez: lo que le quede
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda
     // mientras le queden PA (heurística sencilla: siempre valen la pena; nunca deja lo que lleva)

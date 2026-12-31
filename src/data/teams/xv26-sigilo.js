@@ -16,8 +16,8 @@ export const XV26_SIGILO = 'xv26.sigilo';
 
 const CANON = ["canonC", "canonB"], FUNDIDOR = ["fundidorC", "fundidorL"];
 const opciones = extra => [
-  { id: "canon", nombre: "Cañón rotativo", equipo: [...CANON, ...extra] },
-  { id: "fundidor", nombre: "Bláster fundidor", equipo: [...FUNDIDOR, ...extra] },
+  { id: "canonXV", nombre: "Cañón rotativo", equipo: [...CANON, ...extra] },
+  { id: "fundidorXV", nombre: "Bláster fundidor", equipo: [...FUNDIDOR, ...extra] },
 ];
 
 export default {
@@ -51,7 +51,7 @@ export default {
     { id: "armaLiberador", agentes: ["liberador"], opciones: opciones(["bombaPEM", "punos"]) },
   ],
   // opciones con un máximo para todo el comando, aunque estén en elecciones distintas
-  topes: [{ opcion: "fundidor", max: 2 }],
+  topes: [{ opcion: "fundidorXV", max: 2 }],
   // apl, move (″), save (+), wounds; armas: claves de arriba (la primera es la que lleva en mano)
   agentes: {
     shasvre:       { ...XV, nombre: "Shas'vre XV26", lider: true, wounds: 13, armas: [...CANON, "pistola", "bocajarro"], palabras: ["lider", "shasvre"] },
@@ -83,15 +83,15 @@ export default {
   recomendados: [
     { id: "recomendado:xv-emboscada", nombre: "Cazador paciente", desc: "Deja que entren en tu mitad y los acribilla: marcadores telemétricos, cañones y dos blásteres.",
       agentes: ["shasvre", "designador", "infiltrador", "liberador", "faro", "telemetrico", "dronCombate"],
-      faccion: { 0: { armaShasvre: "canon" }, 1: { armaXV: "canon" }, 2: { armaXV: "fundidor" }, 3: { armaLiberador: "fundidor" }, 4: { armaXV: "canon" } },
+      faccion: { 0: { armaShasvre: "canonXV" }, 1: { armaXV: "canonXV" }, 2: { armaXV: "fundidorXV" }, 3: { armaLiberador: "fundidorXV" }, 4: { armaXV: "canonXV" } },
       equipo: ["multiapuntadoresXV", "selectoresXV", "filtrosXV", "interferidoresXV"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
     { id: "recomendado:xv-interferencia", nombre: "Interferencia", desc: "Quita LPA y control de los objetivos: el Neutralizador molesta y la baliza trae puntos de mando.",
       agentes: ["shasvre", "designador", "infiltrador", "faro", "neutralizador", "telemetrico", "dronCombate"],
-      faccion: { 0: { armaShasvre: "fundidor" }, 1: { armaXV: "canon" }, 2: { armaXV: "fundidor" }, 3: { armaXV: "canon" }, 4: { armaXV: "canon" } },
+      faccion: { 0: { armaShasvre: "fundidorXV" }, 1: { armaXV: "canonXV" }, 2: { armaXV: "fundidorXV" }, 3: { armaXV: "canonXV" }, 4: { armaXV: "canonXV" } },
       equipo: ["interferidoresXV", "selectoresXV", "comunicaciones", "barricadasLigeras"], granadas: { esp: 1, exp: 1 }, tacticas: [] },
     { id: "recomendado:xv-ruptura", nombre: "Ruptura", desc: "Más agresivo: bombas y granadas del Liberador, blásteres de cerca y humo para acercarse.",
       agentes: ["shasvre", "liberador", "designador", "faro", "neutralizador", "telemetrico", "dronCombate"],
-      faccion: { 0: { armaShasvre: "fundidor" }, 1: { armaLiberador: "fundidor" }, 2: { armaXV: "canon" }, 3: { armaXV: "canon" }, 4: { armaXV: "canon" } },
+      faccion: { 0: { armaShasvre: "fundidorXV" }, 1: { armaLiberador: "fundidorXV" }, 2: { armaXV: "canonXV" }, 3: { armaXV: "canonXV" }, 4: { armaXV: "canonXV" } },
       equipo: ["filtrosXV", "multiapuntadoresXV", "granadasEspeciales", "interferidoresXV"], granadas: { esp: 2, exp: 1 }, tacticas: [] },
   ],
 };

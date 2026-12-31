@@ -35,7 +35,7 @@ const IMAGEN = {
   partida: { cam: [16, 32, 16, 0], vida: 'brasas' },
 };
 // Quién llega y cómo: los Marines Espaciales, en cápsula; los demás, a su manera
-const LLEGADA = { '2272196183': ['capsula'], '3604255424': ['capsula'], '2591533422': ['capsula'], 'legion.condenados': ['incendio'], '3592724257': ['tuneles'], '3352896702': ['apagon'], '3499872484': ['ojos'] };
+const LLEGADA = { '2272196183': ['capsula'], '3604255424': ['capsula'], '2591533422': ['capsula'], 'legion.condenados': ['incendio'], 'xv26.sigilo': ['silencio'], '3592724257': ['tuneles'], '3352896702': ['apagon'], '3499872484': ['ojos'] };
 export const PLANOS = {
   3: { abre: ['planeta', 'sala', 'boca', 'ojos', 'torre'], llega: true, gana: ['partida'], pierde: ['apagon'] },
   4: { abre: ['laboratorio', 'tuneles', 'cascos', 'entrada'], gana: ['incendio'], pierde: ['cascos'] },

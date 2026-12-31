@@ -33,6 +33,9 @@ import { crestaCerca, esMX } from '../game/mantifex.js';
 import { conectarLegion, etiquetasLC, finActivacionLC, finDisparoLC, finLC, hayFinLC, llegoAhora, trasTirarLC } from './legion.js';
 import { colocacionLlegada, colocacionManif } from './legion-mapa.js';
 import { esLC, motivoMaterializar } from '../game/legion.js';
+import { esXV } from '../game/xv26.js';
+import { armaConEmboscada, conectarXV, etiquetasXV, finActivacionXV, finDisparoXV, usarEmboscada, usarUnicaXV } from './xv26.js';
+import { colocacionEmboscada } from './xv26-mapa.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { VETOS_PN, anotarFallosPN, ataqueResueltoPN, blancosDePN, boomPN, conectarNoblez, debeBoom, empiezaAtaquePN, etiquetasPN, finActivacionPN, finAtaquePN, finDisparoEnLineaPN, notasPN, reunirDados,
   sinRepetir, trasCombatePN, trasDadoPN, usarUnicaPN, variosBlancos } from './noblez.js';
@@ -62,7 +65,7 @@ import { lpaBloqueado, unosFijos } from '../game/nemesis.js';
 import { conectarCombateSL, textoPasos, textoSemilla, trasLucha } from './saurios-combate.js';
 import { UNICAS, objetivosUnica, paUnica, ponerEfecto, puedeUnica, unicasDe } from '../game/unicas.js';
 import { botonMision, ordenarMision, usarAccionMision } from './misiones.js';
-import { accionesDe } from './misionjuego.js';
+import { accionesDe, hacerAccionMision, nombreObjetivo } from './misionjuego.js';
 import { misionActual } from './ops.js';
 import { elegirOpcion } from './tirada.js';
 import { finUltimoDeber, aplicarSellos, auspexVale, automataSinHechicero, ven, quitarPrestadas, conectarRegistro, conectarArdides, dadosGuardados, gastarDestino, gastarHabilidad, habilidadDisponible, opcionesSigilosos, sostenerUltimoDeber } from './ardides.js';
@@ -188,7 +191,9 @@ export async function ventanaArdides(momento, ctx) {
     sonar("ardid");
     await d.efecto(ctx);
   }
-  const c = candidatos(tray, momento, ctx).filter(({ bando }) => !esDeLaIA(bando) && mayControl({ team: bando }));
+  // directo: no gasta nada y su efecto ya pregunta qué hacer, así que no se ofrece antes (Vínculos de unidad)
+  for (const { d, bando } of candidatos(tray, momento, ctx)) if (d.directo && !esDeLaIA(bando) && mayControl({ team: bando })) { sonar("ardid"); await d.efecto(ctx); }
+  const c = candidatos(tray, momento, ctx).filter(({ d, bando }) => !d.directo && !esDeLaIA(bando) && mayControl({ team: bando }));
   if (!c.length) return [];
   const { activar: si, silenciar: no } = await ofrecerArdides({ pm: tray.cp,
     lista: c.map(({ d, bando }) => ({ id: d.id, nombre: d.ardid, desc: queHace(d.ardid, (teamOf(bando) || {}).id), gratis: !!d.gratis, coste: costeDe(d, ctx), bando, comando: (teamOf(bando) || {}).id, quien: (teamOf(bando) || {}).name || TEAMNAME[bando] })) });
@@ -228,6 +233,10 @@ conectarMantifex(tray, { registro: logLine, redibujar: () => renderAll(), hint: 
   mision: () => misionActual(), empezarSalida: o => empezarSalida(o), usarUnica: (o, id) => usarUnica(o, id) });
 conectarLegion(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), snapshot: () => snapshot(), enLinea: () => online(), controla: o => mayControl(o), ventana: (m, c) => ventanaArdides(m, c),   // Legión de los Condenados
   asentado: () => asentado(), pasarTurno: t => pasarTurno(t), revisar: () => revisarFinal(), rollFor, rolled: (n, done) => rolled(n, done), fairNote });
+conectarXV(tray, { registro: logLine, redibujar: () => renderAll(), hint: m => hint(m), snapshot: () => snapshot(), enLinea: () => online(), controla: o => mayControl(o), ventana: (m, c) => ventanaArdides(m, c),   // Exoarmaduras XV26 Sigilo
+  asentado: () => asentado(), revisar: () => revisarFinal(), secundarios: (a, b, w, shot) => blancosSecundarios(a, b, w, shot), mision: () => misionActual(), nombreObjetivo: id => nombreObjetivo(id),
+  misionLibre: o => { const y = { ...o, ready: true, ap: 1, used: [], reaccion: true }; return accionesDe(y).some(id => id !== "misionDejar" && puedeUnica(y, id, OPS, tray).ok); },
+  dejarBaliza: (o, id) => hacerAccionMision(o, "misionDejar", () => id) });
 conectarNoblez(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapshot(), redibujar: () => renderAll(), enLinea: () => online(), controla: o => mayControl(o), ventana: (m, c) => ventanaArdides(m, c),   // Peña de Noblez
   asentado: () => asentado(), revisar: () => { revisarFinal(); control.alComprobarFin(); }, luchar: o => doFight(o), rollFor, rolled: (n, done) => rolled(n, done), fairNote,
   secuencias: (a, what, lista, caido, regla) => disparosSecundarios(a, what, lista, caido, regla), secundarios: (a, b, w, shot) => blancosSecundarios(a, b, w, shot) });
@@ -526,7 +535,7 @@ function noPuedePorque(op, accion, r) {
     const w = WPN[op.weapon], tiros = shotsFrom({ x: op.x, y: op.y, z: op.z || 0, team: op.team, op });
     if (r.motivo === "sinBlanco") {
       const n = {};
-      for (const s of tiros) if (!SHOT_KINDS[s.kind].valid) n[s.kind] = (n[s.kind] || 0) + 1;
+      for (const s of tiros) if (!SHOT_KINDS[s.kind].valid) { const k = s.sight.invisible || s.kind; n[k] = (n[k] || 0) + 1; }   // invisible: Campos de sigilo
       const partes = Object.entries(n).map(([k, c]) => T.reglas.cuentaBlancos[k](c));
       if (partes.length) m += T.reglas.enemigos(partes.join(", "));
     } else {
@@ -583,7 +592,7 @@ function razonNoCombatir() {
   if (!pr.ok) return T.reglas.noPuede(T.reglas.accion.fight, T.reglas.motivo[pr.motivo] || pr.motivo);
   return null;
 }
-const armaConArdid = (a, w, shot) => armaConAguzados(a, armaConAvistar(a, w, shot), shot);
+const armaConArdid = (a, w, shot) => armaConEmboscada(a, armaConAguzados(a, armaConAvistar(a, w, shot), shot), shot);
 const ACCION_DE = { "mv-reposition": "reposition", "mv-dash": "dash", "mv-charge": "charge", "mv-fallBack": "fallBack" };
 // El motivo por el que el botón de la barra de acciones no se puede usar ahora (o null)
 accionesHooks.movRevertible = () => (ultimoMov && state.sel && ultimoMov.id === state.sel.id && ultimoMov.guardado === guardados ? ultimoMov : null);
@@ -610,7 +619,7 @@ accionesHooks.porQueCorto = id => {
     const w = WPN[op.weapon], s = state.lastShot;
     if (w && w.type === "R" && s && !cannotShoot(selEye())) {
       const con = armaConArdid(op, w, s);
-      if (!(SHOT_KINDS[s.kind].valid || buscadoraAplica(con, s))) return C.blanco[s.kind];
+      if (!(SHOT_KINDS[s.kind].valid || buscadoraAplica(con, s))) return C.blanco[s.sight.invisible || s.kind];
       if (!blancoValidoCon(con, s)) return C.fueraDeAlcance;
     }
   }
@@ -644,6 +653,11 @@ export async function doShoot() {
     if (!w2 || state.sel !== tirador || state.target !== blanco) { renderAll(); return; }
     w = w2;
   }
+  if (shot && !auto) {                   // Preparar emboscada (XV26 Sigilo): Buscadora junto a su marcador, que se retira al acabar
+    const tirador = state.sel, blanco = state.target, w3 = await usarEmboscada(tirador, w, shot);
+    if (!w3 || state.sel !== tirador || state.target !== blanco) { finDisparoXV(tirador); renderAll(); return; }
+    w = w3;
+  }
   if (!auto && (!shot || !(SHOT_KINDS[shot.kind].valid || buscadoraAplica(w, shot)))) {
     explicar(T.disparo.noValido(state.target.name, shot ? shotWhy(shot) : T.disparo.sinBlanco));
     renderAll(); return;
@@ -664,15 +678,17 @@ export async function doShoot() {
   // Auspex: al elegir blanco, los enemigos a 8″ o menos no pueden estar ofuscados
   const ctxBlanco = { a: state.sel, b: state.target, shot };
   if (!online() && !auto) await ventanaArdides('elegirBlanco', ctxBlanco);
+  if (ctxBlanco.primero && ctxBlanco.reevaluar && state.sel && state.target) { refreshSight(); shot = state.lastShot || shot; ctxBlanco.reevaluar = false; }   // XV26 Sigilo: las bengalas y lo que tape al blanco original valen también para el dron
   if (ctxBlanco.sustituto && state.sel) state.target = ctxBlanco.sustituto;   // Esclavo para el sacrificio (Círculo Canóptico)
   if (!state.sel || !state.target) return;
   if (ctxBlanco.reevaluar) { refreshSight(); shot = state.lastShot; }   // Ocelos (Aguijones Alados Véspid)
+  if (ctxBlanco.arma) w = ctxBlanco.arma(w);      // Multiapuntadores XV26
   if (ctxBlanco.regla) w = { ...w, rules: [...w.rules, ctxBlanco.regla] };   // Gema de alma (Mandrágoras): Área en este disparo
   // what is rolled for: the shot as this table judges it, fixed before the dice are known
   const what = {k: "shoot", by: state.sel.id, at: state.target.id, w: state.sel.weapon,
                 acc: Math.min(shot.accurate, w.atk), obsc: !!shot.obscured && !auspexVale(state.sel, state.target), cover: !!shot.save, ...(shot.vantage ? {alto: true} : {}), ...(cubreLaPortatil(shot, state.target) ? {tras: true} : {}), ...queDisparo(state.sel, pago.forma)};
   // Área / Ráfaga: quiénes más reciben el disparo, decidido al apuntar
-  const tirador = state.sel, multiple = variosBlancos(w), secundarios = multiple ? await blancosDePN(state.sel, state.target, w) : blancosSecundarios(state.sel, state.target, w, shot);   // multiple: Salva y Rociar (Jefe Dakka)
+  const tirador = state.sel, multiple = variosBlancos(w), secundarios = multiple ? await blancosDePN(state.sel, state.target, w) : blancosSecundarios(state.sel, state.target, w, shot).filter(x => !ctxBlanco.solo || x.id === ctxBlanco.solo);   // multiple: Salva y Rociar (Jefe Dakka)
   if (multiple && (state.sel !== tirador || !state.target || state.target.id !== what.at)) return;
   if (secundarios.length && !multiple) logLine(T.disparo.secundarios(distanciaRegla(w.rules, "Blast") ? "area" : "rafaga",
     secundarios.map(s => OPS.find(o => o.id === s.id).name)));
@@ -681,6 +697,7 @@ export async function doShoot() {
   let terminar;
   const hecho = new Promise(r => { terminar = r; }), quienDispara = state.sel;
   hecho.then(() => finAguzados(quienDispara));   // Sentidos aguzados: solo esta acción de Disparar
+  hecho.then(() => { if (!esXV(quienDispara) && !tray.bengalaXV) return; finDisparoXV(quienDispara); renderAll(); });   // XV26 Sigilo: bengalas, telemetría y marcador de Emboscada
   const why = rollFor(what, async (die, done, n, cancel) => {
     // the dice arrive a moment after the click: judge again what they are for
     const a = OPS.find(o => o.id === what.by), b = OPS.find(o => o.id === what.at);
@@ -1083,7 +1100,7 @@ export function renderCard() {
   c.innerHTML = `
     <div class="opcabeza">${retratoHtml(state.sel)}
     <div class="opname" style="color:${TEAMCOL_LT[state.sel.team]}">${state.sel.id} · ${state.sel.name} ${KINDS[state.sel.kind] && KINDS[state.sel.kind].comando ? (KINDS[state.sel.kind].lider ? `<span class="tag">${T.fichaDatos.lider}</span>` : "") : `<span class="tag">${T.tipos[state.sel.kind] || state.sel.kind}</span>`}
-      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasVespid(state.sel)}${etiquetasMD(state.sel)}${etiquetasMX(state.sel)}${etiquetasLC(state.sel)}${etiquetasPN(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
+      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasVespid(state.sel)}${etiquetasMD(state.sel)}${etiquetasMX(state.sel)}${etiquetasLC(state.sel)}${etiquetasXV(state.sel)}${etiquetasPN(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
     <div class="stats">
       <div><div class="v">${state.sel.apl}</div><div class="k">${T.ficha.stat.lpa}</div></div>
       <div><div class="v">${pulg(RULES.moves.primary.allow(state.sel))}</div><div class="k">${T.ficha.stat.mov}</div></div>
@@ -1209,7 +1226,7 @@ export function renderVerdict() {
   big = V.grande[shot.kind];
   if (shot.kind === "engaged") { cls = "v-novis";
     why.push(V.aliadoCerca(shot.engagedBy.name, CTRL)); }
-  else if (shot.kind === "hidden") { cls = "v-novis"; why.push(V.sinLinea); }
+  else if (shot.kind === "hidden") { cls = "v-novis"; why.push(s.invisible ? V[s.invisible] : V.sinLinea); }   // invisible: Campos de sigilo
   else {
     if (shot.kind === "obscured") { cls = "v-obsc";
       why.push(V.ofuscado(o && o.id, RULES.obscure.fromShooter, RULES.obscure.fromTarget));
@@ -1248,7 +1265,7 @@ function shotWhy(s) {
   if (s.kind === "obscured") return P.obscured(o && nombreTerreno(o.id), ci);
   if (s.kind === "concealed") return s.escurridizo === "glifo" ? P.glifo(ci || "") : s.escurridizo === "capa" ? P.capa(ci || "") : P[s.escurridizo] ? P[s.escurridizo]() : s.escurridizo ? P.escurridizo(ci) : P.concealed(ci);
   if (s.kind === "engaged") return P.engaged(s.engagedBy.name);
-  return P.hidden;
+  return s.sight.invisible ? P[s.sight.invisible]() : P.hidden;
 }
 
 // The valid-shots summary: every enemy from the selected operative (or its landing spot
@@ -1360,7 +1377,7 @@ const motivoBrecha = (x, y) => {
 export function registrarColocaciones() {
   const pa = id => () => { const op = OPS.find(o => o.id === (humoPend || ganchoPend || brechaPend)); return op ? T.colocar.pa(paUnica(op, id)) : ""; };
   registrarColocacion("humo", { tipo: "humo", nombre: () => T.unicas.granadaHumo.nombre, coste: pa("granadaHumo"), valida: motivoHumo, alcance: () => { const op = OPS.find(o => o.id === humoPend); return op && { x: op.x, y: op.y, r: opR(op) + 6 }; }, hacer: colocarHumo, volver: cancelMode });
-  registrarColocacion("salidaMX", colocacionSalida); registrarColocacion("tunelMX", colocacionTunel); registrarColocacion("llegadaLC", colocacionLlegada); registrarColocacion("manifLC", colocacionManif);   // Mántifex: salir del túnel y marcadores de Túnel
+  registrarColocacion("salidaMX", colocacionSalida); registrarColocacion("tunelMX", colocacionTunel); registrarColocacion("llegadaLC", colocacionLlegada); registrarColocacion("manifLC", colocacionManif); registrarColocacion("emboscadaXV", colocacionEmboscada);   // Mántifex: salir del túnel y marcadores de Túnel
   registrarColocacion("lluvia", colocacionLluvia);   // Bombardeo de neutrones (Aguijones Alados Véspid)
   registrarColocacion("quemarPN", colocacionQuemar);   // Quemar (Jefe Kema, Peña de Noblez)
   registrarColocacion("gancho", { tipo: "brecha", nombre: () => T.unicas.ganchoPaTrepar.nombre, coste: pa("ganchoPaTrepar"), valida: motivoGancho, hacer: colocarGancho, volver: cancelMode });
@@ -1527,6 +1544,11 @@ async function usarUnica(op, id) {
   if (UNICAS[id].mantifex) {         // Mántifex: Excavar, Embestida tóxica, Saco dorsal distendido y Evasión serpenteante
     usandoUnica = true;
     try { await usarUnicaMX(op, id); } finally { usandoUnica = false; }
+    return;
+  }
+  if (UNICAS[id].xv) {               // Exoarmaduras XV26 Sigilo: Marcador telemétrico concentrado, Interferir sistemas y granada de fotones
+    usandoUnica = true;
+    try { await usarUnicaXV(op, id); } finally { usandoUnica = false; }
     return;
   }
   if (UNICAS[id].noblez) {           // Peña de Noblez: Kortar y Machakar
@@ -1752,7 +1774,7 @@ function terminarActivacion(op) {
   const activacion = !op.reaccion;
   if (activacion) { comprobarVenenoPlaga(op); comprobarAtaud(op); }   // si no hizo ninguna acción, lo de «al activarse» ocurre ahora
   delete op.movido; delete op.drenado;   // Lentos y mortíferos, Drenaalmas
-  finActivacionMX(op); finActivacionLC(op);
+  finActivacionMX(op); finActivacionLC(op); finActivacionXV(op);
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion) finUltimoDeber(op.team);   // Solo en la muerte termina el deber: al terminar la siguiente activación de su bando
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones

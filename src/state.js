@@ -7,6 +7,7 @@ export const state = {
   target: null,
   lastShot: null,
   drag: null,
+  propulsores: null,      // Propulsores al máximo preparado (Exoarmaduras XV26 Sigilo): id del agente (ui/xv26.js)
   suppressClick: false,
   rulerPts: [],
   mirando: false,         // se mira el mapa con la pantalla de ardides abierta: no se mueve ni se ataca (ui/mirar.js)

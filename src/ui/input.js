@@ -44,6 +44,7 @@ import { barraBajoTierra, botonesMX, tocarBajoTierra } from './mantifex-mapa.js'
 import { botonesLC, tocarReserva } from './legion-mapa.js';
 import { maxFormas, pagarFormas, puedeFormas } from './legion.js';
 import { trasMoverEnemigo } from './mantifex.js';
+import { pagarPropulsores } from './xv26.js';
 import { esMX } from '../game/mantifex.js';
 import { alcanceVuelo, anotarCarga, cobrar, conectarMuros, esAlado, formasDePago, pagoCarga, trasMover } from './vespid.js';
 
@@ -463,8 +464,8 @@ export function moverA(op, x, y, tipo, capa = 0) {
 }
 
 // Un movimiento libre de la computadora (Horror reptante): como el de state.recolocar, sin preguntar. true si se movió
-ayudasMD.moverLibre = (op, x, y, max, log, valida) => {
-  state.recolocar = { id: op.id, max, lejos: null, valida, log };
+ayudasMD.moverLibre = ganchos.moverLibre = (op, x, y, max, log, valida, trepa = false) => {
+  state.recolocar = { id: op.id, max, lejos: null, valida, log, trepa };
   const ok = moverA(op, x, y, "dash", opLayer(op));
   state.recolocar = null; state.sel = null;
   return ok;
@@ -592,6 +593,7 @@ function landDrag(d) {
   else if (d.vuelo && esAlado(d.op)) logLine(T.vespid.vuela(d.op.name));
   else if (d.vuelo) { d.op.volo = true; state.volar = null; logLine(T.mover.vuela(d.op.name)); }
   if (d.atraviesa) { const t = puedeFormas(d.op) ? pagarFormas(d.op) : pagarAtravesar(d.op); if (t) logLine(t, true, true); }   // No hay donde esconderse: 1 PM la primera vez
+  if (d.path.propulsores) logLine(pagarPropulsores(d.op), true, true);   // Propulsores al máximo (XV26): 1 PM
   if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
   if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
   if (state.aPie === d.op.id) state.aPie = null;

@@ -24,8 +24,9 @@ import { options } from './options.js';
 import { prescindible as garrapato } from '../game/kommandos.js';
 import { prescindibleCC } from '../game/canoptico.js';
 import { cuentaComoBaja } from '../game/fellgor.js';
-// Prescindible (Garrapato Bomba) y Constructo prescindible (Combatiente Macrocito del Círculo Canóptico)
-export const prescindible = o => garrapato(o) || prescindibleCC(o);
+import { esDronXV } from '../game/xv26.js';
+// Prescindible (Garrapato Bomba), Constructo prescindible (Combatiente Macrocito del Círculo Canóptico) y los drones de las Exoarmaduras XV26
+export const prescindible = o => garrapato(o) || prescindibleCC(o) || esDronXV(o);
 import { controlDeTodos } from '../engine/objetivos.js';
 import { COL_ASES, OCULTO, alNuevoPI, asesinatoPorPI, decidirOp, misionNueva, prepararOp, puntuarFinPI, pvAsesinato, pvCrit, pvPrimaria, pvTac, sumarCrit } from '../game/misiones.js';
 import { papelesActuales, puntuarFinBatallaMision, puntuarTacticasFinPI, registrarMisionJuego } from './misionjuego.js';

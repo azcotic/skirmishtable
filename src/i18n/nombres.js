@@ -23,6 +23,7 @@ import aguijonesVespid from '../data/teams/aguijones-vespid.js';
 import mandragoras from '../data/teams/mandragoras.js';
 import mantifex from '../data/teams/mantifex.js';
 import legionCondenados from '../data/teams/legion-condenados.js';
+import xv26Sigilo from '../data/teams/xv26-sigilo.js';
 import penaNoblez from '../data/teams/pena-noblez.js';
 
 export const COMANDOS = {
@@ -178,7 +179,7 @@ export const AGENTES = {
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez, xv26Sigilo]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 

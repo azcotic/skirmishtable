@@ -14,6 +14,7 @@
  *   fuera(op)  -> 'emboscada' si ese agente puede ir a cualquier punto de la mesa a más de 6″ de la zona rival (o null)
  *   bajo(lista) -> de los que faltan, los ids que se quedan bajo tierra (los valida puedeDesplegarBajo)
  *   papel      -> { claveDeAgente: 'tirador' | 'cuerpo' | 'lider' | 'normal' } si el que se deduce de sus armas no sirve
+ *   invisible  -> true si oculto no se le ve desde la zona rival (Campos de sigilo): su sitio no se juzga por los tiros
  *   nota       -> qué dice su regla y de dónde sale; lo que se hace DESPUÉS de desplegar (túnel, nodos, runas) no va aquí, solo se anota
  */
 import { WPN } from '../config.js';
@@ -29,6 +30,7 @@ import { TIPOS } from './marcadores.js';
 import { apoyarEscalera, motivoObjeto } from './objetos.js';
 import { claveMX, desplegarBajo, puedeDesplegarBajo } from './mantifex.js';
 import { aReserva, claveLC, puedeReserva } from './legion.js';
+import './xv26.js';      // Campos de sigilo: los tiros se juzgan con ellos
 
 export const REGLAS_DESPLIEGUE = {
   "3352828814": {},                                   // Garra Némesis
@@ -65,6 +67,10 @@ export const REGLAS_DESPLIEGUE = {
     papel: { anciano: 'lider' },
     nota: 'Llegar en momentos de necesidad (PDF oficial): el Sargento y otro agente se despliegan de forma normal; los demás, en reserva, y aparecen en la fase de tiroteo.',
   },
+  // Exoarmaduras XV26 Sigilo: el PDF oficial no dice nada de desplegar. Se despliegan ocultas y a más de 3″ nadie las ve (Campos de sigilo): no
+  // necesitan un muro, así que solo cuenta el camino a los objetivos y no quedar al alcance de una carga
+  "xv26.sigilo": { invisible: true, papel: { shasvre: 'lider', telemetrico: 'normal', dronCombate: 'normal', designador: 'normal', infiltrador: 'normal', liberador: 'normal', faro: 'normal', neutralizador: 'normal' },
+    nota: 'El Pack de sensores y los Retropropulsores mueven agentes durante la batalla: no cambian el despliegue.' },
   // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonalizá se elige antes de la batalla, pero no mueve a nadie). El Kema y el
   // Machaka deciden de cerca, y los Kanijoz van a los objetivos: ninguno es un tirador de los que se quedan atrás
   "pena.noblez": { papel: { kema: 'cuerpo', machaka: 'cuerpo', bombaz: 'normal', piztolaz: 'normal', kuchilloz: 'normal' } },
@@ -245,18 +251,18 @@ function exacto(op, s, V, rivales) {
 // El mejor sitio para `op`: { x, y, emboscada } o null si no cabe en ninguno
 export function sitioPara(quien, rng = Math.random) {
   const op = quien.base ? quien : { ...quien, base: PEANA_SIN_MEDIR };
-  const R = opR(op), P = PESO[papelDe(op)], especial = reglaDespliegue(op).fuera, fuera = especial ? especial(op) : null;
+  const R = opR(op), P = PESO[papelDe(op)], sinTiros = reglaDespliegue(op).invisible ? 0 : 1, especial = reglaDespliegue(op).fuera, fuera = especial ? especial(op) : null;
   const mia = DROPZONES.find(z => z.team === op.team), suya = DROPZONES.find(z => z.team !== op.team), antes = NAV_R;
   const l = [...sitios(op.team, R, null, rng), ...(fuera ? sitios(op.team, R, fuera, rng).map(s => ({ ...s, fuera: !dentroDeZona(op, s.x, s.y, mia) })) : [])];
   const amigos = OPS.filter(o => o.id !== op.id && o.alive && !o.bajoTierra && o.team === op.team), rivales = OPS.filter(o => o.alive && !o.bajoTierra && o.team !== op.team).map(o => [o.x, o.y]);
   const V = mirada(op.team, rng), cerca = amigos.map(o => V.objs.map((p, i) => [dist(o.x, o.y, p[0], p[1]), i]).sort((a, b) => a[0] - b[0])[0][1]);
   const comun = s => {
-    let v = -P.avance * s.ruta + P.mira * s.mira + 2 * Math.min(0.6, s.libres) - 1.2 * s.visto;
+    let v = -P.avance * s.ruta + P.mira * s.mira + 2 * Math.min(0.6, s.libres) - 1.2 * s.visto * sinTiros;
     if (s.peligro < 9) v -= (9 - s.peligro) * 0.9;                         // le cargarían en el primer punto de inflexión
     for (const o of amigos) { const g = dist(o.x, o.y, s.x, s.y) - opR(o) - R; v -= g < 1 ? 5 - 3 * g : g < 2.4 ? 1.4 * (2.4 - g) : 0; }
     return v - 0.45 * cerca.filter(i => i === s.obj).length + s.azar;
   };
-  const nota = l.map(s => { const q = { ...s, azar: rng() * 0.9 }; q.v = comun(q); q.n = q.v - P.ya * s.ya - P.luego * s.luego; return q; }).sort((a, b) => b.n - a.n);
+  const nota = l.map(s => { const q = { ...s, azar: rng() * 0.9 }; q.v = comun(q); q.n = q.v - (P.ya * s.ya + P.luego * s.luego) * sinTiros; return q; }).sort((a, b) => b.n - a.n);
   try {
     setNavRadius(R);      // basta con el radio: rehacer las rutas (useBase) es lento y aquí no hacen falta
     let mejor = null, vistos = 0;

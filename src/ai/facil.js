@@ -67,6 +67,10 @@ export const vuelanSiempre = [];
 export const planesPropios = [];
 // un arma Pesada no dispara tras Reposicionarse (salvo «solo Reposicionarse»)
 const pesadaMovida = (op, w, x, y) => dist(op.x, op.y, x, y) > 0.05 && (w.rules || []).some(r => r.startsWith("Heavy") && r !== "Heavy (Reposition only)");
+// Lo que otros comandos saben (src/ui/xv26-ia.js): lo que vale terminar oculto en (x, y); sitios de más a los que probar a moverse (op, pulgadas)
+// => [[x, y]]; y tiros que solo valen con una regla suya: (op, arma, disparo juzgado) => true
+export const ajusteOculto = [], destinosExtra = [], tiroExtra = [];
+const oculto = (op, x, y) => ajusteOculto.reduce((n, f) => n + (f(op, x, y) || 0), 0);
 export const armaVetada = [];     // (op, clave del arma, x, y) => true si desde (x, y) no puede usarla (Pesada, tras Reposicionarse)
 const ajuste = (lista, ...a) => { let n = 0; for (const f of lista) { const v = f(...a); if (v === null) return null; n += v || 0; } return n; };
 
@@ -136,13 +140,15 @@ export function mejorDisparo(op, x, y, mis = null, z = op.z || 0, memo = null) {
   for (const e of OPS) {
     if (!e.alive || e.team === op.team || e.bajoTierra) continue;
     const sh = z && memo ? tiroDesdePiso(memo, eye, e) : judgeShot(eye, e);
-    if (!SHOT_KINDS[sh.kind].valid) continue;
+    const vale = SHOT_KINDS[sh.kind].valid;
+    if (!vale && !tiroExtra.length) continue;
     const resta = ajuste(ajusteBlanco, op, x, y, z, e);
     if (resta === null) continue;
     for (const k of ARMAS_DIST(op)) {
       const w = WPN[k];
       if (armaVetada.some(f => f(op, k, x, y)) || pesadaMovida(op, w, x, y)) continue;
       if (sh.sight && sh.sight.gap > alcance(w)) continue;
+      if (!vale && !tiroExtra.some(f => f(eye.op, w, sh))) continue;
       if (k === DARDO && !puede({ ...op, order: "engage", weapon: k }, "shoot", OPS).ok) continue;   // Dardos de hueso: una vez por punto de inflexión
       const q = previstoDisparo(w, eye.op, e), r = disparo(q.w, q.blanco,
         { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(op) });
@@ -175,6 +181,7 @@ function* destinos(op, tipo, cache, memo) {
     metas.push([op.x + ux * paso, op.y + uy * paso], [op.x + ux * paso * .7, op.y + uy * paso * .7]);
     if (d <= allow) metas.push([o.x, o.y]);
   }
+  for (const f of destinosExtra) metas.push(...f(op, allow));
   for (const [mx, my] of metas) {
     yield;
     const gx = Math.min(BW - R, Math.max(R, mx)), gy = Math.min(BH - R, Math.max(R, my));
@@ -418,9 +425,9 @@ function* planesPasos(op, rng, ctx) {
       }
       const vm = valorMision(op, p.x, p.y, vo, rg, pa - 1, "conceal", mis, p.z);
       if (obj) planes.push({ op, tipo: "objetivo", orden: "conceal", pasos: [mover],
-        puntos: vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) + vm.puntos - rg.puntos + ruido(), razon: { objetivo: obj, riesgo: rg, obj: vo, mision: vm } });
+        puntos: vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) + vm.puntos - rg.puntos + oculto(op, p.x, p.y) + ruido(), razon: { objetivo: obj, riesgo: rg, obj: vo, mision: vm } });
       planes.push({ op, tipo: "cubrirse", orden: "conceal", pasos: [mover],
-        puntos: PESOS.cubierto - (p.z ? PESOS.arriba : 0) + vo.puntos + vm.puntos + ac - rg.puntos + ruido(), razon: { riesgo: rg, obj: vo, meta: ac > 0 ? meta : null, mision: vm } });
+        puntos: PESOS.cubierto - (p.z ? PESOS.arriba : 0) + vo.puntos + vm.puntos + ac - rg.puntos + oculto(op, p.x, p.y) + ruido(), razon: { riesgo: rg, obj: vo, meta: ac > 0 ? meta : null, mision: vm } });
     }
     // avanzar: reposicionarse y correr hacia un objetivo lejano (2 PA)
     if (avance) {
@@ -430,7 +437,7 @@ function* planesPasos(op, rng, ctx) {
         const rg0 = riesgo(op, mapa, memo, q.x, q.y, 0), rg = { ...rg0, puntos: rg0.puntos * kR }, vo = valorObjetivos(op, q.x, q.y, 0);
         const vm = valorMision(op, q.x, q.y, vo, rg, pa - 2, "conceal", mis, 0);
         planes.push({ op, tipo: "avanzar", orden: "conceal", pasos: [{ accion: "reposition", ...avance.p }, { accion: "dash", x: q.x, y: q.y, z: 0, capa: 0 }],
-          puntos: PESOS.cubierto * 0.5 + valorAcercar(op, meta, q.x, q.y) * kA + vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) + vm.puntos - rg.puntos + ruido(),
+          puntos: PESOS.cubierto * 0.5 + valorAcercar(op, meta, q.x, q.y) * kA + vo.puntos * (corre ? 1.5 : 1) + (vo.sostiene ? PESOS.sostener : 0) + vm.puntos - rg.puntos + oculto(op, q.x, q.y) + ruido(),
           razon: { riesgo: rg, obj: vo, meta, mision: vm } });
       }
     }
@@ -470,7 +477,7 @@ function* planesPasos(op, rng, ctx) {
   const sostiene = !!objetivoControladoPor(op), rgAqui = riesgo(op, mapa, memo, op.x, op.y);
   const vmAqui = cerca.length ? { puntos: 0, motivo: null } : valorMision(op, op.x, op.y, mis ? valorObjetivos(op, op.x, op.y) : {}, rgAqui, pa, "conceal", mis);
   planes.push({ op, tipo: "esperar", orden: "conceal", pasos: [],
-    puntos: PESOS.cubierto * 0.5 + (sostiene ? PESOS.sostener : 0) - (corre && !sostiene && !vmAqui.motivo ? 3 : 0) + vmAqui.puntos - rgAqui.puntos + ruido(), razon: { sostiene, mision: vmAqui } });
+    puntos: PESOS.cubierto * 0.5 + (sostiene ? PESOS.sostener : 0) - (corre && !sostiene && !vmAqui.motivo ? 3 : 0) + vmAqui.puntos - rgAqui.puntos + (cerca.length ? 0 : oculto(op, op.x, op.y)) + ruido(), razon: { sostiene, mision: vmAqui } });
   return planes;
 }
 

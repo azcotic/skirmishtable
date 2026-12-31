@@ -29,6 +29,7 @@ import { hint, logLine } from './dom.js';
 import { setModoEspecial } from './acciones.js';
 import { alternasObligatorias, bandoEnTurno, enActivacion } from './turno.js';
 import { control, esDeLaIA } from './control.js';
+import { alReaccionarXV, textoReaccionXV } from './xv26.js';
 
 const nombre = op => `${op.id} · ${(KINDS[op.kind] && KINDS[op.kind].nombre) || op.name}`;
 export const reaccionables = s => OPS.filter(o => puedeReaccionar(o) && o.team === s);
@@ -56,6 +57,7 @@ export function iniciarReaccion(op) {
   renderAll();
   hint((doble ? T.reaccion.empiezaDoble : T.reaccion.empieza)(op.name) + (op.ecosActivo ? " " + T.reaccion.ecosPista : "") + (esMX(op) ? " " + T.mantifex.reaccionPista : esLobo(op) && puedeCambiarOrden(op).ok ? " " + T.lobos.reaccionPista : ""));
   if (!online() && !esDeLaIA(op.team)) ventanaArdides('reaccion', { op }).then(() => renderAll());   // Ira de venganza
+  if (!online()) alReaccionarXV(op).catch(e => console.error("XV26 Sigilo:", e));   // Selectores de objetivo y Protocolos de encubrimiento (la computadora: sin esperar nada)
 }
 export function pasar(s) {
   pasarTurno(s);
@@ -72,7 +74,8 @@ function opciones(op) {
   if (memo.v[op.id]) return memo.v[op.id];
   const cerca = enZonaDeControl(op, OPS);
   let r;
-  if (op.bajoTierra) r = sitiosSalida(op).length ? T.mantifex.reaccionBajo : T.mantifex.reaccionBajoSin;
+  if (textoReaccionXV(op)) r = textoReaccionXV(op);
+  else if (op.bajoTierra) r = sitiosSalida(op).length ? T.mantifex.reaccionBajo : T.mantifex.reaccionBajoSin;
   else if (op.order === "conceal" && !ordenAlReaccionar.some(g => g(op))) r = T.reaccion.soloMover;
   else if (cerca.length) r = T.reaccion.combate(cerca.map(o => o.id).join(", "));
   else {

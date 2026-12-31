@@ -277,7 +277,7 @@ export function guias() {
   const linea = m.tac[s] !== "flanco" ? null : g.eje === "x" ? [0, g.h / 2, g.w, g.h / 2] : [g.w / 2, 0, g.w / 2, g.h];
   return { zona, bando: s, linea, texto: M.guiaTerritorio };
 }
-const GLIFO = { intel: "✉", recup: "◆", estandarte: "⚐", obj: "◎" };
+const GLIFO = { intel: "✉", recup: "◆", estandarte: "⚐", obj: "◎", baliza: "⌖" };
 export const sueltos = () => (misionActual().cargas || []).filter(c => !c.lleva && c.tipo !== "obj")
   .map(c => ({ x: c.x, y: c.y, glifo: GLIFO[c.tipo], fill: c.dueno === 0 || c.dueno === 1 ? "bando" + c.dueno : "#cbbfa4", titulo: M.carga[c.tipo] }));
 export function cargados() {

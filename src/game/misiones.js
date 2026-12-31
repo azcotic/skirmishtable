@@ -13,7 +13,7 @@
  *   (gambito del 1.er PI, secreta hasta el final: primRev),
  *   papel: { idObjetivo: 'centro' | 0 | 1 } (el central y el de cada jugador, en su territorio),
  *   bajas: agentes ya contados como incapacitados, cargas: marcadores de misión { id, tipo: 'obj' | 'intel' | 'recup' |
- *   'estandarte', dueno, obj, x, y, lleva: id del agente que lo lleva | null },
+ *   'estandarte' | 'baliza' (Faro Celeste de las Exoarmaduras XV26), dueno, obj, x, y, lleva: id del agente que lo lleva | null },
  *   y las marcas de cada operación (ver misionNueva).
  * Los PV a mano («Editar») siguen en opsState.score y se suman a estos; los topes cuentan los dos.
  *
@@ -291,7 +291,8 @@ export function aplicarAccion(m, accion, ctx, blanco, destino = null) {
       if (String(blanco).startsWith('obj:')) {   // Células de energía: el propio marcador de objetivo
         const obj = String(blanco).slice(4), c = (m.cargas || []).find(k => k.tipo === 'obj' && k.obj === obj);
         if (c) c.lleva = ctx.opId; else nuevaCarga(m, { tipo: 'obj', obj, lleva: ctx.opId, x: ctx.x, y: ctx.y });
-      } else { const c = (m.cargas || []).find(k => k.id === blanco); if (c) c.lleva = ctx.opId; }
+      } else { const c = (m.cargas || []).find(k => k.id === blanco);
+        if (c && c.tipo === 'baliza' && c.dueno !== t) { m.cargas = m.cargas.filter(k => k !== c); r.destruye = true; } else if (c) c.lleva = ctx.opId; }   // la baliza enemiga se destruye al recogerla
       break;
     }
     case 'misionDejar': { const c = (m.cargas || []).find(k => k.id === blanco); if (c) Object.assign(c, { lleva: null, x: ctx.x, y: ctx.y, z: ctx.z || 0 }); break; }
@@ -599,7 +600,7 @@ export function limpiarMision(x) {
   m.bajas = lista(x.bajas, 60);
   m.sig = ent(x.sig, 999);
   const num = v => typeof v === 'number' && Number.isFinite(v) ? Math.max(-5, Math.min(100, v)) : 0;
-  m.cargas = Array.isArray(x.cargas) ? x.cargas.filter(c => c && okId(c.id) && ['obj', 'intel', 'recup', 'estandarte'].includes(c.tipo)).slice(0, 40)
+  m.cargas = Array.isArray(x.cargas) ? x.cargas.filter(c => c && okId(c.id) && ['obj', 'intel', 'recup', 'estandarte', 'baliza'].includes(c.tipo)).slice(0, 40)
     .map(c => ({ id: c.id, tipo: c.tipo, dueno: bando(c.dueno), obj: okId(c.obj) ? c.obj : null, x: num(c.x), y: num(c.y), ...(c.z ? { z: num(c.z) } : {}), lleva: okId(c.lleva) ? c.lleva : null })) : [];
   m.orbe = okId(x.orbe) ? x.orbe : null;
   m.datos = mapa(x.datos, v => ent(v, 9));

@@ -21,6 +21,8 @@ import { accionesHooks } from '../ui/acciones.js';
 import { asentado } from '../ui/animar.js';
 import { esperar } from '../ui/ritmo.js';
 import { moverA } from '../ui/input.js';
+import { esperarXV } from '../ui/xv26.js';
+import { esDronXV } from '../game/xv26.js';
 import { control } from '../ui/control.js';
 import { marcadorPropio } from '../ui/hud.js';
 import { puedeActuar, turnoPropio } from '../ui/turno.js';
@@ -49,7 +51,7 @@ combatirDoble.push(op => !!op.dosCombates);      // la carta 13 de la última mi
 /* ---------- empezar ---------- */
 export function prepararPVE(mision) {
   const aparte = A.barajar(Math.random, [], MISION[mision].aparte), dif = dificultadElegida();
-  const pve = tray.pve = { mision, dif, tp: 1, mazo: A.barajar(Math.random, aparte), aparte, fuera: [], total: OPS.filter(o => o.team === 0).length, escaneos: [], salvos: [], madriguera: null, vistos: {}, fin: null,
+  const pve = tray.pve = { mision, dif, tp: 1, mazo: A.barajar(Math.random, aparte), aparte, fuera: [], total: OPS.filter(o => o.team === 0 && !esDronXV(o)).length, escaneos: [], salvos: [], madriguera: null, vistos: {}, fin: null,
     fichas: 0, buscados: {}, guaridas: [], salta: 0, revisadas: [], falta: mision === 5 || mision === 7, quitadas: [], porQuitar: [], perdio: 0 };
   const t = A.terror(), { mas, heridas } = A.dificultad(pve);
   Object.assign(t, { maxW: heridas, wounds: heridas, alive: true, ready: true, ap: t.apl, used: [], order: 'conceal', base: 100, regenera: 0 });
@@ -196,7 +198,7 @@ async function activarEnjambre(op, h) {
       op.order = 'engage';
       const p = carga.pasos[0];
       if (!moverA(op, p.x, p.y, 'charge', p.capa || 0)) break;
-      await asentado(); await esperar(control.pausa / 3);
+      await asentado(); await esperarXV(); await esperar(control.pausa / 3);
       continue;
     }
     if (hizo('reposition') || hizo('charge')) break;
@@ -243,13 +245,13 @@ async function activarTermagante(listos, h) {
   op.order = plan.pasos.some(p => p.accion === 'shoot') ? 'engage' : 'conceal';
   for (const p of plan.pasos) {
     if (!op.alive || !op.ready) break;
-    if (p.x !== undefined) { if (!moverA(op, p.x, p.y, p.accion, p.capa || 0)) break; await asentado(); await esperar(control.pausa / 3); }
+    if (p.x !== undefined) { if (!moverA(op, p.x, p.y, p.accion, p.capa || 0)) break; await asentado(); await esperarXV(); await esperar(control.pausa / 3); }
     else if (p.blanco.alive) { op.weapon = p.arma || 'td.perforacarnes'; await atacar(op, p.blanco, doShoot, h); }
   }
   // disparó sin moverse: con lo que le queda se pone a cubierto
   if (op.alive && op.ready && op.ap > 0 && !op.used.some(u => MUEVEN.includes(u))) {
     const p = deUno(op).find(x => x.tipo === 'cubrirse'), m = p && p.pasos[0];
-    if (m && moverA(op, m.x, m.y, m.accion, m.capa || 0)) await asentado();
+    if (m && moverA(op, m.x, m.y, m.accion, m.capa || 0)) { await asentado(); await esperarXV(); }
   }
   return op;
 }
@@ -553,7 +555,7 @@ function escapar(op) {
   const pve = P();
   if (!puedeTocar(op) || !A.juntoASalida(op)) { hint(C().motivo.turno); return; }
   snapshot();
-  pve.salvos.push(op.id);
+  if (!esDronXV(op)) pve.salvos.push(op.id);      // los drones XV26 no cuentan
   Object.assign(op, { alive: false, escapo: true, finalOfrecido: true, ready: false, used: [], x: op.x });
   logLine(C().log.escapa(op.name, pve.escaneos.includes(op.id)), true);
   state.sel = state.target = null; sonar('paso');

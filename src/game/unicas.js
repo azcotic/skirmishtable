@@ -24,7 +24,7 @@ import { opcionesDe } from '../data/teams/index.js';
 import { KINDS } from '../engine/world.js';
 import { combatirDoble, enZonaDeControl, puede } from './acciones.js';
 import { asterismoActivo } from '../ui/saurios-plan.js';
-import { ESPECIALES, quedan } from './granadas.js';
+import { ESPECIALES, esLiberador, quedan } from './granadas.js';
 import { bombaViruelas, unicaConFuria } from './fellgor.js';
 import { hayVisionario, objetivosEnvenenables, puntosClarividencia, usadaEsePI } from './nemesis.js';
 import { KACHIVACHEZ, costeBrecha, esOrkorraso, kachivacheLibre, puntoBrecha } from './kommandos.js';
@@ -134,6 +134,12 @@ export const UNICAS = {
   envolverFuegoimpio: { pa: 1, objetivo: 'cualquiera', propio: true, alcance: null, duradera: true, mandragoras: true },
   proyeccionPareidolica: { pa: 1, objetivo: 'enemigo', alcance: null, sinVista: true, libre: true, duradera: true, mandragoras: true },
   tejerTinieblas: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mandragoras: true },
+  // Exoarmaduras XV26 Sigilo (src/game/xv26.js, src/ui/xv26.js). Interferir sistemas cuesta 1 PA más con orden de ocultarse; packXV no es una
+  // acción (responde a la activación de un enemigo): está aquí para que el aparato de comunicaciones le sume alcance
+  telemetriaXV: { pa: 1, objetivo: 'enemigo', alcance: null, xv: true },
+  interferirXV: { pa: 1, objetivo: 'enemigo', alcance: null, xv: true },
+  fotonesXV: { pa: 1, objetivo: 'enemigo', alcance: null, xv: true },
+  packXV: { pa: 0, objetivo: 'amigo', propio: true, alcance: 3, apoyo: true, xv: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
   // juegue esa operación; sus vetos (PI 1, objetivo que controla, ya hecha) los pone ops.js en vetoUnica
   misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
@@ -165,7 +171,7 @@ export const unicasExtra = [];
 // Las acciones únicas de un agente: las de su ficha y las prestadas por Cábala psíquica
 // Kachivachez táktikoz: el Orkorraso tiene siempre las dos granadas especiales (una vez por punto de inflexión cada una, gratis)
 export const unicasDe = op => [...new Set([...unicasExtra.flatMap(f => f(op) || []), ...((KINDS[op.kind] || {}).unicas || []), ...(op.unicasPrestadas || []), ...ESPECIALES.filter(id => ((op.granadas || {})[id] || 0) > 0),
-  ...(esOrkorraso(op) ? KACHIVACHEZ : []), ...(bombaViruelas(op) ? ['granadaAturdidora'] : [])])];   // Bomba de viruelas (Putrecuerno)
+  ...(esOrkorraso(op) ? KACHIVACHEZ : []), ...(esLiberador(op) ? ESPECIALES : []), ...(bombaViruelas(op) ? ['granadaAturdidora'] : [])])];   // Bomba de viruelas (Putrecuerno)
 // lo que otras reglas suman al alcance (aparato de comunicaciones, a las acciones de Apoyo): (agente, id) => pulgadas
 export const alcanceExtra = [];
 // el alcance de la acción: Maestro del Immaterium suma 3″ a los requisitos de distancia psíquicos
@@ -235,7 +241,7 @@ export function puedeUnica(op, id, ops, tray) {
     if (n >= (op.reaccion || !((KINDS[op.kind] || {}).astartes || combatirDoble.some(f => f(op))) ? 1 : 2)) return no('yaCombatio');
   } else if (!u.libre && !u.cg && !(u.mision && misionEnZona.some(f => f(op))) && enZonaDeControl(op, ops).length) return no('enZonaDeControl');   // los poderes de los Caballeros Grises sí; Manipulador de matriz también
   if ((op.vetadas || []).includes('u:' + id)) return no('vetada');
-  if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray) && !bombaViruelas(op, id)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
+  if (u.granada && quedan(ops, op.team, id) <= 0 && !kachivacheLibre(op, id, tray) && !bombaViruelas(op, id) && !esLiberador(op)) return no(esOrkorraso(op) ? 'yaEsePI' : 'sinGranadas');
   if (id === 'ritual' && tray.ritual && tray.ritual[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'luzChotec' && tray.luz && tray.luz[op.team] === tray.tp) return no('yaEsePI');
   if (id === 'vitalidadPutrida' && op.vitalidadTP === tray.tp) return no('yaEsePI');

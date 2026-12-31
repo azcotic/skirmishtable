@@ -17,7 +17,7 @@ function lugar(id, idComando) {
   const f = claveDe(idComando);
   if (!FONDOS[f]) return null;
   const objeto = Object.keys(T.equipo.nombre).filter(k => T.equipo.nombre[k] === id);      // un objeto del equipo, por su nombre
-  for (const hoja of [f, 'comunes']) for (const n of [id, nombreBase(id), ...objeto]) { const i = (SPRITES[hoja] || {})[n]; if (i !== undefined) return { hoja, i }; }
+  for (const hoja of [f, 'comunes']) for (const n of [id, nombreBase(id), ...objeto, ...(T.unicas[id] && T.unicas[id].nombre ? [T.unicas[id].nombre] : [])]) { const i = (SPRITES[hoja] || {})[n]; if (i !== undefined) return { hoja, i }; }
   return null;
 }
 // El dibujo de un arma por su nombre sin el modo, o '' si no tiene: primero el de su comando y, si no, el que comparten varios

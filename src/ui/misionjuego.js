@@ -79,7 +79,7 @@ export function ctxDe(op, accion = null) {
   const recogibles = [];
   if (m.op === 'celulas' && tray.tp >= 2) for (const id of enRango) { const c = cargaDeObjetivo(id); if (!c || !c.lleva) recogibles.push('obj:' + id); }
   for (const c of m.cargas || []) {
-    if (c.lleva || c.tipo === 'obj' || (c.tipo !== 'estandarte' && c.dueno !== t)) continue;
+    if (c.lleva || c.tipo === 'obj' || (c.tipo !== 'estandarte' && c.tipo !== 'baliza' && c.dueno !== t)) continue;
     if (puntoEnControl(op, { x: c.x, y: c.y, z: op.z }, R_MARCADOR) && controlMarcador(c).controla === t) recogibles.push(c.id);
   }
   return { tp: tray.tp, team: t, opId: op.id, x: op.x, y: op.y, z: op.z || 0, orden: op.order, enRango, recogibles,
@@ -108,10 +108,11 @@ export async function hacerAccionMision(op, id, elegir = null, guardar = true) {
   if (guardar) snapshot();
   cobrarMision(op, id);              // Comunión (Aguijones Alados Véspid)
   op.ap -= paUnica(op, id); op.used.push("unica:" + id);
-  const r = MG.aplicarAccion(m, id, ctx, blanco, destino);
+  const que = nombreBlanco(id, blanco), r = MG.aplicarAccion(m, id, ctx, blanco, destino);
   const vc = r.crit ? MG.sumarCrit(m, opsState.score, op.team, tray.tp, r.crit) : 0;
   const vt = r.tac ? MG.sumarTac(m, opsState.score, op.team, tray.tp, r.tac) : 0;
-  logLine(M().logAccion(op.name, T.unicas[id].nombre, nombreBlanco(id, blanco), vc + vt), vc + vt > 0);
+  logLine(M().logAccion(op.name, T.unicas[id].nombre, que, vc + vt), vc + vt > 0);
+  if (r.destruye) logLine(T.xv26.logBalizaRota(op.name), true, true);
   if (id === 'misionOrbe') logLine(M().logOrbe(nombreObjetivo(m.orbe)));
   cambiado();
   return true;
@@ -291,7 +292,7 @@ export function contextoIA(team) {
   const recoger = [], metas = [];
   for (const c of m.cargas || []) {
     if (c.lleva || c.tipo === 'obj') continue;
-    if ((c.tipo === 'intel' && c.dueno === team) || (c.tipo === 'estandarte' && c.dueno !== team)) recoger.push({ x: c.x, y: c.y });
+    if ((c.tipo === 'intel' && c.dueno === team) || ((c.tipo === 'estandarte' || c.tipo === 'baliza') && c.dueno !== team)) recoger.push({ x: c.x, y: c.y });
   }
   if (m.op === 'celulas') for (const id of ids) { const c = cargaDeObjetivo(id), o = pos(id); if (o && (!c || !c.lleva)) recoger.push({ x: o.x, y: o.y }); }
   for (const k of recoger) metas.push({ ...k, peso: 1.5, motivo: 'recoger', tac: false });

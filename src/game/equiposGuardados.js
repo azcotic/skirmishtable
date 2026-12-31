@@ -55,6 +55,8 @@ export function validarEquipo(eq, ctx = {}) {
     for (const [i, el] of Object.entries(faccion))   // elecciones que el agente no tiene, o que no existen
       if (ag[i] && el && typeof el === 'object' && el[e.id] !== undefined && !e.agentes.includes(ag[i])) errores.push(['opcion', e.id, i]);
   }
+  // opciones con un tope para todo el comando, aunque estén en elecciones distintas (blásteres fundidores de las XV26)
+  for (const t of c.topes || []) if (Object.values(faccion).flatMap(el => Object.values(el || {})).filter(id => id === t.opcion).length > t.max) errores.push(['opcionRepetida', '', t.opcion]);
   for (const [i, el] of Object.entries(faccion)) if (ag[i] && el && typeof el === 'object')
     for (const eid of Object.keys(el)) if (!eleccionesDe(c.id).some(e => e.id === eid)) errores.push(['opcion', eid, i]);
 

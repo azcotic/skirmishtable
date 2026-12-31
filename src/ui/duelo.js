@@ -56,7 +56,7 @@ function resumen(a, b) {
   }
   const sh = state.lastShot, w = WPN[a.weapon];
   if (!sh) return null;
-  if (!SHOT_KINDS[sh.kind].valid) return { tipo: D.tipoDisparo, lineas: [T.veredicto.grande[sh.kind]], confirmar: null };
+  if (!SHOT_KINDS[sh.kind].valid) return { tipo: D.tipoDisparo, lineas: [T.veredicto.grande[sh.kind], sh.sight.invisible ? T.veredicto[sh.sight.invisible] : ""].filter(Boolean), confirmar: null };
   if (!w || w.type !== "R") return { tipo: D.tipoDisparo, lineas: [D.sinArma], confirmar: null };
   const q = previstoDisparo(w, a, b);   // Mandrágoras: Rompealmas, Entes umbríos, Mortaja…
   const r = disparo(q.w, q.blanco,

@@ -41,6 +41,7 @@ import { alcanceActual } from './alcance.js';
 import { urlSombra } from './sombra.js';
 import { dibujarFragmentos, dibujarLluvia, dibujarVespid } from './vespid.js';
 import { dibujarManifestacion } from './legion-mapa.js';
+import { dibujarEmboscada } from './xv26-mapa.js';
 import { dibujarEnterrados, dibujarTunel, dibujarVenenoMX } from './mantifex-mapa.js';
 import { filtroDibujo, fotoAjustada, opacidadPenumbra } from './terreno.js';
 import { dibujarPisos, pisoSobre, placa } from './alturas.js';
@@ -424,6 +425,7 @@ function renderOps() {
       if (!seg) el("path", {d:`M${px(m.x) - 9} ${px(m.y)}h18M${px(m.x)} ${px(m.y) - 9}v18`, ...o}, gOps);
     }
     if (m.tipo === "lluvia") dibujarLluvia({el, g: gOps, px}, m);   // Lluvia de neutrones (Aguijones Alados Véspid)
+    if (m.tipo === "emboscadaXV") dibujarEmboscada({el, g: gOps, px}, m);   // Exoarmaduras XV26 Sigilo
     if (m.tipo === "manifestacion") dibujarManifestacion({el, g: gOps, px, derecho}, m);   // Legión de los Condenados
     if (m.tipo === "nodo") {   // Nodo de obeliscos: aro del color del bando y un obelisco verde encima
       const cx = px(m.x), cy = px(m.y), r = px(m.r);

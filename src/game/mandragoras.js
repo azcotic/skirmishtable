@@ -28,6 +28,7 @@ import { C_HEAVY, C_WALL, G, GRES, LEVELS, floorAt } from '../engine/grid.js';
 import { dist, opR } from '../engine/geometry.js';
 import { armaPara, d6, effSave } from '../engine/dice.js';
 import { LEGION_CONDENADOS } from '../data/teams/legion-condenados.js';
+import { esXV } from './xv26.js';
 
 export const COMANDO_MD = '3352896702';
 export const esMD = op => !!op && (KINDS[op.kind] || {}).comando === COMANDO_MD;
@@ -74,6 +75,7 @@ export const firmaSombra = () => [...portales(), ...marcadores('barricadaPesada'
 
 // Las sombras y los perfiles de un ataque, tal como se tirarían (vista previa y computadora). Fuera de este comando, los de la ficha.
 export function previstoDisparo(w, a, b) {
+  if (!esMD(a) && !esMD(b) && (esXV(a) || esXV(b))) return { w: conCompacta(armaPara(w, a, b, 'disparo'), b), blanco: { save: effSave(b), heridas: b.wounds } };   // Kauyon, marcadores telemétricos, oleada holográfica…
   if (!esMD(a) && !esMD(b)) return { w: (KINDS[a.kind] || {}).comando === LEGION_CONDENADOS ? armaPara(w, a, b, 'disparo') : conCompacta(w, b), blanco: { save: b.save, heridas: b.wounds } };
   return { w: armaPara(w, a, b, 'disparo'), blanco: { save: effSave(b), heridas: b.wounds, lpa: b.apl,
     guardados: esMD(b) && activoMD(b.team, 'Mortaja de crepúsculo') && ensombrecido(b) ? 1 : 0 } };

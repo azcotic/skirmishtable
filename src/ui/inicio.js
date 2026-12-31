@@ -66,6 +66,12 @@ import { ARDID_LC, aparicionesInmortales, ardidDesdePantallaLC, haySanables, mot
 import { pedirManifestacion } from './legion-mapa.js';
 import { estrategiaLCIA } from './legion-ia.js';
 import { ULTIMO_GAMBITO, faltanMarcas, juegaLC, puntosRencor } from '../game/legion.js';
+import { ardidDesdePantallaXV, controlador, controladorUsado, interferidores, motivoArdidXV, prepararXV, quitarEmboscada, repartirBalizas, tieneControlador, tieneInterferidores, tiradaBaliza, tirarBaliza } from './xv26.js';
+import { pedirEmboscada } from './xv26-mapa.js';
+import { estrategiaXVIA } from './xv26-ia.js';
+import { ARDID_XV, interferido, juegaXV } from '../game/xv26.js';
+import { esGranadaArma } from '../game/granadas.js';
+import { misionActual } from './ops.js';
 import { pasarTurno } from './panels.js';
 import { ARDID_P, costeEstrategia, pedirNube, quitarNube, quitarNurgletes, usarNurgletes, objetivosNurgletes } from './plaga.js';
 import { ventanaInicioPI } from './sacerdotes-sl.js';
@@ -97,7 +103,7 @@ import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './ap
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez", "xv26.sigilo"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -375,6 +381,14 @@ function gambitoLegionHTML(lado, mio) {
   return (tray.tp <= ULTIMO_GAMBITO ? opcion("lc:manif", sprite("manifestacionLC", id) + esc(faltan ? N.gambitoNombre(faltan) : N.gambitoHecho), esc(N.gambitoDesc(2 * tray.tp)), { activa: !faltan, deshabilitada: !mio || !faltan }) : "")
     + (t ? `<div class="pant-op lc-tarot"><span class="pant-op-t">${sprite("lectorTarot", id)}${esc(T.equipo.nombre.lectorTarot)}</span><span class="tdados">${t.dados.map((v, i) => `<span class="tdado${t.pm && t.dados.filter(x => x === v).length > 1 ? " exito" : ""}" style="--n:${i}">${v}</span>`).join("")}</span><span class="pant-op-d">${esc(N.tarotNota(t.pm, t.total, t.fin))}</span></div>` : "");
 }
+// Exoarmaduras XV26 Sigilo: Controlador de Dron, Interferidores de redes y el dado de la baliza
+function gambitoXVHTML(lado, mio) {
+  if (!juegaXV(lado)) return "";
+  const N = T.xv26, id = (teamOf(lado) || {}).id, t = tiradaBaliza(lado);
+  return (tieneControlador(lado) ? opcion("xv:dron", sprite("Controlador de Dron XV26", id) + esc(N.controlador), esc(N.controladorDesc), { activa: controladorUsado(lado), deshabilitada: !mio }) : "")
+    + (tieneInterferidores(lado) ? opcion("xv:interf", sprite("interferidoresXV", id) + esc(T.equipo.nombre.interferidoresXV), esc(N.interferidoresDesc), { activa: !!interferido(lado), deshabilitada: !mio }) : "")
+    + (t ? `<div class="pant-op lc-tarot"><span class="pant-op-t">${sprite("Baliza", id)}${esc(N.baliza)}</span><span class="tdados"><span class="tdado${t.pm ? " exito" : ""}">${t.dado}</span></span><span class="pant-op-d">${esc(N.balizaNota(t.dado, t.mas, t.pm))}</span></div>` : "");
+}
 function notaPlan(lado) {
   const f = formacion(lado);
   if (!f) return "";
@@ -548,7 +562,7 @@ function contenido() {
       const usados = (tray[clave] && tray[clave][lado]) || [];
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
-        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
+        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
         return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
@@ -597,9 +611,9 @@ function contenido() {
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
       const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
-      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio);
+      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio);
       return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
-        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
+        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (tieneControlador(lado) && !controladorUsado(lado) && !usados.length) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
         botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
     case "fin": {
@@ -769,6 +783,12 @@ function elegir(v) {
         cerrar();
         return pedirManifestacion(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
+      if (v === "xv:dron" || v === "xv:interf") {   // Exoarmaduras XV26 Sigilo: con la mesa a la vista
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        cerrar();
+        return (v === "xv:dron" ? controlador(lado) : interferidores(lado)).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v === "mx:tunel" || v === "mx:enlace") {   // Mántifex: gambitos del Túnel y del Primus
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -876,6 +896,7 @@ function fijarIniciativa(s) {
   for (const [b, n] of prepararClarividencia()) logLine(T.nemesis.logClarividencia(TEAMNAME[b], n));   // Clarividencia (Visionario de la Garra Némesis)
   ppcAlEmpezarPI(b => TEAMNAME[b], logLine, b => mayControl({ team: b }) && !esDeLaIA(b), () => { renderAll(); render(); });   // Psíquico Colectivo (Caballeros Grises)
   for (const m of faltaTunel0()) tunelSolo(m);   // Mántifex: el marcador 0, si nadie lo colocó (en línea)
+  for (const l of [s, 1 - s]) tirarBaliza(l);     // Baliza del Faro Celeste (Exoarmaduras XV26 Sigilo)
   for (const l of [s, 1 - s]) tirarTarot(l);      // Lector del Tarot imperial (Legión de los Condenados)
   comunionAlEmpezarPI();             // puntos de Comunión (Aguijones Alados Véspid)
   logLine(T.estrategia.logIni(TEAMNAME[s], g[0], g[1], TEAMNAME[0], TEAMNAME[1]));
@@ -915,6 +936,9 @@ function alternarArdid(lado, n, clave = "ardides") {
     const motivoLC = motivoArdidLC(lado, n);   // Legión de los Condenados: Formas espectrales; los otros tres salen en su ventana
     if (motivoLC) return;
     if (motivoLC === "") { cerrar(); ardidDesdePantallaLC(); renderAll(); return; }
+    const motivoXV = motivoArdidXV(lado, n);   // Exoarmaduras XV26 Sigilo: Propulsores al máximo; los otros tres salen en su ventana
+    if (motivoXV) return;
+    if (motivoXV === "") { cerrar(); ardidDesdePantallaXV(); renderAll(); return; }
     if (motivoArdidPN(lado, n)) return;        // Peña de Noblez: los cuatro salen en su ventana
   }
   if (n === ARDID_PN.lio && usados.includes(n) && lioHecho(lado)) { hint(T.noblez.lioYa); logLine(T.noblez.lioYa, false, true); return; }
@@ -923,6 +947,7 @@ function alternarArdid(lado, n, clave = "ardides") {
   if (usados.includes(n)) {
     usados.splice(usados.indexOf(n), 1); tray.cp[lado] += (tray.costeArdid && tray.costeArdid[lado + n]) ?? COSTE_ARDID;
     devolverHeroico(lado, n);
+    if (n === ARDID_XV.emboscada) quitarEmboscada(lado);
     if (n === ARDID_P.nube) quitarNube(lado);
     if (n === ARDID_P.nurgletes) quitarNurgletes(lado);
     if (n === ARDID.doctrina) { guerraDoctrinas(lado, null); elegirDoctrina(lado, null); }
@@ -958,6 +983,7 @@ function alternarArdid(lado, n, clave = "ardides") {
         pasarTurno(lado); renderAll(); hint(pistaDeTurno() || T.ayuda.inicio); control.alTerminarActivacion();
       });
     }
+    if (n === ARDID_XV.emboscada) { cerrar(); pedirEmboscada(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Exoarmaduras XV26 Sigilo
     if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { abre(); render(); }, () => { abre(); devolver(); }); }
     if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, oDevolver); }
     if (n === ARDID_MX.sibilina && clave === "ardides" && juegaMX(lado)) { cerrar(); sibilina(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Mántifex
@@ -996,7 +1022,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); await estrategiaXVIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -1059,6 +1085,7 @@ function empezarYa(hecho) {
   lanzarRunasInicio(TEAMNAME);                    // Exploradores Lobo: Lanzar las runas (3D6 antes de la batalla)
   prepararNodosDespiertos(() => 1 + Math.floor(Math.random() * 3));   // Círculo Canóptico: 1D3 usos de Animar nodos sin coste
   repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);
+  prepararXV(esGranadaArma);                      // Exoarmaduras XV26 Sigilo: los drones, sin granadas
   prepararPN();                                   // Peña de Noblez: el Jefe Garra, sin granadas; fichas y usos a cero
   for (const s of [0, 1]) {   // el arma de cada agente, si la formación cambió la primera (índice del agente -> clave de arma)
     const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);
@@ -1066,6 +1093,7 @@ function empezarYa(hecho) {
   }   // tras cargar el mapa (rehace los agentes): granadas del equipo universal (src/game/granadas.js)
   const em = eleccion.mision || {}, tacs = [0, 1].map(s => (em.tac || [])[s] || (control.ia === s ? tacticaIA(s, eleccion.comando[s]) : null));
   reiniciarPuntos(em.modo, em.sencillo, tacs);   // hoja de PV en blanco y la misión elegida
+  repartirBalizas(misionActual());               // la baliza del Faro Celeste (XV26 Sigilo)
   // cada agente con el modelo 3D que le corresponde
   for (const s of [0, 1]) {
     const picks = modelosPara(OPS.filter(o => o.team === s), teamOf(s));

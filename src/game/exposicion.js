@@ -15,6 +15,7 @@ import { threatAllow, threatMapPasos } from '../engine/threat.js';
 import { OPS } from '../engine/world.js';
 import { agotada, alcanceArma, blancoValidoCon, buscadoraAplica } from './acciones.js';
 import { esGranadaArma } from './granadas.js';
+import { esXV } from './xv26.js';
 
 const PASO = 0.7;
 const armas = (e, movido) => (e.weapons || []).filter(k => {
@@ -26,6 +27,7 @@ const armas = (e, movido) => (e.weapons || []).filter(k => {
 // Por qué el tiro vale contra alguien que esperaba estar a salvo
 function motivo(sh, yo, w) {
   if (yo.order !== 'conceal') return 'trabarse';
+  if (esXV(yo)) return 'sigilo';                 // a 3″ o menos los Campos de sigilo no valen: más lejos no habría tiro
   if (sh.range <= 2 + 1e-9) return 'cerca';
   if (buscadoraAplica(w, sh)) return 'buscadora';
   return sh.vantage ? 'altura' : sh.inCover ? 'regla' : 'angulo';
