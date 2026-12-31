@@ -16,14 +16,11 @@ export const BATTLEKIT = {
   '3604255424': 'wolf-scout',         // Exploradores Lobo
   '3356062570': 'vespid-stingwings',  // Aguijones Alados Véspid
   '3352896702': 'mandrakes',          // Mandrágoras
-  'legion.condenados': 'legion-of-the-damned',   // Legión de los Condenados
-  'pena.noblez': 'nobz-mob',          // Peña de Noblez
   '3499872484': 'raveners',           // Mántifex
   '3592724257': 'canoptek',           // Círculo Canóptico
   // Caballeros Grises: comando casero (no son un equipo de Kill Team 2024), sin logo en battlekit
   // Saurios de Lustria: comando casero, sin logo en battlekit (se usa el emblema propio)
 };
-// los recién salidos no tienen logo todavía y el de los Exploradores Lobo llega en blanco: se usa el emblema propio (facciones.js)
-const SIN_LOGO = ['legion.condenados', 'pena.noblez', '3604255424'];
+// el de los Exploradores Lobo llega en blanco. Quien no tenga logo aquí lleva un emblema propio con el mismo trazo (facciones.js)
+const SIN_LOGO = ['3604255424'];
 export const logoDe = id => BATTLEKIT[id] && !SIN_LOGO.includes(id) ? `${BASE}/faction_icons/${BATTLEKIT[id]}.svg` : null;
-export const retratoCirculoDe = id => BATTLEKIT[id] ? `${BASE}/facciones/${BATTLEKIT[id]}.png` : null;

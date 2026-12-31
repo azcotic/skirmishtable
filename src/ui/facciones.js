@@ -58,13 +58,14 @@ export async function cargarRetrato(id, { forzar = false } = {}) {
   retratos.set(id, url || null); pintarRetrato(id);
   return url || null;
 }
-// Precarga la vecina en reposo (solo con buena conexión: cargarRetrato no baja nada con ahorro de datos)
+let espera = 0;
+// Precarga las vecinas cuando el jugador se detiene en un comando, no de paso (solo con buena conexión: cargarRetrato no baja nada con ahorro de datos)
 export function precargarVecinas(lista, idx) {
   if (conexionLenta()) return;
   const vecinas = [lista[(idx + 1) % lista.length], lista[(idx - 1 + lista.length) % lista.length]].filter((x, k, a) => x && a.indexOf(x) === k);
   const pedir = () => { for (const id of vecinas) if (retratos.get(id) === undefined) cargarRetrato(id); };
-  if (typeof requestIdleCallback === 'function') setTimeout(() => requestIdleCallback(pedir, { timeout: 4000 }), 1000);
-  else setTimeout(pedir, 1500);
+  clearTimeout(espera);
+  espera = setTimeout(() => typeof requestIdleCallback === 'function' ? requestIdleCallback(pedir, { timeout: 4000 }) : pedir(), 2500);
 }
 
 // Emblema de cada equipo: pixel art propio (src/assets/ui/emb-*.png, scripts/ui-pixelart.mjs), inspirado en su temática
