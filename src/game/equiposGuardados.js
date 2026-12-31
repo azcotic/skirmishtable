@@ -143,6 +143,7 @@ export function guardarEquipo(datos, ctx = {}) {
     faccion: JSON.parse(JSON.stringify(eq.faccion || {})), equipo: [...(eq.equipo || [])],
     granadas: eq.granadas ? { esp: eq.granadas.esp, exp: eq.granadas.exp } : { esp: 1, exp: 1 },
     tacticas: [...(eq.tacticas || [])], saurios: eq.saurios ? [...eq.saurios] : [null, null],
+    ...(typeof eq.color === 'string' ? { color: eq.color } : {}),
   };
   return escribir([...r.equipos, equipo]) ? { ok: true, equipo } : { ok: false, motivo: 'almacenamiento' };
 }

@@ -1062,8 +1062,7 @@ function empezarYa(hecho) {
   tray.pve = null;
   control.ia = eleccion.modo === "ia" || eleccion.modo === "pve" ? 1 : null;   // contra la computadora: la IA lleva el comando rival
   setOption("despliegue", eleccion.despliegue);
-  setTeam(0, eleccion.comando[0] || null);
-  setTeam(1, eleccion.comando[1] || null);
+  for (const s of [0, 1]) setTeam(s, eleccion.comando[s] || null, (eleccion.color || [])[s]);
   // los agentes de cada bando: el comando de prueba con sus fichas reales (o fichas simples)
   // con sus elecciones de facción (5.º dato de cada agente)
   tray.tacticas = [0, 1].map(s => eleccion.tacticas[s][0] && eleccion.tacticas[s][1] ? [...eleccion.tacticas[s]] : null);

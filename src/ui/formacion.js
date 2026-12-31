@@ -19,6 +19,7 @@ import { equipoDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
 import { COSTE_ARDID } from '../game/fases.js';
 import { borrarEquipo, leerEquipos, renombrarEquipo, validarEquipo } from '../game/equiposGuardados.js';
 import * as F from '../game/formacion.js';
+import { COLORES_CAPITULO, COMANDO_CAPITULOS } from '../data/capitulos.js';
 import { conexionLenta, cuerpoEnCache, figuraDeAgente, figurasDeFormacion, retratoCuerpo } from '../view3d/retratos.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -36,11 +37,11 @@ const claveCuerpo = (c, k) => { const f = figuraDeAgente(c.id, k); return `${c.i
 // Las figuras de la formación, una por hueco: los agentes repetidos llevan miniaturas distintas si el equipo las tiene
 let memoFig = { firma: '', v: [] };
 function figurasDe(b) {
-  const c = F.comandoDe(b), ags = b.agentes.map((k, i) => ({ kind: `${c.prefijo}.${k}`, weapons: F.armasDe(b, i).map(w => `${c.prefijo}.${w}`) })), firma = c.id + JSON.stringify(ags);
-  if (memoFig.firma !== firma) memoFig = { firma, v: figurasDeFormacion(c.id, ags) };
+  const c = F.comandoDe(b), ags = b.agentes.map((k, i) => ({ kind: `${c.prefijo}.${k}`, weapons: F.armasDe(b, i).map(w => `${c.prefijo}.${w}`) })), firma = c.id + (b.color || '') + JSON.stringify(ags);
+  if (memoFig.firma !== firma) memoFig = { firma, v: figurasDeFormacion(c.id, ags, b.color) };
   return memoFig.v;
 }
-const claveHueco = (b, i) => { const f = figurasDe(b)[i]; return f ? `${F.comandoDe(b).id}|${f.clave}` : claveCuerpo(F.comandoDe(b), b.agentes[i]); };
+const claveHueco = (b, i) => { const f = figurasDe(b)[i]; return f ? `${F.comandoDe(b).id}|${f.clave}${b.color ? '|' + b.color : ''}` : claveCuerpo(F.comandoDe(b), b.agentes[i]); };
 const urlDe = clave => { const u = cuerpos.get(clave); return typeof u === 'string' && u !== 'cargando' ? u : null; };
 // Se avisa una vez que no queda ninguna miniatura de la formación por llegar (inicio.js precarga entonces el mapa)
 export const alTerminarRetratos = fn => { alTerminar = fn; };
@@ -127,7 +128,8 @@ function selectores(b, ui, ctx) {
   const esGuardado = guardados.some(e => e.id === b.origen);
   const recs = recomendadosDe(c.id);
   const esRec = recs.some(r => r.id === b.origen);
-  const opsR = recs.map((r, n) => `<option value="${esc(r.id)}"${b.origen === r.id ? ' selected' : ''}>${esc(`${T.formacion.equipos.recomendado(n + 1)} · ${r.nombre}`)}</option>`).join('');
+  const opR = (r, n) => `<option value="${esc(r.id)}"${b.origen === r.id ? ' selected' : ''}>${esc(`${T.formacion.equipos.recomendado(n + 1)} · ${r.nombre}`)}</option>`, deCap = recs.filter(r => r.capitulo);
+  const opsR = recs.filter(r => !r.capitulo).map(opR).join('') + (deCap.length ? `<optgroup label="${M.porCapitulo}">${deCap.map(r => `<option value="${esc(r.id)}"${b.origen === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</optgroup>` : '');
   const acc = esGuardado ? `<button class="fm2-icono" data-a="ren:${esc(b.origen)}" aria-label="${M.renombrar}" title="${M.renombrar}"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/></svg></button>
     <button class="fm2-icono" data-a="del:${esc(b.origen)}" aria-label="${M.borrar}" title="${M.borrar}"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M9 6V3.5h6V6M6.5 6.5l1 14h9l1-14M10 10.5v6M14 10.5v6"/></svg></button>` : '';
   return `<div class="fm2-sel marco">
@@ -136,9 +138,14 @@ function selectores(b, ui, ctx) {
     <label class="fm2-campo"><span>${M.recomendados}</span><select data-a="eq">
       ${esRec ? '' : `<option value="" selected>${b.origen === 'propio' && !b.agentes.length ? M.propio : M.personalizado}</option>`}${opsR}
       <option value="propio">${M.propio}</option></select></label>
+    ${c.id === COMANDO_CAPITULOS ? `<button class="fm2-libro fm2-pintura" data-a="colores" aria-expanded="${!!ui.colores}" aria-label="${M.color}" title="${M.color}"><i style="background:${tonoDe(b)}"></i></button>` : ''}
     <button class="fm2-libro" data-a="vista:reglas" aria-label="${M.reglasComando}" title="${M.reglasComando}"><i class="ico ico-libro"></i></button></div>`;
 }
 
+// Colores de capítulo (Ángeles de la Muerte): una tira sobre la escena, para ver el cambio en las miniaturas al momento
+const tonoDe = b => (COLORES_CAPITULO.find(x => x.id === (b.color || 'azul')) || COLORES_CAPITULO[0]).tono;
+const tiraColores = b => `<div class="fm2-colores" role="group" aria-label="${Q().color}"><p>${esc(Q().colores[b.color || 'azul'])}</p>${COLORES_CAPITULO.map(x =>
+  `<button data-a="color:${x.id}" class="${(b.color || 'azul') === x.id ? 'activa' : ''}" aria-pressed="${(b.color || 'azul') === x.id}" aria-label="${esc(Q().colores[x.id])}" title="${esc(Q().colores[x.id])}"><i style="background:${x.tono}"></i></button>`).join('')}</div>`;
 function escena(b, ui) {
   const c = F.comandoDe(b), M = Q();
   const puede = Object.keys(c.agentes).some(k => puedeAnadir(c, b.agentes, k).ok);
@@ -176,7 +183,7 @@ function escena(b, ui) {
   const ver = faltanCuerpos(b) ? `<button class="fm2-ver" data-a="ver-minis">${conexionLenta() ? M.verMinis : M.reintentar}</button>` : '';
   return `<section class="fm2-escena" aria-label="${T.formacion.escena}"><div class="fm2-suelo"></div>
     <div class="fm2-filas filas-${filas}">${filasHtml}</div>${b.agentes.length ? '' : `<p class="fm2-vacio">${M.sinAgentes}</p>`}${prog}${ver}
-    ${ui.hoja ? hoja(b, ui) : ''}</section>`;
+    ${ui.colores && !ui.hoja && b.comando === COMANDO_CAPITULOS ? tiraColores(b) : ''}${ui.hoja ? hoja(b, ui) : ''}</section>`;
 }
 
 const perfilDe = a => { const P = Q().perfil; return `<div class="fm2-stats">${[[P.mov, pulg(a.move)], [P.salv, `${a.save}+`], [P.heridas, a.wounds], [P.lpa, a.apl]]
@@ -204,7 +211,7 @@ function panelAgente(b, ui) {
       <div class="fm2-ops">${g.e.opciones.map(o => `<button class="fm2-op${elegido === o.id ? ' activa' : ''}" data-a="op:${gi}:${o.id}"${ya.includes(o.id) || F.agotada(b, g.miembros[0], o) ? ' disabled' : ''} aria-pressed="${elegido === o.id}" title="${esc(FA.desc[o.id] || '')}">${esc(o.nombre)}${o.pendiente ? ' *' : ''}</button>`).join('')}</div></div>`;
   }).join('');
   return `<section class="fm2-panel marco">
-    <header class="fm2-cab"><span class="fm2-busto${url ? ' con-imagen' : ''}" data-cuerpo="${clave}"${url ? ` style="background-image:url('${url}')"` : ''}>${a.imagen ? `<img class="fm2-busto-img" alt="" src="${esc(a.imagen)}" onerror="this.remove()">` : ''}</span>
+    <header class="fm2-cab"><span class="fm2-busto${url ? ' con-imagen' : ''}" data-cuerpo="${clave}"${url ? ` style="background-image:url('${url}')"` : ''}>${a.imagen && !b.color ? `<img class="fm2-busto-img" alt="" src="${esc(a.imagen)}" onerror="this.remove()">` : ''}</span>
       <div class="fm2-cab-t"><h3>${esc(a.nombre)}</h3>${subtitulo(c, k)}</div>
       <button class="fm2-btn peligro fm2-fuera" data-a="quitar" aria-label="${esc(M.quitarA(a.nombre))}">${ICONO_FUERA}<span>${M.quitarCorto}</span></button></header>
     ${perfilDe(a)}
@@ -394,6 +401,8 @@ export function accionFormacion(a, b, ui, lado, ctx) {
       if (!eq) return false;
       Object.assign(b, F.desdeEquipo(eq)); ui.sel = 0; ui.hoja = null; return true;
     }
+    case 'colores': ui.colores = !ui.colores; ui.hoja = null; return true;
+    case 'color': b.color = x === 'azul' ? null : x; return true;
     case 'agente': ui.sel = +x; ui.hoja = null; return true;
     case 'anadir': abrirAnadir(); return true;
     case 'cand': ui.cand = x || null; return true;

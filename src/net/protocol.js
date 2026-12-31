@@ -341,7 +341,7 @@ export function cleanMinis(sides, teamIds) {
     if (s.picks && typeof s.picks === "object")
       for (const [k, v] of Object.entries(s.picks))
         if (/^[A-Z]\d{1,2}$/.test(k) && Number.isInteger(v) && v >= 0 && v < 1000) picks[k] = v;
-    return { team: teamIds.includes(s.team) ? s.team : null, picks };
+    return { team: teamIds.includes(s.team) ? s.team : null, picks, ...(typeof s.color === "string" && /^[a-z]{3,14}$/.test(s.color) ? { color: s.color } : {}) };      // color de capítulo: si no existe, units.js lo pasa por alto
   });
 }
 // An imported map's definition: plain JSON, but its names end up in the page as HTML,

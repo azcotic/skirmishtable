@@ -7,7 +7,7 @@
  * markers and the deployment guide planes.
  */
 
-import { repintar } from './repintar.js';
+import { repintar, repintarPixeles } from './repintar.js';
 import { TTS_SOURCES } from '../data/tts-sources.js';
 import { parseOBJ } from '../import/obj.js';
 import { readBundle } from '../import/unity.js';
@@ -219,7 +219,7 @@ const bundleTex = {}, partsCache = {};
 // [{geometry, tex, png}]. Shared by the terrain and the operatives (src/view3d/units.js).
 // tipo: "mini" (miniatura) o "terreno" (escenografía, con más presupuesto de triángulos: se ve más grande)
 export function steamParts(e, tipo = "mini") {
-  const key = (e.obj || e.bundle) + "|" + (e.tex || "");
+  const key = (e.obj || e.bundle) + "|" + (e.tex || "") + (e.pinta || "");
   if (partsCache[key]) return partsCache[key];
   // primero el modelo ya procesado (IndexedDB, o se procesa y se guarda); si eso falla, el camino de siempre
   const parts = modeloProcesado(e, tipo).then(reg => reg ? partesDe(reg.parts, e) : partesCrudas(e), err => {
@@ -233,8 +233,8 @@ export function steamParts(e, tipo = "mini") {
 // La lista de piezas del worker (procesadas o no) como piezas de la mesa
 function partesDe(list, e) {
   if (e.bundle) return list.map(p => {
-    const tex = p.tex ? "bundle:" + p.tex.key : null;
-    if (tex && !bundleTex[tex]) bundleTex[tex] = p.tex;
+    const tex = p.tex ? "bundle:" + p.tex.key + (e.pinta ? "#" + e.pinta : "") : null;      // pinta: el color de capítulo (src/data/capitulos.js)
+    if (tex && !bundleTex[tex]) bundleTex[tex] = e.pinta ? { ...p.tex, pinta: e.pinta } : p.tex;
     return { geometry: geometryOf(p), tex };
   });
   const o = list[0];
@@ -369,11 +369,11 @@ function steamModel(key, info) {
 function bundleTexture(key) {
   const d = bundleTex[key];
   if (d.blob) {   // ya procesada (WebP o JPEG): filas de abajo arriba como el RGBA original, sin voltear
-    const t = imageTexture(() => Promise.resolve({ blob: async () => d.blob }), key, false);
+    const t = imageTexture(() => Promise.resolve({ blob: async () => d.pinta ? repintar(d.blob, "#" + d.pinta) : d.blob }), key, false);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
   }
-  const t = new THREE.DataTexture(d.rgba, d.width, d.height, THREE.RGBAFormat);
+  const t = new THREE.DataTexture(d.pinta ? repintarPixeles(d.rgba, d.pinta) : d.rgba, d.width, d.height, THREE.RGBAFormat);
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;

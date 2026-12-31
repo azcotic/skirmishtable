@@ -4,8 +4,11 @@
  * servidor y hace que la versión repintada se guarde aparte.
  *
  * mantifex: ver su función.
+ * cap<color>: la armadura azul de los Ángeles de la Muerte, con el color de su capítulo (src/data/capitulos.js).
  * tau: cascos, equipo y armas rojos o amarillos pasan a blanco hueso; el cuerpo naranja no se toca.
  */
+import { pinturaDe } from '../data/capitulos.js';
+
 const suave = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 function tau(a) {
   for (let i = 0; i < a.length; i += 4) {
@@ -33,9 +36,30 @@ function mantifex(a) {
     a[i] = 255 * c[0] * l; a[i + 1] = 255 * c[1] * l; a[i + 2] = 255 * c[2] * l;
   }
 }
+// capitulo: solo el azul de la armadura (el oro, las armas, la carne, los visores y la peana no se tocan). La luz de cada punto elige entre la
+// sombra, el medio y la luz de la pintura: así se conservan los pliegues, los bordes y el desgaste del escaneo
+function capitulo(a, { pintura: [s, m, l], gamma }) {
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i] / 255, v = a[i + 1] / 255, b = a[i + 2] / 255, M = Math.max(r, v, b), k = M - Math.min(r, v, b);
+    if (M !== b || k < 0.02) continue;
+    const S = k / M, h = 240 + (r - v) / k * 60;                                      // 180 cian · 240 azul · 300 magenta
+    const w = suave(S, 0.16, 0.38) * suave(h, 194, 206) * (1 - suave(h, 268, 285)) * suave(k, 0.02, 0.07);
+    if (!w) continue;
+    const u = Math.pow(M, gamma), t = u < 0.62 ? u / 0.62 : (u - 0.62) / 0.38, A = u < 0.62 ? s : m, B = u < 0.62 ? m : l;
+    for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - w) + 255 * w * (A[j] + (B[j] - A[j]) * t);
+  }
+}
 const PINTURAS = { tau, mantifex };
+const pintorDe = marca => { const p = /^cap/.test(marca || '') && pinturaDe(marca.slice(3)); return p ? a => capitulo(a, p) : PINTURAS[marca]; };
+// Los píxeles de una textura sin comprimir (los modelos con la textura dentro), en una copia
+export function repintarPixeles(rgba, marca) {
+  const f = pintorDe(marca);
+  if (!f) return rgba;
+  const c = new Uint8Array(rgba); f(c);
+  return c;
+}
 export async function repintar(blob, url) {
-  const f = PINTURAS[(/#(\w+)$/.exec(url) || [])[1]];
+  const f = pintorDe((/#(\w+)$/.exec(url) || [])[1]);
   if (!f) return blob;
   const im = await createImageBitmap(blob), c = document.createElement("canvas");
   c.width = im.width; c.height = im.height;

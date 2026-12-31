@@ -15,13 +15,13 @@ export { MAX_EQUIPO };
 
 // Un borrador vacío para un comando
 export const borradorVacio = comandoId => ({ comando: comandoId, origen: 'propio', nombre: '', agentes: [], armas: {}, faccion: {}, equipo: [],
-  granadas: { ...REPARTO_BASE }, tacticas: [], saurios: [null, null] });
+  granadas: { ...REPARTO_BASE }, tacticas: [], saurios: [null, null], color: null });
 
 // Un borrador a partir de un equipo recomendado o guardado (copia profunda)
 export function desdeEquipo(eq) {
   return { comando: eq.comando, origen: eq.id, nombre: eq.nombre || '', agentes: [...eq.agentes], armas: { ...(eq.armas || {}) },
     faccion: copia(eq.faccion || {}), equipo: [...(eq.equipo || [])], granadas: { ...REPARTO_BASE, ...(eq.granadas || {}) },
-    tacticas: [...(eq.tacticas || [])], saurios: eq.saurios ? [...eq.saurios] : [null, null] };
+    tacticas: [...(eq.tacticas || [])], saurios: eq.saurios ? [...eq.saurios] : [null, null], color: eq.color || null };      // color: el de capítulo, no es una regla
 }
 // El primer recomendado del comando (lo que se ve al entrar a la formación); si no hay, uno vacío
 export function borradorInicial(comandoId) {
@@ -216,7 +216,7 @@ export function datosParaGuardar(b, nombre) {
   completarArmas(b);
   return { nombre, comando: b.comando, base: typeof b.origen === 'string' && b.origen.startsWith('recomendado:') ? b.origen : undefined,
     agentes: [...b.agentes], armas: { ...b.armas }, faccion: copia(b.faccion), equipo: [...b.equipo], granadas: { ...b.granadas },
-    tacticas: [...b.tacticas], saurios: [...b.saurios] };
+    tacticas: [...b.tacticas], saurios: [...b.saurios], ...(b.color ? { color: b.color } : {}) };
 }
 // Copia el borrador a la `eleccion` de inicio.js para el bando s
 export function aplicarAEleccion(b, eleccion, s, etiqueta) {
@@ -231,6 +231,7 @@ export function aplicarAEleccion(b, eleccion, s, etiqueta) {
   eleccion.saurios[s] = c.id === COMANDO_SAURIOS ? [b.saurios[0] || null, b.saurios[1] || null] : [null, null];
   eleccion.equipo[s] = [...b.equipo];
   eleccion.granadas[s] = { ...REPARTO_BASE, ...b.granadas };
+  eleccion.color = [0, 1].map(i => i === s ? b.color || null : (eleccion.color || [])[i] || null);
   eleccion.armas = eleccion.armas || [{}, {}];
   eleccion.armas[s] = { ...b.armas };
 }

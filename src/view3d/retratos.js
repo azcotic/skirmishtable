@@ -13,6 +13,7 @@
  */
 import { ENCUADRES } from '../data/retrato-encuadres.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
+import { conColor } from '../data/capitulos.js';
 import { FACCION_INSIGNIA, GIRO_INSIGNIA } from '../data/faccion-insignia.js';
 import { nombreES } from '../i18n/nombres.js';
 import { comandoPorId, modelosPara } from '../data/teams/index.js';
@@ -326,7 +327,7 @@ export const urlsDeModelo = modelo => [modelo.base, ...(modelo.parts || [])]
   .flatMap(x => x ? Object.values(x).filter(v => typeof v === "string" && /^https?:/.test(v)) : []);
 const giroDe = (id, m) => (modeloInsignia(id) || {}).clave === m.clave ? GIRO_INSIGNIA[id] || 0 : 0;   // solo la insignia
 // un modelo cambiado por otro y repintado (repintar.js) no reutiliza la imagen guardada del anterior
-const marcaDe = m => { const e = m.modelo && [m.modelo.base, ...(m.modelo.parts || [])].find(x => x && /#\w+$/.test(x.tex || '')); return e ? '|' + (e.obj || '').slice(-9) + e.tex.split('#')[1] + 3 : ''; };
+const marcaDe = m => { const e = m.modelo && [m.modelo.base, ...(m.modelo.parts || [])].find(x => x && /#\w+$/.test(x.tex || '')); const p = !e && m.modelo && (m.modelo.parts || []).find(x => x.pinta); return e ? '|' + (e.obj || '').slice(-9) + e.tex.split('#')[1] + 3 : p ? '|' + p.bundle.slice(-9) + p.pinta : ''; };
 const claveCuerpo = (id, m) => hash(`faccion|${id}|${m.clave}|cuerpo3${giroDe(id, m) ? '|g' + giroDe(id, m) : ''}${marcaDe(m)}`);
 const fallos = new Set();               // figuras cuyo modelo no se pudo bajar (no se reintenta solo)
 let cola = Promise.resolve();           // un solo modelo a la vez: no se sostienen dos texturas grandes a la vez
@@ -340,8 +341,8 @@ export function figuraDeAgente(idComando, claveAgente) {
 }
 // La figura de cada agente de una formación, con las mismas reglas que la mesa (modelosPara): los repetidos llevan escaneos distintos si los
 // hay. agentes: [{ kind, weapons }] en orden; devuelve [{ equipo, modelo, clave, i } | null]
-export function figurasDeFormacion(idComando, agentes) {
-  const equipo = TTS_TEAMS.find(t => t.id === idComando);
+export function figurasDeFormacion(idComando, agentes, color = null) {
+  const equipo = conColor(TTS_TEAMS.find(t => t.id === idComando), color);
   if (!equipo) return agentes.map(() => null);
   const picks = modelosPara(agentes.map((a, id) => ({ id, ...a })), equipo);
   return agentes.map((_, id) => { const i = picks[id]; return i === undefined ? null : { equipo, modelo: equipo.models[i], clave: claveFigura(equipo, equipo.models[i]), i }; });

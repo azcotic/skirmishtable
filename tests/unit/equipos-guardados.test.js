@@ -19,11 +19,11 @@ const base = () => {
 };
 
 describe('recomendados', () => {
-  it('hay exactamente 3 por comando, con id único y textos', () => {
+  it('hay exactamente 3 por comando (más los de capítulo, de los Ángeles de la Muerte), con id único y textos', () => {
     const ids = new Set();
     for (const c of COMANDOS) {
       const rs = recomendadosDe(c.id);
-      expect(rs.length, c.nombre).toBe(3);
+      expect(rs.filter(r => !r.capitulo).length, c.nombre).toBe(3);
       for (const r of rs) {
         expect(r.id, c.nombre).toMatch(/^recomendado:/);
         expect(ids.has(r.id), r.id).toBe(false); ids.add(r.id);
@@ -31,7 +31,7 @@ describe('recomendados', () => {
         expect(r.comando).toBe(c.id); expect(r.base).toBe(r.id);
       }
       // distintos en agentes, en sus armas o en su equipo (los de élite llevan siempre a todos sus especialistas)
-      expect(new Set(rs.map(r => r.agentes.join() + JSON.stringify([r.faccion, r.equipo]))).size, `${c.nombre}: equipos distintos`).toBe(3);
+      expect(new Set(rs.map(r => r.agentes.join() + JSON.stringify([r.faccion, r.equipo]))).size, `${c.nombre}: equipos distintos`).toBe(rs.length);
     }
   });
 

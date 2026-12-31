@@ -7,6 +7,7 @@
  * Each model's base is measured when it loads and becomes its operative's base size.
  */
 import { TTS_TEAMS } from '../data/tts-teams.js';
+import { colorValido, conColor } from '../data/capitulos.js';
 import { TTS_PVE } from '../pve/modelos.js';
 import { snapBase } from '../config.js';
 import { opR } from '../engine/geometry.js';
@@ -43,8 +44,9 @@ function changed() {
   notify();
 }
 function notify() { const bases = syncBases(); for (const fn of listeners) fn(bases); }   // bases: an operative's base size changed
-export const teamOf = side => { const id = minis.sides[side].team; return TTS_TEAMS.find(t => t.id === id) || TTS_PVE.find(t => t.id === id) || null; };
-export function setTeam(side, id) { minis.sides[side] = { team: id || null, picks: {} }; changed(); }
+export const teamOf = side => { const id = minis.sides[side].team; return conColor(TTS_TEAMS.find(t => t.id === id), minis.sides[side].color) || TTS_PVE.find(t => t.id === id) || null; };
+// color: el de capítulo (src/data/capitulos.js), o nada
+export function setTeam(side, id, color = null) { const c = colorValido(id, color); minis.sides[side] = { team: id || null, picks: {}, ...(c ? { color: c } : {}) }; changed(); }
 export function setPick(side, opId, index) { minis.sides[side].picks[opId] = index; changed(); }
 // online: the host's picks for both sides (not saved as this browser's own choice)
 export function setMinisSides(sides) { minis.sides = sides; notify(); }
@@ -242,7 +244,7 @@ function imagenLista(url) {
 // generarla solo cuando ya se sabe que no está guardada.
 // Solo devuelve imágenes que ya llegaron: un enlace que tarda o que no carga dejaba el círculo vacío, sin imagen ni letra.
 export function retrato(op) {
-  const perfil = KINDS[op.kind], propia = imagenLista((perfil && perfil.imagen) || null);
+  const perfil = KINDS[op.kind], propia = imagenLista((!minis.sides[op.team].color && perfil && perfil.imagen) || null);      // la foto es azul: con otro color de capítulo no vale
   const model = modelOf(op);
   if (!model) return propia;
   const key = keyOf(model), donde = { comando: minis.sides[op.team].team, nombre: claveFigura(teamOf(op.team), model) };
@@ -265,7 +267,7 @@ export function prepararMesaDeFondo() {
   const entradas = new Map();
   for (const op of OPS) {
     const model = modelOf(op);
-    if (model) for (const e of [model.base, ...model.parts]) if (e && (e.obj || e.bundle)) entradas.set(e.obj || e.bundle, e);
+    if (model) for (const e of [model.base, ...model.parts]) if (e && (e.obj || e.bundle)) entradas.set((e.obj || e.bundle) + (e.tex || ''), e);
   }
   return prepararMesa([...entradas.values()], MAP);
 }
