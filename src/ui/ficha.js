@@ -17,6 +17,7 @@ import { comandoPorId, opcionesDe } from '../data/teams/index.js';
 import { tacticasDe } from './ardides.js';
 import { asterismosActivos, formacion } from './saurios-plan.js';
 import { ICONO } from './iconos.js';
+import { iconoArmaDe, nombreArma } from './armas.js';
 import { armaAhora } from './agentesel.js';
 import { nombreBase, sprite } from './sprites.js';
 import { cara } from './pantalla-fin.js';
@@ -56,7 +57,7 @@ export function abrirFicha(op) {
   const arma = (k, n) => {
     const { w, ganadas } = enMesa && op.alive ? armaAhora(op, WPN[k]) : { w: WPN[k], ganadas: [] };
     const reglas = w.rules.map(r => `<button class="fi-regla${ganadas.includes(r) ? " ganada" : ""}" data-regla="${esc(r)}" aria-expanded="false">${ganadas.includes(r) ? "+ " : ""}${esc(traducirRegla(r))}</button>`).join("");
-    return `<article class="fi-arma${op.weapon === k && enMesa ? " mano" : ""}"><header>${w.type === "R" ? ICONO.distancia : ICONO.cuerpo}<div><b>${esc(w.name)}</b><small>${w.type === "R" ? F.distancia : F.combate}</small></div>` +
+    return `<article class="fi-arma${op.weapon === k && enMesa ? " mano" : ""}"><header>${iconoArmaDe(op, w)}<div><b>${nombreArma(w)}</b><small>${w.type === "R" ? F.distancia : F.combate}</small></div>` +
       `<dl><div><dt>${G.ataques.abrev}</dt><dd>${w.atk}</dd></div><div><dt>${G.impactar.abrev}</dt><dd>${effHit(op, w)}+</dd></div><div><dt>${G.dano.abrev}</dt><dd>${w.dmgN}/${w.dmgC}</dd></div></dl></header>` +
       (reglas ? `<div class="fi-reglas">${reglas}</div><p class="fi-que" hidden></p>` : "") + "</article>";
   };

@@ -184,3 +184,25 @@ body:has(#inicio:not([hidden])) dialog.ficha[open] { z-index: 105; }
 @media (orientation: landscape) and (max-height: 500px) { #tirada .trep .tdado.repetible { width: 34px; height: 34px; font-size: 19px; } #tirada .tcurso { gap: 3px; } .tv-barra { height: 10px; } }
 dialog.tirada.tarjeta:has(.trep) { max-height: 58dvh; } .trep + .tar .sprite { width: 78px; height: 78px; } .trep + .tar { row-gap: 2px; } .trep + .tar .tar-botones { margin-top: 2px; } .trep + .tar .tar-callar { min-height: 40px; }
 @media (orientation: landscape) { dialog.tirada.tarjeta:has(.trep) { max-height: none; } } @media (max-height: 500px) { .trep + .tar .sprite { width: 44px; height: 44px; } .trep + .tar .tar-callar { min-height: 30px; } .trep .tc-fila { min-height: 34px; } }
+
+/* las armas (src/ui/armas.js): su dibujo y, entre paréntesis en su nombre, el modo («concentrado», «pesado») en un rótulo que nunca se recorta */
+.ar-modo { flex: none; display: inline-block; padding: 1px 5px 2px; font: 700 .78em/1.1 "Big Shoulders", sans-serif; font-style: normal; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
+  color: #ffe3a6; text-shadow: none; background: #120c05; border: 1px solid var(--h-laton, #a97c36); vertical-align: middle; }
+.sprite.de-arma { vertical-align: middle; }
+dialog.ficha .fi-arma header { grid-template-columns: 48px minmax(0, 1fr) auto; } .fi-arma .de-arma { width: 48px; height: 48px; }
+.an-arma .de-arma { width: 46px; height: 46px; }
+.pl-mano small { display: flex; align-items: center; gap: 7px; } .pl-mano small .de-arma { width: 38px; height: 38px; } .pl-mano small svg { flex: none; width: 24px; height: 24px; }
+.as-arma .de-arma { width: 24px; height: 24px; } .as-arma .ar-modo { font-size: 11px; padding: 1px 4px; }
+.wname .de-arma { width: 28px; height: 28px; }
+/* en la barra: «Arma» lleva el dibujo del arma en mano; al abrirla, cada arma es un botón ancho con el dibujo a la izquierda y nombre y modo a la derecha */
+.mando .accion .de-arma { width: 34px; height: 34px; } .mando .accion.llevo-arma .ac-ico { position: relative; }
+.mando .accion.llevo-arma .ar-modo { position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); max-width: calc(var(--h-btn) - 8px); overflow: hidden; text-overflow: ellipsis; font-size: 10px; padding: 0 2px 1px; letter-spacing: 0; }
+.mando .acciones .accion.con-arma { flex: none; width: 126px; display: grid; grid-template-columns: 38px minmax(0, 1fr); align-content: center; justify-items: start; gap: 3px 7px; padding: 3px 5px; text-align: left; }
+.mando .accion.con-arma .ac-ico { grid-row: span 2; } .mando .accion.con-arma .ac-ico:has(+ .ac-txt:last-child) { grid-row: auto; } .mando .accion.con-arma .de-arma { width: 38px; height: 38px; }
+.mando .acciones .accion.con-arma .ac-txt { font-size: 13px; line-height: 1.12; padding-top: 1px; letter-spacing: 0; text-transform: none; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.mando .accion.con-arma > .ar-modo { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; padding: 1px 4px; }
+.as-arma:has(.ar-modo) { flex-shrink: 0; } .as-arma:has(.ar-modo) .as-wn { display: none; }   /* con modo, el dibujo ya dice cuál es */
+.as-arma .ar-modo { max-width: 92px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; } .as-arma .as-wp { flex: none; }
+@media (orientation: landscape) { .mando .acciones .accion.con-arma, .mando .acciones .accion.volver { width: auto; grid-column: 1 / -1; } .as-arma:has(.ar-modo) .as-gana { display: none; } }
+@media (orientation: landscape) and (max-height: 500px) { .as-arma .ar-modo { max-width: 84px; } .as-arma:has(.ar-modo) .de-arma, #agentesel:has(.ar-modo) .as-barra { display: none; } #agentesel:not(.poniendo):has(.ar-modo) .as-cuerpo { grid-template-columns: 60px 40px minmax(0, 1fr); } #agentesel:not(.poniendo):has(.ar-modo) .as-f1 { contain: inline-size; width: min(290px, 36vw); }   /* no cabe: el dibujo y el modo están en el botón Arma */
+  .mando .accion.llevo-arma .de-arma { width: 28px; height: 28px; } .mando .accion.con-arma .de-arma { width: 40px; height: 40px; } .mando .acciones .accion.con-arma { grid-template-columns: 40px minmax(0, 1fr); } .pl-mano small .de-arma { width: 26px; height: 26px; } }

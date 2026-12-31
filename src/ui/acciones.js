@@ -24,6 +24,7 @@ import { porQueNoActua } from './turno.js';
 import { pintarBotonDados } from './dadounico.js';
 import { renderAgenteSel } from './agentesel.js';
 import { ICONO } from './iconos.js';
+import { botonArma } from './armas.js';
 import { botonDisparo } from './vespid.js';
 import { barraBajoTierra } from './mantifex-mapa.js';
 
@@ -49,7 +50,7 @@ function boton(b) {
   const pa = b.pa ? `<span class="ac-pa" aria-hidden="true">${b.pa} ${T.acciones.pa}</span>` : "";
   const titulo = b.title ? ` title="${attr(b.title + (b.pa ? " · " + T.acciones.costo(b.pa) : ""))}" aria-label="${attr(b.title + (b.pa ? " · " + T.acciones.costo(b.pa) : ""))}"` : "";
   return `<button class="${cls}" ${b.attrs || ""}${titulo}${b.estado === "atenuado" ? ' aria-disabled="true"' : ""}>` +
-    `<span class="ac-ico">${ICONO[b.ico] || ""}</span><span class="ac-txt">${attr(b.corto)}</span>${b.sub ? `<small class="ac-sub">${attr(b.sub)}</small>` : ""}${pa}</button>`;
+    `<span class="ac-ico">${b.dibujo || ICONO[b.ico] || ""}</span><span class="ac-txt">${attr(b.corto)}</span>${b.modo || ""}${b.sub ? `<small class="ac-sub">${attr(b.sub)}</small>` : ""}${pa}</button>`;
 }
 // un botón reflejo del original de la ficha (su título y su estado); ico = clave de iconos.js
 function dePanel(id, ico, estado, extra = {}) {
@@ -104,8 +105,8 @@ function delAgente(s) {
     if (sub === "mover") for (const m of r.mover) {
       const b = dePanel("mv-" + m.id, m.id === "reposition" ? "mover" : m.id === "dash" ? "correr" : "retroceder", m.estado, { attrs: `data-press="mv-${m.id}" data-cierra-sub="1"`, pa: coste(m.id) });
       if (b) { if (b.estado === "atenuado") b.sub = accionesHooks.porQueCorto("mv-" + m.id) || ""; lista.push(b); }
-    } else for (const k of enMano) lista.push({ id: "w:" + k, ico: WPN[k].type === "R" ? "distancia" : "cuerpo", corto: T.vespid.armaCorta[k] || WPN[k].name.replace(/ (.*)$/, ""),
-      cls: s.weapon === k ? ["active"] : [], attrs: `data-arma="${attr(k)}" data-cierra-sub="1"`, title: WPN[k].name, estado: "ok" });
+    } else for (const k of enMano) lista.push({ id: "w:" + k, ...botonArma(s, k),
+      cls: ["con-arma", s.weapon === k ? "active" : ""], attrs: `data-arma="${attr(k)}" data-cierra-sub="1"`, title: WPN[k].name, estado: "ok" });
     return fin ? [...lista, fin] : lista;
   }
   const por = {
@@ -118,7 +119,7 @@ function delAgente(s) {
       const o = ordSrc.classList.contains("engage") ? "engage" : "conceal";
       return { ...dePanel("ordbtn", o === "engage" ? "trabarse" : "ocultarse", null), corto: T.ordenColor[o + "Corto"], title: T.ordenColor[o] };
     },
-    arma: () => ({ id: "arma", ico: "arma", corto: B.arma[1], attrs: 'data-sub="arma"', title: B.armaTitulo }),
+    arma: () => ({ id: "arma", ico: "arma", ...(WPN[s.weapon] && (({ dibujo, modo }) => ({ dibujo: dibujo + modo }))(botonArma(s, s.weapon))), corto: B.arma[1], cls: ["llevo-arma"], attrs: 'data-sub="arma"', title: B.armaTitulo }),
     habilidad: () => ({ id: "habilidad", ico: "habilidad", corto: T.habilidadesHud.corto, attrs: 'data-habilidades="1"', title: T.habilidadesHud.titulo }),
   };
   if (claveRev) por[claveRev] = () => ({ id: "revertir", ico: "revertir", corto: B.revertir[1], cls: ["revertir"], attrs: 'data-revertir="1"',

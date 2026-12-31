@@ -46,6 +46,10 @@ nuestra ya aprobada (acabado; si es floja, se copian sus fallos). La referencia 
 lo que salga calcado o con emblemas de GW, y no subirla al repo. El fondo es un patrón por facción (panal T'au, quitina tiránida, espinas drukhari)
 con colores por equipo: `FACCIONES` y `RESERVADOS` en `scripts/ardides-sprites.mjs`. Pedirle siluetas rellenas, sin texto y con hueco entre dibujos, y mirar siempre la hoja antes de usarla.
 
+**Armas:** cada arma lleva su dibujo, con la clave `w/Nombre` (sin el modo entre paréntesis) en `HOJAS`; `armas:` si la comparten varios comandos. El modo
+(«concentrado», «pesado») lo separa `src/ui/armas.js` y lo enseña en un rótulo. Para el acabado, usar de referencia `scripts/siluetas/armas-1.webp`: armas toscas y
+góticas, blanco puro sin grises ni letras, nunca con aire de arma moderna ni con alas o águilas.
+
 ## 6. Si se reparte entre agentes
 - Un worktree nuevo puede nacer de una versión vieja: lo primero, `git fetch origin && git merge origin/main` y comprobar la versión.
 - Dos agentes como mucho con trabajo pesado, cada uno con su puerto. Los iconos los hace uno solo (archivo compartido).

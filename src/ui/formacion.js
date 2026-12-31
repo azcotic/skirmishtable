@@ -11,6 +11,7 @@
  */
 import { haySprite, sprite } from './sprites.js';
 import { ICONO } from './iconos.js';
+import { iconoArma, nombreArma } from './armas.js';
 import { reglasDeComando } from './reglascomando.js';
 import { T, pulg, traducirRegla } from '../i18n/es.js';
 import { pesoAgente, puedeAnadir, recomendadosDe } from '../data/teams/index.js';
@@ -96,7 +97,7 @@ const PEDESTAL = `<span class="fm2-ped-img" aria-hidden="true"></span>`;
 // Silueta mientras llega la miniatura
 const SILUETA = `<svg class="fm2-silueta" viewBox="0 0 40 80" aria-hidden="true"><path d="M20 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14Zm-9 17h18l5 22-5 2-3-13v18l3 24h-7l-2-20-2 20h-7l3-24V31l-3 13-5-2Z"/></svg>`;
 // Iconos de pixel art (src/assets/ui/ic-*.png)
-const ICONO_ARMA = { R: `<i class="ico ico-pistola"></i>`, M: `<i class="ico ico-espada"></i>` };
+const dibujoArma = (x, c) => iconoArma(x, c.id);
 const ICONO_HAB = `<i class="ico ico-habilidad"></i>`;
 const dibujoHab = (h, c) => (haySprite(h.nombre, c.id) ? sprite(h.nombre, c.id) : haySprite(h.id.replace(/^u:/, ''), c.id) ? sprite(h.id.replace(/^u:/, ''), c.id) : `<i class="fm2-ic hab">${ICONO_HAB}</i>`);
 const ICONO_OK = '<svg viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 6.6"/></svg>', ICONO_MENOS = '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>', ICONO_MAS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
@@ -193,7 +194,7 @@ function panelAgente(b, ui) {
   const a = c.agentes[k], clave = claveHueco(b, i), url = urlDe(clave);
   const armas = F.armasDe(b, i).map(w => {
     const x = c.armas[w];
-    return x ? `<button class="fm2-fila-det" data-a="hoja:arma:${w}"><i class="fm2-ic">${ICONO_ARMA[x.type] || ICONO_ARMA.R}</i><span><b>${esc(x.name)}</b><small>${x.type === 'M' ? M.combate : M.distancia}</small></span><u class="fm2-mini-st"><s><i>${M.arma.ataques}</i>${x.atk}</s><s><i>${M.arma.impactar}</i>${x.hit}+</s><s><i>${M.arma.dano}</i>${x.dmgN}/${x.dmgC}</s></u><em>›</em></button>` : '';
+    return x ? `<button class="fm2-fila-det" data-a="hoja:arma:${w}">${dibujoArma(x, c)}<span><b>${nombreArma(x)}</b><small>${x.type === 'M' ? M.combate : M.distancia}</small></span><u class="fm2-mini-st"><s><i>${M.arma.ataques}</i>${x.atk}</s><s><i>${M.arma.impactar}</i>${x.hit}+</s><s><i>${M.arma.dano}</i>${x.dmgN}/${x.dmgC}</s></u><em>›</em></button>` : '';
   }).join('');
   const habs = habilidadesDe(c, k).map(h => `<button class="fm2-fila-det" data-a="hoja:hab:${h.id}">${dibujoHab(h, c)}<span><b>${esc(h.nombre)}</b><small>${h.tipo === 'accion' ? M.accion : M.pasiva}${h.pendiente ? ' · ' + M.aunNo : ''}</small></span><em>›</em></button>`).join('');
   const FA = T.faccion;
@@ -223,7 +224,7 @@ function hoja(b, ui) {
     const x = c.armas[id];
     if (!x) return '';
     const reglas = x.rules.map(traducirRegla);
-    cuerpo = `<h3><i class="fm2-ic">${ICONO_ARMA[x.type] || ICONO_ARMA.R}</i>${esc(x.name)}</h3><p class="fm2-nota">${x.type === 'M' ? M.combate : M.distancia}</p>
+    cuerpo = `<h3>${dibujoArma(x, c)}<span>${nombreArma(x)}</span></h3><p class="fm2-nota">${x.type === 'M' ? M.combate : M.distancia}</p>
       <div class="fm2-arma-st"><div><span>${M.arma.ataques}</span><b>${x.atk}</b></div><div><span>${M.arma.impactar}</span><b>${x.hit}+</b></div><div><span>${M.arma.dano}</span><b>${x.dmgN}/${x.dmgC}</b></div></div>
       <h4 class="fm2-sec">${M.arma.reglas}</h4>${reglas.length ? `<ul class="fm2-reglas">${reglas.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : `<p class="fm2-nota">${M.arma.sinReglas}</p>`}`;
   } else if (tipo === 'hab') {
@@ -270,7 +271,7 @@ function vistaAnadir(b, ui) {
   }).join('');
   const k = ui.cand, a = k && c.agentes[k], p = a && puedeAnadir(c, b.agentes, k);
   const ficha = a ? `<div class="an-ficha marco"><header class="fm2-cab">${cara(c, k)}<div class="fm2-cab-t"><h3>${esc(a.nombre)}</h3>${subtitulo(c, k)}</div></header>${perfilDe(a)}
-      <div class="an-det"><h4 class="fm2-sec">${M.armas}</h4>${(a.armas || []).map(w => c.armas[w]).filter(Boolean).map(x => `<div class="an-arma"><i class="fm2-ic">${ICONO_ARMA[x.type] || ICONO_ARMA.R}</i><span><b>${esc(x.name)}</b><small>${esc(x.rules.map(traducirRegla).join(', ') || M.arma.sinReglas)}</small></span><u class="fm2-mini-st"><s><i>${M.arma.ataques}</i>${x.atk}</s><s><i>${M.arma.impactar}</i>${x.hit}+</s><s><i>${M.arma.dano}</i>${x.dmgN}/${x.dmgC}</s></u></div>`).join('')}
+      <div class="an-det"><h4 class="fm2-sec">${M.armas}</h4>${(a.armas || []).map(w => c.armas[w]).filter(Boolean).map(x => `<div class="an-arma">${dibujoArma(x, c)}<span><b>${nombreArma(x)}</b><small>${esc(x.rules.map(traducirRegla).join(', ') || M.arma.sinReglas)}</small></span><u class="fm2-mini-st"><s><i>${M.arma.ataques}</i>${x.atk}</s><s><i>${M.arma.impactar}</i>${x.hit}+</s><s><i>${M.arma.dano}</i>${x.dmgN}/${x.dmgC}</s></u></div>`).join('')}
       ${habilidadesDe(c, k).map((h, n) => `${n ? '' : `<h4 class="fm2-sec">${M.habilidades}</h4>`}<div class="an-hab">${dibujoHab(h, c)}<span><b>${esc(h.nombre)}</b><small>${esc(h.desc)}</small></span></div>`).join('')}</div></div>` : '';
   const cuenta = `<span class="fm2-cuenta${st.ok ? ' ok' : ''}">${I.cuenta(st.usadas, st.max)}${st.ok ? ' ✓' : ''}</span>`;
   return { cuerpo: `<div class="fcv an"><section class="an-equipo marco"><b>${M.tuEquipo}</b><div class="an-caras">${b.agentes.map(x => cara(c, x)).join('') || `<span class="fm2-nota">${M.sinNadie}</span>`}</div></section>

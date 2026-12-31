@@ -2,6 +2,7 @@
  * Side panels (operative card, verdict, tray), actions (shoot, fight, undo) and UI state.
  */
 import { enControl, estorba } from '../engine/control.js';
+import { iconoArmaDe, nombreArma } from './armas.js';
 import { state } from '../state.js';
 import { CTRL, TEAMCOL, TEAMCOL_LT, TEAMNAME, WPN } from '../config.js';
 import { retrato, teamOf } from '../view3d/units.js';
@@ -1110,7 +1111,7 @@ export function renderCard() {
     <div class="weapons">${state.sel.weapons.map(k => {
       const w = WPN[k];
       return `<label><input type="radio" name="wpn" value="${k}" ${state.sel.weapon===k?"checked":""}>
-        <span class="wname">${w.type==="R"?"⌖":"⚔"} ${w.name}</span>
+        <span class="wname">${iconoArmaDe(state.sel, w)} ${nombreArma(w)}</span>
         <span class="wstat">${w.atk}A ${effHit(state.sel,w)}+ ${w.dmgN}/${w.dmgC}${w.rules.length?" · "+T.ficha.reglas(w.rules):""}</span></label>`;
     }).join("")}</div>
     <div class="btnrow">${moveButtons(repoUsed, dashUsed, chargeUsed)}</div>

@@ -12,6 +12,7 @@ import { esAliado } from '../config.js';
 import { KINDS } from '../engine/world.js';
 import { cuerpoDe as figuraEntera, retrato } from '../view3d/units.js';
 import { emblemaDe } from './facciones.js';
+import { iconoArmaDe, nombreArma } from './armas.js';
 import { escenaAbierta } from './animar.js';
 import { cargarFx, crearFx, cuerpoDe, efectoDeArma } from './fx-canvas.js';
 import { habilidadesDuelo } from './duelo-habilidades.js';
@@ -46,7 +47,7 @@ export function abrirPelea({ est, ops }) {
     const o = ops[k], r = retrato(o);
     return `<section class="pl-mitad ${k === abajo ? "ali" : "ene"}" data-k="${k}"><header><div><b>${esc(o.name)}</b><span><i></i></span></div><strong></strong></header>` +
       `<div class="pl-fig"><span class="pl-ped"></span>${r ? `<img src="${esc(r)}" alt="" draggable="false">` : `<em>${esc(o.id)}</em>`}</div>` +
-      `<div class="pl-mano"><small>${esc(w[k].name)}${w[k].asiste ? ` <b class="pl-asiste">${esc(P.asiste(w[k].asiste))}</b>` : ""}</small><div class="pl-dados"></div>${iconos(k)}</div></section>`;
+      `<div class="pl-mano"><small>${iconoArmaDe(o, w[k])}<span>${nombreArma(w[k])}${w[k].asiste ? ` <b class="pl-asiste">${esc(P.asiste(w[k].asiste))}</b>` : ""}</span></small><div class="pl-dados"></div>${iconos(k)}</div></section>`;
   };
   raiz.innerHTML = `${mitad(1 - abajo)}<div class="pl-banda" aria-live="polite"><b></b><span></span></div>${mitad(abajo)}` +
     `<footer class="pl-pie oculto"><button class="pl-b oro" data-b="golpe"></button><button class="pl-b" data-b="bloqueo"></button></footer><div class="pl-tip" role="tooltip" hidden></div>`;

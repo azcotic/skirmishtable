@@ -12,60 +12,64 @@ export const HOJAS = {
   "filas": 3
  },
  "fg": {
-  "url": "./iconos/fg.webp?v=48715a7e15",
-  "filas": 6
+  "url": "./iconos/fg.webp?v=ef769524fb",
+  "filas": 8
  },
  "ok": {
-  "url": "./iconos/ok.webp?v=9ccf95f782",
-  "filas": 5
+  "url": "./iconos/ok.webp?v=34cd961742",
+  "filas": 8
  },
  "gn": {
-  "url": "./iconos/gn.webp?v=18f009cb86",
+  "url": "./iconos/gn.webp?v=28b8a1b263",
   "filas": 5
  },
  "sl": {
-  "url": "./iconos/sl.webp?v=7f4a654b33",
-  "filas": 6
+  "url": "./iconos/sl.webp?v=1dd6525f69",
+  "filas": 8
  },
  "mp": {
-  "url": "./iconos/mp.webp?v=6669d195ad",
-  "filas": 4
+  "url": "./iconos/mp.webp?v=7de2f97ebc",
+  "filas": 5
  },
  "ad": {
-  "url": "./iconos/ad.webp?v=6110e5c84c",
-  "filas": 3
+  "url": "./iconos/ad.webp?v=68b2e54382",
+  "filas": 6
  },
  "cg": {
-  "url": "./iconos/cg.webp?v=5cdf969ba5",
-  "filas": 4
+  "url": "./iconos/cg.webp?v=3f0f45e482",
+  "filas": 5
  },
  "el": {
-  "url": "./iconos/el.webp?v=21a815b091",
-  "filas": 5
+  "url": "./iconos/el.webp?v=faf224d9ac",
+  "filas": 6
  },
  "cc": {
-  "url": "./iconos/cc.webp?v=97b66441e8",
-  "filas": 5
+  "url": "./iconos/cc.webp?v=4d67ffe0a0",
+  "filas": 7
  },
  "av": {
-  "url": "./iconos/av.webp?v=ae541c46f3",
-  "filas": 5
+  "url": "./iconos/av.webp?v=462f324a82",
+  "filas": 6
  },
  "md": {
-  "url": "./iconos/md.webp?v=2ebaca0c87",
-  "filas": 5
+  "url": "./iconos/md.webp?v=7857fa62c3",
+  "filas": 6
  },
  "mx": {
-  "url": "./iconos/mx.webp?v=9b5a8e5968",
-  "filas": 5
+  "url": "./iconos/mx.webp?v=b86e76058a",
+  "filas": 7
  },
  "lc": {
-  "url": "./iconos/lc.webp?v=60d9537d70",
+  "url": "./iconos/lc.webp?v=4066117849",
   "filas": 4
  },
  "nz": {
-  "url": "./iconos/nz.webp?v=25cc17ad2d",
-  "filas": 6
+  "url": "./iconos/nz.webp?v=a8589644e8",
+  "filas": 8
+ },
+ "armas": {
+  "url": "./iconos/armas.webp?v=67bcbb7731",
+  "filas": 5
  }
 };
 export const FONDOS = {
@@ -180,7 +184,19 @@ export const SPRITES = {
   "adornos": 31,
   "marcas": 32,
   "selloCaos": 33,
-  "pintura": 34
+  "pintura": 34,
+  "w/Cuchilla": 35,
+  "w/Pistola corrompida": 36,
+  "w/Maza bestial": 37,
+  "w/Espada sierra corrompida": 38,
+  "w/Cuchillas triples": 39,
+  "w/Puño biónico": 40,
+  "w/Cortacráneos": 41,
+  "w/Látigo de púas": 42,
+  "w/Garras letales": 43,
+  "w/Maldición tecnológica": 44,
+  "w/Báculo de la grey": 45,
+  "w/Aplastacuerpos": 46
  },
  "ok": {
   "¡Dakka! ¡Dakka! ¡Dakka!": 0,
@@ -217,7 +233,22 @@ export const SPRITES = {
   "rebanadoraz": 26,
   "dinamita": 27,
   "arpon": 28,
-  "culata": 29
+  "culata": 29,
+  "w/Gran rebanadora": 30,
+  "w/Explozivoz": 31,
+  "w/Mordizquitoz": 32,
+  "w/Rebanadora": 33,
+  "w/Ariete de azedio": 34,
+  "w/Achicharrador": 35,
+  "w/Piztola kalambrazo": 36,
+  "w/Dakkatralladora": 37,
+  "w/Rebanadora de Grot": 38,
+  "w/Lanzakobetez": 39,
+  "w/Kuchilloz arrojadizoz": 40,
+  "w/Rebanadoraz gemelaz": 41,
+  "w/Akribillador pezado kon mirilla": 42,
+  "w/Dinamita": 43,
+  "w/Arpón": 44
  },
  "gn": {
   "Venimos a por vosotros": 0,
@@ -245,7 +276,11 @@ export const SPRITES = {
   "pielDesollada": 22,
   "cepoCadena": 23,
   "trofeoAtroz": 24,
-  "inhibidores": 25
+  "inhibidores": 25,
+  "w/Cuchilla sierra de Nostramo": 26,
+  "w/Filo contaminado": 27,
+  "w/Archa sierra de Nostramo": 28,
+  "w/Vial de terrotoxinas": 29
  },
  "sl": {
   "Emboscada en la jungla": 0,
@@ -282,7 +317,20 @@ export const SPRITES = {
   "escudosEstegadon": 28,
   "plumas": 29,
   "idolo": 30,
-  "tambores": 31
+  "tambores": 31,
+  "w/Jabalina estelar": 32,
+  "w/Espada de celestita": 33,
+  "w/Rayo astral": 34,
+  "w/Daga de obsidiana": 35,
+  "w/Lanza de celestita": 36,
+  "w/Maza de celestita": 37,
+  "w/Alabarda de celestita": 38,
+  "w/Martillo lunar": 39,
+  "w/Escupedardos": 40,
+  "w/Jabalinas": 41,
+  "w/Cerbatana venenosa": 42,
+  "w/Báculo celestial": 43,
+  "w/Daga": 44
  },
  "mp": {
   "Contagio": 0,
@@ -308,7 +356,14 @@ export const SPRITES = {
   "campanas": 17,
   "granadasPlaga": 18,
   "municionPlaga": 19,
-  "ventilacion": 20
+  "ventilacion": 20,
+  "w/Espada de plaga": 21,
+  "w/Mayal de corrupción": 22,
+  "w/Regurgitador de plaga": 23,
+  "w/Cuchillo de plaga": 24,
+  "w/Entropía": 25,
+  "w/Viento de plaga": 26,
+  "w/Báculo corrompido": 27
  },
  "ad": {
   "Protección etérea": 0,
@@ -328,7 +383,23 @@ export const SPRITES = {
   "balas": 14,
   "faucesdaemonicas": 15,
   "tunicas": 16,
-  "pergaminos": 17
+  "pergaminos": 17,
+  "w/Proyectil de condenación": 18,
+  "w/Descarga de flujo": 19,
+  "w/Tormenta de fuego": 20,
+  "w/Quemar mente": 21,
+  "w/Pistola bólter infierno": 22,
+  "w/Pistola de llamas disformes": 23,
+  "w/Cañón cosechaalmas": 24,
+  "w/Lanzallamas disforme": 25,
+  "w/Bólter infierno": 26,
+  "w/Bastón de psicofuerza": 27,
+  "w/Khopesh prosperiano": 28,
+  "w/Gran hacha": 29,
+  "w/Espadón": 30,
+  "w/Armas de Tzaangor": 31,
+  "w/Arma y escudo de Tzaangor": 31,
+  "w/Daga": 32
  },
  "cg": {
   "Marea de Sombras": 0,
@@ -350,7 +421,15 @@ export const SPRITES = {
   "plata": 16,
   "donEmperador": 17,
   "bendicionSanctica": 18,
-  "plataVerdadera": 19
+  "plataVerdadera": 19,
+  "w/Bólter de tormenta": 20,
+  "w/Incinerador": 21,
+  "w/Psilenciador": 22,
+  "w/Psicañón": 23,
+  "w/Martillo daemon némesis": 24,
+  "w/Alfanjes némesis": 25,
+  "w/Espada de fuerza némesis": 26,
+  "w/Bastón de custodia némesis": 27
  },
  "el": {
   "Mordisco de la tormenta": 0,
@@ -384,7 +463,13 @@ export const SPRITES = {
   "armasGelidas": 24,
   "colgantes": 25,
   "collares": 26,
-  "trofeos": 27
+  "trofeos": 27,
+  "w/Filopuñal": 28,
+  "w/Pistola bólter absolvor": 29,
+  "w/Fauces del Mundo Lobo": 30,
+  "w/Golpe de trueno": 31,
+  "w/Báculo rúnico": 32,
+  "w/Colmillos": 33
  },
  "cc": {
   "Hiperescudos": 0,
@@ -415,7 +500,17 @@ export const SPRITES = {
   "ataud": 24,
   "cambiafases": 25,
   "manipulador": 26,
-  "nodosDespiertos": 27
+  "nodosDespiertos": 27,
+  "w/Tembloarcha": 28,
+  "w/Aislador transdimensional": 29,
+  "w/Segador gauss doble": 30,
+  "w/Garras": 31,
+  "w/Chispazo": 32,
+  "w/Garras y chispazo": 33,
+  "w/Rayo atomizador": 34,
+  "w/Garras y cola": 35,
+  "w/Escalpelo gauss": 36,
+  "w/Lanzapartículas tesla": 37
  },
  "av": {
   "Agilidad aérea": 0,
@@ -447,13 +542,20 @@ export const SPRITES = {
   "asaltoAntorcha": 16,
   "cascoComunion": 17,
   "Entrar en comunión": 17,
-  "Dron evasivo": 18,
-  "Ingenio espectral": 19,
-  "Camuflado": 20,
-  "Fragmento de neutrones": 21,
-  "Lluvia de neutrones": 22,
-  "Instintos de combatiente": 23,
-  "Bombardeo de neutrones": 24
+  "w/Topetazo": 18,
+  "w/Bláster de neutrones": 19,
+  "w/Rifle acelerador de neutrones": 20,
+  "w/Aguijón de neutrones": 21,
+  "w/Granada de neutrones": 22,
+  "w/Lanzagranadas de neutrones": 23,
+  "w/Garras": 24,
+  "Dron evasivo": 25,
+  "Ingenio espectral": 26,
+  "Camuflado": 27,
+  "Fragmento de neutrones": 28,
+  "Lluvia de neutrones": 29,
+  "Instintos de combatiente": 30,
+  "Bombardeo de neutrones": 31
  },
  "md": {
   "Filo en la oscuridad": 0,
@@ -488,7 +590,14 @@ export const SPRITES = {
   "Persecución obsesiva": 23,
   "Portal sombrío": 24,
   "Guerrera sombría": 25,
-  "Fuegoimpío": 26
+  "Fuegoimpío": 26,
+  "w/Rayo impío": 27,
+  "w/Marchitador": 28,
+  "w/Descarga impía": 29,
+  "w/Filo trémulo": 30,
+  "w/Filo impío": 31,
+  "w/Grito horripilante": 32,
+  "w/Dardo de hueso": 33
  },
  "mx": {
   "Muerte desde abajo": 0,
@@ -522,7 +631,19 @@ export const SPRITES = {
   "Machacar": 23,
   "excavar": 24,
   "excavarMX": 24,
-  "Excavar": 24
+  "Excavar": 24,
+  "w/Hoja de cola": 25,
+  "w/Pinza de cola": 26,
+  "w/Glándulas tóxicas": 27,
+  "w/Proyectil venenoso": 28,
+  "w/Mazahueso": 29,
+  "w/Espolones afilados y garras aceradas": 30,
+  "w/Guadañas tóxicas": 31,
+  "w/Espolones afilados": 32,
+  "w/Espolones afilados y garras aplastadoras": 33,
+  "w/Perforacarnes": 34,
+  "w/Garras y colmillos": 35,
+  "w/Espolones afilados y fauces": 36
  },
  "lc": {
   "Proyectiles de condenación": 0,
@@ -550,7 +671,9 @@ export const SPRITES = {
   "Venganza llameante": 18,
   "manifestacionLC": 19,
   "La ira del Emperador": 20,
-  "Rifle de fusión y rifle de plasma": 21
+  "Rifle de fusión y rifle de plasma": 21,
+  "w/Filo llameante": 22,
+  "w/Armas espectrales": 23
  },
  "nz": {
   "¡Al lío, chikoz!": 0,
@@ -592,6 +715,50 @@ export const SPRITES = {
   "Salva": 28,
   "Rociar": 28,
   "Quemar": 29,
-  "Estrujar": 30
+  "Estrujar": 30,
+  "w/Akribillador ezpezial": 31,
+  "w/Akribillador pezado ezpezial": 32,
+  "w/Kombikobete": 33,
+  "w/Pinchapeña": 34,
+  "w/Rebanadora ezpezial": 35,
+  "w/Partebokaz": 36,
+  "w/Akribilladorez ezpezialez": 37,
+  "w/Kacho rebanadora": 38,
+  "w/Garraz d'energía": 39,
+  "w/Kemakema pezado": 40,
+  "w/Bidón de combustible": 41,
+  "w/Bolsa de bombas": 42,
+  "w/Cuchillo": 43
+ },
+ "armas": {
+  "w/Pistola bólter": 0,
+  "w/Bólter": 1,
+  "w/Rifle bólter": 1,
+  "w/Rifle bólter automático": 2,
+  "w/Pistola de plasma": 3,
+  "w/Rifle de plasma": 4,
+  "w/Rifle de fusión": 5,
+  "w/Lanzallamas": 6,
+  "w/Lanzallamas pesado": 7,
+  "w/Bólter pesado": 8,
+  "w/Pistola bólter pesada": 9,
+  "w/Pistola lanzallamas": 10,
+  "w/Lanzamisiles": 11,
+  "w/Rifle bólter silencio": 12,
+  "w/Rifle bólter de francotirador": 13,
+  "w/Lanzagranadas auxiliar": 14,
+  "w/Pistola bólter con mirilla": 15,
+  "w/Pistola automática": 16,
+  "w/Carabina bólter instigador": 17,
+  "w/Espada sierra": 18,
+  "w/Arma de energía": 19,
+  "w/Martillo de trueno": 20,
+  "w/Puño de energía": 21,
+  "w/Puños": 22,
+  "w/Maza de energía": 23,
+  "w/Garras relámpago": 24,
+  "w/Piztola": 25,
+  "w/Garra d'energía": 26,
+  "w/Puñoz": 27
  }
 };

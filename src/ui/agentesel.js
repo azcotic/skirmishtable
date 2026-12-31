@@ -16,6 +16,7 @@ import { retrato, teamOf } from '../view3d/units.js';
 import { emblemaDe } from './facciones.js';
 import { activables } from './habilidades.js';
 import { ICONO } from './iconos.js';
+import { iconoArmaDe, partesArma } from './armas.js';
 import { haySprite, nombreBase, sprite } from './sprites.js';
 import { tray } from './panels.js';
 import { effSave } from '../engine/dice.js';
@@ -106,8 +107,8 @@ export function renderAgenteSel() {
   for (const c of ics) tips[c.k] = c;
   if (w) tips.arma = { titulo: w.name, texto: [w.type === "R" ? T.fichaDatos.distancia : T.fichaDatos.combate, w.rules.length ? T.ficha.reglas(w.rules) : ""].filter(Boolean).join(" · "),
     extra: ganadas.map(g => `<span class="tip-gana"><em>${esc(A.ahora)}: ${esc(traducirRegla(g))}</em>${esc(queHaceRegla(g))}</span>`).join("") };
-  const arma = w ? `<button class="as-arma" data-tip="arma" aria-label="${esc(A.armaAria(w.name))}">${w.type === "R" ? ICONO.distancia : ICONO.cuerpo}` +
-    `<span class="as-wn">${esc(w.name)}</span><span class="as-wp"><b>${w.atk}</b>${A.ataques}<b>${effHit(op, w)}+</b><b>${w.dmgN}/${w.dmgC}</b></span>${ganadas.length ? `<em class="as-gana">${esc(A.gana(ganadas.map(traducirRegla)))}</em>` : ""}</button>` : "";
+  const arma = w ? `<button class="as-arma" data-tip="arma" aria-label="${esc(A.armaAria(w.name))}">${iconoArmaDe(op, w)}` +
+    `<span class="as-wn">${esc(partesArma(w.name).base)}</span>${partesArma(w.name).modo ? `<i class="ar-modo">${esc(partesArma(w.name).modo)}</i>` : ""}<span class="as-wp"><b>${w.atk}</b>${A.ataques}<b>${effHit(op, w)}+</b><b>${w.dmgN}/${w.dmgC}</b></span>${ganadas.length ? `<em class="as-gana">${esc(A.gana(ganadas.map(traducirRegla)))}</em>` : ""}</button>` : "";
   const html =
     `<button class="as-retrato verficha" style="--eq:${TEAMCOL[op.team]}" aria-label="${esc(A.verFicha(op.name))}" title="${esc(A.verFicha(op.name))}">${cara}<span class="as-id">${esc(op.id)}</span></button>` +
     `<div class="as-cuerpo">` +

@@ -8,7 +8,7 @@ import { CELDAS, COLUMNAS, FONDOS, HOJAS, SPRITES } from '../data/ardides-sprite
 import { emblemaDe } from './facciones.js';
 import { T } from '../i18n/es.js';
 
-const CLAVE = { '2591533422': 'cg' };   // Caballeros Grises: sin emblema propio todavía
+const CLAVE = { '2591533422': 'cg', 'pve.terror': 'mx' };   // Caballeros Grises: sin emblema propio; el Red Terror y los suyos, con el fondo tiránido
 const claveDe = idComando => CLAVE[idComando] || emblemaDe(idComando);
 // sin el costo ni el asterisco de las reglas de agente: «Tañido de gong (1 PA)», «Cazacabezas*»
 export const nombreBase = id => String(id).replace(/\s*\([^)]*\)\s*$/, '').replace(/\*$/, '').trim();
@@ -19,6 +19,11 @@ function lugar(id, idComando) {
   const objeto = Object.keys(T.equipo.nombre).filter(k => T.equipo.nombre[k] === id);      // un objeto del equipo, por su nombre
   for (const hoja of [f, 'comunes']) for (const n of [id, nombreBase(id), ...objeto]) { const i = (SPRITES[hoja] || {})[n]; if (i !== undefined) return { hoja, i }; }
   return null;
+}
+// El dibujo de un arma por su nombre sin el modo, o '' si no tiene: primero el de su comando y, si no, el que comparten varios
+export function spriteArma(nombre, idComando) {
+  const f = claveDe(idComando), n = 'w/' + nombre, hoja = [f, 'armas'].find(h => (SPRITES[h] || {})[n] !== undefined);
+  return hoja && FONDOS[f] ? pinta(hoja, SPRITES[hoja][n], f, 'de-arma') : '';
 }
 const pct = v => +(v * 100).toFixed(2) + '%';
 // El trozo de camuflaje del icono i: una celda distinta de la de sus vecinos, algo corrida para que no se repita igual
@@ -36,7 +41,10 @@ export const haySprite = (id, idComando) => !!lugar(id, idComando);
 export function sprite(id, idComando, clase = '') {
   const s = lugar(id, idComando);
   if (!s) { const e = emblemaDe(idComando); return `<span class="sprite sin ${clase}" aria-hidden="true"><i class="${e ? `emb-${e}` : ''}"></i></span>`; }
-  const { hoja, i } = s, { url, filas } = HOJAS[hoja], x = i % COLUMNAS / (COLUMNAS - 1), y = filas > 1 ? Math.floor(i / COLUMNAS) / (filas - 1) : 0;
-  return `<span class="sprite ${clase}" aria-hidden="true" style="background-image:url('${url}'),var(--sp-borde),url('${FONDOS[claveDe(idComando)]}');` +
-    `background-size:${COLUMNAS * 100}% ${filas * 100}%,100% 100%,${CELDAS * 100}% ${CELDAS * 100}%;background-position:${pct(x)} ${pct(y)},0 0,${trozo(hoja === 'comunes' ? i + 5 : i)}"></span>`;
+  return pinta(s.hoja, s.i, claveDe(idComando), clase);
+}
+function pinta(hoja, i, f, clase) {
+  const { url, filas } = HOJAS[hoja], x = i % COLUMNAS / (COLUMNAS - 1), y = filas > 1 ? Math.floor(i / COLUMNAS) / (filas - 1) : 0;
+  return `<span class="sprite ${clase}" aria-hidden="true" style="background-image:url('${url}'),var(--sp-borde),url('${FONDOS[f]}');` +
+    `background-size:${COLUMNAS * 100}% ${filas * 100}%,100% 100%,${CELDAS * 100}% ${CELDAS * 100}%;background-position:${pct(x)} ${pct(y)},0 0,${trozo(hoja === 'comunes' || hoja === 'armas' ? i + 5 : i)}"></span>`;
 }
