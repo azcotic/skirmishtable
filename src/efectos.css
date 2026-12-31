@@ -56,3 +56,13 @@
 /* los dados del Lector del Tarot imperial en la fase de estrategia */
 .lc-tarot { cursor: default; } .lc-tarot .tdados { margin: 6px 0; } .lc-tarot .tdado { width: 38px; height: 38px; font-size: 20px; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .lc-dados, .lc-destello { animation: none; } }
+/* el telón mientras se monta la mesa (src/ui/montaje.js): tapa todo; la barra se mueve con transform, así que no depende del hilo de la página */
+.montando { position: fixed; inset: 0; z-index: 250; display: grid; place-items: center; padding: 16px; outline: none; touch-action: none; background: radial-gradient(ellipse at 50% 42%, #15292e 0%, #08110f 75%), #08110f; }
+.mo-caja { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(300px, 100%); }
+.mo-emblema { width: 238px; max-width: 100%; height: 56px; background: url("./assets/ui/emblema.png") center / 100% 100% no-repeat; image-rendering: pixelated; }
+.mo-caja p { margin: 0; font: 800 24px/1.1 "Big Shoulders", sans-serif; letter-spacing: .06em; color: var(--kt-oro); text-shadow: 0 2px 0 #2a1a08; }
+.mo-barra { width: 100%; height: 10px; overflow: hidden; border: 2px solid #5a4520; background: #0a1417; }
+.mo-barra i { display: block; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, var(--kt-oro-claro)); animation: mo-pasa 1.1s linear infinite; will-change: transform; }
+@keyframes mo-pasa { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.mo-no { min-width: 140px; min-height: 48px; margin-top: 8px; border: 2px solid #5a4520; background: var(--kt-metal-btn); color: var(--kt-texto); font: 700 17px/1 "Big Shoulders", sans-serif; letter-spacing: .04em; }
+.mo-no[hidden] { display: block; visibility: hidden; }

@@ -357,6 +357,13 @@ export function attachCells(x, y, radii, tol, l = 0, free = layerBox(l).free) {
 }
 // A new map: drop every base size's portals and build the ruleset base's.
 export function buildNav() { olvidarControl(); NAVS.clear(); FIELDS.clear(); NAVVER++; navFor(NAV_R); }
+// Las rutas ya calculadas en el worker (world.js): se toman y se ponen enteras
+export const tomarRutas = () => NAVS.get(NAV_R);
+export function ponerRutas(N) {
+  olvidarControl(); NAVS.clear(); FIELDS.clear(); NAVVER++;
+  NAVS.set(NAV_R, N);
+  ({PORTALS, EPX, EPY, EPL, EP_CELLS, CELL_SP, LOFF, NCELL} = N);
+}
 // Plan for a base of radius r (an operative's own base, opR(op)): route over its free
 // cells and through its portals, built the first time that size moves on this map.
 export function useBase(r) {

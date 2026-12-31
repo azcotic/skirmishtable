@@ -27,8 +27,10 @@ export function prefRecordada() {
   try { return prefValida(JSON.parse(localStorage.getItem(CLAVE_PREF))); } catch (e) { return prefValida(null); }
 }
 export function recordarPref(p) { try { localStorage.setItem(CLAVE_PREF, JSON.stringify(p)); } catch (e) { /* ventana privada */ } }
-// El mapa de la partida según la preferencia
-export function sortearMapa(p) {
+// El último sorteado, para que no salga dos veces seguidas
+export function recordarMapa(k) { try { localStorage.setItem(CLAVE_ULTIMO, k); } catch (e) { /* ventana privada */ } }
+// El mapa de la partida según la preferencia. recordar: false = todavía no se sabe si se va a jugar
+export function sortearMapa(p, recordar = true) {
   const pref = prefValida(p);
   let k = pref.mapa;
   if (k === 'azar') {
@@ -36,7 +38,7 @@ export function sortearMapa(p) {
     const todos = mapasOfrecidos(pref.orientacion).map(([x]) => x), otros = todos.filter(x => x !== ultimo), de = otros.length ? otros : todos;
     k = de[Math.floor(Math.random() * de.length)];
   }
-  try { localStorage.setItem(CLAVE_ULTIMO, k); } catch (e) { /* ventana privada */ }
+  if (recordar) recordarMapa(k);
   return k;
 }
 // «Volkus al azar», «Volkus al azar, vertical» o «Volkus 4»
