@@ -21,9 +21,10 @@ function lugar(id, idComando) {
   return null;
 }
 // El dibujo de un arma por su nombre sin el modo, o '' si no tiene: primero el de su comando y, si no, el que comparten varios
-export function spriteArma(nombre, idComando) {
+// suelta: solo la silueta, sin el camuflaje (en los botones)
+export function spriteArma(nombre, idComando, suelta) {
   const f = claveDe(idComando), n = 'w/' + nombre, hoja = [f, 'armas'].find(h => (SPRITES[h] || {})[n] !== undefined);
-  return hoja && FONDOS[f] ? pinta(hoja, SPRITES[hoja][n], f, 'de-arma') : '';
+  return hoja && FONDOS[f] ? pinta(hoja, SPRITES[hoja][n], f, 'de-arma' + (suelta ? ' suelta' : ''), suelta) : '';
 }
 const pct = v => +(v * 100).toFixed(2) + '%';
 // El trozo de camuflaje del icono i: una celda distinta de la de sus vecinos, algo corrida para que no se repita igual
@@ -43,8 +44,9 @@ export function sprite(id, idComando, clase = '') {
   if (!s) { const e = emblemaDe(idComando); return `<span class="sprite sin ${clase}" aria-hidden="true"><i class="${e ? `emb-${e}` : ''}"></i></span>`; }
   return pinta(s.hoja, s.i, claveDe(idComando), clase);
 }
-function pinta(hoja, i, f, clase) {
+function pinta(hoja, i, f, clase, suelta) {
   const { url, filas } = HOJAS[hoja], x = i % COLUMNAS / (COLUMNAS - 1), y = filas > 1 ? Math.floor(i / COLUMNAS) / (filas - 1) : 0;
+  if (suelta) return `<span class="sprite ${clase}" aria-hidden="true" style="background-image:url('${url}');background-size:${COLUMNAS * 100}% ${filas * 100}%;background-position:${pct(x)} ${pct(y)}"></span>`;
   return `<span class="sprite ${clase}" aria-hidden="true" style="background-image:url('${url}'),var(--sp-borde),url('${FONDOS[f]}');` +
     `background-size:${COLUMNAS * 100}% ${filas * 100}%,100% 100%,${CELDAS * 100}% ${CELDAS * 100}%;background-position:${pct(x)} ${pct(y)},0 0,${trozo(hoja === 'comunes' || hoja === 'armas' ? i + 5 : i)}"></span>`;
 }
