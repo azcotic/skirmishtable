@@ -47,7 +47,7 @@ function ataque(arma, { certera = 0, ofuscado = false, lesionado = false } = {})
   const R = arma.rules || [];
   const hit = Math.min(6, arma.hit + (lesionado ? 1 : 0));
   const letal = regla(R, "Lethal");
-  const acc = Math.min(arma.atk, (regla(R, "Accurate") || 0) + certera);
+  const ar = regla(R, "Accurate") || 0, acc = Math.min(arma.atk, ar && certera ? Math.max(ar, Math.min(2, ar + certera)) : ar + certera);
   let dist = dado(hit, typeof letal === "number" ? letal : 6);
   dist = repetido(dist, regla(R, "Relentless") ? "todos" : regla(R, "Ceaseless") ? "unos" : null);
   const res = new Map();
@@ -58,13 +58,14 @@ function ataque(arma, { certera = 0, ofuscado = false, lesionado = false } = {})
       ? [{ ...v, p: v.p * dist[0] }, { n: v.n + 1, c: v.c, f: v.f - 1, p: v.p * dist[1] }, { n: v.n, c: v.c + 1, f: v.f - 1, p: v.p * dist[2] }]
       : [v]);
     for (let { n, c, f, p } of variantes) {
-      if (ofuscado) { n += c; c = 0; if (n > 0) n--; }                  // ofuscado: no se guarda ningún crítico, así que las demás no valen
+      if (ofuscado) { n += c; c = 0; if (n > 0 && !arma.filtros) n--; }                  // ofuscado: no se guarda ningún crítico, así que las demás no valen
       else {
         const conCrit = c > 0;
         if (regla(R, "Rending") && conCrit && n - acc > 0) { n--; c++; }  // Desgarradora (no toca los dados de Certera)
         if (regla(R, "Punishing") && conCrit && f > 0) { n++; }           // Castigadora
         if (regla(R, "Severe") && !conCrit && n > 0) { n--; c++; }        // Severa (sí puede cambiar uno de Certera)
       }
+      if (arma.holo && !ofuscado) { if (n > 0) n--; else if (c > 0) c--; }   // Contramedidas de oleada holográfica (XV26)
       sumar(res, n + "," + c, p);
     }
   }

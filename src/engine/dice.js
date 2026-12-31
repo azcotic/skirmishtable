@@ -153,8 +153,10 @@ export function bloquear(aN, aC, dN, dC, dmgN, dmgC) {
 export const empeoraImpactar = [];
 // Reglas que no dejan que Impactar sea peor que un número (Paloz de jefe): (op) => ese número o null
 export const topeImpactar = [];
+// Reglas que hacen ignorar solo el cambio de Impactar por estar lesionado (Vínculos de unidad): (op) => true
+export const ignoraLesionImpactar = [];
 export function effHit(op, w) {
-  const v = Math.max(2, Math.min(6, w.hit + (penalizaLesion(op) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0)));
+  const v = Math.max(2, Math.min(6, w.hit + ((penalizaLesion(op) && !ignoraLesionImpactar.some(f => f(op))) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0)));
   return topeImpactar.reduce((m, f) => Math.min(m, f(op) || 6), v);
 }
 // Furia asesina (Expoliagores Impíos): con ficha está lesionado (rasgos().lesionFuria); el Combatiente no puede estarlo (sinLesion)
@@ -281,7 +283,7 @@ export function shootRoll(what, a, b, die = d6) {
 // éxitos normales sin tirarlos.
 // varias Certera juntas (la del arma y la de disparar desde un punto elevado) valen, como mucho, Certera 2
 // (what.sinCerteraArma: el arma no la tiene en esta secuencia, p. ej. Instintos de combatiente tras gastar un punto de Comunión)
-export const certera = (what, w) => { const p = what.acc | 0, q = what.sinCerteraArma ? 0 : numero(w.rules, "Accurate"); return Math.max(0, Math.min(p && q ? Math.min(2, p + q) : p + q, w.atk)); };
+export const certera = (what, w) => { const p = what.acc | 0, q = what.sinCerteraArma ? 0 : numero(w.rules, "Accurate"); return Math.max(0, Math.min(p && q ? Math.max(q, Math.min(2, p + q)) : p + q, w.atk)); };   // (el arma puede traer ya más de 2: Kauyon)
 // Devastadora x, o con distancia ('2" Devastating 2'): {x, dist} (dist: null si no tiene), o null
 export function devastadora(rules) {
   for (const r of rules || []) {
@@ -309,8 +311,12 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     aNorm += aCrit; aCrit = 0;
     if (notes.includes("punishing")) aNorm--;   // Castigadora pide un crítico guardado, y aquí no se guarda ninguno
     for (const n of ["punishing", "rending", "severe"]) if (notes.includes(n)) notes.splice(notes.indexOf(n), 1);
-    if (aNorm > 0) aNorm--;
+    if (w.filtros) notes.push("filtros");       // Filtros solnegro avanzados (XV26): no descarta el éxito; lo demás del ofuscado sigue
+    else if (aNorm > 0) aNorm--;
     notes.push("obscured");
+  } else if (w.holo && !what.obsc && aNorm + aCrit > 0) {   // Contramedidas de oleada holográfica (XV26): un éxito menos, mejor uno normal
+    if (aNorm > 0) aNorm--; else aCrit--;
+    notes.push("holo");
   }
   // cada crítico guardado: daño inmediato (no se descarta: luego aún se resuelve). Con distancia,
   // ese daño también lo reciben los agentes cercanos al blanco (devArea: la interfaz lo aplica)

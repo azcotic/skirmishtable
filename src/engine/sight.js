@@ -26,6 +26,13 @@ export function cruce(ax, ay, bx, by, s) {
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [ax + rx * t, ay + ry * t] : null;
 }
 
+// Reglas por las que un agente no puede ser visible para otro, haya terreno o no (Campos de sigilo de las Exoarmaduras XV26):
+// (quien mira, a quién, distancia en pulgadas) => código del motivo | false. Quien mira: { x, y, z?, team?, op? } (sin bando, un punto de mira
+// cualquiera: cuenta como enemigo). Es el único sitio donde entran: lo consultan sightAnalysis y canSee, y de ahí salen los blancos, los avisos,
+// las habilidades que piden «visible», el despliegue automático y la computadora. La zona de control (control.js) va aparte.
+export const noVisible = [];
+export const invisiblePara = (a, b, gap) => { for (const f of noVisible) { const m = f(a, b, gap ?? opGap(a, b)); if (m) return m; } return null; };
+
 export const sightStop = k => { const c = G.cls[k]; return c === C_WALL || c === C_HEAVY; };
 // gridWalk with sightStop, unrolled: proving a target hidden checks hundreds of lines
 export function lineBlocked(x1, y1, x2, y2) {
@@ -114,6 +121,8 @@ export function sightAnalysis(a, b) {
   const rA = opR(a), rB = opR(b);
   const aPts = perimeterPts(a, 16, rA - INSET), bPts = perimeterPts(b, 24, rB - INSET);
   const gap = opGap(a, b), half = GRES / 2, nx = G.nx;
+  const invisible = invisiblePara(a, b, gap);
+  if (invisible) return {visible: false, invisible, gap, coverBy: null, obscBy: null, hardCover: false, from: aPts[0], clearLine: null};
   const { cover } = RULES, far = gap > cover.voidWithin, obscure = far && RULES.obscure;
   const segs = far ? segmentosCobertura.flatMap(f => f(a, b)) : [], segPorId = new Map(segs.map(s => [s.id, s]));
   const alto = conAltura(a, b), za = a.z || 0, zb = b.z || 0, La = alto ? plantaDe(a) : null, Lb = alto ? plantaDe(b) : null;
@@ -265,6 +274,7 @@ function seeFrom(aPts, bPts, za = 0, zb = 0) {
 }
 // Just the visibility test of sightAnalysis: can a see any part of b's base?
 export function canSee(a, b) {
+  if (invisiblePara(a, b)) return false;
   return seeFrom(perimeterPts(a, 16, opR(a) - INSET), perimeterPts(b, 24, opR(b) - INSET), a.z || 0, b.z || 0) >= 0;
 }
 export function inControlRange(a, b) {

@@ -49,7 +49,7 @@ export function controlMarcador(c) {
     quienes[o.team].push(o);
     apl[o.team] += (o.apl || 0) + aplExtraObjetivo.reduce((s, f) => s + (f(o) || 0), 0);
   }
-  apl = totalApl(apl, quienes);
+  apl = totalApl(apl, quienes, c);
   return { apl, controla: apl[0] > apl[1] ? 0 : apl[1] > apl[0] ? 1 : null };
 }
 const cargaDeObjetivo = id => (misionActual().cargas || []).find(c => c.tipo === 'obj' && c.obj === id) || null;

@@ -72,7 +72,10 @@ export const climbDown = h => RULES.climbDown(h);
 let ESCALERAS = [];
 export function setEscaleras(lista) { ESCALERAS = lista || []; }
 export const conEscalera = (ax, ay, bx, by) => ESCALERAS.some(e => dist(e.x, e.y, ax, ay) <= NAV_R + CTRL && dist(e.x, e.y, bx, by) <= NAV_R + CTRL);
-const subir = (h, ax, ay, bx, by) => ESCALERAS.length && conEscalera(ax, ay, bx, by) ? Math.min(1, climbUp(h)) : climbUp(h);
+// SIN_ALTURA: se busca una ruta como si trepar y bajar no costara nada (Propulsores al máximo, planRoute)
+let SIN_ALTURA = false;
+const bajar = h => SIN_ALTURA ? 0 : climbDown(h);
+const subir = (h, ax, ay, bx, by) => SIN_ALTURA ? 0 : ESCALERAS.length && conEscalera(ax, ay, bx, by) ? Math.min(1, climbUp(h)) : climbUp(h);
 export const climbCost = h => h > 0 ? climbUp(h) + climbDown(h) : 0;   // walking legs: no climb, no cost
 // Un tramo de ruta por terreno accesible (una puerta, una Brecha) lleva este valor en el campo de
 // altura del punto: no se trepa, se atraviesa directo y cuesta COSTE_ACCESIBLE pulgadas más.
@@ -482,7 +485,7 @@ export function buildField(sx, sy, lo, hi, bound, sl = 0) {
       const door = P.z === Z_PUERTA;        // terreno accesible: en cualquier movimiento, sin esperar ni trepar
       if (!closed[mate] && !alReves && (!epOK || epOK[e >> 1]) && (door || drop || hi >= 0)) {
         const base = door || drop ? g[k] : Math.max(g[k], lo);
-        const c = base + P.len + (door ? COSTE_ACCESIBLE : !P.lvl ? subir(P.z, P.ax, P.ay, P.bx, P.by) + climbDown(P.z) : drop ? climbDown(P.salto ? P.baja : P.z) : subir(P.z, P.ax, P.ay, P.bx, P.by));
+        const c = base + P.len + (door ? COSTE_ACCESIBLE : !P.lvl ? subir(P.z, P.ax, P.ay, P.bx, P.by) + bajar(P.z) : drop ? bajar(P.salto ? P.baja : P.z) : subir(P.z, P.ax, P.ay, P.bx, P.by));
         if ((door || drop || c <= hi + 1e-9) && c < g[mate] - 1e-9) {
           g[mate] = c; par[mate] = k; vz[mate] = P.z;
           vpad[mate] = Math.max(0, Math.ceil(base - g[k] - 1e-9));
@@ -496,7 +499,7 @@ export function buildField(sx, sy, lo, hi, bound, sl = 0) {
 }
 export function getField(sx, sy, lo, hi, bound, sl = 0) {
   if (ZONES && ZONES.inside) return buildField(sx, sy, lo, hi, bound, sl);   // small, and new every pointer move
-  const key = `${NAVVER}|${NAV_R}|${ZONES ? ZONES.key : ""}|${sx}|${sy}|${sl}|${lo}|${hi}|${bound}`;
+  const key = `${SIN_ALTURA ? "s" : ""}${NAVVER}|${NAV_R}|${ZONES ? ZONES.key : ""}|${sx}|${sy}|${sl}|${lo}|${hi}|${bound}`;
   let F = FIELDS.get(key);
   if (!F) { if (FIELDS.size >= 6) FIELDS.clear(); F = buildField(sx, sy, lo, hi, bound, sl); FIELDS.set(key, F); }
   return F;
@@ -589,7 +592,7 @@ export function optimizeIncrements(p, tol, lo, hi) {
         z = p[k][2];
         const base = up ? Math.max(C[a], lo) : C[a];
         pad = Math.max(0, base - enteras(C[a]));
-        c = base + legCost(L) + (up ? subir(z, A.x, A.y, B.x, B.y) : layerZq(B.l) < layerZq(A.l) ? climbDown(z) : 0);
+        c = base + legCost(L) + (up ? subir(z, A.x, A.y, B.x, B.y) : layerZq(B.l) < layerZq(A.l) ? bajar(z) : 0);
         if (up && c > hi + 1e-9) continue;
       } else if (p[firstOf[B.sec]][2] === Z_PUERTA) {
         // por terreno accesible: un cruce recto que solo toque lo accesible, +COSTE_ACCESIBLE
@@ -607,7 +610,7 @@ export function optimizeIncrements(p, tol, lo, hi) {
         if (!isFinite(z) || z <= 0 || !zoneSegFree(A.x, A.y, B.x, B.y)) continue;
         const base = Math.max(C[a], lo);
         pad = Math.max(0, base - enteras(C[a]));
-        c = base + legCost(L) + subir(z, A.x, A.y, B.x, B.y) + climbDown(z);
+        c = base + legCost(L) + subir(z, A.x, A.y, B.x, B.y) + bajar(z);
         if (c > hi + 1e-9) continue;
       }
       const lx = Lx[a] + L;
@@ -725,6 +728,11 @@ export function legCosts(path) {
     const c = {walk, up, down, pad, rise, fall, cost: walk + up + down + pad};
     run += c.cost; out.push(c);
   }
+  if (path.propulsores) {                 // Propulsores al máximo: la subida o la bajada más larga no cuenta
+    let k = -1, que = "up", mas = 0;
+    out.forEach((c, i) => { for (const q of ["up", "down"]) if (c[q] > mas + 1e-9) { mas = c[q]; k = i; que = q; } });
+    if (k >= 0) { out[k].cost -= mas; out[k][que] = 0; }
+  }
   return out;
 }
 // Reglas que limitan cuánto puede escalar un agente en una misma acción (Inmenso): (agente) => pulgadas máximas o null
@@ -743,7 +751,7 @@ export function pathTotalInches(path) {
 // final leg may use exactly the remaining whole inches. Returns {path, total, clamped}.
 export function clampPath(path, cap) {
   const out = [path[0]], lc = legCosts(path);
-  out.split = path.split;
+  out.split = path.split; if (path.propulsores) out.propulsores = true;
   let rounded = 0, clamped = false;
   for (let i = 1; i < path.length; i++) {
     const [x1, y1] = path[i-1], [x2, y2] = path[i];
@@ -864,7 +872,24 @@ export const cruzaZonas = [];
 // straightened; arguments as findPath. charge = the move is a Charge. Control ranges
 // are kept per layer: an enemy on an upper floor doesn't fence off the table beneath it.
 // sinZonas: the route may cross enemy control ranges (Torbellino de cuchillas); where it ends is the caller's business.
+// Reglas que ignoran la distancia vertical de una de las veces que trepe o se deje caer (Propulsores al máximo): (op) => true. La ruta que lo
+// aprovecha sale con `propulsores: true`: sus cuentas (legCosts) ya no cobran el tramo vertical más largo.
+export const verticalGratis = [];
 export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false) {
+  const normal = rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas);
+  if (cap === undefined || !verticalGratis.some(f => f(op))) return normal;
+  const sinAltura = f => { const antes = SIN_ALTURA; SIN_ALTURA = true; try { return f(); } finally { SIN_ALTURA = antes; } };
+  let mejor = normal, total = normal && !normal.partial ? pathTotalInches(normal) : Infinity;
+  for (const p of [normal, rutaNormal(op, gx, gy, lo, hi < 0 ? hi : hi + 6, cap + 6, charge, gl, sinZonas), sinAltura(() => rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas))]) {
+    if (!p || p.partial || !p.some((q, i) => i && q[2] > 0)) continue;
+    const con = p.map(q => [...q]);
+    con.propulsores = true;
+    const t = pathTotalInches(con);
+    if (t < total - 1e-9) { total = t; mejor = con; }
+  }
+  return mejor;
+}
+function rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas) {
   const sx = op.x, sy = op.y, R = NAV_R, sl = opLayer(op);
   if (gl === undefined) gl = sl;
   if (!RULES.moves.charge || sinZonas || cruzaZonas.some(f => f(op))) return routeIn(null, sx, sy, gx, gy, lo, hi, cap, sl, gl);   // no Charge (Infinity): base contact is a move
