@@ -106,10 +106,20 @@ MAPEOS['3862324754'] = { nombre: 'Legion of the Damned', agentes: {
   'E {12/12} LEGIONNAIRE GUNNER': [['Tirador de la Legión (Rifle de plasma)', 12, [0]], ['Tirador de la Legión (Rifle de fusión)', 12, [1]]], 'E {12/12} LEGIONNAIRE INCINERATOR': [['Incinerador de la Legión', 12]],
   'E {12/12} SPECTRAL LEGIONNAIRE': [['Espectro de la Legión', 12]],
 } };
+// Exoarmaduras XV26 Sigilo (XV26 Battlesuits, «Patient Hunters»): siete exoarmaduras con poses distintas y los dos drones. No trae al Infiltrador:
+// usa las segundas figuras del Designador, el Neutralizador y el Faro Celeste, así tres Infiltradores salen con miniaturas distintas
+MAPEOS['3847578993'] = { nombre: 'XV26 Stealth Battlesuits', agentes: {
+  'E {13/13} XV26 SHAS’VRE': [["Shas'vre XV26", 13]],
+  'E {12/12} XV26 DESIGNATOR': [['Designador XV26', 12, [0]], ['Infiltrador XV26', 12, [1]]],
+  'E {12/12} XV26 NEUTRALISER': [['Neutralizador XV26', 12, [0]], ['Infiltrador XV26', 12, [1]]],
+  'E {12/12} XV26 LODESTAR': [['Faro Celeste XV26', 12, [0]], ['Infiltrador XV26', 12, [1]]],
+  'E {12/12} XV26 LIBERATOR': [['Liberador XV26', 12]],
+  'E {7/7} MV15 GUN DRONE': [['Dron de combate MV15', 7]], 'E {7/7} MV75 MARKER DRONE': [['Dron telemétrico MV75', 7]],
+} };
 TEAMS.push(...Object.keys(MAPEOS));
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
-const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados' }, REPINTAR = { '3685236310': '#tau' };
+const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo' }, REPINTAR = { '3685236310': '#tau' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)
