@@ -129,7 +129,7 @@ export async function pagoDisparo(a, b) {
 export const queDisparo = (a, forma) => !forma ? {} : { com: forma, ...(V.claveDe(a) === 'combatiente' ? { sinCerteraArma: true } : {}) };
 
 // Repetir un dado de ataque por 1 punto, viendo la tirada (solo fuera de línea). Cambia atk.dice; true si cambió algo.
-export async function repeticionComunion({ a, w, what, atk, exito, critico, fijos, contexto, die }) {
+export async function repeticionComunion({ a, w, what, atk, exito, critico, fijos, vista, die }) {
   if (!tray || !V.vespidNoDron(a) || h.enLinea()) return false;
   const formas = formasDePago(a), nombre = X().repNombre, ia = esDeLaIA(a.team);
   const libre = i => !(fijos && fijos.has(i)) && !(atk.repetidos || []).includes(i);
@@ -141,7 +141,7 @@ export async function repeticionComunion({ a, w, what, atk, exito, critico, fijo
     i = atk.dice.findIndex((v, k) => !exito(v) && libre(k));
   } else {
     if (silenciado(tray, a.team, nombre)) return false;
-    i = await elegirDado({ titulo: nombre, quien: a.name, contexto, texto: X().repTexto(formas[0] === 'casco', puntos(a.team), instinto),
+    i = await elegirDado({ titulo: nombre, quien: a.name, comando: '3356062570', vista, texto: X().repTexto(formas[0] === 'casco', puntos(a.team), instinto),
       dados: atk.dice, exito: atk.dice.map(exito), critico: atk.dice.map(critico), puede: atk.dice.map((v, k) => libre(k)), fuera: { seguros: atk.acc }, no: X().repNo, callar: T.repeticion.noAvisar });
     if (i === 'silencio') { silenciar(tray, a.team, nombre); return false; }
     if (i === null || i === undefined) return false;

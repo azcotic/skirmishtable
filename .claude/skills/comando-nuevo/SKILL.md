@@ -27,6 +27,8 @@ description: Cómo añadir un comando (equipo de Kill Team) completo a esta app,
 `src/i18n/nombres.js` y `es.js` · `src/ui/facciones.js` · `src/ui/inicio.js` (COMANDOS_PRUEBA) · `src/data/faccion-insignia.js` · `battlekit.js`.
 Modelo más completo: Expoliagores Impíos (`git grep -n "fellgor\|3464059773"`).
 Los módulos se importan en círculo: no ejecutar código de otro módulo al cargar; conectarse desde `main.js`, un `wire…` o una lista de ganchos.
+En `facciones.js`: su orden (`FACCIONES`), su `TIPO` para las pestañas y su emblema. Si battlekit no tiene su logo (probar `faction_icons/<nombre>.svg`), uno propio en
+`src/assets/ui/logo-<prefijo>.webp`: triángulo negro de trazo grueso con un dibujo original. En la campaña, su saludo (`llegan`) y su llegada (`cine.llegada`, `LLEGADA` en `src/pve/cine.js`).
 Un nombre de ardid puede repetirse entre comandos («Desaparición Sibilina»): no usarlo como clave única.
 
 ## 4. Cómo debe sentirse

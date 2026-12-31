@@ -1104,11 +1104,12 @@ export const T = {
     notaCertera: n => n === 1 ? 'La gota es un éxito normal que Certera guarda sin tirar el dado.' : `Las ${n} gotas son éxitos normales que Certera guarda sin tirar los dados.`,
     notaCobertura: 'El escudo es el éxito que guarda la cobertura.', notaGuardados: n => n === 1 ? 'Otro éxito quedó guardado sin tirar.' : `Otros ${n} éxitos quedaron guardados sin tirar.`,
     notaQuitados: n => n === 1 ? 'La ✕ es el dado que te quita la Penetración.' : `Las ${n} ✕ son dados que te quita la Penetración.`,
-    dano: (d, vida) => d >= vida ? `Te entran <b>${d}</b> de daño y te quedan ${vida} heridas: <b>caes</b>` : `Te entran <b>${d}</b> de daño: te quedarían ${vida - d} de ${vida} heridas`,
+    hasta: 'hasta', cae: 'cae', sinDano: 'Sin daño', vidaAria: (n, vida, queda, d, hasta) => `${n ? n + ': ' : ''}${pl(vida, 'herida', 'heridas')}; ${hasta ? 'como mucho entran' : 'entran'} ${d} de daño y ${queda ? `quedan ${queda}` : 'cae'}`,
+    salvaCon: s => `salva con ${typeof s === 'number' ? s + '+' : s} · aún no tira`, contraataca: 'contraataca', ataca: 'ataca',
   },
   // repeticiones que da una regla de arma: las decide el jugador (src/ui/tirada.js, elegirRelanzo)
   relanzo: {
-    nombre: { Ceaseless: 'Incesante', Balanced: 'Equilibrada', Relentless: 'Implacable' },
+    etiqueta: 'Regla del arma', nombre: { Ceaseless: 'Incesante', Balanced: 'Equilibrada', Relentless: 'Implacable' },
     explica: { Ceaseless: 'Elige un resultado y repite gratis todos los dados que lo muestren.', Balanced: 'Repite gratis uno de tus dados.', Relentless: 'Repite gratis los dados que fallaron.' },
     iguales: (v, n) => n === 1 ? `Repetir el ${v}` : `Repetir los ${n} dados con ${v}`, uno: v => `Repetir un ${v}`,
     todos: n => n === 1 ? 'Repetir el fallo' : `Repetir los ${n} fallos`, no: 'No repetir', dado: (v, ok) => `${v}, ${ok ? 'éxito' : 'fallo'}`,
@@ -1117,26 +1118,11 @@ export const T = {
     log: (n, regla, antes, despues) => `<b>${n}</b> repite por ${regla}: ${antes} → ${despues}.`,
   },
   repeticion: {
-    ataque: 'Repetición de mando · ataque',
-    defensa: 'Repetición de mando · defensa',
-    combate: 'Repetición de mando · combate',
-    explica: pm => `Puedes repetir uno de tus dados fallados por 1 ${PM} (tienes ${pm}). Toca el dado que quieres repetir.`,
+    etiqueta: 'Ardid de tiroteo', toca: 'Repite uno de tus dados fallados.', si: (v, pm) => `Repetir el ${v} · 1 de ${pm} ${PM}`, siGratis: v => `Repetir el ${v} · gratis`,
+    gana: (ahora, siN, siC, mejor = 6) => siC === ahora ? 'Ahora no cambiaría nada.' : siN === ahora ? `Solo un ${mejor} sirve: −${ahora - siC} de daño.` : `Un éxito: −${ahora - siN} de daño${siC < siN ? `. Un ${mejor}: −${ahora - siC}` : ''}.`,
     nombre: 'Repetición de mando',
-    noUsar: 'No usar',
+    noUsar: 'Ahora no',
     noAvisar: 'No avisar hasta el próximo punto de inflexión',
-    exitos: (c, dc, n, dn) => `${c} ${c === 1 ? 'crítico' : 'críticos'} (${dc} de daño) y ${n} ${n === 1 ? 'normal' : 'normales'} (${dn})`,
-    ctxAtaque: (c, dc, n, dn, blanco, salv, cubierto, dados = 3) => [
-      `Tus éxitos: ${T.repeticion.exitos(c, dc, n, dn)}.`,
-      `${blanco} se defiende con ${dados} ${dados === 1 ? 'dado' : 'dados'} a ${typeof salv === 'number' ? salv + '+' : salv}${dados < 3 ? ' (Penetración)' : ''}${cubierto ? ', y uno lo guarda la cobertura como éxito' : ', sin cobertura'}.`],
-    ctxDefensa: (atacante, c, dc, n, dn, dev, ahora, siN, siC, mejor = 6) => [
-      `${atacante} logró ${T.repeticion.exitos(c, dc, n, dn)}${dev ? `, más ${dev} de daño de Devastadora` : ''}.`,
-      `Con tu defensa actual recibes ${ahora} de daño.`,
-      siC === ahora ? `Aunque saques un ${mejor} recibirías lo mismo: repetir no sirve.`
-        : siN === ahora ? `Solo un ${mejor} cambia algo: recibirías ${siC}.`
-        : `Si repites y sacas un éxito, recibirías ${siN} (con un ${mejor}: ${siC}).`],
-    ctxCombate: (c, dc, n, dn, h, rival, rc, rdc, rn, rdn, rh) => [
-      `Tus éxitos: ${T.repeticion.exitos(c, dc, n, dn)}. Te quedan ${h} heridas.`,
-      `${rival}: ${T.repeticion.exitos(rc, rdc, rn, rdn)}. Le quedan ${rh} heridas.`],
     dadoAria: (v, ok) => `${v}${ok ? ', éxito' : ', fallo: repetir'}`,
     log: (equipo, antes, despues) => `<b>${equipo}</b> usa Repetición de mando (−1 ${PM}): repite un ${antes} y saca un ${despues}.`,
   },

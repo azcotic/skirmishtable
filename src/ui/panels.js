@@ -96,7 +96,7 @@ import { control, esDeLaIA } from './control.js';
 // Pregunta al jugador (la IA decide sola: repite su peor fallo si le queda PM). Cambia `dados`
 // en el lugar y devuelve true si se usó.
 // fijos: índices de dados que no se pueden repetir (los puestos con El destino es mi arma)
-async function repeticionDeMando(team, dados, exito, die, titulo, quien, contexto = [], inutil = false, fijos = null, critico = v => v === 6, fuera = null) {
+async function repeticionDeMando(team, dados, exito, die, quien, vista = {}, inutil = false, fijos = null, critico = v => v === 6, fuera = null) {
   const gratis = repeticionesGratis(team) > 0;   // Lanzar las runas (Exploradores Lobo): Repeticiones de mando por 0 PM
   if ((tray.cp[team] < 1 && !gratis) || (!esDeLaIA(team) && silenciado(tray, team, T.repeticion.nombre))) return false;
   const ok = dados.map((v, k) => exito(v) || !!(fijos && fijos.has(k)));
@@ -105,7 +105,7 @@ async function repeticionDeMando(team, dados, exito, die, titulo, quien, context
   if (esDeLaIA(team)) {
     if (inutil) return false;          // la IA no gasta PM si repetir no puede cambiar el resultado
     i = dados.map((v, k) => [v, k]).filter(([, k]) => !ok[k]).sort((x, y) => x[0] - y[0])[0][1];
-  } else i = await elegirRepeticion({ titulo, quien, dados, exito: ok, critico, pm: tray.cp[team], contexto, fuera });
+  } else i = await elegirRepeticion({ quien, comando: (teamOf(team) || {}).id, dados, exito: ok, critico, pm: tray.cp[team], gratis, vista, fuera });
   if (i === 'silencio') { silenciar(tray, team, T.repeticion.nombre); return false; }   // No avisar hasta el próximo PI
   if (i === null || i === undefined) return false;
   const antes = dados[i], previos = [...dados];
@@ -118,7 +118,7 @@ async function repeticionDeMando(team, dados, exito, die, titulo, quien, context
 // Incesante, Equilibrada o Implacable: el jugador ve su tirada y elige qué repite (roll.porRepetir, de rollAttack con manual).
 // true si cambió algún dado: quien llama vuelve a contar los éxitos.
 // fijos: dados que no se repiten (el puesto con El destino es mi arma). La computadora repite sola lo que más fallos le quita.
-async function repetirPorArma(op, roll, hit, w, die, fijos = null) {
+async function repetirPorArma(op, roll, hit, w, die, fijos = null, vista = {}) {
   const p = roll.porRepetir;
   if (!p) return false;
   delete roll.porRepetir;
@@ -130,7 +130,7 @@ async function repetirPorArma(op, roll, hit, w, die, fijos = null) {
     for (const i of p.regla === "Relentless" ? libres : p.regla === "Ceaseless" ? libres.filter(i => roll.dice[i] === v) : libres.slice(0, 1)) roll.dice[i] = die();
     return true;
   }
-  const cd = critDesde(w.rules), nombre = T.sellos.relanzo[w.relanzo] || T.relanzo.nombre[p.regla], is = await elegirRelanzo({ regla: p.regla, nombre, quien: op.name, arma: w.name, dados: roll.dice, exito: roll.dice.map(v => v !== 1 && (v >= cd || v >= hit)), puede: p.puede, fuera: { seguros: roll.acc } });
+  const cd = critDesde(w.rules), nombre = T.sellos.relanzo[w.relanzo] || T.relanzo.nombre[p.regla], is = await elegirRelanzo({ regla: p.regla, nombre, quien: op.name, comando: (teamOf(op.team) || {}).id, vista, arma: w.name, dados: roll.dice, exito: roll.dice.map(v => v !== 1 && (v >= cd || v >= hit)), critico: v => v !== 1 && v >= cd, puede: p.puede, fuera: { seguros: roll.acc } });
   if (!Array.isArray(is) || !is.length) return false;
   const previos = [...roll.dice];
   for (const i of is) roll.dice[i] = die();
@@ -139,7 +139,7 @@ async function repetirPorArma(op, roll, hit, w, die, fijos = null) {
   await celebrarRelanzo({ titulo: nombre, quien: op.name, antes: previos, dados: roll.dice, cuales: is, exito: v => v !== 1 && (v >= cd || v >= hit), critico: v => v !== 1 && v >= cd, fuera: { seguros: roll.acc } });
   if (equilibradaDespues(op, p.regla, w)) {   // Muerte desde abajo (Mántifex): Incesante y, además, Equilibrada (un dado no repetido)
     roll.porRepetir = { regla: "Balanced", puede: roll.dice.map((v, i) => !is.includes(i) && (v === 1 || (v < cd && v < hit))) };
-    await repetirPorArma(op, roll, hit, w, die, fijos);
+    await repetirPorArma(op, roll, hit, w, die, fijos, vista);
     delete roll.porRepetir;
   }
   return true;
@@ -399,14 +399,16 @@ async function secuenciaDisparo(what, a, b, die) {
   // Amenaza verde y Kanijo zuertudo (Peña de Noblez): viendo la tirada, antes de repetir; después esos dados ya no cambian
   await ventanaArdides('dadosTirados', { a, b, w, what, dados: atk.dice, exito: exitoAtk, die });
   if (what.sinRepetir) { delete atk.porRepetir; w = sinRepetir(w); recontar(atk, hit, w.rules); }
-  if (await repetirPorArma(a, atk, hit, w, die, fijos)) { recontar(atk, hit, w.rules); usada(atk, w); }
   const salva = salvaCon(w, b), conSalva = salva.lpa === null ? salva.save : T.mandragoras.salvaCon(salva.lpa);   // su Salvación o, contra Rompealmas, su LPA
-  const contexto = () => T.repeticion.ctxAtaque(atk.crit, w.dmgC, atk.norm + certera(what, w), w.dmgN, b.name, conSalva, !!what.cover, Math.max(0, 3 - numero(w.rules, "Piercing") - (atk.crit ? numero(w.rules, "Piercing Crits") : 0)));
+  // lo que se enseña al decidir en el ataque: el rival aún no ha tirado (sus dados, con «?») y lo que entraría como mucho
+  const contexto = () => ({ sub: w.name, rival: { nombre: b.name, sub: T.enCurso.salvaCon(conSalva), cubierto: !!what.cover && !w.rules.includes("Saturate"), faltan: Math.max(0, 3 - (what.cover && !w.rules.includes("Saturate") ? 1 : 0) - numero(w.rules, "Piercing") - (atk.crit ? numero(w.rules, "Piercing Crits") : 0)),
+    vida: { vida: b.wounds, max: b.maxW, dano: atk.crit * w.dmgC + (atk.norm + certera(what, w)) * w.dmgN, hasta: true } } });
+  if (await repetirPorArma(a, atk, hit, w, die, fijos, contexto())) { recontar(atk, hit, w.rules); usada(atk, w); }
   // Comunión (Aguijones Alados Véspid): 1 punto para repetir un dado de ataque, viendo la tirada
-  if (esVespid(a) && await repeticionComunion({ a, w, what, atk, exito: exitoAtk, critico: v => v !== 1 && v >= cd, fijos, contexto: contexto(), die }))
+  if (esVespid(a) && await repeticionComunion({ a, w, what, atk, exito: exitoAtk, critico: v => v !== 1 && v >= cd, fijos, vista: contexto(), die }))
     recontar(atk, hit, w.rules);
   const ctxAtk = contexto();
-  const mando = !what.sinRepetir && await repeticionDeMando(a.team, atk.dice, exitoAtk, die, T.repeticion.ataque, a.name, ctxAtk, false, esVespid(a) || esLC(a) ? new Set([...(fijos || []), ...(atk.repetidos || [])]) : fijos, v => v !== 1 && v >= cd, { seguros: atk.acc });
+  const mando = !what.sinRepetir && await repeticionDeMando(a.team, atk.dice, exitoAtk, die, a.name, ctxAtk, false, esVespid(a) || esLC(a) ? new Set([...(fijos || []), ...(atk.repetidos || [])]) : fijos, v => v !== 1 && v >= cd, { seguros: atk.acc });
   if (mando) recontar(atk, hit, w.rules);
   atk.nRep = (atk.rerolled || []).length + (atk.repetidos || []).length + (mando ? 1 : 0);   // cuántos se repitieron (Loz orkoz nunka pierden)
   anotarFallosPN(a, what, atk);        // Ezpezial del Mekániko
@@ -414,7 +416,7 @@ async function secuenciaDisparo(what, a, b, die) {
   // Sigilosos: el defensor elige cómo guardar su cobertura (la computadora, sola)
   // desde aquí, cada decisión enseña lo que sacó el atacante
   enCurso.tirada = { a: { nombre: a.name, arma: w.name, dados: [...atk.dice], exito: exitoAtk, critico: v => v >= cd, seguros: atk.acc } };
-  const conDefensa = () => { enCurso.tirada.d = { nombre: b.name, dados: [...r.dfn.dice], exito: salva.exito, critico: salva.critico, cobertura: r.dfn.cover, guardados: r.dfn.guardados || 0, quitados: quitadosDe(r.dfn), nota: salva.lpa === null ? "" : T.mandragoras.salvaNota(salva.lpa) }; enCurso.tirada.dano = r.dmg; enCurso.tirada.vida = b.wounds; };
+  const conDefensa = () => { enCurso.tirada.d = { nombre: b.name, dados: [...r.dfn.dice], exito: salva.exito, critico: salva.critico, cobertura: r.dfn.cover, guardados: r.dfn.guardados || 0, quitados: quitadosDe(r.dfn), nota: salva.lpa === null ? "" : T.mandragoras.salvaNota(salva.lpa) }; enCurso.tirada.dano = r.dmg; enCurso.tirada.vida = b.wounds; enCurso.tirada.max = b.maxW; };
   const sig = opcionesSigilosos(b, w, what);
   if (sig.length && !esDeLaIA(b.team))
     what.sigilo = await elegirSigilosos({ quien: b.name, atacante: a.name, ids: sig, ataque: { crit: atk.crit, norm: atk.norm + certera(what, w) } });
@@ -429,12 +431,13 @@ async function secuenciaDisparo(what, a, b, die) {
   // lo que sacó el atacante y cuánto cambiaría el daño si la repetición sale bien
   const siNormal = r.dev + bloquear(r.atkN, r.atkC, r.dfn.norm + 1, r.dfn.crit, w.dmgN, w.dmgC).dmg;
   const siCritico = r.dev + bloquear(r.atkN, r.atkC, r.dfn.norm, r.dfn.crit + 1, w.dmgN, w.dmgC).dmg;
-  const ctxDfn = T.repeticion.ctxDefensa(a.name, r.atkC, w.dmgC, r.atkN, w.dmgN, r.dev, r.dmg, siNormal, siCritico, salva.lpa === null ? 6 : 1);
+  const ctxDfn = { rivalAntes: true, sub: T.enCurso.defiende, vida: { vida: b.wounds, max: b.maxW, dano: r.dmg }, gana: T.repeticion.gana(r.dmg, siNormal, siCritico, salva.lpa === null ? 6 : 1),
+    rival: { nombre: a.name, sub: w.name, dados: [...atk.dice], exito: exitoAtk, critico: v => v !== 1 && v >= cd, fuera: { seguros: atk.acc } } };
   const dfn = [...r.dfn.dice];
   const zuerte = { a, b, w, what, r, dados: dfn, otros: atk.dice, exito: salva.exito };
   if (dfn.length) { conDefensa(); await ventanaArdides('dadosDefensa', zuerte); }   // Kanijo zuertudo (Peña de Noblez)
   if (zuerte.cambio) r = resolverDisparo(what, w, hit, atk, b, die, dfn, r.hotDado);
-  if (dfn.length && !zuerte.cambio && !crestaCerca(b) && await repeticionDeMando(b.team, dfn, salva.exito, die, T.repeticion.defensa, b.name, ctxDfn, siCritico === r.dmg, emergencia && emergencia.repetidos, salva.critico, { cobertura: r.dfn.cover, guardados: r.dfn.guardados || 0, quitados: quitadosDe(r.dfn) }))
+  if (dfn.length && !zuerte.cambio && !crestaCerca(b) && await repeticionDeMando(b.team, dfn, salva.exito, die, b.name, ctxDfn, siCritico === r.dmg, emergencia && emergencia.repetidos, salva.critico, { cobertura: r.dfn.cover, guardados: r.dfn.guardados || 0, quitados: quitadosDe(r.dfn) }))
     r = resolverDisparo(what, w, hit, atk, b, die, dfn, r.hotDado);
   conDefensa();
   // Fisiología transhumana: tras la defensa, un éxito normal se guarda como crítico
@@ -817,9 +820,10 @@ export function doFight(opts = {}) {
         const cd = critDesde(w.rules);
         // los éxitos de los dos y sus heridas: el rival ya tiró
         const p = est.pools[k], q = est.pools[1 - k], rival = k === 0 ? b : a;
-        const ctx = T.repeticion.ctxCombate(p.crit, p.w.dmgC, p.norm, p.w.dmgN, est.vida[k].wounds,
-          rival.name, q.crit, q.w.dmgC, q.norm, q.w.dmgN, est.vida[1 - k].wounds);
-        const mando = !roll.sinRepetir && await repeticionDeMando(op.team, roll.dice, v => v !== 1 && (v >= cd || v >= hit), die, T.repeticion.combate, op.name, ctx, false, fijosC[k], v => v !== 1 && v >= cd, { seguros: roll.acc });
+        const otro = lados[1 - k], cdO = critDesde(otro[4].rules), golpes = x => x.crit * x.w.dmgC + x.norm * x.w.dmgN;
+        const ctx = { rivalAntes: k === 1, sub: w.name, vida: { vida: est.vida[k].wounds, max: op.maxW, dano: golpes(q), hasta: true },
+          rival: { nombre: rival.name, sub: otro[4].name, dados: [...otro[2].dice], exito: v => v !== 1 && (v >= cdO || v >= otro[3]), critico: v => v !== 1 && v >= cdO, fuera: { seguros: otro[2].acc }, vida: { vida: est.vida[1 - k].wounds, max: rival.maxW, dano: golpes(p), hasta: true } } };
+        const mando = !roll.sinRepetir && await repeticionDeMando(op.team, roll.dice, v => v !== 1 && (v >= cd || v >= hit), die, op.name, ctx, false, fijosC[k], v => v !== 1 && v >= cd, { seguros: roll.acc });
         if (mando) reclasificar(k, roll, hit, w);
         if (aplicarSellos(op, roll.dice, hit, w.rules)) reclasificar(k, roll, hit, w);   // Sellos de pureza
         if (await ventanaCombateFellgor(op, k, roll, hit, w, die, new Set([...(roll.repetidos || []), ...(fijosC[k] || []), ...(mando ? [mando - 1] : [])]))) reclasificar(k, roll, hit, w);   // Temperamento violento, Emboscada, Marcas sangrantes

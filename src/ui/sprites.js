@@ -25,6 +25,10 @@ function trozo(i) {
   return `${pct((k % CELDAS + corre(.618)) / (CELDAS - 1))} ${pct((Math.floor(k / CELDAS) + corre(.755)) / (CELDAS - 1))}`;
 }
 
+// Un dibujo suelto (svg) sobre el camuflaje del comando, con el mismo marco que los demás
+export const spriteDibujo = (svg, idComando) => { const f = FONDOS[claveDe(idComando)];
+  return `<span class="sprite dibujo" aria-hidden="true" style="background-image:var(--sp-borde)${f ? `,url('${f}')` : ''};background-size:100% 100%,${CELDAS * 100}% ${CELDAS * 100}%">${svg}</span>`; };
+
 export const haySprite = (id, idComando) => !!lugar(id, idComando);
 // id: nombre oficial del ardid o la regla, o id de la acción, táctica o doctrina
 export function sprite(id, idComando, clase = '') {

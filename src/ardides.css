@@ -168,3 +168,19 @@ body:has(#inicio:not([hidden])) dialog.ficha[open] { z-index: 105; }
 .pant[data-paso="iniciativa"] .pant-op { min-height: 58px; padding: 6px 16px; justify-content: center; border: 10px solid transparent; border-radius: 0; background: none; box-shadow: none; border-image: url("./assets/hud/boton.svg") 10 fill / 10px stretch; }
 .pant[data-paso="iniciativa"] .pant-op.activa { text-align: center; border-image-source: url("./assets/hud/boton-oro.svg"); } .pant[data-paso="iniciativa"] .pant-op.activa .pant-op-t { width: 100%; color: #1a1004; text-shadow: none; }
 .pant[data-paso="iniciativa"] :is(.pant-sub, .pant-op-d) { font: 500 18px/1.25 "Big Shoulders", sans-serif; color: #cdbd9c; }
+
+/* ---------- repetir dados (tirada.js, tarjetaDados): los dados de los dos y la vida arriba; el dibujo, una línea y los botones abajo ---------- */
+.sprite.dibujo { display: grid; place-items: center; } .sprite.dibujo svg { width: 82%; height: 82%; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .55)); }
+.trep .tc-fila { min-height: 40px; } .trep .tdado { padding: 0; margin: 0; } .trep .tdado.incognita { filter: none !important; background: #14232a; color: #8fa4a6; border: 2px dashed #4b6468; }
+#tirada .trep .tdado.repetible { filter: none; width: 42px; height: 42px; font-size: 22px; opacity: 1; background: #1b2226; color: #cfd6d4; border: 2px solid #ffd15c; cursor: pointer; }
+#tirada .trep .tdado.elegido { filter: none; background: #3a2d10; color: #ffe08a; box-shadow: 0 0 0 2px #1a1004, 0 0 12px rgba(255, 209, 92, .75); animation: td-elegido .9s ease-in-out infinite alternate; } @keyframes td-elegido { to { box-shadow: 0 0 0 2px #1a1004, 0 0 3px rgba(255, 209, 92, .3); } }
+#tirada .trep .tdado.repetible.exito { color: #cfe8d4; } .trep .mia > b { color: #ffd77a; }
+/* la vida: lo que se va, en rojo; lo que queda, en verde */
+.tvida { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; font: 800 17px/1 "Big Shoulders", sans-serif; }
+.tv-dano { min-width: 34px; font-size: 21px; color: #ff8a70; } .tv-queda { min-width: 58px; text-align: right; font-size: 21px; color: #fff; } .tv-queda em { font-style: normal; color: #b9ac8e; } .tvida.cae .tv-queda { color: #ff8a70; text-transform: uppercase; }
+.tv-barra { position: relative; height: 14px; background: #10181a; border: 1.5px solid #6e5126; overflow: hidden; } .tv-barra :is(i, u) { position: absolute; inset: 0 auto 0 0; } .tv-barra i { background: repeating-linear-gradient(115deg, #d8452e 0 5px, #9c2b1c 5px 10px); } .tv-barra u { background: linear-gradient(#7fe39a, #3c9a5a); }
+.tvida:not(.hasta) .tv-barra i { animation: tv-late .7s ease-in-out infinite alternate; } @keyframes tv-late { to { opacity: .45; } } .tvida.hasta .tv-dano { font-size: 17px; color: #ffb59f; }
+@media (prefers-reduced-motion: reduce) { #tirada .trep .tdado.elegido, .tvida:not(.hasta) .tv-barra i { animation: none; } }
+@media (orientation: landscape) and (max-height: 500px) { #tirada .trep .tdado.repetible { width: 34px; height: 34px; font-size: 19px; } #tirada .tcurso { gap: 3px; } .tv-barra { height: 10px; } }
+dialog.tirada.tarjeta:has(.trep) { max-height: 58dvh; } .trep + .tar .sprite { width: 78px; height: 78px; } .trep + .tar { row-gap: 2px; } .trep + .tar .tar-botones { margin-top: 2px; } .trep + .tar .tar-callar { min-height: 40px; }
+@media (orientation: landscape) { dialog.tirada.tarjeta:has(.trep) { max-height: none; } } @media (max-height: 500px) { .trep + .tar .sprite { width: 44px; height: 44px; } .trep + .tar .tar-callar { min-height: 30px; } .trep .tc-fila { min-height: 34px; } }
