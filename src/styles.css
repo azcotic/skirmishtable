@@ -994,7 +994,7 @@ dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
 .emb-am { background-image: url("./assets/ui/emb-am.png"); } .emb-sl { background-image: url("./assets/ui/emb-sl.png"); }
 .emb-mp { background-image: url("./assets/ui/emb-mp.png"); } .emb-ok { background-image: url("./assets/ui/emb-ok.png"); }
 .emb-fg { background-image: url("./assets/ui/emb-fg.png"); } .emb-md { background-image: url("./assets/ui/emb-md.png"); } .emb-el { background-image: url("./assets/ui/emb-el.png"); } .emb-cc { background-image: url("./assets/ui/emb-cc.png"); } .emb-av { background-image: url("./assets/ui/emb-av.png"); } .emb-mx { background-image: url("./assets/ui/emb-mx.png"); }
-.emb-lc { background-image: url("./assets/ui/emb-lc.png"); } .emb-nz { background-image: url("./assets/ui/emb-nz.png"); }
+.emb-lc { background-image: url("./assets/ui/emb-lc.png"); } .emb-nz { background-image: url("./assets/ui/emb-nz.png"); } .emb-xv { background-image: url("./assets/ui/emb-xv.png"); }
 .fc { height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
 /* busto del agente: su retrato de battlekit (si carga) tapa el recorte del modelo 3D */
 .fm2-busto { position: relative; overflow: hidden; }
