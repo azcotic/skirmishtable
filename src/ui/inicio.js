@@ -613,7 +613,7 @@ function contenido() {
       const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
       const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio);
       return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
-        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (tieneControlador(lado) && !controladorUsado(lado) && !usados.length) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
+        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (!usados.length && ((tieneControlador(lado) && !controladorUsado(lado)) || (tieneInterferidores(lado) && !interferido(lado)))) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
         botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
     case "fin": {

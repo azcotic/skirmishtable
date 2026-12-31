@@ -595,7 +595,7 @@ export const T = {
         soulstrike: `Rompealmas: salva con ${v} o menos`, mortaja: 'Mortaja de crepúsculo: una defensa guardada', oubliex: 'Oubliex: un golpe ignorado',
         emboscada: 'Emboscada', determinacion: 'Determinación temeraria', ezkondidoz: 'Ezkondidoz', fisiologia: 'Fisiología transhumana: una salvación pasa a crítica', indomitus: 'Indomitus', ocultos: 'Ocultos en la tormenta',
         colmillo: 'Colmillo en la brecha', estrellas: 'Lector de estrellas', sigilosos: 'Sigilosos: mejor cobertura', veloCeleste: 'Velo celeste', furiaAnimal: 'Furia animal: más daño', gong: 'Tañido de gong', portento: 'Portento: un golpe ignorado',
-        holo: 'Oleada holográfica: se descarta un éxito', filtros: 'Filtros solnegro: no se descarta un éxito por estar ofuscado',
+        holo: 'Oleada holográfica: se descarta un éxito', filtros: 'ofuscado: los críticos pasan a normales, pero con los Filtros solnegro no se descarta ninguno',
         camuflado: 'Camuflado: la cobertura cuenta como crítica', agilidad: `Agilidad aérea: saca ${v} e ignora un dado normal`, agilidadNo: `Agilidad aérea: saca ${v}, no ignora nada`, sobrecarga: `Sobrecarga de neutrones: ${v} de daño más`,
         croma: 'Camuflaje de cromatoesporas: otra salvación guardada',
         nunka: 'Loz orkoz nunka pierden: la defensa copia la suerte del ataque', akorazado: 'Akorazado: solo los 6 son críticos', cabreadoAguanta: `Cabreado: ignora ${v} de daño`,
@@ -1307,6 +1307,9 @@ export const T = {
     'Retropropulsores vectorizados': 'Un enemigo acaba de cargar contra una de tus exoarmaduras: se aparta gratis hasta 3″ antes de que la golpee. Después, él puede moverse con lo que le sobrara de la carga. Los drones no.',
     'Camuflaje fantasmal': 'Al terminar la activación de uno de tus agentes con orden de trabarse, pasa a ocultarse. Cada agente, una sola vez en la batalla.',
     'Propulsores al máximo': 'En la activación o reacción de una exoarmadura: en su próximo movimiento, la subida o la bajada más larga no le cuesta pulgadas. Se usa con el botón «Propulsar» de la barra: el PM se gasta al confirmar el movimiento.',
+    'Lanzador de electrobengalas': 'En este disparo, los tuyos que el Faro Celeste ve a 3″ o menos quedan ofuscados e ignoran la Penetración. Una vez por punto de inflexión.',
+    'Pack de sensores multiespectro': 'El rival va a activar a un enemigo a 8″ o menos del Neutralizador: cada uno de los tuyos a 3″ de él corre gratis o cambia de orden. Una vez por punto de inflexión.',
+    'Marcador telemétrico concentrado': 'El Designador marcó a este enemigo: en este disparo tu arma impacta 1 mejor. La marca se gasta.',
     'Protocolos de salvamento': 'Le van a disparar a una exoarmadura: un dron que ella vea a 3″ o menos recibe el disparo en su lugar, con la misma cobertura. No vale contra armas con Área o Ráfaga.',
     // Legión de los Condenados (src/ui/legion.js)
     'Proyectiles de condenación': 'Cuando uno de tus agentes dispara con una pistola bólter o un bólter, si su nivel de Piromortis es igual o mayor que el LPA del blanco, el arma tiene Letal 5+.',
@@ -2025,7 +2028,7 @@ export const T = {
     logBengala: (n, b) => `Electrobengalas de <b>${n}</b>: ${b} queda ofuscado y sin Penetración en su contra.`,
     salvamentoElige: '¿Qué dron recibe el disparo?', logSalvamento: (d, n) => `Protocolos de salvamento: <b>${d}</b> recibe el disparo en lugar de ${n}.`,
     // reaccionar oculto
-    reaccionTitulo: 'Reaccionar oculto', reaccionTexto: '¿Qué hace?', encubrimiento: 'Protocolos de encubrimiento', reaccionaDispara: 'Se descubre y dispara', reaccionaMision: 'Oculto: misión o marcadores',
+    reaccionTitulo: 'Reaccionar oculto', reaccionTexto: '¿Qué hace?', encubrimiento: 'Protocolos de encubrimiento', reaccionaDispara: 'Sale y dispara', reaccionaMision: 'Solo misión',
     logSelector: n => `Selectores de objetivo: <b>${n}</b> pasa a trabarse y solo puede disparar.`,
     // Vínculos de unidad y Pack de sensores
     vinculosTexto: 'Está lesionado: ¿qué ignora en esta activación?', vinculosImpactar: 'Impacta como si estuviera sano', vinculosMover: 'Se mueve como si estuviera sano',

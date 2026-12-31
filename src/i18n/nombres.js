@@ -42,6 +42,7 @@ export const COMANDOS = {
   'Mandrakes': 'Mandrágoras',
   'Legion of the Damned': 'Legión de los Condenados',
   'Nobz Mob': 'Peña de Noblez',
+  'XV26 Stealth Battlesuits': 'Exoarmaduras XV26 Sigilo',
 };
 
 export const AGENTES = {

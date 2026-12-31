@@ -23,4 +23,5 @@ export const control = {
   saltando: false,            // el jugador se saltó sus activaciones: la computadora juega las suyas a x2 (finpunto.js)
   alFinBatalla: () => {},     // al cerrar el último punto de inflexión (inicio.js)
 };
-export const esDeLaIA = team => control.ia !== null && team === control.ia;
+// ambas: la computadora lleva los dos bandos (solo para el banco de pruebas: window.skirmishtable.control.ambas = true)
+export const esDeLaIA = team => control.ia !== null && (team === control.ia || (!!control.ambas && (team === 0 || team === 1)));

@@ -312,8 +312,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     if (notes.includes("punishing")) aNorm--;   // Castigadora pide un crítico guardado, y aquí no se guarda ninguno
     for (const n of ["punishing", "rending", "severe"]) if (notes.includes(n)) notes.splice(notes.indexOf(n), 1);
     if (w.filtros) notes.push("filtros");       // Filtros solnegro avanzados (XV26): no descarta el éxito; lo demás del ofuscado sigue
-    else if (aNorm > 0) aNorm--;
-    notes.push("obscured");
+    else { if (aNorm > 0) aNorm--; notes.push("obscured"); }
   } else if (w.holo && !what.obsc && aNorm + aCrit > 0) {   // Contramedidas de oleada holográfica (XV26): un éxito menos, mejor uno normal
     if (aNorm > 0) aNorm--; else aCrit--;
     notes.push("holo");

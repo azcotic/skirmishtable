@@ -370,7 +370,7 @@ export async function controlador(s, d = null) {
 // Interferidores de redes: un objetivo o marcador de misión
 export const tieneInterferidores = s => X.juegaXV(s) && equipoXV(s, 'interferidoresXV');
 export async function interferidores(s, id = null) {
-  const cargas = ((h.mision() || {}).cargas || []).filter(c => c.tipo !== 'obj');
+  const cargas = ((h.mision() || {}).cargas || []).filter(c => c.tipo !== 'obj' && !(c.tipo === 'baliza' && c.lleva));
   if (!id) id = await elegirOpcion({ titulo: T.equipo.nombre.interferidoresXV, quien: TEAMNAME[s], texto: N().interferidoresElige, porDefecto: 'no',
     opciones: [...OBJECTIVES.map(o => ({ id: o.id, etiqueta: h.nombreObjetivo(o.id) })), ...cargas.map(c => ({ id: c.id, etiqueta: T.mision.carga[c.tipo] })), volver()] });
   const obj = OBJECTIVES.find(o => o.id === id), c = cargas.find(k => k.id === id);
