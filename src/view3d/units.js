@@ -13,7 +13,7 @@ import { opR } from '../engine/geometry.js';
 import { BH, BW, KINDS, MAP, OPS } from '../engine/world.js';
 import { noteFailure, olvidarTextura, prepararMesa, soltarPrioridades, steamMaterial, steamParts } from './models.js';
 import { idleClone, idleFields, idleGeometry, idlePhase } from './idle.js';
-import { avisarOyentes, claveFigura, fichaGuardada, frenteDe, retratoDe } from './retratos.js';
+import { avisarOyentes, claveFigura, cuerpoDeMesa, fichaGuardada, frenteDe, retratoDe } from './retratos.js';
 import { state } from '../state.js';
 
 const PREF = "skirmishtable.minis";
@@ -253,6 +253,11 @@ export function retrato(op) {
     if (!(key in ready) && !retratos2DPausados) load(model);
   }
   return propia;
+}
+// Su figura de cuerpo entero (promesa), o null si no se puede tener sin bajar nada
+export function cuerpoDe(op) {
+  const modelo = modelOf(op), equipo = teamOf(op.team);
+  return modelo && equipo ? cuerpoDeMesa(equipo.id, { equipo, modelo, clave: claveFigura(equipo, modelo) }, ready[keyOf(modelo)]).catch(() => null) : Promise.resolve(null);
 }
 // Deja lista de fondo la mesa 3D de la partida (models.js, prepararMesa): primero las miniaturas de los dos comandos,
 // luego la escenografía del mapa. No crea nada en pantalla ni hace esperar a la partida.

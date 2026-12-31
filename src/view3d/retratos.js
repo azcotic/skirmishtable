@@ -391,5 +391,17 @@ export function retratoCuerpo(idComando, m, { forzar = false } = {}) {
   return hecho;
 }
 // Retrato de la facción (carrusel): el de su modelo insignia
+// La figura entera de alguien que ya está en la mesa (el combate): la guardada al formar el equipo o, si no hay, pintada del modelo ya cargado
+export async function cuerpoDeMesa(idComando, m, plantilla) {
+  const hecha = await cuerpoEnCache(idComando, m);
+  if (hecha || !plantilla || !texturasListas(plantilla)) return hecha || null;
+  const k = claveCuerpo(idComando, m) + 'M';
+  if (memoria.has(k)) return memoria.get(k);
+  const g = encuadreGuardado(idComando, m.clave) ? frenteDe(idComando, m.clave) : undefined;
+  // un poco más lejos y en cuadrado: caben las colas y las garras
+  const url = renderizar(plantilla, esc => { const e = encuadreCuerpo(esc, g === undefined ? (frenteAuto(esc) + giroDe(idComando, m)) % 360 : g); return { t: e.t, p: e.p.map((v, i) => e.t[i] + (v - e.t[i]) * 1.12) }; }, { w: 360, h: 360 });
+  memoria.set(k, url);
+  return url;
+}
 export const retratoDeFaccionEnCache = idComando => cuerpoEnCache(idComando, modeloInsignia(idComando));
 export const retratoDeFaccion = (idComando, opciones) => retratoCuerpo(idComando, modeloInsignia(idComando), opciones);

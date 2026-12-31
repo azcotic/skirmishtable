@@ -64,3 +64,13 @@ export function wireReglas() {
     if (b) abrirReglas(b.dataset.reglas === "" ? undefined : +b.dataset.reglas);
   });
 }
+// Qué hace algo que se ofrece en plena jugada: un ardid, un objeto del equipo de facción o una regla de agente, por su nombre
+export function queHace(n, id) {
+  const E = T.equipo, objeto = Object.keys(E.nombre).find(k => E.nombre[k] === n && E.desc[k]);
+  if (T.ardidDescDe(n, id)) return T.ardidDescDe(n, id);
+  if (objeto) return E.desc[objeto];
+  const R = T.fichaDatos.reglasAgente;
+  for (const [k, l] of Object.entries(R || {})) if (!id || k.startsWith(id + ':')) for (const r of l) if (r[0].replace(/\*$/, '') === n) return r[1];
+  const u = Object.values(T.unicas || {}).find(x => x && x.nombre === n && x.desc), f = Object.values(T.reglasFaccion || {}).find(x => x && x[0] === n);
+  return (u && u.desc) || (f && f[1]) || '';
+}

@@ -548,7 +548,7 @@ for (const momento of ['inicioActivacion', 'reaccion']) registrarDisparador({
   efecto: async ctx => {
     const P = T.pergaminos, op = ctx.op, libres = donesLibres(op);
     const id = await elegirOpcion({ titulo: P.titulo, quien: op.name, texto: P.texto, porDefecto: null,
-      opciones: libres.map(d => ({ id: d.id, etiqueta: d.nombre })) });
+      opciones: libres.map(d => ({ id: d.id, etiqueta: d.nombre, detalle: T.faccion.desc[d.id] })) });
     if (!id) return;
     tray.pergaminos = tray.pergaminos || [false, false]; tray.pergaminos[op.team] = true;
     op.opciones = { ...op.opciones, dones: id };

@@ -10,7 +10,7 @@
 import { T } from '../i18n/es.js';
 import { esAliado } from '../config.js';
 import { KINDS } from '../engine/world.js';
-import { retrato } from '../view3d/units.js';
+import { cuerpoDe as figuraEntera, retrato } from '../view3d/units.js';
 import { emblemaDe } from './facciones.js';
 import { escenaAbierta } from './animar.js';
 import { cargarFx, crearFx, cuerpoDe, efectoDeArma } from './fx-canvas.js';
@@ -52,6 +52,12 @@ export function abrirPelea({ est, ops }) {
     `<footer class="pl-pie oculto"><button class="pl-b oro" data-b="golpe"></button><button class="pl-b" data-b="bloqueo"></button></footer><div class="pl-tip" role="tooltip" hidden></div>`;
   document.body.appendChild(raiz); document.body.classList.add("en-pelea"); escenaAbierta(true);
   const q = s => raiz.querySelector(s), M = [0, 1].map(k => q(`.pl-mitad[data-k="${k}"]`)), fig = M.map(m => m.querySelector(".pl-fig")), img = M.map(m => m.querySelector("img"));
+  // la figura entera, si ya se tiene, en lugar del busto (que sale cortado por los bordes)
+  ops.forEach((o, k) => figuraEntera(o).then(u => {
+    if (!u || !raiz.isConnected || !o.alive) return;
+    if (!img[k]) { fig[k].querySelector("em")?.remove(); img[k] = document.createElement("img"); img[k].alt = ""; img[k].draggable = false; fig[k].appendChild(img[k]); }
+    img[k].src = u; img[k].classList.add("entera");
+  }));
   const caja = M.map(m => m.querySelector(".pl-dados")), pie = q(".pl-pie"), bot = { golpe: q('[data-b="golpe"]'), bloqueo: q('[data-b="bloqueo"]') };
   const fx = crearFx(raiz), soltarTip = ponerTips();
   cargarFx([...arma.map(a => a.fx), ...cuerpo.map(c => c.sangre), ...cuerpo.map(c => c.extra).filter(Boolean), "chispas", "humo", "rayos", ...(H.flat().some(h => h.id === "acida") ? ["icor"] : [])]);

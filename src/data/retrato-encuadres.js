@@ -8,6 +8,13 @@
  * Clave: id del mod en el catálogo de Steam y nombre del agente.
  */
 export const ENCUADRES = {
+ "pve.terror": {
+  "Enjambre de Devoradores": { "p": [-1.9,2.75,-5.23], "t": [0,0.5,0], "g": 180 },
+  "Red Terror": { "p": [-1.1,2.02,-3.023], "t": [0,0.52,0], "g": 180 },
+  "Termagante": { "p": [-1.827,2.12,-3.918], "t": [0,0.55,0], "g": 180 },
+  "Termagante#2": { "p": [-1.827,2.12,-3.918], "t": [0,0.55,0], "g": 180 },
+  "Termagante#3": { "p": [-1.827,2.12,-3.918], "t": [0,0.55,0], "g": 180 }
+ },
  "3499872484": {
   "Combatiente Mántifex": { "p": [0,0.85,1.6], "t": [0,0.68,0], "g": 0 }
  },

@@ -3575,7 +3575,7 @@ export const T = {
         hunde: [['oriel', 'Se hundió. ¿Cuánto le queda?'], ['morn', 'Está arriba, en el marcador. Ese número ya <b>no vuelve a subir</b>. Llevo días queriendo decir eso.']],
         termagante: [['oriel', 'Más termagantes. Se ponen entre ustedes y él.']],
         gana: [['morn', 'Nada. No oigo nada. Ni un corazón, y tenía cuatro.'], ['oriel', 'Aquí torre de control. Objetivo eliminado. Repito, para quien esté escuchando desde donde esté: <b>eliminado</b>.'], ['oriel', 'Comando… gracias. Yo pedí una lanzadera. Esto fue mejor.'], ['morn', '¿Podría alguien traerme un diente? ¿Uno? …Está bien. Vámonos.']],
-        nadie: [['oriel', '¿Comando? …Estaba muriéndose. Estaba <b>casi</b> muerto.'], ['terror', '«…casi…»'], ['morn', 'Oriel, no contestes. Sube a la lanzadera. Alguien tiene que contar esto.']],
+        nadie: [['oriel', '¿Comando? …Estaba solo, herido y <b>casi</b> muerto.'], ['terror', '«…casi…»'], ['morn', 'Oriel, no contestes. Sube a la lanzadera. Alguien tiene que contar esto.']],
       },
     },
     radio: {
@@ -3641,7 +3641,7 @@ export const T = {
       3: { gana: 'Ahora el espaciopuerto sabe a qué se enfrenta. La bestia también.', pierde: 'La torre sigue encendida, y él sigue abajo. Pueden volver a intentarlo.' },
       4: { gana: 'El nido arde. En algún lugar bajo la pista, algo muy grande busca dónde dormir.', pierde: 'La radio del fondo sigue encendida, y ya ha aprendido palabras nuevas.' },
       5: { gana: 'La bestia no puede moverse. Falta alguien que baje a terminarlo.', pierde: 'Devlan apaga las luces. Entre la estática, alguien da la bienvenida.' },
-      7: { gana: 'Has terminado la campaña. El Red Terror está muerto. Casi seguro.', pierde: 'Estaba a punto de caer. Vuelvan antes de que termine de curarse.' },
+      7: { gana: 'Has terminado la campaña. El Red Terror está muerto. Casi seguro.', pierde: 'El Red Terror sigue en su foso, cerrando heridas. Vuelvan antes de que termine.' },
     },
     engulle: (n, r, v, ok) => ok ? `Engullir: ${n} saca un ${v} y se traga a ${r}.` : `Engullir: ${n} saca un ${v}; ${r} se libra.`,
     final: { gana: 'Misión cumplida', pierde: 'Misión fallida', salvos: (n, t, f) => `${n} de ${t} a salvo (hacían falta ${f})`, datos: 'El escaneo salió de la mesa', sinDatos: 'El escaneo no salió de la mesa', guaridas: n => `${n} de 3 guaridas descubiertas`, control: n => `${pl(n, 'guarida controlada', 'guaridas controladas')} (hacían falta 2)`, fichas: n => `${n} de 3 fichas de Regeneración`, muerto: 'El Red Terror ha muerto', vivo: n => `Al Red Terror le quedaban ${n} heridas`, enPie: (n, t) => `${n} de ${t} siguen en pie`,

@@ -6,6 +6,7 @@
  */
 import { CELDAS, COLUMNAS, FONDOS, HOJAS, SPRITES } from '../data/ardides-sprites.js';
 import { emblemaDe } from './facciones.js';
+import { T } from '../i18n/es.js';
 
 const CLAVE = { '2591533422': 'cg' };   // Caballeros Grises: sin emblema propio todavía
 const claveDe = idComando => CLAVE[idComando] || emblemaDe(idComando);
@@ -15,7 +16,8 @@ export const nombreBase = id => String(id).replace(/\s*\([^)]*\)\s*$/, '').repla
 function lugar(id, idComando) {
   const f = claveDe(idComando);
   if (!FONDOS[f]) return null;
-  for (const hoja of [f, 'comunes']) for (const n of [id, nombreBase(id)]) { const i = (SPRITES[hoja] || {})[n]; if (i !== undefined) return { hoja, i }; }
+  const objeto = Object.keys(T.equipo.nombre).filter(k => T.equipo.nombre[k] === id);      // un objeto del equipo, por su nombre
+  for (const hoja of [f, 'comunes']) for (const n of [id, nombreBase(id), ...objeto]) { const i = (SPRITES[hoja] || {})[n]; if (i !== undefined) return { hoja, i }; }
   return null;
 }
 const pct = v => +(v * 100).toFixed(2) + '%';
