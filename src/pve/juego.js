@@ -29,7 +29,7 @@ import { sonar } from '../ui/sonido.js';
 import { vibrar } from '../ui/tacto.js';
 import { seguir } from '../ui/vista2d.js';
 import { decisionAbierta, elegirOpcion } from '../ui/tirada.js';
-import { setPick, syncBases, teamOf } from '../view3d/units.js';
+import { retrato, setPick, syncBases, teamOf } from '../view3d/units.js';
 import * as A from './anj.js';
 import { decir, enseñarCarta, mostrarFinal, silencio, voz } from './dialogo.js';
 import { apuntarMision, dificultadElegida, quedoMision } from './campana.js';
@@ -594,6 +594,7 @@ function vigilar() {
   if (pve.tp !== tray.tp) { pve.tp = tray.tp; pve.mazo = A.barajar(Math.random, A.fueraDelMazo(pve)); pve.fuera = []; if (pve.mision === 7 && !pve.fin) { const n = refuerzos(pve); if (n) { vestir(); logLine(C().log.refuerzos(n), true); } } alEmpezarPunto(pve); }      // cada fase de estrategia se baraja todo
   tray.cp[1] = 0; tray.vp = [0, 0];
   const t = A.terror();
+  if (t && t.bajoTierra && t.alive) retrato(t);      // bajo tierra no se dibuja: se pide su imagen ya, para que al salir no sea una letra
   if (t) { t.apl = 2; if (t.ap > 2 && !t.dosCombates) t.ap = 2; }      // su LPA no cambia
   // mientras ninguna carta pueda despertarlo (misiones 4 y 5), el punto de inflexión no lo espera
   if (t && t.ready && t.bajoTierra && (pve.falta || ![...pve.mazo, ...pve.fuera].some(c => cartaDe(pve.mision, c).hace === 'terror'))) t.ready = false;
