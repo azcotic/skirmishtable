@@ -11,7 +11,7 @@ import { px } from '../engine/geometry.js';
 import { FEATS } from '../engine/grid.js';
 import { BH, BW, MAP, MAPS, OPS, TERRAIN, buildWorld, rosterDefs, scatterRoster } from '../engine/world.js';
 import { convertGallowdark, convertVolkusBag, findVolkusBags, parseBSON } from '../import/tts.js';
-import { buildStatic, renderAll, renderTray } from './board.js';
+import { aplazarPintado, buildStatic, renderAll, renderTray } from './board.js';
 import { HINT0, hint, logEl, logLine, svg } from './dom.js';
 import { T } from '../i18n/es.js';
 import { reiniciarVista } from './vista2d.js';
@@ -45,14 +45,15 @@ const playOnly = () => { if (mayPlay()) return false; hint(state.replay ? REPLAY
 
 
 // desplegar: false = con «Automático», deja a los agentes fuera de la mesa: quien llama los despliega (desplegarTodo) o pone los suyos encima
-export function loadMap(keyOrMap, { desplegar = true } = {}) {
-  buildWorld(typeof keyOrMap === "string" ? MAPS[keyOrMap] : keyOrMap, rosterDefs());   // the same operatives, fresh
+// hecho: el mundo ya calculado en el worker (montaje.js); sin él, se calcula aquí
+export function loadMap(keyOrMap, { desplegar = true, hecho = null } = {}) {
+  buildWorld(typeof keyOrMap === "string" ? MAPS[keyOrMap] : keyOrMap, rosterDefs(), hecho);   // the same operatives, fresh
   syncBases();                    // the new roster stands on its miniatures' bases
   // cómo empieza la partida (opción "Despliegue" en ⚙; ?deploy=zones|auto|scatter en la dirección)
   const modo = modoDespliegue();
   if (modo === "azar") { scatterRoster(); reservarSobrantes(); }      // Legión de los Condenados: solo dos empiezan en la mesa
   else if (modo === "turnos" || modo === "auto") prepararDespliegue();
-  reiniciarVista();               // mapa completo, en vertical u horizontal según la pantalla (vista2d.js)
+  aplazarPintado(() => reiniciarVista(), true);   // mapa completo, en vertical u horizontal según la pantalla (vista2d.js)
   state.sel = null; state.target = null; state.lastShot = null; state.drag = null;
   undoStack.length = 0; registrarMovimiento({ id: null }, []);   // mesa nueva: no queda nada que revertir
   restartRecording();             // a new table is a new game to record
@@ -64,7 +65,7 @@ export function loadMap(keyOrMap, { desplegar = true } = {}) {
   buildStatic();
   renderAll();
   renderMapButtons();
-  if (three) build3DScene();
+  if (three) aplazarPintado(() => build3DScene());
   const walls = TERRAIN.filter(t => t.kind === "wall").length;
   const hatches = Math.round(TERRAIN.filter(t => t.hatch).length / 2);
   const deploy = MAP.dropEdge === "long" ? T.partida.despliegueLargo : T.partida.despliegueCorto(MAP.dropDepth || 6);

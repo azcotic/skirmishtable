@@ -36,7 +36,7 @@ import { control, esDeLaIA } from './control.js';
 import { desplegarTodo, despliegueActivo, pista, setAlTerminarDespliegue } from './despliegue.js';
 import { doUndo, snapshot, tray } from './panels.js';
 import { hint, logLine } from './dom.js';
-import { renderAll } from './board.js';
+import { aplazarPintado, renderAll } from './board.js';
 import { setAlNuevoPI } from './controls.js';
 import { TEAMNAME, mapaVisible } from '../config.js';
 import { G } from '../i18n/es.js';
@@ -84,12 +84,13 @@ import { bandoEnTurno, enActivacion, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
-import { nombreMapa, orientacionDe, pantallaModoMapa, prefRecordada, prefValida, recordarPref, sortearMapa, textoPref } from './modomapa.js';
+import { nombreMapa, orientacionDe, pantallaModoMapa, prefRecordada, prefValida, recordarMapa, recordarPref, sortearMapa, textoPref } from './modomapa.js';
 import { abrirEstandarte, cargarRetrato, facciones, figurasGuardadas, filtrar, pantallaFaccion, precargarVecinas, verTodos } from './facciones.js';
 import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
 import * as FM from '../game/formacion.js';
 import { guardarEquipo } from '../game/equiposGuardados.js';
-import { precargarFigura, precargarMenu } from './precarga.js';
+import { precargarFigura, precargarMenu, reposo } from './precarga.js';
+import { adelantarMundo, cancelarMontaje, montando, montarMesa } from './montaje.js';
 import { RAPIDA, guardarUltima, leerUltima, pantallaPortada } from './portada.js';
 import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './aprender.js';
 
@@ -651,6 +652,9 @@ function render() {
 function ir(siguiente) {
   pila.push(paso); paso = siguiente; render();
   if (siguiente === "tmodo" || siguiente === "tcampana") precargarFigura(facciones()[tfac[0].idx]);   // la siguiente parada es el menú de equipos
+  // el mapa ya se sabe: se va calculando mientras se elige lo demás
+  if (/^tfaccion/.test(siguiente)) adelantarMundo(MAPS[eleccion.mapa]);
+  if (siguiente === "taprender") adelantarMundo(MAPS[(siguienteLeccion() || {}).mapa]);
 }
 function atras() {
   if (flujo && /^tformacion/.test(paso) && atrasFormacion(uiForm[+paso.slice(-1)])) return render();   // de Equipo o Reglas a la formación
@@ -1010,18 +1014,22 @@ export function precargarPartida() {
     for (const k of new Set(agentes)) { const mo = modeloDeAgente(c.id, k); if (mo) precargar(urlsDeModelo(mo)); }
   }
   const m = MAPS[eleccion.mapa];
-  if (m) precargarMapa(m);
+  if (m) { precargarMapa(m); adelantarMundo(m); }
 }
 // "¡A jugar!": la partida no espera al 3D (docs/PLAN-2.0.md, 1.2). Lo que falte se sigue bajando de fondo y la mesa 3D se
 // deja procesada y guardada (primero las miniaturas, luego la escenografía); mientras, las fichas usan battlekit o la letra.
-function empezar() {
+// La mesa se monta por partes y con un telón (montaje.js): hasta que el mundo está calculado no cambia nada y se puede cancelar.
+// -> true si empezó
+async function empezar({ cancelado, antes = null } = {}) {
   if (flujo) precargarPartida();
-  empezarYa();
-  if (window.THREE) setTimeout(prepararMesaDeFondo, 1500);
+  const ok = await montarMesa(eleccion.mapa, hecho => { if (antes) antes(); empezarYa(hecho); }, { cancelado });
+  if (ok && window.THREE) setTimeout(prepararMesaDeFondo, 1500);
+  return ok;
 }
 // Arma la partida con lo elegido y cierra las pantallas (en línea: antes, la de invitar).
-function empezarYa() {
-  pausarRetratos2D(false); renderOps();   // ya se pueden bajar las cartas y fichas del panel de operaciones
+function empezarYa(hecho) {
+  finMostrado = false; sinAgentesAvisado = false;
+  pausarRetratos2D(false); aplazarPintado(renderOps);   // ya se pueden bajar las cartas y fichas del panel de operaciones
   ultimaEleccion = JSON.parse(JSON.stringify(eleccion)); partidaIniciada = true;   // para Reiniciar y para guardar
   pantallaPendiente = null; partidaHooks.nueva();
   if (flujo && eleccion.modo !== "pve") guardarUltima(ultimaEleccion);   // lo que repetirá «Jugar» en la pantalla de inicio
@@ -1040,7 +1048,7 @@ function empezarYa() {
   rosterInit([0, 1].flatMap(s => plantillaDefs(s, eleccion.comando[s], eleccion.plantilla[s])
     .map((d, i) => eleccion.faccion[s][i] ? [...d, eleccion.faccion[s][i]] : d)));
   const aPasos = eleccion.despliegue === "auto" && eleccion.modo !== "linea";
-  loadMap(eleccion.mapa, { desplegar: !aPasos });
+  loadMap(eleccion.mapa, { desplegar: !aPasos, hecho });
   tray.cosecha = [0, 0]; tray.persec = [null, null]; tray.persecAct = null;   // Mandrágoras: Cosecha de almas y Persecución obsesiva
   for (const k of ['pasoSombrio', 'glifoTP', 'gemaTP', 'dardosTP', 'cepoSombraTP', 'esconderseTP', 'horrorCallado']) tray[k] = [null, null];
   repartirDardos(OPS, tray.equipoFaccion);        // y sus Dardos de hueso
@@ -1064,7 +1072,7 @@ function empezarYa() {
     for (const [id, i] of Object.entries(picks)) setPick(s, id, i);
   }
   if (eleccion.modo === "pve") { prepararPVE(eleccion.pve); }
-  renderMinis();
+  aplazarPintado(renderMinis);
   cerrarHoja();
   if (tray.pve) { cerrar(); renderAll(); abrirMision(eleccion.comando[0]); return; }
   if (eleccion.modo === "linea" && !online()) { hostGame(); ir("invitar"); return; }
@@ -1075,7 +1083,7 @@ function empezarYa() {
   else cerrar();
 }
 
-finalHooks.repetir = () => { repetirSinCine(); reiniciarPartida(); }; finalHooks.menu = () => abrirInicio(); finalHooks.campana = () => { abrirInicio(); ir("tcampana"); }; finalHooks.mision = n => { const k = facciones().indexOf(eleccion.comando[0]); abrirInicio(); ir("tcampana"); if (k >= 0) tfac[0].idx = k; aMision(n); };      // con el mismo comando a la vista
+finalHooks.repetir = () => reiniciarPartida(repetirSinCine); finalHooks.menu = () => abrirInicio(); finalHooks.campana = () => { abrirInicio(); ir("tcampana"); }; finalHooks.mision = n => { const k = facciones().indexOf(eleccion.comando[0]); abrirInicio(); ir("tcampana"); if (k >= 0) tfac[0].idx = k; aMision(n); };      // con el mismo comando a la vista
 const eleccionVacia = () => ({ modo: null, pve: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } });
 // La partida de «Jugar» la primera vez: contra la computadora, con un equipo recomendado de cada comando (src/data/teams)
 function eleccionRecomendada() {
@@ -1083,15 +1091,26 @@ function eleccionRecomendada() {
   [FM.borradorInicial(RAPIDA.tuyo), FM.recomendadoAlAzar(RAPIDA.rival)].forEach((b, s) => FM.aplicarAEleccion(b, e, s, b.nombre));
   return e;
 }
+// El mapa de la próxima «Partida rápida» se sortea con la portada a la vista y se va calculando de fondo (montaje.js)
+let sorteoRapida = null;
+async function adelantarRapida() {
+  sorteoRapida = null;
+  await reposo();
+  if (paso !== "tportada" || pantalla().hidden || montando()) return;
+  const pref = prefRecordada();
+  sorteoRapida = { mapa: sortearMapa(pref, false), pref: JSON.stringify(pref) }; adelantarMundo(MAPS[sorteoRapida.mapa]);
+}
 // «Jugar»: repite la última partida empezada en este navegador (o la recomendada) y arranca sin más pantallas
 function jugarRapido() {
   const u = leerUltima();
   Object.assign(eleccion, eleccionVacia(), u ? JSON.parse(JSON.stringify(u)) : eleccionRecomendada());
-  eleccion.mapa = sortearMapa(prefRecordada());   // «al azar» sale otro mapa en cada partida
+  const pref = prefRecordada();
+  eleccion.mapa = sorteoRapida && sorteoRapida.pref === JSON.stringify(pref) ? sorteoRapida.mapa : sortearMapa(pref);   // «al azar» sale otro mapa en cada partida
+  recordarMapa(eleccion.mapa);
+  sorteoRapida = null;
   if (!eleccion.despliegue) eleccion.despliegue = "turnos";
   borrador[0] = borrador[1] = null;
-  finMostrado = false; sinAgentesAvisado = false;
-  empezar();
+  empezar({ cancelado: prepararPersonalizar });      // cancelar: la portada, sin rastro de lo que se iba a jugar
 }
 // «Personalizar» (y «Jugar con un amigo»): el flujo completo de siempre, partiendo de lo último que se jugó
 function prepararPersonalizar() {
@@ -1123,6 +1142,7 @@ function continuarPartida() {
 export function abrirInicio({ conservar = false } = {}) {
   const el = pantalla();
   if (!el) return;
+  cancelarMontaje();
   pantallaPendiente = conservar && partidaIniciada ? pantallaGuardable() : null;
   if (!conservar || !partidaIniciada) {
     finMostrado = false; sinAgentesAvisado = false;
@@ -1136,6 +1156,7 @@ export function abrirInicio({ conservar = false } = {}) {
   if (flujo) prepararPersonalizar();
   el.hidden = false;
   render();
+  if (flujo) adelantarRapida();
   if (flujo) precargarMenu(facciones()[tfac[0].idx]);   // insignias, retratos y planos del menú de equipos, en ratos libres
 }
 // Las lecciones de «Aprender»: guion.js las presta al cargar (así no hay ciclo de módulos), y al salir de una vuelve al menú de lecciones.
@@ -1152,11 +1173,12 @@ export function abrirArdidesLeccion() {
   pantalla().hidden = false;
   render();
 }
-export function cerrar() {
+// conMesa: false = quien llama carga la suya enseguida
+export function cerrar({ conMesa = true } = {}) {
   dejarDeMirar();
   const el = pantalla();
   if (el) el.hidden = true;
-  if (!MAP) loadMap("v1");   // la app abrió directo en el inicio, sin montar ninguna mesa (main.js)
+  if (conMesa && !MAP) loadMap("v1");   // la app abrió directo en el inicio, sin montar ninguna mesa (main.js)
 }
 
 // Al terminar el despliegue: confirmar antes del primer punto de inflexión. Equipo y
@@ -1228,12 +1250,11 @@ export function restaurarPantalla(p) {
   render();
 }
 // Reiniciar: la misma configuración, desde el principio
-export function reiniciarPartida() {
+// antes: lo que cambia justo al empezar (si se cancela, no pasa)
+export function reiniciarPartida(antes = null) {
   if (!ultimaEleccion) return abrirInicio();
   Object.assign(eleccion, JSON.parse(JSON.stringify(ultimaEleccion)));
-  finMostrado = false; sinAgentesAvisado = false;
-  empezar();
-  logLine(T.guardado.reiniciada);
+  empezar({ antes }).then(ok => { if (ok) logLine(T.guardado.reiniciada); });
 }
 // Salir: al menú principal, olvidando la partida
 export function salirAlMenu() { abrirInicio(); }

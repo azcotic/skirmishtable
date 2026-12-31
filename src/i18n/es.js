@@ -2418,6 +2418,7 @@ export const T = {
     },
   },
   // la partida guardada, Reiniciar y Salir (src/ui/guardado.js, menú ⚙)
+  montaje: { titulo: 'Montando la mesa…', cancelar: 'Cancelar' },
   guardado: {
     reiniciar: '↻ Reiniciar partida',
     reiniciarTitulo: 'Empieza otra vez con el mismo comando, mapa y configuración',

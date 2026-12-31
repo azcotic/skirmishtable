@@ -9,8 +9,8 @@ import { GALLOWDARK_LAYOUTS } from '../data/gallowdark-layouts.js';
 import { VOLKUS_TERRAIN } from '../data/volkus-ruins.js';
 import { MAPAS_PVE } from '../pve/mapas.js';
 import { dist, opR } from './geometry.js';
-import { buildClearance, buildLevels, clearAt, composeFine, deriveFineLists, marcarAccesible, marcarPuertasPiezas, newGrid, rasterizeRects } from './grid.js';
-import { buildNav } from './movement.js';
+import { buildClearance, buildLevels, clearAt, composeFine, deriveFineLists, marcarAccesible, marcarPuertasPiezas, newGrid, ponerSuelo, rasterizeRects, tomarSuelo } from './grid.js';
+import { buildNav, ponerRutas, tomarRutas } from './movement.js';
 import { convertVolkusBag, gallowdarkModels3d } from '../import/tts.js';
 
 export let BW = 30, BH = 22;         // board inches (set by the loaded map)
@@ -199,10 +199,24 @@ export function scatterRoster(rng = Math.random, count = 4, covered = 3, near = 
 /* ---------- maps & the Tabletop Simulator importer ---------- */
 // Engine side of loading a map — no DOM: the terrain grid and its clearance map, climb
 // portals, drop zones and the starting roster. Headless tests call this directly.
-export function buildWorld(map, roster = DEFAULT_ROSTER) {
+// Lo pesado (cuadrícula, huecos, pisos y rutas: ~1 s en un teléfono) puede venir ya `hecho` de otro hilo: es lo que devolvió
+// tomarMundo() allí con el mismo mapa, reglamento y puertas (mundo-worker.js). Se queda con esos arreglos: no sirven para otra vez.
+export function buildWorld(map, roster = DEFAULT_ROSTER, hecho = null) {
   MAP = map;
   BW = MAP.w; BH = MAP.h;
   OBJECTIVES = JSON.parse(JSON.stringify(MAP.objectives || []));
+  if (hecho) { ({ TERRAIN, DECOR, OVERHEAD } = hecho); ponerSuelo(hecho.suelo); }
+  else calcularSuelo();
+  const dd = MAP.dropDepth || 6;
+  DROPZONES = MAP.dropEdge === "long" // long-edge deployment: shallow zones top & bottom
+    ? [{team:0, x:0, y:0, w:BW, h:dd}, {team:1, x:0, y:BH-dd, w:BW, h:dd}]
+    : [{team:0, x:0, y:0, w:dd, h:BH}, {team:1, x:BW-dd, y:0, w:dd, h:BH}];
+  if (MAP.zonas) DROPZONES = [{ team: 0, ...MAP.zonas.tuya }, { team: 1, ...MAP.zonas.anj[0] }];   // la campaña: zonas propias de la misión
+  if (hecho) ponerRutas(hecho.rutas); else buildNav();
+  rosterInit(roster);
+}
+export const tomarMundo = () => ({ TERRAIN, DECOR, OVERHEAD, suelo: tomarSuelo(), rutas: tomarRutas() });
+function calcularSuelo() {
   newGrid();
   if (MAP.fine) {                                        // pieces' traced footprints -> grid -> draw lists
     composeFine(MAP.place);
@@ -217,13 +231,6 @@ export function buildWorld(map, roster = DEFAULT_ROSTER) {
   }
   buildClearance();
   buildLevels();                                        // upper floors an operative can climb onto
-  const dd = MAP.dropDepth || 6;
-  DROPZONES = MAP.dropEdge === "long" // long-edge deployment: shallow zones top & bottom
-    ? [{team:0, x:0, y:0, w:BW, h:dd}, {team:1, x:0, y:BH-dd, w:BW, h:dd}]
-    : [{team:0, x:0, y:0, w:dd, h:BH}, {team:1, x:BW-dd, y:0, w:dd, h:BH}];
-  if (MAP.zonas) DROPZONES = [{ team: 0, ...MAP.zonas.tuya }, { team: 1, ...MAP.zonas.anj[0] }];   // la campaña: zonas propias de la misión
-  buildNav();
-  rosterInit(roster);
 }
 // Register the built-in Volkus layouts (Approved Ops 2024, 2025 and 2026) as fine maps.
 // Vuelve a marcar las puertas (tras cambiarlas en el editor) sin rehacer la mesa ni los agentes: las del

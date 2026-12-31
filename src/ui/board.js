@@ -54,8 +54,37 @@ function climbText(z) {
     .filter(([, m]) => m && m.climb).map(([t]) => T.mover.nombre[t]);
   return T.terreno.trepar(climbUp(z), climbDown(z), can);
 }
+// Pintado en pausa mientras se monta una partida (montaje.js). En pausa, buildStatic y renderAll ponen al día el estado pero solo apuntan
+// qué falta dibujar; el montaje lo va pidiendo de a una parte (siguientePintado) y así ningún dibujo ocupa el hilo de un tirón.
+let enPausa = false;
+const falta = new Set(), aplazado = [];
+export function pausarPintado() { enPausa = true; }
+// Algo más que pintar o medir: enseguida o, en pausa, al final (o antes del mapa, si de eso depende su tamaño)
+export const aplazarPintado = (f, antesDelMapa = false) => { if (!enPausa) return f(); aplazado.push(f); if (antesDelMapa) f.antes = true; };
+// La siguiente parte por dibujar (una función), o null si no queda nada. El marcador y las barras van antes que el mapa: fijan el tamaño
+// que le queda, y así el navegador mide el dibujo una sola vez.
+export function siguientePintado() {
+  const parte = (k, f) => () => { falta.delete(k); f(); }, otra = i => aplazado.splice(i, 1)[0];
+  for (const k of ['barras', 'tarjeta']) if (falta.has(k)) return parte(k, PARTES[k]);
+  const i = aplazado.findIndex(f => f.antes);
+  if (i >= 0) return otra(i);
+  if (falta.has('mesa')) return parte('mesa', () => { dibujarMesa(); falta.add('pisos').add('fichas'); });
+  if (falta.has('pisos')) return parte('pisos', () => { if (MAP.fine) dibujarPisos(gStatic); });
+  for (const k of ['fichas', 'avisar']) if (falta.has(k)) return parte(k, PARTES[k]);
+  return aplazado.length ? otra(0) : null;
+}
+// Se acabó la pausa: lo que quedara por dibujar (solo si algo falló) sale de una vez
+export function reanudarPintado() {
+  enPausa = false;
+  for (let f; (f = siguientePintado());) f();
+}
 export function buildStatic() {
   if (!MAP) return;             // aún no hay mesa (pantalla de inicio)
+  if (enPausa) { falta.add('mesa'); return; }
+  dibujarMesa();
+  if (MAP.fine) dibujarPisos(gStatic);   // el borde y la altura de los pisos superiores (alturas.js), encima del terreno
+}
+function dibujarMesa() {
   svg.innerHTML = "";
   lienzo.g = el("g", {id: "raiz", transform: transformRaiz()}, svg);   // el giro del mapa en vertical (vista2d.js)
   gStatic = el("g", {"data-terreno":"1"});
@@ -102,7 +131,7 @@ export function buildStatic() {
     (() => { const r = document.createElementNS(NS, "rect");
       r.setAttribute("x", 0); r.setAttribute("y", 0);
       r.setAttribute("width", px(BW)); r.setAttribute("height", px(BH)); return r; })());
-  if (MAP && MAP.fine) { renderFineTerrain(foto); dibujarPisos(gStatic); }   // y el borde y la altura de los pisos superiores (alturas.js)
+  if (MAP && MAP.fine) renderFineTerrain(foto);
   else {
     // height-scaled cast shadows first (sun from the north-west), then bodies
     const gShadow = el("g", {opacity:0.16, "clip-path":"url(#boardclip)"}, gStatic);
@@ -833,7 +862,14 @@ export function renderAll(cursor) {
   sincronizarObjetos(tray.marcadores);   // barricadas, alambre y escaleras del equipo
   sincronizarBrechas(tray.marcadores);   // Abrir brecha (Orkomandos): terreno accesible junto a cada marcador de Brecha
   refreshSight();               // the chosen target's call, as things stand after this change
-  renderObjectives(); renderOps(); renderOverlay(cursor); renderTray(); renderCard(); renderVerdict(); renderHud();
-  if (view3D && three) sync3DOps();
-  pump();                       // online: send the game if this render follows a change
+  for (const [k, f] of Object.entries(PARTES)) if (enPausa) falta.add(k); else f(cursor);
 }
+const PARTES = {
+  fichas: cursor => { renderObjectives(); renderOps(); renderOverlay(cursor); },
+  tarjeta: () => { renderTray(); renderCard(); },
+  barras: () => { renderVerdict(); renderHud(); },
+  avisar: () => {
+    if (view3D && three) sync3DOps();
+    pump();                     // online: send the game if this render follows a change
+  },
+};

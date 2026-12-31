@@ -20,6 +20,7 @@ import { prepararMX } from '../ui/mantifex.js';
 import { tocarColocacion } from '../ui/colocar.js';
 import { lienzo, svg } from '../ui/dom.js';
 import { loadMap } from '../ui/controls.js';
+import { montando, montarMesa } from '../ui/montaje.js';
 import { renderAll } from '../ui/board.js';
 import { renderMinis } from '../ui/minis.js';
 import { control } from '../ui/control.js';
@@ -47,7 +48,8 @@ let L = null, n = 0, desde = 0, cumplido = 0, reloj = 0, raiz = null, habia = fa
 const q = s => raiz.querySelector(s);
 
 /* ---------- la escena ---------- */
-function montar() {
+// hecho: el mundo del mapa, ya calculado (montaje.js)
+function montar(hecho) {
   zona = null; tray.pve = null;
   const clave = t => t.tipo, COM = L.comandos || COMANDOS;
   control.ia = null;
@@ -57,7 +59,7 @@ function montar() {
     const suyos = L.agentes.filter(a => (a.id[0] === 'A' ? 0 : 1) === s);
     return plantillaDefs(s, COM[s], suyos.map(clave)).map((d, i) => [suyos[i].id, ...d.slice(1)]);
   }));
-  loadMap(L.mapa, { desplegar: false });
+  loadMap(L.mapa, { desplegar: false, hecho });
   for (const a of L.agentes) {
     const o = OPS.find(k => k.id === a.id), { id, tipo, bajo, ...datos } = a;
     delete o.deployed;
@@ -92,8 +94,6 @@ function montar() {
     m.op = op; undoStack.length = 0; cambiado();
     renderAll();
   }
-  if (L.sel) clickOp(L.sel);
-  encuadrar();
 }
 function encuadrar() {
   const c = aVistaMesa(L.vista.x, L.vista.y), alto = innerHeight > innerWidth;
@@ -335,7 +335,7 @@ let tocado = false;         // el toque de un paso que solo se mira
 let vioEscena = false;      // ¿salió ya una escena de disparo en este paso?
 let pulsado = -1, ultimo = 0;      // ultimo: cuándo se aceptó un toque; el segundo de un doble toque no cuenta
 function filtrar(ev) {
-  if (!L || !ev.isTrusted || (L.libre && !cerrada)) return;          // los toques que hace el propio juego (un botón pulsa a otro) pasan
+  if (!L || !ev.isTrusted || montando() || (L.libre && !cerrada)) return;          // los toques que hace el propio juego (un botón pulsa a otro) pasan
   if (ev.target.closest && ev.target.closest('.tu-toca')) return;
   // frenar touchstart hace que el navegador no mande el clic: en el mapa se actúa al levantar el dedo (pointerup)
   const corta = () => { ev.stopImmediatePropagation(); if (ev.cancelable) ev.preventDefault(); };
@@ -387,6 +387,12 @@ const alCambiarTamano = () => { if (L) setTimeout(() => { if (L && (!L.libre || 
 export function empezarLeccion(id) {
   const l = leccion(id);
   if (!l || online()) return false;
+  montarMesa(l.mapa, hecho => preparar(l, hecho), { luego: () => presentar(l) });
+  return true;
+}
+// Con el mundo listo, y de una vez: la partida que hubiera se guarda y la mesa pasa a ser la de la lección
+function preparar(l, hecho) {
+  clearInterval(reloj);
   control.leccion = a => { if (a === 'fin') finDeBatalla(); else if (a === 'otra') empezarLeccion(L.id); else salir(); };
   document.getElementById('ficha')?.close();
   if (!state.leccion) {
@@ -400,7 +406,7 @@ export function empezarLeccion(id) {
   state.leccion = l.id; state.leccionExpuesta = !!l.expuesto;
   document.body.classList.add('en-leccion');
   document.getElementById('pelea')?.remove(); document.body.classList.remove('en-pelea');
-  pausarRetratos2D(false); cerrarHoja(); cerrarMenu(); cerrar();
+  pausarRetratos2D(false); cerrarHoja(); cerrarMenu(); cerrar({ conMesa: false });
   if (raiz) raiz.remove();
   const jefe = KINDS[l.guia === undefined ? 'am.sargentoAsalto' : l.guia], A = T.tutorial, e = emblemaDe((l.comandos || COMANDOS)[0]);
   raiz = document.createElement('div'); raiz.id = 'tutorial'; raiz.className = 'tuto';
@@ -417,11 +423,15 @@ export function empezarLeccion(id) {
     const a = b.dataset.tu, sig = siguienteLeccion(L.id);
     if (a === 'empieza') empezarBatalla(); else if (a === 'jugar') salir(true); else if (a === 'otra') empezarLeccion(L.id); else if (a === 'sig' && sig) empezarLeccion(sig.id); else salir();
   });
-  montar();
-  clearInterval(reloj);
-  if (l.libre) return presentarBatalla(), true;
+  montar(hecho);
+}
+// Con la mesa ya dibujada: encuadrar y dar el primer paso
+function presentar(l) {
+  if (l.sel) clickOp(l.sel);
+  encuadrar();
+  desde = performance.now();
+  if (l.libre) return presentarBatalla();
   entrar(); reloj = setInterval(latido, 90); latido();
-  return true;
 }
 function salir(aPortada = false) {
   clearInterval(reloj);

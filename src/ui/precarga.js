@@ -18,7 +18,7 @@ import { mapasOfrecidos } from './modomapa.js';
 const A_LA_VEZ = 4;
 const retenidas = new Map();   // enlace -> Image: mientras exista, el navegador no suelta la imagen
 const enInicio = () => descargasEnPausa();   // verdadero con las pantallas de inicio abiertas; falso al jugar
-const reposo = () => new Promise(ok => typeof requestIdleCallback === 'function' ? requestIdleCallback(() => ok(), { timeout: 3000 }) : setTimeout(ok, 200));
+export const reposo = () => new Promise(ok => typeof requestIdleCallback === 'function' ? requestIdleCallback(() => ok(), { timeout: 3000 }) : setTimeout(ok, 200));
 
 // Baja y decodifica las imágenes, de pocas en pocas y con prioridad baja. La que falla se olvida: el menú la pedirá por su cuenta.
 export async function precargarImagenes(urls, seguir = () => true) {

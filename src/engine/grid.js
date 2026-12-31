@@ -186,6 +186,12 @@ export function newGrid() {
   G = {nx, ny, n, cls: new Uint8Array(n), zq: new Uint8Array(n), fid: new Int32Array(n),
        src: new Uint8Array(n), acc: new Uint8Array(n), clear: new Float32Array(n), free: new Uint8Array(n)};
 }
+// El suelo ya calculado, para pasarlo del worker a la página (world.js, tomarMundo y buildWorld)
+export const tomarSuelo = () => ({ G, FEATS, LEVELS });
+export function ponerSuelo(h) {
+  ({ G, FEATS, LEVELS } = h);
+  NAV_R = BASE_R; ZONES = null; LAYER = 0;
+}
 export function gridPut(k, c, zq, fid, src) {
   const cur = G.cls[k];
   if (CLS_PRIO[c] > CLS_PRIO[cur] || (c === cur && zq > G.zq[k])) {
