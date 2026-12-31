@@ -128,6 +128,8 @@ export const SONIDOS = {
   dados: p => { let en = 0; for (let i = 0; i < 9; i++) { p.ruido({ en, dura: 0.035, f0: azar(1500, 3900), q: 3, filtro: "bandpass", vol: 1.2 - i * 0.1 }); p.tono({ en, dura: 0.035, f0: azar(420, 760), onda: "triangle", vol: 0.24 }); en += azar(0.025, 0.045) + i * 0.006; } },
   // bota blindada
   paso: p => { p.ruido({ dura: 0.09, f0: 820, f1: 380, q: 0.9, filtro: "bandpass", vol: 0.6 }); p.tono({ dura: 0.09, f0: 110, f1: 55, vol: 0.28 }); p.ruido({ en: 0.02, dura: 0.035, f0: 2400, q: 4, filtro: "bandpass", vol: 0.3 }); },
+  // la letra que se escribe sola en las escenas de la campaña
+  tecla: p => p.tono({ dura: 0.025, f0: 920, f1: 760, onda: "square", vol: 0.05 }),
   boton: p => { p.ruido({ dura: 0.02, f0: 2300, q: 2, filtro: "bandpass", vol: 0.28 }); p.tono({ dura: 0.05, f0: 430, f1: 270, onda: "triangle", vol: 0.16 }); },
   ardid: p => { for (const [f, v] of [[196, 0.15], [294, 0.13], [392, 0.11], [466, 0.07]]) p.tono({ dura: 1, f0: f, f1: f * 1.012, onda: "triangle", vol: v, sube: 0.16 }); p.ruido({ dura: 0.7, f0: 900, f1: 5200, q: 2, filtro: "bandpass", vol: 0.09, sube: 0.35 });
     p.tono({ en: 0.3, dura: 0.7, f0: 1175, vol: 0.06 }); },

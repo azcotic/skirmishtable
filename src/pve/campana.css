@@ -38,3 +38,23 @@
 .pt-ic-terror { background-image: url("../assets/hud/terror.svg"); image-rendering: auto; }
 @media (prefers-reduced-motion: reduce) { .vx-caja, .pve-carta { animation: none; } }
 @media (orientation: landscape) and (max-height: 500px) { .vx-cuerpo p { min-height: 2.4em; } .pve-carta { min-height: 150px; } .pve-carta b { font-size: 56px; } .pve-emblema { width: 119px; height: 28px; } .pve-final section { gap: 4px; padding: 6px 12px; } .pve-final button { min-height: 44px; } }
+
+/* las escenas en pixel art (cine.js): el plano arriba y el texto de terminal debajo */
+.cine { position: fixed; inset: 0; z-index: 145; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: calc(56px + env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; background: #05090b; color: #9ff0d0; cursor: pointer; animation: cine-abre .3s steps(4); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+@keyframes cine-abre { from { opacity: 0; } } .cine.sale { opacity: 0; transition: opacity .25s steps(4); }
+.cine-marco { position: relative; flex: none; width: min(100vw, 62dvh); aspect-ratio: 1; border: solid #1d4a48; border-width: 2px 0; } .cine canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; transition: opacity .22s steps(4); } .cine.negro canvas { opacity: 0; }
+.cine-marco::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, .16) 2px 3px); pointer-events: none; }
+.cine-texto { box-sizing: border-box; width: min(100%, 620px); min-height: 168px; padding: 0 22px; position: relative; } .cine-texto p { margin: 0; font: 400 26px/1.16 VT323, "JetBrains Mono", monospace; text-shadow: 0 0 8px rgba(95, 224, 170, .45); } .cine-falta { visibility: hidden; }
+.cine-texto i { position: absolute; right: 24px; bottom: 0; font: 400 20px/1 monospace; font-style: normal; opacity: 0; } .cine.leido .cine-texto i { opacity: 1; animation: cine-flecha .9s steps(2) infinite; } @keyframes cine-flecha { 50% { opacity: .15; } }
+.cine-saltar { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 10px; min-height: 44px; padding: 0 12px; background: none; border: 0; color: #5f9c8c; font: 400 21px/1 VT323, "JetBrains Mono", monospace; cursor: pointer; }
+@media (orientation: landscape) and (max-height: 600px) { .cine { flex-direction: row; gap: 18px; padding: 0 calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left)); } .cine-marco { width: 100dvh; } .cine-texto { flex: 1; } }
+@media (min-width: 900px) and (min-height: 700px) { .cine-texto p { font-size: 32px; } }
+
+/* «Ahora»: qué toca hacer, entre la placa del agente y el mapa (guia.js); alto fijo, para que el mapa no salte */
+.pve-guia { grid-area: rep; z-index: 24; position: relative; box-sizing: border-box; width: 100%; height: 46px; margin: 0; padding: 0 10px 0 8px; display: flex; align-items: center; gap: 9px; text-align: left; color: #efe6d2; background: #0b1a1e; border: 0; border-bottom: 2px solid #6e5126; border-radius: 0; cursor: pointer; font: 500 17px/1.12 "Big Shoulders", sans-serif; } .pve-guia.espera { opacity: .55; } .pve-guia > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (orientation: landscape) and (max-height: 500px) { .pve-guia { height: 30px; font-size: 16px; } .pve-guia > span { -webkit-line-clamp: 1; } }
+.pve-guia[hidden] { display: none; } .pve-guia > b { flex: none; padding: 5px 7px; font: 800 14px/1 "Big Shoulders", sans-serif; text-transform: uppercase; color: #1a1004; background: #ffd15c; } .pve-guia span b { color: #ffd77a; } .pve-guia.urge { border-bottom-color: #ffd15c; background: #2a2210; }
+.pve-guia.nuevo { animation: pve-guia .3s ease-out; } @keyframes pve-guia { from { transform: translateY(-8px); opacity: 0; } }
+[data-capa=porbuscar] { animation: porbuscar 1.6s ease-in-out infinite alternate; } @keyframes porbuscar { to { fill-opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .cine, .pve-guia.nuevo, [data-capa=porbuscar], .cine.leido .cine-texto i { animation: none; } }
+.vx-puntos { min-width: 0; } .vx-puntos i { flex: 0 1 12px; min-width: 2px; }

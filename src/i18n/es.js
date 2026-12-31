@@ -3396,6 +3396,80 @@ export const T = {
       terror: { nombre: '???', cargo: 'Bajo tus pies' },
     },
     dialogo: { seguir: 'Seguir', saltar: 'Saltar', cerrar: 'Entendido' },
+    // las escenas en pixel art: un texto por plano (src/pve/cine.js, PLANOS)
+    cine: {
+      titulo: 'Escena', saltar: 'Saltar escena',
+      3: { abre: [
+        'Devlan, borde exterior. Un planeta de arena, una tormenta que no se acaba y un solo espaciopuerto.',
+        'Hace nueve noches, alguien dejó su turno a medias. La silla todavía giraba.',
+        'La noche siguiente faltó la cuadrilla de la pista dos. Solo quedó su lámpara. Seguía encendida.',
+        'Once desaparecidos. Nadie ha visto dos veces lo que se los lleva.',
+        'En la torre queda una luz. La operadora pide ayuda cada noche. Esta noche, alguien contesta.'],
+        gana: ['La nave despega con los datos a bordo. Abajo, algo cuenta los pasos que faltan.'], pierde: ['Esa noche se apaga la última luz de la torre. Nadie sabe quién la apagó.'] },
+      llegada: {
+        otros: ['Una nave sin permiso de aterrizaje baja entre la arena. No lo pide dos veces.'],
+        '2272196183': ['Una cápsula de desembarco cae del cielo como un martillo. Dentro, los Ángeles de la Muerte ya sueltan los arneses.'],
+        '3604255424': ['La cápsula se clava en la pista. Antes de que caigan las rampas ya se oye un aullido.'],
+        '2591533422': ['Una cápsula plateada cae en silencio. Seis voces rezan lo mismo, a la vez, sin mover los labios.'],
+        'legion.condenados': ['No aterriza ninguna nave. El fuego se abre en la pista, y alguien sale caminando.'],
+        '3592724257': ['Nadie llega de fuera. Bajo la arena, algo mucho más viejo abre los ojos.'],
+        '3352896702': ['No aterriza nada. Simplemente, las sombras de la pista dejan de coincidir con lo que hay en ella.'],
+        '3499872484': ['La respuesta no viene del cielo. Sube por otro túnel, y también tiene hambre.'],
+        '3348911404': ['Una nave que no debería volar se estrella en la pista tres. Se oyen aplausos dentro.'],
+        'pena.noblez': ['Algo enorme, rojo y mal soldado aplasta media pista. Desde dentro discuten quién baja primero.'],
+        '3466172522': ['La nave que baja está oxidada desde hace siglos. La arena se vuelve negra donde toca.'],
+        '3352828814': ['Una nave baja con las luces apagadas. Por la radio solo se oyen gritos. Son una grabación.'],
+        '3356062570': ['Una nave clara y silenciosa abre la bodega a cien metros del suelo. Lo que sale ya venía volando.'],
+        '3272457903': ['El cielo se pliega y deja una nave de piedra y oro sobre la pista. Huele a selva.'],
+      },
+      4: { abre: [
+        'El doctor Morn lleva tres noches sin dormir. En sus mapas, todas las líneas acaban en el mismo sitio.',
+        'Debajo de las pistas hay kilómetros de túneles. Seis bocas dan arriba. Tres bajan al nido.',
+        'Allí guarda lo que se lleva. Entre los cascos hay una radio, y sigue encendida.',
+        'Alguien tiene que entrar, encontrar las tres guaridas y quedarse hasta que se puedan volar.'],
+        gana: ['Las cargas estallan una tras otra. Por primera vez en nueve noches, el suelo tiembla de miedo.'],
+        pierde: ['Abajo, la radio cruje. «Aquí… torre… de control…» Y esta vez, alguien le contesta.'] },
+      5: { abre: [
+        'Sin nido, la bestia corre. Deja un rastro que se ve desde la torre.',
+        'Se ha metido en las refinerías abandonadas. Tres ruinas, mucha niebla y muchos ojos.',
+        'Está herida, cansada y sin salida. Es cuando más muerde.'],
+        gana: ['Ya no sube. En el fondo de la tierra, algo enorme se enrosca y espera a que alguien baje.'],
+        pierde: ['La niebla se cierra. Por la radio, una voz conocida les da la bienvenida a todos.'] },
+    },
+    // «Ahora»: lo que toca hacer (src/pve/guia.js)
+    guia: {
+      ahora: 'Ahora',
+      3: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', avanza: 'El Red Terror sigue abajo. Cruza la mesa <b>a cubierto</b> hacia la franja verde.', acerca: 'Ha salido: acerca a alguien <b>a 8″</b> o menos, donde lo vea, para <b>Escanear</b>.',
+        escanea: '¡Lo tiene a tiro! Toca <b>Escanear</b>.', saca: (n, f) => `<b>${n}</b> lleva el escaneo: sácalo por la <b>franja verde</b>${f > 0 ? `, y a ${f} más` : ''}.`, escapa: 'Está en la salida: toca <b>Escapar</b>.', salgan: f => `Los datos están fuera. Saca a <b>${f} más</b> por la franja verde.` },
+      4: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>. Lo mejor: cerca de las bocas de túnel.', ve: n => `Lleva a alguien junto a una <b>boca de túnel</b> (aro ámbar) para buscar. ${n === 1 ? 'Falta <b>1 guarida</b>' : `Faltan <b>${n} guaridas</b>`}.`,
+        busca: 'Está junto a un túnel: toca <b>Buscar</b>.', controla: c => `Ya tienes las tres. Ahora ocupa las <b>guaridas</b> (aro rojo): controlas <b>${c} de 2</b>.`,
+        aguanta: tp => `Aguanta en tus dos guaridas hasta el final del <b>4.º punto de inflexión</b> (van ${tp}).`, ultimo: '¡No se muevan de las guaridas! Al acabar este punto de inflexión, <b>ganas</b>.' },
+      5: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', revisa: n => `Está en una de las ${n === 1 ? 'zonas ámbar: <b>solo queda una</b>' : `<b>${n} zonas ámbar</b>`}. Acerca a alguien a 2″.`,
+        derriba: f => `Dispárale y pégale hasta que <b>se hunda</b>. Fichas: <b>${f} de 3</b>.`, huye: 'Busca dónde hundirse. Si lo derribas <b>antes</b>, gana otra ficha.', espera: f => `Está abajo. Saldrá por su <b>madriguera</b>: rodéala. Fichas: <b>${f} de 3</b>.`, remata: 'Tiene las tres fichas: que <b>se hunda</b> una vez más y se acaba.' },
+    },
+    // lo que dicen al empezar cada punto de inflexión, desde el segundo
+    turno: {
+      3: { 2: [['oriel', 'Siguen vivos. No lo digo por presumir de puntería: es que no suele pasar.'], ['morn', 'Está <b>cerca</b>. El sismógrafo no deja de saltar. Cuando salga, uno de ustedes a 8″, por favor. Y que sonría.']],
+        3: [['oriel', 'Se le está abriendo el apetito. Los que no hagan falta, que vayan ya hacia la franja verde.']],
+        4: [['oriel', 'Llevan ahí más que nadie. No tienten a la suerte.'], ['morn', 'Tiéntenla un poquito, si aún no tienen el escaneo.']] },
+      4: { 2: [['oriel', 'Los oigo respirar por la radio. A ustedes, espero.'], ['morn', 'Repártanse. Seis bocas, y cada una se busca <b>una sola vez</b>. No hace falta que vayan todos al mismo agujero.']],
+        3: [['terror', '«…repártanse… repártanse…»'], ['oriel', 'Eso no fue el doctor.'], ['morn', 'No. Yo lo digo con más gracia. Vayan pensando qué <b>dos guaridas</b> se van a quedar.']],
+        4: [['oriel', 'Es ahora. Al final de este punto de inflexión, dos de los suyos tienen que estar <b>en dos guaridas</b>.'], ['morn', 'Si no llegan, no pasa nada: se puede intentar en el siguiente. A él sí le pasa algo. Le pasa hambre.']],
+        5: [['oriel', 'Todavía están a tiempo. Dos guaridas, al final del punto de inflexión. Yo no me muevo de aquí.']] },
+      5: { 2: [['morn', 'Ya no caza por comer. Caza para que lo dejen <b>dormir</b>. No lo dejen.']],
+        3: [['terror', '«…doctor… doctor…»'], ['morn', 'Sabe mi nombre. ¡Sabe mi nombre!'], ['oriel', 'No es un cumplido, doctor.']],
+        4: [['oriel', 'Amanece. Si se escapa ahora, vuelve a cavar otro nido. Que no se escape.']] },
+    },
+    // y algo que solo se dice una vez, cuando viene al caso
+    momento: {
+      primerTunel: [['oriel', 'Están en una boca de túnel. Desde aquí parece un agujero. ¿Desde ahí?'], ['morn', 'Desde ahí es un <b>pasillo</b>. Si no hay enemigos encima, toquen <b>Buscar</b>. Cuesta 1 PA.']],
+      vacio: [['oriel', 'Vacío. Ese ya no se vuelve a buscar. Al siguiente.']],
+      despierta: [['oriel', 'Doctor, el suelo acaba de moverse.'], ['morn', 'Los ha oído. Cada búsqueda mete <b>una carta suya</b> en el mazo. Cuando se baraje de nuevo, vendrá a ver quién llama.']],
+      tresGuaridas: [['oriel', 'Tres de tres. Se las marqué en <b>rojo</b>. Ahora viene lo difícil: quedarse.']],
+      perdida: [['oriel', '¡Se están quedando sin una guarida! Hace falta alguien <b>encima</b>, con más PA que ellos alrededor.']],
+      mitad: [['oriel', 'Quedan la mitad. Escúchenme: nadie más se queda solo. ¿Entendido?'], ['terror', '«…solo… entendido…»']],
+      cercaSalida: [['oriel', 'Veo la franja verde desde aquí. Al pisarla sale el botón <b>Escapar</b>. No miren atrás.']],
+    },
     // lo primero que dice Oriel, según quién aterrice
     llegan: {
       otros: [['oriel', 'Aquí torre de control. Pedí refuerzos y llegan ustedes. No voy a hacer preguntas.']],
@@ -3481,6 +3555,7 @@ export const T = {
       },
     },
     radio: {
+      imita: [['terror', '«Aquí… torre… de control…»'], ['terror', '«…bienvenidos… bienvenidos…»'], ['terror', '«¿Alguien… me recibe…?»'], ['terror', '«…no miren… atrás…»']],
       zona: [['oriel', 'Otra zona vacía. Vacía de él, digo.'], ['morn', 'Tampoco está ahí. ¡Se nos acaban las puertas!']],
       llega: [['oriel', 'Otro termagante. Salen de todas partes.'], ['oriel', 'Un punto nuevo en el radar. Pequeño. Armado.'], ['morn', 'Uno más. Si pueden, tráiganme un diente.']],
       emerge: [['oriel', '¡Ha vuelto! ¡Aléjense del agujero!'], ['oriel', 'El suelo se mueve. ¡Es él otra vez!'], ['morn', '¡Ahí está! ¡Y viene con hambre!']],

@@ -21,7 +21,8 @@ import { MAP, MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { ID_TERROR, MISION } from '../pve/datos.js';
 import { elegirDificultad, pantallaCampana } from '../pve/campana.js';
-import { abrirMision, prepararPVE } from '../pve/juego.js';
+import { prepararCine } from '../pve/cine.js';
+import { abrirMision, prepararPVE, repetirSinCine } from '../pve/juego.js';
 import { finalHooks } from '../pve/dialogo.js';
 import { loadMap } from './controls.js';
 import { setTeam } from '../view3d/units.js';
@@ -232,7 +233,7 @@ function pasarFaccion(t, k) {
   try { if (navigator.vibrate) navigator.vibrate(8); } catch { /* sin vibración */ }
   abrirEstandarte(pantalla(), k); cargarRetrato(facciones()[k]); precargarVecinas(facciones(), k);
 }
-function aMision(n) { verTodos(); eleccion.modo = "pve"; eleccion.pve = n; eleccion.mapa = MISION[n].mapa; return ir("tfaccion0"); }
+function aMision(n) { verTodos(); eleccion.modo = "pve"; eleccion.pve = n; eleccion.mapa = MISION[n].mapa; prepararCine(n); return ir("tfaccion0"); }
 function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
   switch (paso) {
@@ -1070,7 +1071,7 @@ function empezarYa() {
   else cerrar();
 }
 
-finalHooks.repetir = () => reiniciarPartida(); finalHooks.menu = () => abrirInicio(); finalHooks.campana = () => { abrirInicio(); ir("tcampana"); }; finalHooks.mision = n => { const k = facciones().indexOf(eleccion.comando[0]); abrirInicio(); ir("tcampana"); if (k >= 0) tfac[0].idx = k; aMision(n); };      // con el mismo comando a la vista
+finalHooks.repetir = () => { repetirSinCine(); reiniciarPartida(); }; finalHooks.menu = () => abrirInicio(); finalHooks.campana = () => { abrirInicio(); ir("tcampana"); }; finalHooks.mision = n => { const k = facciones().indexOf(eleccion.comando[0]); abrirInicio(); ir("tcampana"); if (k >= 0) tfac[0].idx = k; aMision(n); };      // con el mismo comando a la vista
 const eleccionVacia = () => ({ modo: null, pve: null, mapa: null, comando: [null, null], plantilla: [null, null], config: [null, null], faccion: [{}, {}], tacticas: [[null, null], [null, null]], saurios: [[null, null], [null, null]], equipo: [[], []], granadas: [{ ...REPARTO_INICIAL }, { ...REPARTO_INICIAL }], armas: [{}, {}], despliegue: null, mision: { modo: "preliminar", sencillo: false } });
 // La partida de «Jugar» la primera vez: contra la computadora, con un equipo recomendado de cada comando (src/data/teams)
 function eleccionRecomendada() {
