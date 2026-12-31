@@ -37,7 +37,7 @@ import { abrirFicha } from './ficha.js';
 import { control, esDeLaIA } from './control.js';
 import { desplegarBajo, puedeDesplegarBajo } from '../game/mantifex.js';
 import { aReserva, esLC, motivoDespliegue, puedeReserva } from '../game/legion.js';
-import { dejarAbajo, olvidarDespliegue, siguienteAuto, sitioObjeto } from '../game/despliegue-auto.js';
+import { dejarAbajo, olvidarDespliegue, adelantarSitios, siguienteAuto, sitioObjeto } from '../game/despliegue-auto.js';
 
 // qué es el agente: su perfil de la ficha del comando (p. ej. "Hechicero del Destino"); si no
 // tiene, el modelo del mod de su bando; si no, su tipo genérico ("Líder", "Francotirador"…)
@@ -186,6 +186,8 @@ export function modoDespliegue() {
 export function prepararDespliegue() { autoTurno++; enAuto = false; retirarParaDesplegar(OPS); elegido = null; olvidarDespliegue(); }
 export function anunciarDespliegue() {
   objElegido = null; objRot = 0;
+  const mio = autoTurno, ops = OPS;
+  if (!enAuto) setTimeout(() => adelantarSitios(porDesplegar(OPS), () => mio === autoTurno && ops === OPS && !enAuto && despliegueActivo()), 600);
   if (colocandoObjetos()) { logLine(T.objetos.empieza(nombreEquipo(turnoObjetos()))); hint(pista()); siLeTocaALaIA(); return; }
   anunciarAgentes();
 }

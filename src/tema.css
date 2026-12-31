@@ -233,7 +233,7 @@ body.en-combate .dicedock { visibility: hidden; }
 .ms-tabla tfoot td { font-size: 18px; color: var(--kt-oro-claro); }
 
 /* objetivo transmitiendo (mapa 2D): el anillo dorado late */
-.obj-transmite { animation: obj-transmite 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.obj-transmite { animation: obj-transmite 1.6s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
 @keyframes obj-transmite { 0%, 100% { opacity: .95; } 50% { opacity: .35; } }
 
 /* mazo animado: las cartas salen del mazo y una se da la vuelta */

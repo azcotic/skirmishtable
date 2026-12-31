@@ -55,6 +55,6 @@
 @media (orientation: landscape) and (max-height: 500px) { .pve-guia { height: 30px; font-size: 16px; } .pve-guia > span { -webkit-line-clamp: 1; } }
 .pve-guia[hidden] { display: none; } .pve-guia > b { flex: none; padding: 5px 7px; font: 800 14px/1 "Big Shoulders", sans-serif; text-transform: uppercase; color: #1a1004; background: #ffd15c; } .pve-guia span b { color: #ffd77a; } .pve-guia.urge { border-bottom-color: #ffd15c; background: #2a2210; }
 .pve-guia.nuevo { animation: pve-guia .3s ease-out; } @keyframes pve-guia { from { transform: translateY(-8px); opacity: 0; } }
-[data-capa=porbuscar] { animation: porbuscar 1.6s ease-in-out infinite alternate; } @keyframes porbuscar { to { fill-opacity: .55; } }
+[data-capa=porbuscar] { animation: porbuscar 1.6s ease-in-out 6 alternate; } @keyframes porbuscar { to { fill-opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .cine, .pve-guia.nuevo, [data-capa=porbuscar], .cine.leido .cine-texto i { animation: none; } }
 .vx-puntos { min-width: 0; } .vx-puntos i { flex: 0 1 12px; min-width: 2px; }

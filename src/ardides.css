@@ -173,7 +173,7 @@ body:has(#inicio:not([hidden])) dialog.ficha[open] { z-index: 105; }
 .sprite.dibujo { display: grid; place-items: center; } .sprite.dibujo svg { width: 82%; height: 82%; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .55)); }
 .trep .tc-fila { min-height: 40px; } .trep .tdado { padding: 0; margin: 0; } .trep .tdado.incognita { filter: none !important; background: #14232a; color: #8fa4a6; border: 2px dashed #4b6468; }
 #tirada .trep .tdado.repetible { filter: none; width: 42px; height: 42px; font-size: 22px; opacity: 1; background: #1b2226; color: #cfd6d4; border: 2px solid #ffd15c; cursor: pointer; }
-#tirada .trep .tdado.elegido { filter: none; background: #3a2d10; color: #ffe08a; box-shadow: 0 0 0 2px #1a1004, 0 0 12px rgba(255, 209, 92, .75); animation: td-elegido .9s ease-in-out infinite alternate; } @keyframes td-elegido { to { box-shadow: 0 0 0 2px #1a1004, 0 0 3px rgba(255, 209, 92, .3); } }
+#tirada .trep .tdado.elegido { filter: none; background: #3a2d10; color: #ffe08a; box-shadow: 0 0 0 2px #1a1004, 0 0 12px rgba(255, 209, 92, .75); animation: td-elegido .9s ease-in-out 6 alternate; } @keyframes td-elegido { to { box-shadow: 0 0 0 2px #1a1004, 0 0 3px rgba(255, 209, 92, .3); } }
 #tirada .trep .tdado.repetible.exito { color: #cfe8d4; } .trep .mia > b { color: #ffd77a; }
 /* la vida: lo que se va, en rojo; lo que queda, en verde */
 .tvida { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; font: 800 17px/1 "Big Shoulders", sans-serif; }

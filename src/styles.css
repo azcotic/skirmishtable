@@ -331,7 +331,7 @@ table.hscore tfoot td { font-size: 14px; padding-top: 3px; }
 .opmenu button.omdead { color: #e0302a; border-top: 1px solid #2a2520; border-radius: 0 0 6px 6px; margin-top: 2px; }
 
 /* Load from Steam: a soft pulsing glow so it reads as the thing to click */
-#loadtts { border-color: #e0672f; box-shadow: 0 0 6px 1px rgba(224, 103, 47, .55); animation: loadttsglow 2.4s ease-in-out infinite; }
+#loadtts { border-color: #e0672f; box-shadow: 0 0 6px 1px rgba(224, 103, 47, .55); animation: loadttsglow 2.4s ease-in-out 3; }
 @keyframes loadttsglow {
   0%, 100% { box-shadow: 0 0 4px 0 rgba(224, 103, 47, .4); }
   50% { box-shadow: 0 0 12px 3px rgba(224, 103, 47, .75); }
@@ -358,7 +358,7 @@ body { overflow: hidden; overscroll-behavior: none; }
 #ordbtn.orden.engage { border-color: #c0392b; background: #3a1714; color: #ffd8d2; }
 #ordbtn.orden.conceal { border-color: #5b7f99; background: #18242e; color: #d6e6f2; }
 #ordbtn.orden.fijada { opacity: .75; }
-#ordbtn.orden.elegir { animation: elegirOrden 1.4s ease-in-out infinite; }
+#ordbtn.orden.elegir { animation: elegirOrden 1.4s ease-in-out 3; }
 @keyframes elegirOrden { 50% { box-shadow: 0 0 0 3px rgba(91, 127, 153, .6); } }
 /* decisiones en mitad de una tirada (src/ui/tirada.js) */
 dialog.tirada { width: min(420px, calc(100vw - 24px)); padding: 16px; border: 1px solid #e0672f; border-radius: 14px;
@@ -397,7 +397,7 @@ dialog.tirada .tnota { font-size: 10px; color: #8b8072; }
 @keyframes avisoEntra { from { opacity: 0; transform: translateY(8px) scale(.97); } }
 @media (prefers-reduced-motion: reduce) { .aviso { animation: none; transition: none; } }
 /* sin PA: "Terminar activación" sugerido */
-.acciones .accion.sugerido, #endact.sugerido, #endtp.sugerido { border-color: #6faf82; background: #24402c; color: #d8f0dc; animation: sugerido 1.2s ease-in-out infinite; }
+.acciones .accion.sugerido, #endact.sugerido, #endtp.sugerido { border-color: #6faf82; background: #24402c; color: #d8f0dc; animation: sugerido 1.2s ease-in-out 3; }
 @keyframes sugerido { 50% { box-shadow: 0 0 0 3px rgba(111, 175, 130, .45); } }
 @media (prefers-reduced-motion: reduce) { .acciones .accion.sugerido, #endact.sugerido, #endtp.sugerido { animation: none; } }
 .turnoaviso { margin-bottom: 8px; padding: 6px 8px; border-radius: 6px; background: #2a2118; border: 1px solid #5a4630; color: #e8c9a0; font-size: 12px; }
@@ -760,8 +760,7 @@ dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
 .fm2-fig.con-imagen img, .fm2-fig img.con-imagen { opacity: 1; }
 .fm2-silueta { width: 46%; height: 70%; margin-bottom: 14%; fill: rgba(150, 190, 185, .18); transition: opacity .3s; }
 .fm2-fig.con-imagen .fm2-silueta, .fm2-fig:has(img.con-imagen) .fm2-silueta { opacity: 0; }
-.fm2-fig.cargando .fm2-silueta, .fm2-fig:has(img.cargando) .fm2-silueta { animation: fm2-pulso 1.2s ease-in-out infinite; }
-@keyframes fm2-pulso { 50% { fill: rgba(150, 190, 185, .34); } }
+.fm2-fig.cargando .fm2-silueta, .fm2-fig:has(img.cargando) .fm2-silueta { animation: none; }      /* quietas: latir obligaba a redibujar la pantalla sin parar mientras se cargan las figuras */
 .fm2-ped.sel .fm2-fig img { filter: drop-shadow(0 0 6px rgba(95, 224, 138, .45)) drop-shadow(0 4px 4px rgba(0, 0, 0, .6)); }
 .fm2-ped.mas .fm2-fig b { margin-bottom: 30%; font-size: calc(var(--w) * .42); color: rgba(233, 181, 74, .75); font-weight: 400; }
 .fm2-nom { position: relative; z-index: 3; margin-top: -2px; max-width: calc(var(--w) + 10px); font: 600 12px/1.05 "Big Shoulders", sans-serif; text-align: center;

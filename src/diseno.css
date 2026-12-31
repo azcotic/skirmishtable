@@ -19,7 +19,7 @@ dialog.tirada.tarjeta .topciones { display: grid; grid-template-columns: repeat(
 dialog.tirada.tarjeta .topciones .topc { margin-top: 0; }
 dialog.tirada.tarjeta .tlado { margin: 4px 0; padding: 5px 8px; }
 .tjcapa { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 69; pointer-events: none; overflow: visible; }
-.tj-decide { fill: rgba(255, 209, 92, .14); stroke: #ffd77a; stroke-width: 3; animation: tjlatido 1.2s ease-in-out infinite; }
+.tj-decide { fill: rgba(255, 209, 92, .14); stroke: #ffd77a; stroke-width: 3; animation: tjlatido 1.2s ease-in-out 4; }
 .tj-otro { fill: none; stroke: #f3ece2; stroke-width: 2; stroke-dasharray: 6 4; opacity: .85; }
 .tj-linea { stroke: #ffd77a; stroke-width: 2.5; stroke-linecap: round; }
 .tj-punta { fill: #ffd77a; }

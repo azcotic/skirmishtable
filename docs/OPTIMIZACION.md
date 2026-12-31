@@ -64,3 +64,6 @@ quedan hechos los puntos 1 y 4 de abajo. Las cifras de arriba son del menú ante
    Alternativa de menos riesgo: pasar los catálogos a JSON y leerlos con `JSON.parse` al usarlos. Ganancia sin medir.
 4. **No bajar las miniaturas vecinas hasta que el jugador se detenga** en un comando: entre 2 y 7 MB menos si solo pasa de largo. Riesgo bajo.
 5. **Servir three.js desde un solo CDN.** Hoy la portada espera a dos (cdnjs y unpkg); si uno va lento, la app no arranca. Riesgo bajo.
+
+## Animaciones que no paran (1.58.1)
+Medido con CPU ×4: las siluetas de la formación latían cambiando `fill`, y eso redibujaba la pantalla 60 veces por segundo mientras se cargaban las figuras (1.450 ms de trabajo cada 2,5 s; quietas, 20-120 ms). Regla: nada de `infinite` con `fill`, `box-shadow` o `filter`; si hace falta llamar la atención, 3 o 4 repeticiones y quieto, o `transform`/`opacity` en un elemento propio. El análisis del despliegue Automático se adelanta a ratos (`adelantarSitios`): el peor tirón de «Auto» pasó de 1.032 a 187 ms.

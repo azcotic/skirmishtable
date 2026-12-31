@@ -241,7 +241,7 @@ body { overflow: hidden; overscroll-behavior: none; }
 .mando .accion:focus-visible { outline: 2px solid var(--h-oro-claro); outline-offset: 1px; }
 /* la acción que toca ahora (principal) y la que está en curso (active), en oro */
 .mando .accion.principal, .mando .accion.active, .mando .accion.sugerido { border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: 0 1px 0 rgba(255, 240, 200, .5); }
-.mando .accion.sugerido { animation: hud-latido 1.2s ease-in-out infinite; }
+.mando .accion.sugerido { animation: hud-latido 1.2s ease-in-out 3; }      /* tres latidos y se queda quieto: sin parar, redibuja la barra todo el turno */
 @keyframes hud-latido { 50% { filter: brightness(1.25) drop-shadow(0 0 6px rgba(255, 215, 122, .7)); } }
 @media (prefers-reduced-motion: reduce) { .mando .accion.sugerido { animation: none; } }
 /* no disponible: se ve apagado pero sigue recibiendo el toque para explicar por qué (acciones.js) */

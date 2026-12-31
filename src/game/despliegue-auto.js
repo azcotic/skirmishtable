@@ -173,15 +173,17 @@ function mirada(t, rng) {      // desde dónde puede disparar el rival, y los ob
   memo.set(c, r);
   return r;
 }
-function sitios(t, R, fuera, rng) {
+// De una vez, o por partes (adelantarSitios): cada `yield` es un sitio donde se puede ceder el hilo
+function sitios(t, R, fuera, rng) { const g = buscarSitios(t, R, fuera, rng); let p; do p = g.next(); while (!p.done); return p.value; }
+function* buscarSitios(t, R, fuera, rng) {
   if (memoDe !== firma()) { memo = new Map(); memoDe = firma(); }
   const c = `${t}|${R.toFixed(3)}|${fuera || ''}`;
   if (memo.has(c)) return memo.get(c);
   const mia = DROPZONES.find(z => z.team === t), suya = DROPZONES.find(z => z.team !== t), V = mirada(t, rng), M = pasable(R), ruta = campo(M, V.objs);
   const segs = segmentosCobertura.flatMap(f => f()), op = { base: R * 50.8 }, l = [], paso = fuera ? 0.9 : PASO;
   const z = fuera ? { x: 0, y: 0, w: BW, h: BH } : cajaDeZona(mia), B = R + 0.01, nx = Math.max(1, Math.ceil((z.w - 2 * B) / paso)), ny = Math.max(1, Math.ceil((z.h - 2 * B) / paso));
-  onLayer(0, () => {
-    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+  for (let j = 0; j <= ny; j++) { onLayer(0, () => {
+    for (let i = 0; i <= nx; i++) {
       const x = +(z.x + B + (z.w - 2 * B) * i / nx).toFixed(2), y = +(z.y + B + (z.h - 2 * B) * j / ny).toFixed(2);
       if (clearAt(x, y) < R + 0.01) continue;
       if (fuera ? !dentroDeEmboscada(op, x, y, suya, BW, BH) : !dentroDeZona(op, x, y, mia)) continue;
@@ -200,13 +202,27 @@ function sitios(t, R, fuera, rng) {
       s.libres = libres / 8;
       l.push(s);
     }
-  });
+  }); yield; }
   // línea de tiro útil: qué parte de los objetivos y del sitio al que saldrá el rival vería tras un paso de 3″ o menos
   const metas = [...V.objs, ...V.luego.slice(0, 7)];
-  for (const s of l) s.propia = metas.filter(([a, b]) => !lineBlocked(a, b, s.x, s.y)).length / metas.length;
-  for (const s of l) s.mira = Math.max(...l.filter(o => dist(o.x, o.y, s.x, s.y) <= 3).map(o => o.propia));
+  for (const [i, s] of l.entries()) { s.propia = metas.filter(([a, b]) => !lineBlocked(a, b, s.x, s.y)).length / metas.length; if (i % 20 === 19) yield; }
+  for (const [i, s] of l.entries()) { s.mira = Math.max(...l.filter(o => dist(o.x, o.y, s.x, s.y) <= 3).map(o => o.propia)); if (i % 60 === 59) yield; }
   memo.set(c, l);
   return l;
+}
+
+// Mientras el jugador mira la mesa, deja listo el análisis de los agentes que faltan, a ratos de unos milisegundos: así «Auto» y la computadora no
+// paran la pantalla. sigue(): ¿hace falta todavía?
+export async function adelantarSitios(lista, sigue, rng = Math.random) {
+  const cede = () => new Promise(r => setTimeout(r, 16)), hechos = new Set();
+  for (const o of lista) {
+    const op = o.base ? o : { ...o, base: PEANA_SIN_MEDIR }, R = opR(op), k = op.team + '|' + R.toFixed(3);
+    if (hechos.has(k)) continue;
+    hechos.add(k); await cede();
+    if (!sigue()) return;
+    const g = buscarSitios(op.team, R, null, rng), firme = firma();
+    for (let desde = performance.now(); !g.next().done;) if (performance.now() - desde > 8) { await cede(); if (!sigue() || firma() !== firme) return; desde = performance.now(); }
+  }
 }
 
 // Los tiros con el juicio del juego (sightAnalysis) contra un sitio: qué parte de los ojos le dispararía estando oculto. Lo que se ve desde
