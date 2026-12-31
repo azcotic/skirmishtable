@@ -30,10 +30,13 @@ export const ARMAS_TERROR = { caza: ['td.fauces', 'td.cola'], acecho: ['td.espol
 // Las misiones de la campaña. cartas: qué hace cada carta del mazo de activación (1 a 13)
 //   termagante: activa uno apostado (o al Enjambre) · dos: activa dos termagantes · llega: despliega uno · terror: activa al Red Terror
 //   (llegaSiNo: si no hay ninguno en la mesa, llega uno · vuelve: si el Red Terror ya está en la mesa, primero pasa a acechar)
+//   (furia: con 1 PA más y puede Combatir dos veces)
+// llegan: las zonas por donde entran los termagantes, si no son todas
 // aparte: cartas que empiezan en otro mazo (Búsqueda o Emboscada) · caprichoso: el Red Terror se retira cuando hace caer a uno de los tuyos
-// En la app salen como episodios seguidos; n es el número de la misión oficial.
-export const MISIONES_PVE = [3, 4, 5].map((n, i) => ({ n, episodio: i + 1 }));
+// En la app salen como episodios seguidos (la 7 cierra la historia); n es el número de la misión oficial.
+export const MISIONES_PVE = [3, 4, 5, 7].map((n, i) => ({ n, episodio: i + 1 }));
 export const siguienteMision = n => (MISIONES_PVE[MISIONES_PVE.findIndex(m => m.n === n) + 1] || {}).n || null;
+export const misionAnterior = n => (MISIONES_PVE[MISIONES_PVE.findIndex(m => m.n === n) - 1] || {}).n || null;
 export const MISION = {
   3: { mapa: 'devlan3', caprichoso: true, aparte: [], cartas: [
     { de: 1, a: 4, hace: 'termagante', llegaSiNo: true }, { de: 5, a: 6, hace: 'llega' }, { de: 7, a: 11, hace: 'terror' }, { de: 12, a: 13, hace: 'terror', vuelve: true }] },
@@ -41,7 +44,11 @@ export const MISION = {
     { de: 1, a: 3, hace: 'termagante' }, { de: 4, a: 5, hace: 'dos' }, { de: 6, a: 7, hace: 'llega' }, { de: 8, a: 13, hace: 'terror' }] },
   5: { mapa: 'devlan5', aparte: [10, 11, 12, 13], cartas: [
     { de: 1, a: 4, hace: 'termagante' }, { de: 5, a: 6, hace: 'dos' }, { de: 7, a: 13, hace: 'terror' }] },
+  7: { mapa: 'devlan7', aparte: [], llegan: [1, 2, 3], cartas: [
+    { de: 1, a: 2, hace: 'termagante' }, { de: 3, a: 4, hace: 'dos' }, { de: 5, a: 6, hace: 'llega' }, { de: 7, a: 12, hace: 'terror' }, { de: 13, a: 13, hace: 'terror', furia: true }] },
 };
+// Misión 7: el foso donde se esconde (zona de los ANJ), lo que pierde para siempre con cada ficha (1D6 más esto) y las cartas que nunca se quitan
+export const FOSO = 4, PIERDE_MAS = 4, CARTAS_FIJAS = [1, 13];
 export const cartaDe = (mision, c) => MISION[mision].cartas.find(k => c >= k.de && c <= k.a);
 export const MAX_TERMAGANTES = 10;
 // Misión 4: las cartas de Búsqueda que descubren una guarida

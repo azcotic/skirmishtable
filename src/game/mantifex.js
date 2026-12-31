@@ -62,7 +62,8 @@ export const gapTunel = (op, s) => { const g = aTunel(op.x, op.y, s) - opR(op); 
 export const enTunel = (op, s = op.team) => !op.bajoTierra && !(op.z || 0) && gapTunel(op, s) <= 1e-6;
 
 /* ---------- colocar los marcadores ---------- */
-const borde = s => MAP && MAP.dropEdge === 'long' ? { eje: 'y', v: s === 0 ? R_TUNEL : BH - R_TUNEL } : { eje: 'x', v: s === 0 ? R_TUNEL : BW - R_TUNEL };
+// (en la campaña tu zona puede ir a lo largo del borde de abajo)
+export const bordeTunel = s => s === 0 && MAP && MAP.zonas && MAP.zonas.tuya.w > MAP.zonas.tuya.h ? { eje: 'y', v: BH - R_TUNEL } : MAP && MAP.dropEdge === 'long' ? { eje: 'y', v: s === 0 ? R_TUNEL : BH - R_TUNEL } : { eje: 'x', v: s === 0 ? R_TUNEL : BW - R_TUNEL };
 const cabeMarca = (x, y) => x >= R_TUNEL - 1e-6 && y >= R_TUNEL - 1e-6 && x <= BW - R_TUNEL + 1e-6 && y <= BH - R_TUNEL + 1e-6
   && onLayer(0, () => clearAt(x, y)) >= R_TUNEL - 0.05;
 // El siguiente número que le toca a ese bando, o null si ya tiene los cinco
@@ -70,7 +71,7 @@ export const siguienteTunel = s => { const n = marcasTunel(s).length; return n <
 // El 0 siempre va pegado al borde de su zona: el punto tocado se lleva a él
 export function ajustaTunel(s, x, y) {
   if (siguienteTunel(s) !== 0) return [x, y];
-  const b = borde(s), dz = DROPZONES.find(d => d.team === s);
+  const b = bordeTunel(s), dz = DROPZONES.find(d => d.team === s);
   if (b.eje === 'y') return [Math.max(dz.x + R_TUNEL, Math.min(dz.x + dz.w - R_TUNEL, x)), b.v];
   return [b.v, Math.max(dz.y + R_TUNEL, Math.min(dz.y + dz.h - R_TUNEL, y))];
 }
@@ -82,7 +83,7 @@ export function motivoTunel(s, x, y) {
 }
 // Los sitios del marcador 0 a lo largo del borde
 export function sitiosTunel0(s) {
-  const b = borde(s), dz = DROPZONES.find(d => d.team === s), out = [], [a0, a1] = b.eje === 'y' ? [dz.x, dz.x + dz.w] : [dz.y, dz.y + dz.h];
+  const b = bordeTunel(s), dz = DROPZONES.find(d => d.team === s), out = [], [a0, a1] = b.eje === 'y' ? [dz.x, dz.x + dz.w] : [dz.y, dz.y + dz.h];
   for (let v = a0 + R_TUNEL; v <= a1 - R_TUNEL + 1e-6; v += 0.25) { const p = b.eje === 'y' ? [v, b.v] : [b.v, v]; if (cabeMarca(...p)) out.push(p); }
   return out;
 }

@@ -46,6 +46,8 @@ import { filtroDibujo, fotoAjustada, opacidadPenumbra } from './terreno.js';
 import { dibujarPisos, pisoSobre, placa } from './alturas.js';
 
 let gStatic, gObj, gOps, gOverlay, gTags, gMis;
+// Un rectángulo que completa tu zona (campaña), sin la parte que ya pinta el principal: `z` sobresale por arriba o por la derecha
+const sinSolape = (z, t) => z.x >= t.x && z.x + z.w <= t.x + t.w ? { ...z, h: Math.min(z.h, t.y - z.y) } : { ...z, x: t.x + t.w, w: z.x + z.w - t.x - t.w };
 // how climbing this terrain is priced under the current ruleset
 function climbText(z) {
   const M = RULES.moves, can = [["reposition", M.primary], ["dash", M.secondary], ["charge", M.charge]]
@@ -82,13 +84,13 @@ export function buildStatic() {
   else
     el("line", {x1:px(BW/2), y1:0, x2:px(BW/2), y2:px(BH), stroke:"#a89a80", "stroke-width":1, "stroke-dasharray":"6 5"}, gStatic);
   // drop zones
-  for (const dz of MAP && MAP.zonas ? [DROPZONES[0], ...(MAP.zonas.tuya.mas || []).map(z => ({ team: 0, muda: true, ...z, ...(z.x === MAP.zonas.tuya.x ? { x: z.x + MAP.zonas.tuya.w, w: z.w - MAP.zonas.tuya.w } : {}) })), ...MAP.zonas.anj.map((z, n) => ({ team: 1, n: n + 1, ...z }))] : DROPZONES) {
+  for (const dz of MAP && MAP.zonas ? [DROPZONES[0], ...(MAP.zonas.tuya.mas || []).map(z => ({ team: 0, muda: true, ...sinSolape(z, MAP.zonas.tuya) })), ...MAP.zonas.anj.map((z, n) => ({ team: 1, n: n + 1, ...z }))] : DROPZONES) {
     el("rect", {x:px(dz.x), y:px(dz.y), width:px(dz.w), height:px(dz.h),
       fill: TEAMCOL[dz.team], opacity: foto ? 0.17 : 0.14}, gStatic);
     if (dz.muda) continue;
     // de pie (vista2d.js) el rótulo va al centro de la zona: a lo ancho, o a lo alto si la zona es un borde largo
     const aLoAlto = lienzo.girarTextos && MAP && MAP.dropEdge === "long";
-    const rotuloY = dz.n ? px(dz.y + dz.h * (dz.h > 10 ? 0.2 : 0.5)) + 5 : aLoAlto ? px(dz.y+dz.h/2)+5 : lienzo.girarTextos ? px(BH/2) : dz.y < BH/2 ? px(Math.min(1.1, dz.y+dz.h-0.4)) : px(BH-0.5);
+    const rotuloY = dz.n ? px(dz.y + dz.h * (dz.h > 10 ? 0.2 : 0.5)) + 5 : aLoAlto || (MAP && MAP.zonas && dz.w > dz.h) ? px(dz.y+dz.h/2)+5 : lienzo.girarTextos ? px(BH/2) : dz.y < BH/2 ? px(Math.min(1.1, dz.y+dz.h-0.4)) : px(BH-0.5);
     el("text", {x:px(dz.x+dz.w/2), y: rotuloY, ...(aLoAlto ? {transform:"rotate(0)"} : {}),
       "text-anchor":"middle", ...(foto ? {stroke:"#0b0d10", "stroke-width":3, "paint-order":"stroke"} : {}), fill: foto ? TEAMCOL_LT[dz.team] : !esquemaTelefono() ? (dz.team===0?"#b4571f":"#4a7a8c") : esAliado(dz.team) ? COLOR_ALIADO.txt : COLOR_ENEMIGO.txt,
       "font-family":"'Big Shoulders',sans-serif", "font-size":15, "font-weight":700,

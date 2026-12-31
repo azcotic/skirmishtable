@@ -183,7 +183,7 @@ export function carasBajoTierra() {
   for (const s of [0, 1]) {
     const l = M.enterrados(s), m0 = M.marcasTunel(s)[0];
     if (!l.length || !m0) continue;
-    const largo = MAP && MAP.dropEdge === 'long', centro = largo ? m0.x : m0.y, max = largo ? BW : BH, fijo = largo ? (s ? BH - RC - 0.05 : RC + 0.05) : (s ? BW - RC - 0.05 : RC + 0.05);
+    const b = M.bordeTunel(s), largo = b.eje === 'y', lejos = b.v > (largo ? BH : BW) / 2, centro = largo ? m0.x : m0.y, max = largo ? BW : BH, fijo = lejos ? (largo ? BH : BW) - RC - 0.05 : RC + 0.05;
     const huecos = [];
     for (let k = 1; huecos.length < l.length && k < 40; k++) for (const lado of [1, -1]) {
       const v = centro + lado * (M.R_TUNEL + RC + 0.12 + (k - 1) * (2 * RC + 0.14));

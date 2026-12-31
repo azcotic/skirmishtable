@@ -30,6 +30,11 @@ export function pasoActual(pve, tp, motivo) {
     if (c < 2) return [M.controla(c), true];
     return tp < 4 ? [M.aguanta(tp)] : [M.ultimo, true];
   }
+  if (pve.mision === 7) {
+    if (pve.falta) return [M.baja];
+    if (t && t.bajoTierra) return [M.espera(pve.restan)];
+    return t && t.acecho ? [M.huye(pve.restan), true] : [M.derriba(pve.restan), pve.restan <= 10];
+  }
   if (pve.falta) return [M.revisa(3 - pve.revisadas.length)];
   if (pve.fichas >= A.FICHAS_FIN) return [M.remata, true];
   if (t && t.bajoTierra) return [M.espera(pve.fichas)];

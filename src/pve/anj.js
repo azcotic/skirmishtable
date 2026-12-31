@@ -8,6 +8,8 @@
  *   dif (dificultad), aparte [cartas del mazo de Búsqueda o de Emboscada], fichas (de Regeneración que ha ganado en toda la batalla)
  *   misión 4: buscados {objetivo: carta}, guaridas [objetivos], salta (puede ignorar una carta), gana (se cumplió al acabar un punto)
  *   misión 5: revisadas [zonas], falta (el Red Terror aún no ha salido). op.zona: la zona de la que un termagante no se mueve
+ *   misión 7: falta, restan (las heridas que le quedan como máximo), quitadas [cartas fuera para siempre], porQuitar [[cartas entre las que eliges]],
+ *   perdio (lo último que perdió, hasta que se enseña). op.muere: se quedó sin heridas y cae de verdad
  * En el Red Terror: op.acecho (comportamiento) y op.regenera (fichas de Regeneración).
  */
 import { BH, BW, KINDS, MAP, OBJECTIVES, OPS, addOp } from '../engine/world.js';
@@ -20,7 +22,7 @@ import { reglasOp } from '../engine/dice.js';
 import { noCae } from '../engine/efectos.js';
 import { distanciaAZona } from '../engine/deploy.js';
 import { controlDe, enRangoDe } from '../engine/objetivos.js';
-import { ARMAS_TERROR, DIFICULTADES, MAX_TERMAGANTES, cartaDe } from './datos.js';
+import { ARMAS_TERROR, DIFICULTADES, MAX_TERMAGANTES, FOSO, MISION, cartaDe } from './datos.js';
 
 export const esTerror = op => !!op && op.kind === 'td.terror';
 export const esTermagante = op => !!op && op.kind === 'td.termagante';
@@ -44,8 +46,9 @@ export function barajar(rng = Math.random, aparte = [], de = Array.from({ length
   for (let i = m.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
   return m;
 }
+export const fueraDelMazo = pve => [...pve.aparte, ...(pve.quitadas || [])];
 export function sacar(pve, rng = Math.random) {
-  if (!pve.mazo.length) { pve.mazo = barajar(rng, pve.aparte); pve.fuera = []; }
+  if (!pve.mazo.length) { pve.mazo = barajar(rng, fueraDelMazo(pve)); pve.fuera = []; }
   const c = pve.mazo.shift();
   pve.fuera.push(c);
   return { n: c, ...cartaDe(pve.mision, c) };
@@ -65,8 +68,9 @@ export function enterrar(op) { Object.assign(op, { x: -30, y: -30, z: 0, bajoTie
 export const avisoAguanta = [];
 noCae.push(op => {
   if (!esTerror(op)) return null;
-  op.wounds = op.maxW; op.alive = true;
   if (op.acecho) ganaFicha(op); else ponerComportamiento(op, true);
+  if (op.muere) return null;      // misión 7: ya no le quedan heridas que recuperar
+  op.wounds = op.maxW; op.alive = true;
   for (const f of avisoAguanta) { const t = f(op); if (t) return t; }
   return ' ';
 });
@@ -181,7 +185,7 @@ export function llegaTermagante(pve, { zona = 0, arriba = false, apostado = true
   if (!op) return null;
   op.base = 28; op.name = KINDS['td.termagante'].nombre;
   if (D.voraz) { op.weapons = op.weapons.map(k => k === 'td.perforacarnes' ? 'td.perforavoraz' : k); op.weapon = op.weapons[0]; }
-  const zonas = MAP.zonas.anj.map((z, n) => ({ ...z, n: n + 1 })).filter(z => !zona || z.n === zona).sort(() => rng() - 0.5), r = opR(op);
+  const zonas = MAP.zonas.anj.map((z, n) => ({ ...z, n: n + 1 })).filter(z => zona ? z.n === zona : !MISION[pve.mision].llegan || MISION[pve.mision].llegan.includes(z.n)).sort(() => rng() - 0.5), r = opR(op);
   let mejor = null;
   for (const z of zonas) {
     for (const L of arriba ? [...LEVELS, null] : [null]) {
@@ -240,6 +244,10 @@ export const zonasPorRevisar = pve => MAP.zonas.anj.map((z, i) => ({ z, n: i + 1
 export const enSuZona = (op, x, y) => { const z = MAP.zonas.anj[op.zona - 1], r = opR(op); return !z || (x - r >= z.x - 0.05 && x + r <= z.x + z.w + 0.05 && y - r >= z.y - 0.05 && y + r <= z.y + z.h + 0.05); };
 export const encerrado = (op, pve) => !!op.zona && !!pve.revisadas && !pve.revisadas.includes(op.zona);
 
+/* ---------- misión 7: el foso ---------- */
+// ¿Alguno de los tuyos ha llegado a 2″ del foso?
+export const fosoALaVista = () => tuyos().some(o => distanciaAZona(o.x, o.y, MAP.zonas.anj[FOSO - 1]) - opR(o) <= 2 + 1e-9);
+
 /* ---------- la misión ---------- */
 export const hacenFalta = pve => Math.ceil(pve.total / 3);
 // null mientras quede alguien; al salir o caer el último: 'gana' o 'pierde'
@@ -247,6 +255,7 @@ export function resultado(pve) {
   if (pve.gana) return 'gana';
   const t = terror();
   if (pve.mision === 5 && pve.fichas >= FICHAS_FIN && t && t.bajoTierra) return 'gana';
+  if (pve.mision === 7 && pve.restan <= 0) return 'gana';
   if (OPS.some(o => o.team === 0 && (o.alive || o.deployed === false))) return null;
   return pve.mision === 3 && pve.salvos.length >= hacenFalta(pve) && pve.salvos.some(id => pve.escaneos.includes(id)) ? 'gana' : 'pierde';
 }

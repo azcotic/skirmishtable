@@ -27,6 +27,11 @@ const IMAGEN = {
   niebla: { cam: [0, 16, 32, 16], vida: 'polvo', luces: [[28, 78, 24, 13, 2300], [112, 111, 12, 12, 3400], [227, 87, 8, 6, 2900]] },
   vencida: { cam: [16, 0, 16, 32], vida: 'polvo' },
   apagon: { cam: [16, 32, 16, 4], vida: 'polvo', rayo: true, son: 'explosion' },
+  foso: { cam: [0, 24, 32, 8], vida: 'brasas' },
+  herida: { cam: [16, 0, 16, 32], son: 'susurro' },
+  silencio: { cam: [32, 16, 0, 16], vida: 'polvo' },
+  despegue: { cam: [16, 32, 16, 0], vida: 'polvo' },
+  radio: { cam: [16, 32, 16, 6], vida: 'polvo' },
   partida: { cam: [16, 32, 16, 0], vida: 'brasas' },
 };
 // Quién llega y cómo: los Marines Espaciales, en cápsula; los demás, a su manera
@@ -35,6 +40,7 @@ export const PLANOS = {
   3: { abre: ['planeta', 'sala', 'boca', 'ojos', 'torre'], llega: true, gana: ['partida'], pierde: ['apagon'] },
   4: { abre: ['laboratorio', 'tuneles', 'cascos', 'entrada'], gana: ['incendio'], pierde: ['cascos'] },
   5: { abre: ['huida', 'niebla', 'ojos'], gana: ['vencida'], pierde: ['apagon'] },
+  7: { abre: ['foso', 'herida', 'tuneles', 'sala'], gana: ['silencio', 'despegue', 'partida', 'radio', 'radio'], pierde: ['apagon'] },
 };
 const imagenes = new Map();
 function cargar(n) {

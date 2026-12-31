@@ -97,7 +97,7 @@ function estandarte(id, k, abierto, estado) {
     <span class="est-fig${hay ? ' con-imagen' : ''}${url === 'cargando' ? ' cargando' : ''}" data-retrato="${id}" aria-hidden="true"><img alt=""${hay ? ` src="${url}"` : ''}>
       <span class="est-previa">${logo(id)}</span></span>
     <button class="est-tapa" data-a="faccion:${k}" aria-expanded="${abierto}"><b>${esc(nombre)}</b><small>${esc(d.estilo || '')} · ${F.agentes(c ? seleccionesMax(c) : 0).replace(' ', '\u00a0')}</small></button>
-    <div class="est-mas"><p>${esc(d.desc || '')}</p><p class="est-dif dif-${d.dificultad || 'media'}">${F.dificultadEt}: <b>${F.dificultad[d.dificultad || 'media']}</b></p>
+    <div class="est-mas"><p>${esc(d.desc || '')}</p><p class="est-dif dif-${d.dificultad || 'media'}">${F.dificultadEt}: <b>${F.dificultad[d.dificultad || 'media']}</b> · ${F.agentes(c ? seleccionesMax(c) : 0).replace(' ', '\u00a0')}</p>
       <button class="est-mini" data-a="miniatura:${id}"${hay || url === 'cargando' || !conexionLenta() ? ' hidden' : ''}>${F.verMiniatura(Math.round(pesoRetratoMB(id) * 10) / 10)}</button>
       <div class="est-acc"><button class="pant-secundario" data-a="fac-reglas">${F.reglas}</button><button class="tel-principal" data-a="continuar">${estado.lado === 0 ? F.elegirCorto : F.elegirRivalCorto}</button></div></div>
   </article>`;

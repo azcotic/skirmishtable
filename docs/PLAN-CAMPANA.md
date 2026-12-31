@@ -39,3 +39,6 @@ el Red Terror no se retira tras hacer caer a alguien.
 - Los Termagantes eligen el mejor sitio con la misma inteligencia de la computadora, limitada a su lista de acciones; se miran a fondo solo
   los tres que más prometen (en el teléfono, mirar a diez era lento).
 - Episodio 2: la batalla termina sola al cumplirse la victoria, sin preguntar si quieres seguir.
+
+## Episodio 4: La última cacería (misión oficial 7, 1.58.0)
+Cierra la historia. El Red Terror sale cuando alguien queda a 2″ del foso; cada ficha de Regeneración le quita 1D6+4 heridas para siempre y deja sacar una carta ya jugada del mazo (nunca la 1 ni la 13); con la 13 tiene 1 PA más y combate dos veces. Al quedarse sin heridas máximas, muere y se gana. Quedan sin hacer las misiones oficiales 1, 2, 6, 8 y 9.
