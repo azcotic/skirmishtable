@@ -13,6 +13,7 @@ import logoCG from '../assets/ui/logo-cg.webp';
 import logoEL from '../assets/ui/logo-el.webp';
 import logoLC from '../assets/ui/logo-lc.webp';
 import logoNZ from '../assets/ui/logo-nz.webp';
+import logoXV from '../assets/ui/logo-xv.webp';
 import { conexionLenta, modeloInsignia, retratoDeFaccion, retratoDeFaccionEnCache } from '../view3d/retratos.js';
 
 // Los comandos que se ofrecen (ids del catálogo de Steam), en este orden
@@ -69,7 +70,7 @@ export function precargarVecinas(lista, idx) {
 }
 
 // Emblema de cada equipo: pixel art propio (src/assets/ui/emb-*.png, scripts/ui-pixelart.mjs), inspirado en su temática
-const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc', '3356062570': 'av', '3352896702': 'md', '3499872484': 'mx', 'legion.condenados': 'lc', 'pena.noblez': 'nz' };
+const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc', '3356062570': 'av', '3352896702': 'md', '3499872484': 'mx', 'legion.condenados': 'lc', 'pena.noblez': 'nz', 'xv26.sigilo': 'xv' };
 export const emblemaDe = id => EMBLEMA[id] || null;
 // Cómo juega cada comando, para las pestañas
 const TIPO = { '3352828814': ['sigilo'], '3348897103': ['disparo', 'aguante'], '2272196183': ['combate', 'disparo'], '3272457903': ['combate'], '3466172522': ['aguante'], '3348911404': ['combate', 'sigilo'], '3464059773': ['combate'],
@@ -85,7 +86,7 @@ const DIBUJO = {      // siluetas propias, 24 × 24
   aguante: 'M12 1l9 3v7.500c0 5.500-3.600 9.500-9 11.500-5.400-2-9-6-9-11.500V4zM10.700 6v4H7v2.600h3.700V18h2.600v-5.400H17V10h-3.700V6z',
 };
 // El emblema de cada comando: el oficial (battlekit) o, si no tiene, uno propio con el mismo trazo. Si el oficial no carga, el de pixel art
-const LOGO_PROPIO = { '3272457903': logoSL, '2591533422': logoCG, '3604255424': logoEL, 'legion.condenados': logoLC, 'pena.noblez': logoNZ };
+const LOGO_PROPIO = { '3272457903': logoSL, '2591533422': logoCG, '3604255424': logoEL, 'legion.condenados': logoLC, 'pena.noblez': logoNZ, 'xv26.sigilo': logoXV };
 export const logoEquipo = id => logoDe(id) || LOGO_PROPIO[id] || null;
 const logo = id => { const u = logoEquipo(id), e = emblemaDe(id); return u ? `<img alt="" src="${u}"${e ? ` onerror="this.parentNode.classList.add('emb-${e}');this.remove()"` : ' onerror="this.remove()"'}>` : ''; };
 

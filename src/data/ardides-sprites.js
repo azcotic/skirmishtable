@@ -48,7 +48,7 @@ export const HOJAS = {
   "filas": 7
  },
  "av": {
-  "url": "./iconos/av.webp?v=462f324a82",
+  "url": "./iconos/av.webp?v=86a4d4bbfa",
   "filas": 6
  },
  "md": {
@@ -67,8 +67,12 @@ export const HOJAS = {
   "url": "./iconos/nz.webp?v=a8589644e8",
   "filas": 8
  },
+ "xv": {
+  "url": "./iconos/xv.webp?v=7f87fca8d5",
+  "filas": 6
+ },
  "armas": {
-  "url": "./iconos/armas.webp?v=67bcbb7731",
+  "url": "./iconos/armas.webp?v=ddb31f03d8",
   "filas": 5
  }
 };
@@ -87,7 +91,8 @@ export const FONDOS = {
  "mx": "./iconos/fondo-mx.webp?v=4a9ac0c56f",
  "av": "./iconos/fondo-av.webp?v=bcb5129d73",
  "lc": "./iconos/fondo-lc.webp?v=fcece471fb",
- "nz": "./iconos/fondo-nz.webp?v=28ed597801"
+ "nz": "./iconos/fondo-nz.webp?v=28ed597801",
+ "xv": "./iconos/fondo-xv.webp?v=92965ef0ba"
 };
 export const SPRITES = {
  "am": {
@@ -542,20 +547,19 @@ export const SPRITES = {
   "asaltoAntorcha": 16,
   "cascoComunion": 17,
   "Entrar en comunión": 17,
-  "w/Topetazo": 18,
-  "w/Bláster de neutrones": 19,
-  "w/Rifle acelerador de neutrones": 20,
-  "w/Aguijón de neutrones": 21,
-  "w/Granada de neutrones": 22,
-  "w/Lanzagranadas de neutrones": 23,
-  "w/Garras": 24,
-  "Dron evasivo": 25,
-  "Ingenio espectral": 26,
-  "Camuflado": 27,
-  "Fragmento de neutrones": 28,
-  "Lluvia de neutrones": 29,
-  "Instintos de combatiente": 30,
-  "Bombardeo de neutrones": 31
+  "w/Bláster de neutrones": 18,
+  "w/Rifle acelerador de neutrones": 19,
+  "w/Aguijón de neutrones": 20,
+  "w/Granada de neutrones": 21,
+  "w/Lanzagranadas de neutrones": 22,
+  "w/Garras": 23,
+  "Dron evasivo": 24,
+  "Ingenio espectral": 25,
+  "Camuflado": 26,
+  "Fragmento de neutrones": 27,
+  "Lluvia de neutrones": 28,
+  "Instintos de combatiente": 29,
+  "Bombardeo de neutrones": 30
  },
  "md": {
   "Filo en la oscuridad": 0,
@@ -730,6 +734,45 @@ export const SPRITES = {
   "w/Bolsa de bombas": 42,
   "w/Cuchillo": 43
  },
+ "xv": {
+  "Cazadores pacientes": 0,
+  "Vínculos de unidad": 1,
+  "Preparar emboscada": 2,
+  "Contramedidas de oleada holográfica": 3,
+  "Retropropulsores vectorizados": 4,
+  "Camuflaje fantasmal": 5,
+  "Propulsores al máximo": 6,
+  "kauyonXV": 7,
+  "Kauyon": 7,
+  "camposSigiloXV": 8,
+  "Campos de sigilo": 8,
+  "multiapuntadoresXV": 9,
+  "Multiapuntadores XV26": 9,
+  "interferidoresXV": 10,
+  "Interferidores de redes": 10,
+  "filtrosXV": 11,
+  "Filtros solnegro avanzados": 11,
+  "Controlador de Dron XV26": 12,
+  "Marcador telemétrico": 13,
+  "Marcador telemétrico concentrado": 14,
+  "Baliza": 15,
+  "Lanzador de electrobengalas": 16,
+  "Pack de sensores multiespectro": 17,
+  "Interferir sistemas": 18,
+  "Lanzador de granada de fotones": 19,
+  "Protocolos de encubrimiento": 20,
+  "Dron": 21,
+  "w/Bláster fundidor": 22,
+  "w/Cañón rotativo": 23,
+  "w/Pistola de inducción": 24,
+  "w/Bomba PEM": 25,
+  "w/Carabina de inducción doble": 26,
+  "Protocolos de salvamento": 27,
+  "selectoresXV": 28,
+  "Selectores de objetivo integrados": 28,
+  "Por el Bien Supremo": 29,
+  "Granadero": 30
+ },
  "armas": {
   "w/Pistola bólter": 0,
   "w/Bólter": 1,
@@ -757,8 +800,9 @@ export const SPRITES = {
   "w/Puños": 22,
   "w/Maza de energía": 23,
   "w/Garras relámpago": 24,
-  "w/Piztola": 25,
-  "w/Garra d'energía": 26,
-  "w/Puñoz": 27
+  "w/Topetazo": 25,
+  "w/Piztola": 26,
+  "w/Garra d'energía": 27,
+  "w/Puñoz": 28
  }
 };

@@ -20,6 +20,7 @@ export const FACCION_INSIGNIA = {
   "3352896702": "Nightfiend",                // Mandrágoras
   "3499872484": "Ravener Prime",             // Mántifex
   "legion.condenados": "Sargento de la Legión",   // Legión de los Condenados
+  "xv26.sigilo": "Shas'vre XV26",            // Exoarmaduras XV26 Sigilo
   "pena.noblez": "Jefe Kazike (Akribillador pezado ezpezial)",   // Peña de Noblez
 };
 /**

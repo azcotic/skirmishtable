@@ -42,11 +42,11 @@ const FACCIONES = {
   av: ['#6b3a08', '#c07a18', '#17a3a0', .3, 'panal'],     // Aguijones Alados Véspid: ocre y azul verdoso
   lc: ['#120c0a', '#3a1408', '#ff7a1a', .3],   // Legión de los Condenados: negro carbón y llama
   nz: ['#3a2408', '#8a5a10', '#5c9a26', .36],   // Peña de Noblez: ocre de óxido y verde orko
+  xv: ['#101c28', '#24506a', '#f0a81c', .22, 'panal'],    // Exoarmaduras XV26 Sigilo: azul noche y ámbar
 };
 // colores reservados para los demás comandos de esas facciones (al añadir uno, pasar su línea a FACCIONES)
 const RESERVADOS = {
   rt: ['#5c4a2a', '#a88a4c', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
-  xv: ['#142a3a', '#2c5c74', '#e8eef0', .3, 'panal'],     // Exoarmaduras XV26 Sigilo: azul noche y blanco
   ba: ['#24381a', '#54762a', '#e0a020', .3, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
   fs: ['#231a3c', '#54408c', '#f0a030', .3, 'quitina'],   // Filosierpe: índigo y naranja
   hp: ['#1e2c22', '#45604a', '#c04a78', .3, 'quitina'],   // Hermanos de Progenie: verde militar y rosa
@@ -107,6 +107,10 @@ const HOJAS = {
   'noblez-2': ['nz:armaduraPezada', 'nz:Loz fuertez mandan', 'nz:Kanijo furriel', "nz:¡Bazta d'azer el kateto!", 'nz:Amenaza verde', 'nz:Perzonalizá', 'nz:Akorazado', 'nz:kortar|Kortar', 'nz:Tránkaloz'],
   'noblez-3': ['nz:Manoz de garraz', 'nz:Tiparrako duro', 'nz:machakar|Machakar', 'nz:Bombaz palo', null, 'nz:Furtivo', 'nz:Luchador taimado', 'nz:¡Eh, ezo ez mío!', 'nz:¡Déjame probar ezo!'],
   'mixta-3': [null, null, 'lc:La ira del Emperador', 'nz:¡Boom!', 'lc:Rifle de fusión y rifle de plasma', 'nz:¡Waaagh!', 'nz:¡Dakka! ¡Dakka! ¡Dakka!|Salva|Rociar', 'nz:Quemar', 'nz:Estrujar'],
+  'xv-1': ['xv:Cazadores pacientes', 'xv:Vínculos de unidad', 'xv:Preparar emboscada', 'xv:Contramedidas de oleada holográfica', 'xv:Retropropulsores vectorizados', 'xv:Camuflaje fantasmal', 'xv:Propulsores al máximo', null, 'xv:kauyonXV|Kauyon'],
+  'xv-2': ['xv:camposSigiloXV|Campos de sigilo', 'xv:multiapuntadoresXV|Multiapuntadores XV26', 'xv:interferidoresXV|Interferidores de redes', 'xv:filtrosXV|Filtros solnegro avanzados', 'xv:Controlador de Dron XV26', 'xv:Marcador telemétrico', 'xv:Marcador telemétrico concentrado', 'xv:Baliza', 'xv:Lanzador de electrobengalas'],
+  'xv-3': ['xv:Pack de sensores multiespectro', 'xv:Interferir sistemas', 'xv:Lanzador de granada de fotones', 'xv:Protocolos de encubrimiento', null, null, null, null, 'xv:Dron'],
+  'xv-4': ['xv:w/Bláster fundidor', 'xv:w/Cañón rotativo', 'xv:w/Pistola de inducción', 'xv:w/Bomba PEM', 'xv:w/Carabina de inducción doble', 'xv:Protocolos de salvamento', 'xv:selectoresXV|Selectores de objetivo integrados', 'xv:Por el Bien Supremo', 'xv:Granadero'],
   // las armas («w/Nombre», sin el modo que va entre paréntesis): src/ui/armas.js. «armas:», las que llevan varios comandos
   'armas-1': ['armas:w/Pistola bólter', 'armas:w/Bólter|w/Rifle bólter', 'armas:w/Rifle bólter automático', 'armas:w/Pistola de plasma', 'armas:w/Rifle de plasma', 'armas:w/Rifle de fusión', 'armas:w/Lanzallamas', 'armas:w/Lanzallamas pesado', 'armas:w/Bólter pesado'],
   'armas-2': ['armas:w/Pistola bólter pesada', 'armas:w/Pistola lanzallamas', 'armas:w/Lanzamisiles', 'armas:w/Rifle bólter silencio', 'armas:w/Rifle bólter de francotirador', 'armas:w/Lanzagranadas auxiliar', 'armas:w/Pistola bólter con mirilla', 'armas:w/Pistola automática', 'armas:w/Carabina bólter instigador'],
@@ -116,7 +120,7 @@ const HOJAS = {
   'armas-6': ['ad:w/Bastón de psicofuerza', 'ad:w/Khopesh prosperiano', 'ad:w/Gran hacha', 'ad:w/Espadón', 'ad:w/Armas de Tzaangor|w/Arma y escudo de Tzaangor', 'lc:w/Filo llameante', 'lc:w/Armas espectrales', 'cg:w/Bólter de tormenta', 'cg:w/Incinerador'],
   'armas-7': ['cg:w/Psilenciador', 'cg:w/Psicañón', 'cg:w/Martillo daemon némesis', 'cg:w/Alfanjes némesis', 'cg:w/Espada de fuerza némesis', 'cg:w/Bastón de custodia némesis', 'fg:w/Cuchilla', 'fg:w/Pistola corrompida', 'ad:w/Daga'],
   'armas-8': ['fg:w/Maza bestial', 'fg:w/Espada sierra corrompida', 'fg:w/Cuchillas triples', 'fg:w/Puño biónico', 'fg:w/Cortacráneos', 'fg:w/Látigo de púas', 'fg:w/Garras letales', 'fg:w/Maldición tecnológica', 'fg:w/Báculo de la grey'],
-  'armas-9': ['fg:w/Aplastacuerpos', 'mp:w/Espada de plaga', 'mp:w/Mayal de corrupción', 'mp:w/Regurgitador de plaga', 'mp:w/Cuchillo de plaga', 'mp:w/Entropía', 'mp:w/Viento de plaga', 'mp:w/Báculo corrompido', 'av:w/Topetazo'],
+  'armas-9': ['fg:w/Aplastacuerpos', 'mp:w/Espada de plaga', 'mp:w/Mayal de corrupción', 'mp:w/Regurgitador de plaga', 'mp:w/Cuchillo de plaga', 'mp:w/Entropía', 'mp:w/Viento de plaga', 'mp:w/Báculo corrompido', 'armas:w/Topetazo'],
   'armas-10': ['cc:w/Tembloarcha', 'cc:w/Aislador transdimensional', 'cc:w/Segador gauss doble', 'cc:w/Garras', 'cc:w/Chispazo', 'cc:w/Garras y chispazo', 'cc:w/Rayo atomizador', 'cc:w/Garras y cola', 'cc:w/Escalpelo gauss'],
   'armas-11': ['cc:w/Lanzapartículas tesla', 'av:w/Bláster de neutrones', 'av:w/Rifle acelerador de neutrones', 'av:w/Aguijón de neutrones', 'av:w/Granada de neutrones', 'av:w/Lanzagranadas de neutrones', 'av:w/Garras', 'md:w/Rayo impío', 'md:w/Marchitador'],
   'armas-12': ['md:w/Descarga impía', 'md:w/Filo trémulo', 'md:w/Filo impío', 'md:w/Grito horripilante', 'md:w/Dardo de hueso', 'mx:w/Hoja de cola', 'mx:w/Pinza de cola', 'mx:w/Glándulas tóxicas', 'mx:w/Proyectil venenoso'],
