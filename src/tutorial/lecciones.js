@@ -41,7 +41,7 @@ const GOLPE = '.pelea.tu-turno .pl-b[data-b="golpe"]', BLOQUEO = '.pelea.tu-turn
 const golpea = vida => ({ foco: { sel: GOLPE }, luz: DUELO, hecho: c => c.vidaDuelo('ene') <= vida });
 // con varios blancos salen varias escenas seguidas: se espera a ver cada una
 const cierraOtro = { foco: { sel: SIGUE }, luz: [{ sel: '#escenacombate' }], hecho: c => c.vioEscena && !c.hay('body.en-combate'), pausa: 300 };
-const USAR = '#inicio .ar-usar', LISTO = '#pantardidesok', enMesa = c => !c.hay('#inicio:not([hidden])'), COLOCAR = '#acciones [data-esp="col:si"]', EXCAVAR = '#acciones [data-extra="excavar"]', ARDID = 'dialog#tirada[open] .tar-si', REPITE = 'dialog#tirada[open] .topc', OPCION = id => `dialog#tirada[open] [data-v='"${id}"']`;
+const USAR = '#inicio .ar-usar', LISTO = '#pantardidesok', enMesa = c => !c.hay('#inicio:not([hidden])'), COLOCAR = '#acciones [data-esp="col:si"]', EXCAVAR = '#acciones [data-extra="excavar"]', ARDID = 'dialog#tirada[open] .tar[data-id] .tar-si', REPITE = 'dialog#tirada[open] .trep + .tar .tar-si', OPCION = id => `dialog#tirada[open] [data-v='"${id}"']`;
 const HABIL = '#acciones [data-habilidades]', HUSAR = '#hbusar', habil = id => `#habpanel [data-k="u:${id}"]`;
 // abrir Habilidades, elegir una y usarla
 const usaHabilidad = (id, luz, hecho) => [
@@ -127,8 +127,8 @@ export const LECCIONES = [
       { foco: { sel: '#pantardidesok' }, luz: [{ sel: '#inicio .ar-det' }], hecho: c => !c.hay('#inicio:not([hidden])') },
       { foco: { op: 'A1' }, luz: [{ op: 'B1' }], hecho: elegido('A1') },
       { foco: { op: 'B1' }, luz: [{ op: 'A1' }], hecho: c => !!c.blanco },
-      { foco: { sel: COMBATIR }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: c => c.hay('dialog#tirada[open] .topc') },
-      { foco: { sel: 'dialog#tirada[open] .topc' }, luz: [{ sel: 'dialog#tirada[open]' }], hecho: c => c.hay('.pelea') },
+      { foco: { sel: COMBATIR }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: c => c.hay(REPITE) },
+      { foco: { sel: REPITE }, luz: [{ sel: 'dialog#tirada[open]' }], hecho: c => c.hay('.pelea') },
       golpea(5), remata, cierraDuelo,
     ] },
   { id: 'choque', bloque: 1, mapa: 'v1', vista: VISTA, sel: 'A1', pm: [1, 0],
@@ -140,8 +140,8 @@ export const LECCIONES = [
       { foco: { punto: [X, 11.9] }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: ruta },
       { foco: { sel: SI }, luz: [{ op: 'A1' }, { op: 'B1' }, { punto: [X, 11.9] }], hecho: uso('A1', 'charge'), pausa: 1300 },
       { foco: { op: 'B1' }, luz: [{ op: 'A1' }], hecho: c => !!c.blanco },
-      { foco: { sel: COMBATIR }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: c => c.hay('dialog#tirada[open] .tar-si') },
-      { foco: { sel: 'dialog#tirada[open] .tar-si' }, luz: [{ sel: 'dialog#tirada[open]' }], hecho: c => c.hay('.pelea') },
+      { foco: { sel: COMBATIR }, luz: [{ op: 'A1' }, { op: 'B1' }], hecho: c => c.hay(ARDID) },
+      { foco: { sel: ARDID }, luz: [{ sel: 'dialog#tirada[open]' }], hecho: c => c.hay('.pelea') },
       golpea(4), remata, cierraDuelo,
     ] },
   { id: 'fuego', bloque: 2, mapa: 'v1', vista: VISTA,
@@ -183,8 +183,8 @@ export const LECCIONES = [
     agentes: [{ id: 'A1', tipo: 'combatienteIntercesor', x: X, y: 4.5 }, { id: 'B1', tipo: 'zueltadakka', x: X, y: 13.4 }],
     pasos: [
       { foco: { op: 'A1' }, luz: [{ op: 'B1' }], hecho: elegido('A1') },
-      { rival: ['B1', 'A1'], foco: { sel: 'dialog#tirada[open] .tdados button.tdado[data-v="1"]' }, luz: [{ sel: 'dialog#tirada[open]' }], hecho: c => c.hay('dialog#tirada[open] .tar-si') },
-      { foco: { sel: 'dialog#tirada[open] .tar-si' }, luz: [{ sel: 'dialog#tirada[open]' }], hecho: conEscena, pausa: 1200 },
+      { rival: ['B1', 'A1'], foco: { sel: 'dialog#tirada[open] .tdados button.tdado[data-v="1"]' }, luz: [{ sel: 'dialog#tirada[open]' }], hecho: c => c.hay(ARDID) },
+      { foco: { sel: ARDID }, luz: [{ sel: 'dialog#tirada[open]' }], hecho: conEscena, pausa: 1200 },
       cierraTiro,
     ] },
 
