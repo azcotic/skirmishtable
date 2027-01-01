@@ -33,8 +33,8 @@ export const ARMAS_TERROR = { caza: ['td.fauces', 'td.cola'], acecho: ['td.espol
 //   (furia: con 1 PA más y puede Combatir dos veces)
 // llegan: las zonas por donde entran los termagantes, si no son todas
 // aparte: cartas que empiezan en otro mazo (Búsqueda o Emboscada) · caprichoso: el Red Terror se retira cuando hace caer a uno de los tuyos
-// En la app salen como episodios seguidos (la 7 cierra la historia); n es el número de la misión oficial.
-export const MISIONES_PVE = [3, 4, 5, 7].map((n, i) => ({ n, episodio: i + 1 }));
+// En la app salen como episodios seguidos (de la 7 se pasa a la 8, se gane o se pierda); n es el número de la misión oficial.
+export const MISIONES_PVE = [3, 4, 5, 7, 8].map((n, i) => ({ n, episodio: i + 1 }));
 export const siguienteMision = n => (MISIONES_PVE[MISIONES_PVE.findIndex(m => m.n === n) + 1] || {}).n || null;
 export const misionAnterior = n => (MISIONES_PVE[MISIONES_PVE.findIndex(m => m.n === n) - 1] || {}).n || null;
 export const MISION = {
@@ -46,7 +46,11 @@ export const MISION = {
     { de: 1, a: 4, hace: 'termagante' }, { de: 5, a: 6, hace: 'dos' }, { de: 7, a: 13, hace: 'terror' }] },
   7: { mapa: 'devlan7', aparte: [], llegan: [1, 2, 3], cartas: [
     { de: 1, a: 2, hace: 'termagante' }, { de: 3, a: 4, hace: 'dos' }, { de: 5, a: 6, hace: 'llega' }, { de: 7, a: 12, hace: 'terror' }, { de: 13, a: 13, hace: 'terror', furia: true }] },
+  8: { mapa: 'devlan8', aparte: [], cartas: [
+    { de: 1, a: 4, hace: 'termagante' }, { de: 5, a: 6, hace: 'dos' }, { de: 7, a: 13, hace: 'terror' }] },
 };
+// Misión 8: el daño de bombardeo que hace falta, el de un solo golpe que deja al Red Terror más torpe y a cuánto se coloca la baliza
+export const DANO_BOMBAS = 35, GOLPE_FUERTE = 8, ALCANCE_BALIZA = 3;
 // Misión 7: el foso donde se esconde (zona de los ANJ), lo que pierde para siempre con cada ficha (1D6 más esto) y las cartas que nunca se quitan
 export const FOSO = 4, PIERDE_MAS = 4, CARTAS_FIJAS = [1, 13];
 export const cartaDe = (mision, c) => MISION[mision].cartas.find(k => c >= k.de && c <= k.a);

@@ -1833,6 +1833,7 @@ function terminarActivacion(op) {
   if (activacion && encadenarRA(op)) ultimoBando = 1 - op.team;      // Activación en grupo (Shas'la de los Rastreadores)
   delete op.susurro; state.atraviesa = null;   // Mandrágoras
   cancelMode(); renderAll();
+  for (const f of accionesHooks.finActivacion) f(op);
   const p = pistaDeTurno();          // activaciones alternas: a quién le toca ahora
   if (p) hint(p);
   if (caeFuria) control.alComprobarFin();

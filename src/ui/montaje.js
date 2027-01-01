@@ -1,5 +1,5 @@
 /**
- * Entrar a la mesa sin congelar la pantalla. Tres tiempos, con un telón («Montando la mesa…») que tapa todo y se mueve de verdad:
+ * Entrar a la mesa sin congelar la pantalla. Tres tiempos, con la pantalla de carga (carga.js) tapando todo, que se mueve de verdad:
  *  1. el mundo del mapa (cuadrícula, huecos, pisos y rutas) se calcula en un worker; mientras, la pantalla responde y se puede cancelar.
  *     Hasta aquí no cambió nada: la partida que hubiera, o la pantalla de la que venías, siguen intactas debajo;
  *  2. el estado cambia de una sola vez (`armar`, síncrono, con el mundo ya hecho): nunca hay una partida a medias;
@@ -11,6 +11,7 @@ import { puertasUsuario } from '../data/puertas-usuario.js';
 import { MAPS } from '../engine/world.js';
 import { RULES } from '../rules/index.js';
 import { T } from '../i18n/es.js';
+import { abrirCarga, botonCarga, cerrarCarga, terminarCarga } from './carga.js';
 import { pausarPintado, reanudarPintado, siguientePintado } from './board.js';
 
 // ms: lo que se espera al worker, lo que se queda abierto sin trabajo y lo que se dibuja seguido antes de ceder el hilo
@@ -69,35 +70,15 @@ function mundoDe(mapa) {
 }
 
 /* ---------- el telón ---------- */
-let telon = null, turno = 0, alCancelar = null;
-export const montando = () => !!telon;
+let puesto = false, turno = 0, alCancelar = null;
+export const montando = () => puesto;
 const M = () => T.montaje;
-// con el telón puesto el teclado no llega a la mesa ni a la pantalla de debajo
-const teclas = ev => { if (telon && !telon.contains(ev.target)) { ev.stopImmediatePropagation(); if (ev.cancelable) ev.preventDefault(); } };
-function abrirTelon() {
-  if (!telon) {
-    telon = document.createElement('div');
-    telon.id = 'montando'; telon.className = 'montando'; telon.tabIndex = -1;
-    telon.setAttribute('role', 'dialog'); telon.setAttribute('aria-modal', 'true'); telon.setAttribute('aria-label', M().titulo);
-    telon.innerHTML = `<div class="mo-caja"><span class="mo-emblema" aria-hidden="true"></span><p role="status">${M().titulo}</p>` +
-      `<div class="mo-barra" aria-hidden="true"><i></i></div><button type="button" class="mo-no">${M().cancelar}</button></div>`;
-    telon.querySelector('.mo-no').onclick = cancelarMontaje;
-    addEventListener('keydown', teclas, true);
-    document.body.appendChild(telon);
-    telon.focus({ preventScroll: true });
-  }
-  telon.classList.remove('cierra');
-}
-function cerrarTelon() {
-  if (!telon) return;
-  removeEventListener('keydown', teclas, true);
-  telon.remove(); telon = null;
-}
+function cerrarTelon() { puesto = false; cerrarCarga(); }
 // Deja el montaje en curso (el botón, o quien abre el menú principal). Mientras se calcula el mundo no pasó nada y se vuelve a donde se
 // estaba; si la partida ya empezó, termina de dibujarse debajo pero no da ningún paso más.
 export function cancelarMontaje() {
-  const f = alCancelar;
-  alCancelar = null; turno++; cerrarTelon();
+  const f = alCancelar, habia = puesto;
+  alCancelar = null; turno++; if (habia) cerrarTelon();
   if (f) f();
 }
 // Un cuadro para que el telón se mueva y entren los toques (con la página oculta no hay cuadros: se sigue igual)
@@ -111,13 +92,12 @@ const ceder = () => new Promise(ok => {
 // ya dibujada (medir, encuadrar). -> true si se montó; false si se canceló o empezó otro montaje.
 export async function montarMesa(clave, armar, { luego = null, cancelado = () => {} } = {}) {
   const mio = ++turno;
-  abrirTelon();
+  puesto = true; abrirCarga({ titulo: M().titulo, boton: { texto: M().cancelar, alTocar: cancelarMontaje } });
   alCancelar = cancelado;
-  telon.querySelector('.mo-no').hidden = false;
   await ceder();
   const hecho = mio === turno ? await mundoDe(MAPS[clave]) : null;
   if (mio !== turno) return false;
-  telon.querySelector('.mo-no').hidden = true;
+  botonCarga(false);
   await ceder();
   if (mio !== turno) return false;
   alCancelar = null;
@@ -135,6 +115,8 @@ export async function montarMesa(clave, armar, { luego = null, cancelado = () =>
     if (mio !== turno) return false;
     if (luego) { await ceder(); if (mio !== turno) return false; luego(); }
     await ceder();
+    if (mio !== turno) return false;
+    await terminarCarga();
     return mio === turno;
   } finally { if (mio === turno) cerrarTelon(); }
 }

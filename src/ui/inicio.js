@@ -88,17 +88,18 @@ import { pantallaFin } from './pantalla-fin.js';
 import { sprite } from './sprites.js';
 import { pausarRetratos2D, prepararMesaDeFondo, setPick } from '../view3d/units.js';
 import { precargar, precargarMapa } from '../view3d/models.js';
-import { modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
+import { conexionLenta, modeloDeAgente, urlsDeModelo } from '../view3d/retratos.js';
 import { bandoEnTurno, enActivacion, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
 import { nombreMapa, orientacionDe, pantallaModoMapa, prefRecordada, prefValida, recordarMapa, recordarPref, sortearMapa, textoPref } from './modomapa.js';
 import { abrirEstandarte, cargarRetrato, facciones, figurasGuardadas, filtrar, pantallaFaccion, precargarVecinas, verTodos } from './facciones.js';
-import { accionFormacion, alTerminarRetratos, atrasFormacion, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
+import { accionFormacion, alTerminarRetratos, atrasFormacion, cargaCuerpos, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
 import * as FM from '../game/formacion.js';
 import { guardarEquipo } from '../game/equiposGuardados.js';
 import { precargarFigura, precargarMenu, reposo } from './precarga.js';
+import { abrirCarga, avanceCarga, cargando, cerrarCarga, prepararCarga, terminarCarga } from './carga.js';
 import { adelantarMundo, cancelarMontaje, montando, montarMesa } from './montaje.js';
 import { RAPIDA, guardarUltima, leerUltima, pantallaPortada } from './portada.js';
 import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './aprender.js';
@@ -294,7 +295,8 @@ function accionNuevo(btn) {
           return ir("despliegue");
         }
         if (!borrador[s] || borrador[s].comando !== id) { borrador[s] = FM.borradorInicial(id); uiForm[s] = nuevoEstadoUI(); avisoUI[s] = { guardar: false, nombre: "", error: "" }; }
-        return ir("tformacion" + s);
+        ir("tformacion" + s);
+        return esperarMiniaturas(s);
       }
       return;
     }
@@ -685,6 +687,18 @@ function atras() {
   if (flujo && /^tformacion/.test(paso) && atrasFormacion(uiForm[+paso.slice(-1)])) return render();   // de Equipo o Reglas a la formación
   if (flujo && /^tfaccion/.test(paso) && tfac[+paso.slice(-1)].reglas) { tfac[+paso.slice(-1)].reglas = null; return render(); }
   if (pila.length) { paso = pila.pop(); render(); }
+}
+// Al elegir un comando: la pantalla de carga mientras llegan sus miniaturas, como mucho PACIENCIA_MINIS. «Entrar ya» la quita antes; lo que
+// falte sigue llegando a la formación, como siempre. Si ya estaban en el navegador no aparece
+const PACIENCIA_MINIS = 12000;
+async function esperarMiniaturas(s) {
+  const c = comandoPorId(eleccion.comando[s]), falta = () => cargaCuerpos(borrador[s]), espera = ms => new Promise(ok => setTimeout(ok, ms));
+  if (!c || conexionLenta()) return;
+  await espera(150);      // las guardadas llegan enseguida
+  if (!falta().pendientes || !flujo || paso !== "tformacion" + s) return;
+  abrirCarga({ titulo: T.carga.minis(falta().listas, falta().total), boton: { texto: T.carga.entrar, alTocar: cerrarCarga } });
+  for (let t = performance.now(), f; cargando() && (f = falta()).pendientes && performance.now() - t < PACIENCIA_MINIS;) { avanceCarga(f.listas / f.total, T.carga.minis(f.listas, f.total)); await espera(120); }
+  if (cargando()) await terminarCarga();
 }
 // En la formación, cuando ya llegaron las miniaturas, empieza a bajar de fondo lo de la partida (mapa y modelos)
 alTerminarRetratos(() => { if (flujo && /^tformacion/.test(paso)) precargarPartida(); });
@@ -1150,6 +1164,7 @@ let sorteoRapida = null;
 async function adelantarRapida() {
   sorteoRapida = null;
   await reposo();
+  prepararCarga();
   if (paso !== "tportada" || pantalla().hidden || montando()) return;
   const pref = prefRecordada();
   sorteoRapida = { mapa: sortearMapa(pref, false), pref: JSON.stringify(pref) }; adelantarMundo(MAPS[sorteoRapida.mapa]);

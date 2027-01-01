@@ -18,7 +18,7 @@ import { decisionAbierta, elegirOpcion } from './tirada.js';
 import { cancelMode, endActivation, pasarTurno, snapshot, tray } from './panels.js';
 
 const inicioAbierto = () => { const e = document.getElementById('inicio'); return !!e && !e.hidden; };
-const quieto = () => !control.jugando && !decisionAbierta() && !inicioAbierto() && !document.body.classList.contains('en-pelea');
+const quieto = () => !control.jugando && !(tray.pve && (tray.pve.impacto || (tray.pve.baliza && !tray.pve.baliza.faltan))) && !decisionAbierta() && !inicioAbierto() && !document.body.classList.contains('en-pelea');
 const toca = () => !(tray.pve && tray.pve.fin) && todosUsados() && alternasObligatorias() && !online() && (!state.leccion || state.leccionLibre) && !control.finMostrado();
 
 let vigilando = false;

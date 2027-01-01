@@ -79,6 +79,11 @@ export function pedirCuerpos(b, { forzar = false } = {}) {
   }
   if (!pendientes && alTerminar) alTerminar();
 }
+// Cuántas de las miniaturas de la formación ya están y cuántas vienen de camino
+export function cargaCuerpos(b) {
+  const l = b.agentes.map((k, i) => cuerpos.get(claveHueco(b, i))), pendientes = l.filter(v => v === 'cargando').length;
+  return { total: l.length, pendientes, listas: l.length - pendientes };
+}
 // La figura de muestra de los agentes sin retrato enlazado (pantalla Añadir)
 function pedirMuestras(c) {
   for (const k of Object.keys(c.agentes)) {

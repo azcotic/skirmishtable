@@ -23,7 +23,7 @@ const estado = () => p.evaluate(() => {
     tapa: !a.hidden && c.bottom > r.top + 4 && c.top < r.bottom - 4 && c.right > r.left && c.left < r.right, fuera: !a.hidden && (r.left < -14 || r.top < -14 || r.right > innerWidth + 14 || r.bottom > innerHeight + 14) };
 });
 for (const id of ids.filter(i => (!solo && i !== 'batalla') || i === solo)) {
-  await p.locator(`[data-a="leccion:${id}"]`).tap();
+  await p.locator(`[data-a="leccion:${id}"]`).tap(); await p.waitForFunction(() => !document.getElementById('montando') && document.querySelector('#tutorial'), null, { timeout: 60000 }).catch(() => {});
   let otra = false, antes = -1, desde = Date.now();
   for (;;) {
     await p.waitForTimeout(150);

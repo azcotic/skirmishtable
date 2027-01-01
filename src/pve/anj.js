@@ -10,6 +10,7 @@
  *   misión 5: revisadas [zonas], falta (el Red Terror aún no ha salido). op.zona: la zona de la que un termagante no se mueve
  *   misión 7: falta, restan (las heridas que le quedan como máximo), quitadas [cartas fuera para siempre], porQuitar [[cartas entre las que eliges]],
  *   perdio (lo último que perdió, hasta que se enseña). op.muere: se quedó sin heridas y cae de verdad
+ *   misión 8: baliza {x, y, faltan (activaciones), dado} | null, golpes (daño de bombardeo que lleva el Red Terror), impacto {x, y, r} | null (mientras cae)
  * En el Red Terror: op.acecho (comportamiento) y op.regenera (fichas de Regeneración).
  */
 import { BH, BW, KINDS, MAP, OBJECTIVES, OPS, addOp } from '../engine/world.js';
@@ -22,7 +23,7 @@ import { reglasOp } from '../engine/dice.js';
 import { noCae } from '../engine/efectos.js';
 import { distanciaAZona } from '../engine/deploy.js';
 import { controlDe, enRangoDe } from '../engine/objetivos.js';
-import { ARMAS_TERROR, DIFICULTADES, MAX_TERMAGANTES, FOSO, MISION, cartaDe } from './datos.js';
+import { ARMAS_TERROR, DIFICULTADES, DANO_BOMBAS, MAX_TERMAGANTES, FOSO, MISION, cartaDe } from './datos.js';
 
 export const esTerror = op => !!op && op.kind === 'td.terror';
 export const esTermagante = op => !!op && op.kind === 'td.termagante';
@@ -248,6 +249,12 @@ export const encerrado = (op, pve) => !!op.zona && !!pve.revisadas && !pve.revis
 // ¿Alguno de los tuyos ha llegado a 2″ del foso?
 export const fosoALaVista = () => tuyos().some(o => distanciaAZona(o.x, o.y, MAP.zonas.anj[FOSO - 1]) - opR(o) <= 2 + 1e-9);
 
+/* ---------- misión 8: el bombardeo ---------- */
+// ¿Está entero bajo un piso alto? Ahí no le llega
+export const aCubiertoDeBombas = op => LEVELS.some(L => (op.z || 0) < L.z - 0.1 && onLayer(L.l, () => clearAt(op.x, op.y)) >= opR(op) - 0.02);
+// Los agentes de la mesa a `r` pulgadas o menos en horizontal (da igual la altura)
+export const bajoBombas = (x, y, r) => OPS.filter(o => enMesa(o) && dist(o.x, o.y, x, y) - opR(o) <= r + 1e-9 && !aCubiertoDeBombas(o));
+
 /* ---------- la misión ---------- */
 export const hacenFalta = pve => Math.ceil(pve.total / 3);
 // null mientras quede alguien; al salir o caer el último: 'gana' o 'pierde'
@@ -256,6 +263,7 @@ export function resultado(pve) {
   const t = terror();
   if (pve.mision === 5 && pve.fichas >= FICHAS_FIN && t && t.bajoTierra) return 'gana';
   if (pve.mision === 7 && pve.restan <= 0) return 'gana';
+  if (pve.mision === 8 && pve.golpes >= DANO_BOMBAS) return pve.impacto ? null : 'gana';
   if (OPS.some(o => o.team === 0 && (o.alive || o.deployed === false))) return null;
   return pve.mision === 3 && pve.salvos.length >= hacenFalta(pve) && pve.salvos.some(id => pve.escaneos.includes(id)) ? 'gana' : 'pierde';
 }

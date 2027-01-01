@@ -35,7 +35,7 @@ let alQuitarSeleccion = () => {}, atacaste = -1e9;
 // 🪽 volar (Vuelo inmaterial): input.js dice si el agente seleccionado puede y si ya lo eligió
 // movRevertible: el último movimiento del agente seleccionado si aún se puede revertir ({ tipos }) o null; revertir: lo revierte (panels.js)
 export const accionesHooks = { volarTitulo: () => null, volar: () => false, volando: () => false, porQue: () => null, porQueCorto: () => null, movRevertible: () => null, revertir: () => {},
-  extra: [] };   // extra: (op) => [{ id, ico, corto, title, pa?, activo?, hacer() }] botones de las reglas de un comando
+  extra: [], finActivacion: [] };   // finActivacion: (op) al completar una activación o reacción · extra: (op) => [{ id, ico, corto, title, pa?, activo?, hacer() }] botones de las reglas de un comando
 // modos que ponen sus propios botones (despliegue, reacción): { html() -> string|null, click(boton) }; el primero que devuelva html manda
 const especiales = [];
 let especial = null;
