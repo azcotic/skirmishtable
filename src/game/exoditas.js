@@ -263,7 +263,7 @@ export function carrerasHacia(op, x, y, lista = carreras(op), max = 1.6) {
   let d0 = max;
   for (const s of lista) d0 = Math.min(d0, dist(s.x, s.y, x, y));
   if (d0 >= max) return [];
-  const cerca = lista.filter(s => dist(s.x, s.y, x, y) <= d0 + 0.3).sort((a, b) => (dist(a.x, a.y, x, y) + a.coste * 0.05 + Math.abs(a.giro) * 0.08) - (dist(b.x, b.y, x, y) + b.coste * 0.05 + Math.abs(b.giro) * 0.08));
+  const cerca = lista.filter(s => dist(s.x, s.y, x, y) <= d0 + 0.3).sort((a, b) => (dist(a.x, a.y, x, y) + (a.coste - a.dist) * 0.25 + a.coste * 0.02 + Math.abs(a.giro) * 0.08) - (dist(b.x, b.y, x, y) + (b.coste - b.dist) * 0.25 + b.coste * 0.02 + Math.abs(b.giro) * 0.08));
   const out = [];
   for (const s of cerca) if (!out.some(o => Math.abs(entre(o.rumbo, s.rumbo)) < 0.1)) out.push(s);
   // desde el primero, los demás en orden de giro: cada toque de Orientar lo mueve un paso

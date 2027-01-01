@@ -2132,7 +2132,7 @@ export const T = {
     vaEnReserva: n => `${n} empieza en reserva. Coloca primero a tus dos Dracolitas.`,
     logReserva: (b, n) => `${b}: ${n === 1 ? 'un jinete queda' : `${n} jinetes quedan`} en reserva. Cada uno entra por su borde de la mesa al activarse.`,
     finReserva: 'Sigue en reserva: toca «Entrar» y elige por dónde, en tu borde de la mesa.',
-    entradaPista: n => `${n} entra por tu borde: toca por dónde. «Orientar» cambia hacia dónde mira`, entraTrabado: 'Puede disparar, terminar junto a un enemigo y reaccionar', entraOculto: 'No dispara ni termina junto a un enemigo',
+    entradaPista: n => `${n} entra por tu borde: toca por dónde. «Orientar» cambia hacia dónde mira`, entraTrabado: 'Puede disparar, terminar junto a un enemigo y reaccionar', entraOculto: 'No dispara ni termina junto a un enemigo', entraTexto: 'No hay enemigos donde entra.',
     logEntra: (n, t) => `${n} entra en la mesa con orden de ${t ? 'trabarse' : 'ocultarse'}. Cuenta como Girar.`,
     // moverse
     carreraPista: n => `${n} esprinta: toca dónde termina. Corre recto hacia donde mira y puede girar hasta 45° una vez`,
@@ -2145,7 +2145,7 @@ export const T = {
     logVel: (n, v) => `${n}: ${v}.`, logGira: n => `Girar: ${n} cambia hacia dónde mira.`, logSalto: n => `Salto: ${n} cae a 1″ de donde estaba. Cuenta como 4″ y queda con Velocidad 3−.`,
     logOtra: (n, pa) => `${n} terminó su primera activación: sigue apostado para otra, con ${pa} ${G.pa.abrev}.`,
     parada: { texto: d => `Le quedan ${d}. ¿Hace algo aquí, a mitad de la carrera?`, disparo: ['Disparar y seguir', 'Verdugo nómada: dispara con la Velocidad que traía y luego corre lo que le queda'], mision: ['Acción de misión y seguir', 'Jinetes expertos, 1 PM: recoge, deja o hace su acción de misión sin detenerse'], no: ['Terminar aquí', 'La carrera acaba y cuenta su Velocidad'],
-      disparaPista: n => `${n} puede disparar ahora. Después toca «Seguir» o «Terminar»`, siguePista: n => `${n} puede seguir la carrera, o terminarla aquí`, cual: '¿Qué hace de paso?' },
+      disparaPista: n => `${n} puede disparar ahora. Después toca «Seguir» o «Termina»`, siguePista: n => `${n} puede seguir la carrera, o terminarla aquí`, cual: '¿Qué hace de paso?' },
     chocaQuien: '¿A quién derriba?', logChoca: (n, b, d) => `Chocar y derribar: ${n} arrolla a ${b} y le hace ${d} de daño.`,
     // mejoras
     logCanto: (n, d) => `Canto letal: ${n} sigue la carrera. Le quedan ${d}.`, logEsquiva: (n, d) => `Fantasma esquivo: ${n} se recoloca ${d}, sin cambiar su Velocidad.`, esquivaTexto: 'El punto de inflexión se acaba. ¿Cómo se recoloca?', esquivaCorre: 'Hasta 3″, recto y con un giro', esquivaGira: '45° como mucho, sin moverse',
@@ -2160,8 +2160,8 @@ export const T = {
     siembraCual: '¿En qué objetivo?', logSiembra: (n, o) => `Sembrar las semillas: ${o} sigue siendo de ${n} aunque se aleje, hasta que un enemigo lo controle.`, logSemillaFin: 'Sembrar las semillas: el objetivo sembrado se pierde.',
     logEspiritu: n => `Espíritu de supervivencia: estar lesionado no empeora las armas de ${n} hasta su siguiente activación.`,
     logTalisman: n => `Talismanes del clan: ${n} descarta un fallo y cambia otro por un éxito normal.`, logJoya: (b, n) => `Joyas espirituales: ${n} cae y ${b} gana 1 PM.`,
-    boton: { entrar: ['Entrar', 'Entrar en la mesa por tu borde. Cuenta como Girar'], esprintar: ['Esprintar', 'Esprintar: recto hasta 9″ hacia delante o 3″ hacia atrás, con un giro de hasta 45°'], seguir: ['Seguir', 'Seguir la carrera con lo que le queda'], terminar: ['Terminar', 'Terminar la carrera aquí y fijar su Velocidad'],
-      girar: ['Girar', 'Girar hasta 45° sin moverse'], salto: ['Salto', 'Salto: en lugar de correr, cae a 1″ de donde está mirando hacia donde quieras'], predestinar: ['Predestinado', 'Disparo predestinado: su próximo disparo con el rifle ignora lo que ofusca, o a los tuyos que estorban'],
+    boton: { entrar: ['Entrar', 'Entrar en la mesa por tu borde. Cuenta como Girar'], esprintar: ['Esprinta', 'Esprintar: recto hasta 9″ hacia delante o 3″ hacia atrás, con un giro de hasta 45°'], seguir: ['Seguir', 'Seguir la carrera con lo que le queda'], terminar: ['Termina', 'Terminar la carrera aquí y fijar su Velocidad'],
+      girar: ['Girar', 'Girar hasta 45° sin moverse'], salto: ['Salto', 'Salto: en lugar de correr, cae a 1″ de donde está mirando hacia donde quieras'], predestinar: ['Destino', 'Disparo predestinado: su próximo disparo con el rifle ignora lo que ofusca, o a los tuyos que estorban'],
       sembrar: ['Sembrar', 'Sembrar las semillas: conserva el objetivo que controla aunque se aleje'], espiritu: ['Espíritu', 'Espíritu de supervivencia: estar lesionado no empeora sus armas hasta su siguiente activación'] },
     cuando: {
       'Espíritu de supervivencia': 'Elige a un jinete lesionado en su activación o reacción: sale como botón en la barra.', 'Salto': 'Elige a un jinete en su activación, antes de correr: sale como botón en la barra.',

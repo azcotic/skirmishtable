@@ -58,7 +58,8 @@ const colocacionCarrera = {
   detalle: () => { const s = ops[k], op = quien(); return !s || !op ? null : pone.max !== null ? N().detalle(pulg(s.dist), N().vel(E.nivelVel(op)), s.dir < 0) : N().detalle(pulg(s.dist), N().vel(E.velDe(s.dist + E.movidoEX(op), s.dir > 0)), s.dir < 0); },
   ajusta: (x, y) => { const op = quien(); return op ? elegir(E.carrerasHacia(op, x, y, listaCarreras(op).filter(s => E.carreraVale(op, s))), x, y) : [x, y]; },
   valida: (x, y) => { const op = quien(); return ops.length ? null : op && listaCarreras(op).some(s => dist(s.x, s.y, x, y) < 0.8) ? N().no.oculto : N().no.lejos; },
-  zonas: () => { const op = quien(); return op && op.alive ? marcar(listaCarreras(op).filter(s => E.carreraVale(op, s)).map(s => [s.x, s.y])) : []; },
+  zonas: () => { const op = quien(); if (op && pone.canto !== null) return listaCarreras(op).filter(s => E.carreraVale(op, s)).map(s => [s.x - 0.3, s.y - 0.3, 0.6, 0.6]);      // es una línea: más ancha, para que se vea
+    return op && op.alive ? marcar(listaCarreras(op).filter(s => E.carreraVale(op, s)).map(s => [s.x, s.y])) : []; },
   hacer: () => {
     const op = quien(), s = ops[k], p = pone;
     pone = null; state.mode = null; h.hint(T.ayuda.inicio);
@@ -175,7 +176,7 @@ async function pedirYEntrar(op, s) {
   preguntando = true;
   try {
     const junto = E.enemigosEn({ ...op, x: s.x, y: s.y, z: 0, bajoTierra: false }).length > 0, P = T.legion.pide;
-    const orden = junto ? 'engage' : await elegirOpcion({ titulo: P.orden, quien: op.name, texto: P.ordenTexto, porDefecto: 'no', opciones: [
+    const orden = junto ? 'engage' : await elegirOpcion({ titulo: P.orden, quien: op.name, texto: N().entraTexto, porDefecto: 'no', opciones: [
       { id: 'engage', etiqueta: G.trabarse.es, detalle: N().entraTrabado }, { id: 'conceal', etiqueta: G.ocultarse.es, detalle: N().entraOculto }, { id: 'no', etiqueta: T.vespid.volver }] });
     if (orden === 'no' || E.motivoEntrar(op)) return;
     h.snapshot();
@@ -203,6 +204,8 @@ ganchosEX.esquivo = async op => {
   else if (que === 'girar') await new Promise(fin => empezarGiro(op, { libre: true, fin }));
   if (antes && !op.carreraEX) op.carreraEX = antes;
 };
+// Antes de cada pintado: si otra cosa cerró lo que se estaba colocando (quitar la selección), quien espera a que termine sigue adelante
+export function soltarColocacionEX() { if (pone && state.mode !== pone.modo) { const p = pone; pone = null; ops = []; if (p.fin) p.fin(false); } }
 export function registrarColocacionesEX() {
   registrarColocacion('carreraEX', colocacionCarrera); registrarColocacion('giroEX', colocacionGiro); registrarColocacion('saltoEX', colocacionSalto); registrarColocacion('entradaEX', colocacionEntrada);
   // el alcance sombreado de un jinete es el de su carrera
