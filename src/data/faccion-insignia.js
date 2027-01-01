@@ -3,13 +3,13 @@
  * retratoDeFaccion): UN solo modelo ligero y reconocible por comando, para no bajar el equipo entero antes de elegirlo.
  * Solo el NOMBRE del modelo tal como aparece en el catálogo de Steam (src/data/tts-teams.js, donde están los enlaces):
  * { [id del comando]: "nombre del modelo" }. Sin enlaces ni imágenes; los archivos que baja el navegador son los mismos
- * que usará la partida. Saurios: el Skink, para evitar la textura de 68 MB de otros modelos.
+ * que usará la partida.
  */
 export const FACCION_INSIGNIA = {
   "3352828814": "Visionary",                 // Garra Némesis
   "3348897103": "Sorcerer of Destiny",       // Aquelarre Disforme (versión clásica)
-  "2272196183": "Intercessor Sergeant",      // Ángeles de la Muerte
-  "3272457903": "Skink",                     // Saurios de Lustria
+  "2272196183": "Assault Intercessor Sergeant",   // Ángeles de la Muerte (pedido del usuario)
+  "3272457903": "Saurus Oldblood",           // Saurios de Lustria: su líder, el Saurio Escamadura (pedido del usuario)
   "3466172522": "Plague Marine Champion",    // Marines de Plaga
   "3348911404": "Kommando Boss Nob",         // Orkomandos
   "3464059773": "Ironhorn",                  // Expoliagores Impíos
@@ -24,6 +24,7 @@ export const FACCION_INSIGNIA = {
   "3466150755": "Shas'ui Pathfinder",     // Rastreadores
   "bandaestirpe.acechante": "Negociamuertes (Rifle Kroot)",   // Bandaestirpe Acechante
   "exoditas.dragoneros": "Filo del Clan",   // Señores Dragoneros Exoditas
+  "sucesores.recuperadores": "Theyn",   // Sucesores Recuperadores
   "pena.noblez": "Jefe Kazike (Akribillador pezado ezpezial)",   // Peña de Noblez
 };
 /**

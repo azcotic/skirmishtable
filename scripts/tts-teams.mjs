@@ -134,6 +134,18 @@ MAPEOS['3791306284'] = { nombre: 'Exodite Dragon Masters', agentes: {
   'E {24/24} Dragon Master Clanblade': [['Filo del Clan', 24]], 'E {24/24} Dragon Master Leystalker': [['Leyacechador', 24]],
   'E {24/24} Dragon Master Stonesinger': [['Cantarroca', 24]], 'E {7/7} Drakolithe': [['Dracolita', 7]],
 } };
+// Sucesores Recuperadores (Hearthkyn Salvagers): la bolsa de ese nombre de un mod con varios comandos (`bolsa`: solo se mira dentro de ella). Trae a todos, pero
+// una sola figura de Tirador: las de las otras cuatro armas, y dos Combatientes más para que los repetidos no salgan iguales, de la colección de Seaborne
+MAPEOS['3837669956'] = { nombre: 'Hearthkyn Salvagers', bolsa: 'Hearthkyn Salvagers', agentes: {
+  'E {9/9} Theyn': [['Theyn', 9]], 'E {8/8} Dôzr': [['Bulldôzer', 8]], 'E {8/8} Field Medic': [['Médico de campo', 8]], 'E {8/8} Grenadier': [['Granadero', 8]],
+  'E {8/8} Gunner': [['Tirador (Cañón rotativo LasMAX)', 8]], 'E {8/8} Jump Pack Warrior': [['Propulsor de salto', 8]], 'E {8/8} Kinlynk': [['Radiovinculado', 8]],
+  'E {8/8} Kognitâar': [['Anâlista', 8]], 'E {8/8} Lokâtr': [['Locâlizador', 8]], 'E {8/8} Lugger': [['Sherpa', 8]],
+  'E {8/8} Warrior': [['Combatiente (Bláster iónico)', 8, [0]], ['Combatiente (Bólter modelo Autoch)', 8, [1]]],
+}, mezclar: [{ id: '3287157623', agentes: {
+  'Hearthkyn Warrior with HYlas Auto Rifle': [['Tirador (Rifle automático LasMAX)', 8]], 'Hearthkyn Warrior with Plasma Beamer': [['Tirador (Haz de plasma EtaCarn)', 8]],
+  'Hearthkyn Warrior with Missile Launcher': [['Tirador (Lanzamisiles L7)', 8]], 'Hearthkyn Warrior with Railgun': [['Tirador (Fusil lineal magnético)', 8]],
+  'Hearthkyn Warrior with Bolter': [['Combatiente (Bólter modelo Autoch)', 8]], 'Hearthkyn Warrior with Ion Rifle': [['Combatiente (Bláster iónico)', 8]],
+} }] };
 TEAMS.push(...Object.keys(MAPEOS));
 // Retoques a un mod que se lee solo (serie Yellowscribed): nombres con erratas, heridas que ya no son las vigentes y modelos de otro mod.
 // Rastreadores (Pathfinders): el archivo de su MV7 ya no está en Steam; el de «T'au Faction Tools» es del mismo autor y del mismo lote que sus MV31 y MV33
@@ -144,7 +156,7 @@ const RETOQUES = { '3466150755': {
 } };
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
-const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante', '3791306284': 'exoditas.dragoneros' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
+const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante', '3791306284': 'exoditas.dragoneros', '3837669956': 'sucesores.recuperadores' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)
@@ -202,6 +214,16 @@ async function live(url) {
     .then(r => r.ok, () => true));   // a timeout isn't proof it's gone
   return alive.get(url);
 }
+// lo que hay en la primera bolsa con ese nombre que tenga figuras dentro
+function bolsaDe(lista, nombre) {
+  for (const o of lista || []) {
+    const dentro = o.ContainedObjects || [];
+    if (clean(o.Nickname) === nombre && dentro.some(c => c.CustomMesh && (c.ChildObjects || []).length)) return dentro;
+    const r = bolsaDe(dentro, nombre);
+    if (r) return r;
+  }
+  return null;
+}
 // --solo <id del mod>: rehace solo ese equipo y deja los demás como están en el catálogo
 const solo = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
 const teams = solo ? (await import('../src/data/tts-teams.js')).TTS_TEAMS.filter(t => t.id !== (ID_CATALOGO[solo] || solo)) : [];
@@ -237,7 +259,7 @@ for (const d of await details(solo ? [solo] : TEAMS)) {
     }
     for (const k in o) if (k !== 'LuaScript' && k !== 'XmlUI' && k !== 'ChildObjects') visit(o[k]);
   })(root.ObjectStates);
-  recorrer(root, agentesDe);
+  recorrer(mapeo && mapeo.bolsa ? { ObjectStates: bolsaDe(root.ObjectStates, mapeo.bolsa) } : root, agentesDe);
   // modelos sueltos de otros mods (mezclar: [{ id, agentes }]), para agentes que el mod principal no trae
   for (const x of (mapeo && mapeo.mezclar) || retoque.mezclar || []) {
     const [dx] = x.url ? [{ publishedfileid: 'externo', result: 1, file_url: x.url, time_updated: 'web' }] : await details([x.id]);

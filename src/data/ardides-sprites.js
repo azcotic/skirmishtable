@@ -86,6 +86,10 @@ export const HOJAS = {
  "ex": {
   "url": "./iconos/ex.webp?v=fa343994f3",
   "filas": 8
+ },
+ "re": {
+  "url": "./iconos/re.webp?v=92b5495955",
+  "filas": 8
  }
 };
 export const FONDOS = {
@@ -107,7 +111,8 @@ export const FONDOS = {
  "xv": "./iconos/fondo-xv.webp?v=92965ef0ba",
  "ra": "./iconos/fondo-ra.webp?v=c7cc881d34",
  "ba": "./iconos/fondo-ba.webp?v=e3d9db864e",
- "ex": "./iconos/fondo-ex.webp?v=68b257d5a7"
+ "re": "./iconos/fondo-re.webp?v=84c64571df",
+ "ex": "./iconos/fondo-ex.webp?v=6a16077a0e"
 };
 export const SPRITES = {
  "am": {
@@ -967,5 +972,58 @@ export const SPRITES = {
   "lamentosEX": 45,
   "Lamentos del mundo": 45,
   "Mejoras de Cantarroca": 46
+ },
+ "re": {
+  "w/Pistola bólter modelo Autoch": 0,
+  "w/Bólter modelo Autoch": 1,
+  "w/Rebóltver": 2,
+  "w/Pistola de plasma EtaCarn": 3,
+  "w/Bláster iónico": 4,
+  "w/Pistola de iones": 5,
+  "w/Carga C8 HX": 6,
+  "w/Cañón rotativo LasMAX": 7,
+  "w/Fusil lineal magnético": 8,
+  "w/Haz de plasma EtaCarn": 9,
+  "w/Lanzamisiles L7": 10,
+  "w/Rifle automático LasMAX": 11,
+  "w/Guantelete conmocionador": 12,
+  "w/Arma de plasma": 13,
+  "w/Nudillos de conmoción": 14,
+  "w/Cuchillo de plasma": 15,
+  "cuchillosRE": 16,
+  "anclajesRE": 17,
+  "agravioRE": 18,
+  "Agravio": 18,
+  "La necesidad mantiene": 19,
+  "El trabajo obtiene": 20,
+  "Defensa templada": 21,
+  "Potencia de fuego cercana": 22,
+  "Los Ancestros nos observan": 23,
+  "Esfuerzo final": 24,
+  "Robusto": 25,
+  "Trabarse por la recompensa": 26,
+  "Ojo de los ancestros": 27,
+  "Táctico": 28,
+  "herramientasRE": 29,
+  "mandatoRE": 30,
+  "nudillazoRE": 31,
+  "botiquinRE": 32,
+  "Botiquín": 32,
+  "vayrRE": 33,
+  "senalRE": 34,
+  "Señal": 34,
+  "interferirRE": 35,
+  "evaluacionRE": 36,
+  "avistarRE": 37,
+  "escaneoRE": 38,
+  "Cresta de campo entrelazado": 39,
+  "Peleador": 40,
+  "¡Sanitario!": 41,
+  "Haz": 42,
+  "Propulsor de salto": 43,
+  "Impacto brutal": 44,
+  "Buenos suministros": 45,
+  "¡Yo me encargo!": 46,
+  "Asegurar restos": 47
  }
 };

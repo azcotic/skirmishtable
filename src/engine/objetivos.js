@@ -25,6 +25,8 @@ export const totalApl = (apl, quienes, marcador = null) => apl.map((n, s) => qui
 export const enRangoMision = [];
 // hurtaControl: (agente) => true si, para las acciones de misión y Recoger, le basta con disputar el marcador (Hurtar de la Bandaestirpe Acechante)
 export const hurtaControl = [];
+// Lo mismo, pero solo para Recoger marcador (Herramientas de excavación de los Sucesores Recuperadores)
+export const hurtaRecoger = [];
 // controlForzado: (objetivo, apl, ops) => 0 | 1 | null para fijar quién lo controla, o undefined para no cambiar nada
 // (los Nodos de obeliscos del Círculo Canóptico)
 export const controlForzado = [];

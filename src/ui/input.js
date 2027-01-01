@@ -48,6 +48,7 @@ import { pagarPropulsores } from './xv26.js';
 import { usarBrinco } from './bandaestirpe.js';
 import { tocarJinete } from './exoditas-mapa.js';
 import { esMontado } from '../game/exoditas.js';
+import { usarAnclaje } from './sucesores.js';
 import { extraGravedad } from '../game/rastreadores.js';
 import { esMX } from '../game/mantifex.js';
 import { alcanceVuelo, anotarCarga, cobrar, conectarMuros, esAlado, formasDePago, pagoCarga, trasMover } from './vespid.js';
@@ -61,8 +62,8 @@ import { alcanceVuelo, anotarCarga, cobrar, conectarMuros, esAlado, formasDePago
 // vuelo: en línea recta y sin mirar el terreno (Asalto con antorcha celeste; antorcha: { x0, y0 }, de donde sale la franja; confirmar: el botón);
 // rotulo: [nombre, coste] que enseña la barra en lugar de «Reposicionarse»;
 // alAterrizar(op, ruta): al soltarlo, tras moverlo (antes de alTerminar)
-ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null, cargar = false, atraviesa = false, trepa = false, alAterrizar = null, vuelo = false, antorcha = null, confirmar = null, rotulo = null }) => {
-  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log, cargar, atraviesa, trepa, alAterrizar, vuelo, antorcha, confirmar, rotulo };
+ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null, cargar = false, atraviesa = false, trepa = false, alAterrizar = null, vuelo = false, antorcha = null, confirmar = null, rotulo = null, enZonas = false }) => {
+  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log, cargar, atraviesa, trepa, alAterrizar, vuelo, antorcha, confirmar, rotulo, enZonas };      // enZonas: puede acabar en la zona de control de un rival suyo
   state.sel = op; state.target = null;
   hint(texto || T.saurios.pista(op.name, max, lejos));
   renderAll();
@@ -88,7 +89,7 @@ function planLibre(d, gx, gy, gl) {
   const aqui = {...op, x: end[0], y: end[1]};
   d.why = placeBlocked(end[0], end[1], op.id, d.goalLayer) ? "occupied"
     : rc.cargar ? (d.foes.length ? (rc.valida ? rc.valida(aqui, op) : null) : "chargeNoFoe")
-    : estorban(d).length ? "libreEnZona"
+    : !rc.enZonas && estorban(d).length ? "libreEnZona"
     : rc.lejos && OPS.some(o => o.alive && o.team !== op.team && o.deployed !== false && opGap(aqui, o) <= rc.lejos + 1e-9) ? "libreCerca"
     : rc.valida ? rc.valida(aqui, op, d.goalZ) : null;
   d.valid = !d.why;
@@ -118,6 +119,7 @@ function aterrizarLibre(d) {
   const rc = state.recolocar;
   state.recolocar = null;
   if (d.path && d.path.brinco) logLine(usarBrinco(d.op), true);
+  if (d.path && d.path.anclaje) logLine(usarAnclaje(d.op, d.path.anclaje), true);
   pisarMina(d.op, d.vuelo ? d.path.slice(-1) : d.path);
   trasMover(d.op, !!d.vuelo, d.path, null);
   if (d.op.ready && ((d.op.used || []).length || d.op.ap < d.op.apl)) d.op.movido = (d.op.movido || 0) + (d.total || 0);
@@ -615,6 +617,7 @@ function landDrag(d) {
   if (d.atraviesa) { const t = puedeFormas(d.op) ? pagarFormas(d.op) : pagarAtravesar(d.op); if (t) logLine(t, true, true); }   // No hay donde esconderse: 1 PM la primera vez
   if (d.path.propulsores) logLine(pagarPropulsores(d.op), true, true);   // Propulsores al máximo (XV26): 1 PM
   if (d.path.brinco) logLine(usarBrinco(d.op), true);   // Brincar (Bandaestirpe Acechante)
+  if (d.path.anclaje) logLine(usarAnclaje(d.op, d.path.anclaje), true);   // Anclajes (Sucesores Recuperadores)
   if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
   if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
   if (d.gravedad) logLine(T.rastreadores.logGravedad(d.op.name, pulg(d.gravedad)), true);

@@ -256,6 +256,10 @@ export function cleanOps(incoming, local) {
         salto: !!o.carreraEX.salto, parada: !!o.carreraEX.parada, n0: o.carreraEX.n0 | 0, pausa: ["disparo", "mision"].includes(o.carreraEX.pausa) ? o.carreraEX.pausa : null } : undefined,
       vientoEX: o.vientoEX && opTeam(o.vientoEX.de) !== null && Number.isInteger(o.vientoEX.tp) ? { de: o.vientoEX.de, tp: o.vientoEX.tp } : undefined, lamentoEX: o.lamentoEX && Number.isInteger(o.lamentoEX.act) ? { act: o.lamentoEX.act } : undefined,
       guardiaEX: o.guardiaEX && Number.isInteger(o.guardiaEX.tp) && Number.isInteger(o.guardiaEX.act) ? { tp: o.guardiaEX.tp, act: o.guardiaEX.act } : undefined, predEX: o.predEX && Number.isInteger(o.predEX.act) && ["ofuscado", "amigos"].includes(o.predEX.que) ? { act: o.predEX.act, que: o.predEX.que } : undefined,
+      // Sucesores Recuperadores: fichas de Agravio e Interferir, Cresta gastada, Los Ancestros nos observan y Anclajes
+      agravioRE: Number.isInteger(o.agravioRE) && o.agravioRE > 0 ? Math.min(9, o.agravioRE) : undefined, interferidoRE: o.interferidoRE ? true : undefined, crestaRE: o.crestaRE ? true : undefined,
+      ancestrosRE: Number.isInteger(o.ancestrosRE) ? Math.max(0, Math.min(99, o.ancestrosRE)) : undefined,
+      anclajeRE: o.anclajeRE && Number.isInteger(o.anclajeRE.act) && ['sube', 'baja'].includes(o.anclajeRE.modo) ? { act: Math.max(0, Math.min(99, o.anclajeRE.act)), modo: o.anclajeRE.modo } : undefined,
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -325,6 +329,12 @@ export function cleanTray(t, d) {
   // Señores Dragoneros Exoditas: lo que el comando hace una vez por punto de inflexión y el objetivo sembrado
   for (const k of ["armaduraPIEX", "talismanPIEX", "matricesPIEX", "sembroEX", "cancionEX", "lamentosEX", "vientoUsadoEX", "guardiaUsadaEX"]) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => Number.isInteger(t[k][i]) && t[k][i] >= 0 && t[k][i] < 100 ? t[k][i] : null);
   if (Array.isArray(t.semillaEX)) out.semillaEX = [0, 1].map(i => { const v = t.semillaEX[i]; return v && idBA(v.op) && typeof v.obj === "string" ? { op: v.op, obj: v.obj.slice(0, 12) } : null; });
+  // Sucesores Recuperadores: marcador de cada ardid, a quién le tiene echado el ojo el Theyn, avistado y usos
+  for (const k of ['necesidadRE', 'obtieneRE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => t[k][i] && Number.isInteger(t[k][i].tp) && typeof t[k][i].id === 'string' && /^(obj|carga):[\w-]{1,24}$/.test(t[k][i].id) ? { tp: t[k][i].tp, id: t[k][i].id } : null);
+  if (Array.isArray(t.ojoRE)) out.ojoRE = [0, 1].map(i => t.ojoRE[i] && Number.isInteger(t.ojoRE[i].tp) && Array.isArray(t.ojoRE[i].ids) ? { tp: t.ojoRE[i].tp, ids: t.ojoRE[i].ids.filter(x => idBA(x)).slice(0, 2) } : null);
+  if (Array.isArray(t.avistadoRE)) out.avistadoRE = [0, 1].map(i => t.avistadoRE[i] && Number.isInteger(t.avistadoRE[i].tp) && idBA(t.avistadoRE[i].de) && idBA(t.avistadoRE[i].id) ? { tp: t.avistadoRE[i].tp, de: t.avistadoRE[i].de, id: t.avistadoRE[i].id } : null);
+  if (Array.isArray(t.tacticoRE)) out.tacticoRE = [0, 1].map(i => Number.isInteger(t.tacticoRE[i]) ? t.tacticoRE[i] : null);
+  for (const k of ['mandatoRE', 'sherpaRE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => !!t[k][i]);
   // equipo de facción elegido por cada bando (ids cortos): los efectos de equipo lo leen (src/ui/ardides.js, kommandos.js...)
   if (Array.isArray(t.equipoFaccion)) out.equipoFaccion = [0, 1].map(i => Array.isArray(t.equipoFaccion[i])
     ? t.equipoFaccion[i].filter(x => typeof x === "string" && /^[a-zA-Z]{1,24}$/.test(x)).slice(0, 8) : []);

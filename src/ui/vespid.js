@@ -32,6 +32,7 @@ import { activar, registrarDisparador, silenciado, silenciar } from '../game/dis
 import { nuevoMarcador } from '../game/marcadores.js';
 import { UNICAS, alcanceUnica, efectoEn, ponerEfecto, puedeUnica, unicasExtra, vetoUnica } from '../game/unicas.js';
 import * as V from '../game/vespid.js';
+import { conPropulsor } from '../game/sucesores.js';
 import { opcionesDe } from '../data/teams/index.js';
 import { ajusteBlanco, ajusteCarga, armaVetada, vuelanSiempre } from '../ai/facil.js';
 import { RULES } from '../rules/index.js';
@@ -59,7 +60,7 @@ const vivo = o => !!o && o.alive && o.deployed !== false;
 const d3 = () => 1 + Math.floor(Math.random() * 3);
 const enemigosEn = op => OPS.filter(e => vivo(e) && e.team !== op.team && enControl(op, e));
 const act = op => op.activaciones || 0;
-export const esAlado = V.esVespid;
+export const esAlado = op => V.esVespid(op) || conPropulsor(op);      // y el Propulsor de salto (Sucesores Recuperadores)
 export const juegaVespid = s => OPS.some(o => o.team === s && V.esVespid(o));
 
 /* =========================================== Comunión =========================================== */
@@ -600,7 +601,7 @@ ajusteBlanco.push((op, x, y, z, e) => {
 });
 ajusteCarga.push((op, e) => { const c = comunionCarga(op, [e]); return !c ? 0 : c.formas.length ? 1.5 : null; });
 armaVetada.push((op, k, x, y) => k === 'av.rifleA' && dist(op.x, op.y, x, y) > 0.05);   // Rifle acelerador apuntado: Pesada
-vuelanSiempre.push((op, x, y) => V.esVespid(op) && !cruzaMuro(op.x, op.y, x, y));
+vuelanSiempre.push((op, x, y) => esAlado(op) && !cruzaMuro(op.x, op.y, x, y));
 // Fase de estrategia: el ardid gratis de su Himenóptero y, si le sobran PM, otro más (guarda 1 PM para el tiroteo)
 export function estrategiaVespidIA(s) {
   if (!juegaVespid(s) || !tray || !esDeLaIA(s)) return;

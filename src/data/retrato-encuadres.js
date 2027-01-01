@@ -121,6 +121,26 @@ export const ENCUADRES = {
   "Tirador pesado (Desollador dvorgita)": { "p": [0.855,1.3,-2.349], "t": [0,0.6,0], "g": 160 },
   "Tirador pesado (Triballesta londaxi)": { "p": [2.349,1.3,-0.855], "t": [0,0.6,0], "g": 110 }
  },
+ "sucesores.recuperadores": {
+  "Anâlista": { "p": [0.341,1.35,2.426], "t": [0,0.64,0], "g": 8 },
+  "Bulldôzer": { "p": [1.225,1.35,-2.122], "t": [0,0.64,0], "g": 150 },
+  "Combatiente (Bláster iónico)": { "p": [1.225,1.35,-2.122], "t": [0,0.64,0], "g": 150 },
+  "Combatiente (Bláster iónico)#2": { "p": [0.634,1.35,-2.367], "t": [0,0.64,0], "g": 165 },
+  "Combatiente (Bólter modelo Autoch)": { "p": [0.341,1.35,-2.426], "t": [0,0.64,0], "g": 172 },
+  "Combatiente (Bólter modelo Autoch)#2": { "p": [0.918,1.35,-2.272], "t": [0,0.64,0], "g": 158 },
+  "Propulsor de salto": { "p": [0.923,1.55,2.537], "t": [0,0.88,0], "g": 20 },
+  "Granadero": { "p": [-1.035,1.35,-2.22], "t": [0,0.64,0], "g": 205 },
+  "Locâlizador": { "p": [-0.205,1.4,-2.341], "t": [0,0.66,0], "g": 185 },
+  "Médico de campo": { "p": [0.757,1.35,-2.33], "t": [0,0.64,0], "g": 162 },
+  "Radiovinculado": { "p": [0.608,1.4,-2.27], "t": [0,0.66,0], "g": 165 },
+  "Sherpa": { "p": [-0.24,1.35,-2.287], "t": [0,0.64,0], "g": 186 },
+  "Theyn": { "p": [0.855,1.45,2.349], "t": [0,0.76,0], "g": 20 },
+  "Tirador (Cañón rotativo LasMAX)": { "p": [1.607,1.35,-1.915], "t": [0,0.64,0], "g": 140 },
+  "Tirador (Fusil lineal magnético)": { "p": [1.174,1.35,-2.207], "t": [0,0.64,0], "g": 152 },
+  "Tirador (Haz de plasma EtaCarn)": { "p": [1.035,1.35,-2.22], "t": [0,0.64,0], "g": 155 },
+  "Tirador (Lanzamisiles L7)": { "p": [0.918,1.35,-2.272], "t": [0,0.64,0], "g": 158 },
+  "Tirador (Rifle automático LasMAX)": { "p": [1.035,1.35,-2.22], "t": [0,0.64,0], "g": 155 }
+ },
  "xv26.sigilo": {
   "Designador XV26": { "p": [1.531,1.448,1.531], "t": [0,0.66,0], "g": 45 },
   "Dron de combate MV15": { "p": [-0.567,1.349,1.216], "t": [0,0.86,0], "g": 335 },

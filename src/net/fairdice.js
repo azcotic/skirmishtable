@@ -113,7 +113,7 @@ export function applyRoll(what, s, st, die, touched, sides) {
       for (const o of danoDevastadoraArea(st.ops, b, r, die)) touched.add(o.id);   // Devastadora con distancia
       if (terrotoxinas(a, b, r.w.rules, r.critDano)) touched.add(b.id);        // Terrotoxinas
       if (venenoDeArma(a, b, r.w.rules, r.dmg > 0)) touched.add(b.id);          // Veneno (Marines de Plaga)
-      if (aturdir(b, r.w.rules, r.atkC)) touched.add(b.id);                     // Aturdidora
+      if (aturdir(b, r.w.rules, r.critG)) touched.add(b.id);                     // Aturdidora
       if (quemarMente(st.ops, a, b, r.w.rules, r)) touched.add(b.id);          // Quemar mente
       if (r.selfDmg) {                   // Sobrecalentamiento: el tirador se daña
         a.wounds = Math.max(0, a.wounds - r.selfDmg);

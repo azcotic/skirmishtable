@@ -11,6 +11,7 @@
 import { T } from '../i18n/es.js';
 import { state } from '../state.js';
 import { MAP, MAPS, OPS, ajustarAgente } from '../engine/world.js';
+import { WPN } from '../config.js';
 import { RULES } from '../rules/index.js';
 import { control } from './control.js';
 import { tray } from './panels.js';
@@ -65,6 +66,13 @@ export function guardarAhora() {
   }
 }
 
+// El agente guardado, con las armas que llevaba: ajustarAgente las rehace desde su ficha, y se perdían las granadas y las del equipo de facción
+function conSusArmas(o) {
+  const armas = o.weapons, mano = o.weapon;
+  ajustarAgente(o);
+  if (Array.isArray(armas) && armas.length && armas.every(k => WPN[k])) { o.weapons = armas; if (armas.includes(mano)) o.weapon = mano; }
+  return o;
+}
 // Al abrir la app: vuelve la partida guardada. true si se restauró.
 export function restaurarPartida() {
   let s = null;
@@ -75,7 +83,7 @@ export function restaurarPartida() {
     if (!MAPS[s.map]) return false;
     if (s.minis && Array.isArray(s.minis.sides || s.minis)) setMinisSides(s.minis);
     loadMap(s.map, { desplegar: false });                                     // la mesa y el terreno; lo demás se pone encima
-    OPS.splice(0, OPS.length, ...s.ops.map(o => ajustarAgente(o)));
+    OPS.splice(0, OPS.length, ...s.ops.map(conSusArmas));
     Object.assign(tray, s.tray);
     migrar(tray, s.mission && s.mission.markers); delete tray.humos; delete tray.nubes;   // partidas antiguas: humo, nube y fichas pasan a tray.marcadores
     if (s.mission) { delete s.mission.markers; setOpsState(s.mission, false); }

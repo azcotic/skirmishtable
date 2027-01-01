@@ -36,13 +36,15 @@ import { esLC, motivoMaterializar } from '../game/legion.js';
 import { esXV } from '../game/xv26.js';
 import { armaConEmboscada, conectarXV, etiquetasXV, finActivacionXV, finDisparoXV, usarEmboscada, usarUnicaXV } from './xv26.js';
 import { colocacionEmboscada } from './xv26-mapa.js';
-import { cerrarPilotajes, conectarRA, empezarDisparoRA, encadenarRA, etiquetasRA, finActivacionRA, finCombateRA, finDisparoRA, motivoMarcado, notasRA, trasSanitarioRA, usarAyudaRA, usarUnicaRA, valeConRA } from './rastreadores.js';
+import { cerrarPilotajes, conectarRA, empezarDisparoRA, encadenarRA, etiquetasRA, finActivacionRA, finCombateRA, finDisparoRA, enPelea as marcarPelea, motivoMarcado, notasRA, trasSanitarioRA, usarAyudaRA, usarUnicaRA, valeConRA } from './rastreadores.js';
 import { esRA } from '../game/rastreadores.js';
 import { acabarDisparoBA, colocacionPechra, conectarBA, duelistaBA, empezarDisparoBA, etiquetasBA, finActivacionBA, finCombateBA, finDisparoBA, notasBA, textoPasosBA, trasCombatirBA, trasDisparoBA, trasPresaBA, usarUnicaBA } from './bandaestirpe.js';
 import { conPicaro, equilibradaBA } from '../game/bandaestirpe.js';
 import { conectarEX, etiquetasEX, finActivacionEX, hambreFeral, notasEX, otraEX, reflejoEX, talismanes, trasDisparoEX, trasDispararEnemigoEX, usarUnicaEX } from './exoditas.js';
 import { registrarColocacionesEX } from './exoditas-mapa.js';
 import { esMontado, evade, motivoEntrar, motivoEsprintar } from '../game/exoditas.js';
+import { colocacionRE, conectarRE, etiquetasRE, finActivacionRE, hazRE, notasRE, textoPasosRE, usarUnicaRE } from './sucesores.js';
+import { equilibradaRE, esRE } from '../game/sucesores.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { VETOS_PN, anotarFallosPN, ataqueResueltoPN, blancosDePN, boomPN, conectarNoblez, debeBoom, empiezaAtaquePN, etiquetasPN, finActivacionPN, finAtaquePN, finDisparoEnLineaPN, notasPN, reunirDados,
   sinRepetir, trasCombatePN, trasDadoPN, usarUnicaPN, variosBlancos } from './noblez.js';
@@ -140,7 +142,7 @@ async function repetirPorArma(op, roll, hit, w, die, fijos = null, vista = {}) {
     const libres = roll.dice.map((v, i) => i).filter(i => p.puede[i]), cuantos = v => libres.filter(i => roll.dice[i] === v).length;
     const v = roll.dice[[...libres].sort((x, y) => cuantos(roll.dice[y]) - cuantos(roll.dice[x]))[0]];
     for (const i of p.regla === "Relentless" ? libres : p.regla === "Ceaseless" ? libres.filter(i => roll.dice[i] === v) : libres.slice(0, 1)) roll.dice[i] = die();
-    const otro = equilibradaBA(op, p.regla, w) ? libres.find(i => roll.dice[i] !== v && p.puede[i]) : undefined;      // Bandaestirpe Acechante: y un dado más, distinto
+    const otro = equilibradaBA(op, p.regla, w) || equilibradaRE(op, p.regla, w) ? libres.find(i => roll.dice[i] !== v && p.puede[i]) : undefined;      // Bandaestirpe Acechante: y un dado más, distinto
     if (otro !== undefined) roll.dice[otro] = die();
     return true;
   }
@@ -151,7 +153,7 @@ async function repetirPorArma(op, roll, hit, w, die, fijos = null, vista = {}) {
   roll.repetidos = is;
   logLine(T.relanzo.log(op.name, nombre, is.map(i => previos[i]).join(" "), is.map(i => roll.dice[i]).join(" ")), true);
   await celebrarRelanzo({ titulo: nombre, quien: op.name, antes: previos, dados: roll.dice, cuales: is, exito: v => v !== 1 && (v >= cd || v >= hit), critico: v => v !== 1 && v >= cd, fuera: { seguros: roll.acc } });
-  if (equilibradaDespues(op, p.regla, w) || equilibradaBA(op, p.regla, w)) {   // Muerte desde abajo (Mántifex): Incesante y, además, Equilibrada (un dado no repetido)
+  if (equilibradaDespues(op, p.regla, w) || equilibradaBA(op, p.regla, w) || equilibradaRE(op, p.regla, w)) {   // Muerte desde abajo (Mántifex): Incesante y, además, Equilibrada (un dado no repetido)
     roll.porRepetir = { regla: "Balanced", puede: roll.dice.map((v, i) => !is.includes(i) && (v === 1 || (v < cd && v < hit))) };
     await repetirPorArma(op, roll, hit, w, die, fijos, vista);
     delete roll.porRepetir;
@@ -255,6 +257,8 @@ conectarEX(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapsh
   asentado: () => asentado(), pasarTurno: t => pasarTurno(t), revisar: () => revisarFinal(), luchar: o => doFight(o), secuencias: (a, what, lista, caido, regla) => disparosSecundarios(a, what, lista, caido, regla),
   accionesMision: o => accionesDe(o), hacerMision: (o, id) => esDeLaIA(o.team) ? hacerAccionMision(o, id) : ordenarMision(o, id), incapacitar: (k, v) => alIncapacitar(k, v), nombreObjetivo: id => nombreObjetivo(id),
   animar: (o, pts) => { registrarMovimiento(o, ['reposition']); animarMovimiento(o, pts); }, trasMover: (...a) => ganchos.trasCarrera(...a) });
+conectarRE(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapshot(), redibujar: () => { refreshSight(); renderAll(); }, enLinea: () => online(), controla: o => mayControl(o), asentado: () => asentado(), revisar: () => revisarFinal(),   // Sucesores Recuperadores
+  accionesMision: o => accionesDe(o), hacerMision: (o, id) => esDeLaIA(o.team) ? hacerAccionMision(o, id) : ordenarMision(o, id), cargas: () => misionActual().cargas || [], nombreObjetivo: id => nombreObjetivo(id), nombreCarga: c => T.mision.carga[c.tipo] });
 conectarNoblez(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapshot(), redibujar: () => renderAll(), enLinea: () => online(), controla: o => mayControl(o), ventana: (m, c) => ventanaArdides(m, c),   // Peña de Noblez
   asentado: () => asentado(), revisar: () => { revisarFinal(); control.alComprobarFin(); }, luchar: o => doFight(o), rollFor, rolled: (n, done) => rolled(n, done), fairNote,
   secuencias: (a, what, lista, caido, regla) => disparosSecundarios(a, what, lista, caido, regla), secundarios: (a, b, w, shot) => blancosSecundarios(a, b, w, shot) });
@@ -335,7 +339,7 @@ function revisarFinal() {
     for (let sq = OPS.find(debeBum); sq; sq = OPS.find(debeBum)) await bum(sq);   // ¡Bum! (Garrapato Bomba)
     for (let k = debeBoom(); k; k = debeBoom()) await boomPN(k);   // ¡Boom! (Jefe Kema y Kanijo Bombaz)
     for (const op of aturdidosNoParez()) await ventanaArdides('cambioLPA', { op });   // No te parez (Orkomandos)
-    for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor || esCG(op) || esMX(op)) && !op.finalOfrecido) {
+    for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor || esCG(op) || esMX(op) || esRE(op)) && !op.finalOfrecido) {
       op.finalOfrecido = true;
       await ventanaArdides('incapacitado', { op });
     }
@@ -401,11 +405,11 @@ function efectosDisparo(a, b, r, die = null) {
   extra += reflejoEX(a, b, r, die);      // Ataque reflejado (Filo del Clan)
   registrarDisparo(a, b);           // Disparos desgarradores (Expoliagores Impíos)
   const area = danoDevastadoraArea(OPS, b, r, die);
-  if (esLC(a)) for (const o of area) if (!o.alive && o.team !== a.team) alIncapacitar(a, o);   // cuentan para su chequeo y para Sembrar el miedo
+  for (const o of area) if ((esLC(a) || esRE(o)) && !o.alive && o.team !== a.team) alIncapacitar(a, o);   // cuentan para su chequeo y para Sembrar el miedo
   if (area.length) extra += T.disparo.devArea(r.devArea.dmg, r.devArea.dist,
     area.map(o => o.name + (o.alive ? "" : T.disparo.cae)));
   for (const s of r.devSemillas || []) extra += textoSemilla(OPS.find(o => o.id === s.id), s);
-  if (aturdir(b, r.w.rules, r.atkC)) extra += T.disparo.aturdido(b.name);
+  if (aturdir(b, r.w.rules, r.critG)) extra += T.disparo.aturdido(b.name);
   return extra;
 }
 // Una secuencia de disparo completa fuera de línea, con todas sus decisiones (repeticiones, ardides, habilidades): la del blanco
@@ -429,7 +433,10 @@ async function secuenciaDisparo(what, a, b, die) {
   }
   // las repeticiones van después: el dado del destino se pone «antes de repetir» (reglas del Aquelarre)
   // Amenaza verde y Kanijo zuertudo (Peña de Noblez): viendo la tirada, antes de repetir; después esos dados ya no cambian
-  await ventanaArdides('dadosTirados', { a, b, w, what, dados: atk.dice, exito: exitoAtk, die });
+  // y Trabarse por la recompensa (Sucesores Recuperadores): esos dados tampoco se vuelven a repetir
+  const ctxTirados = { a, b, w, what, dados: atk.dice, exito: exitoAtk, die, hit, fijos, ya: atk.rerolled };
+  await ventanaArdides('dadosTirados', ctxTirados);
+  if (ctxTirados.relanzados) { fijos = new Set([...(fijos || []), ...ctxTirados.relanzados]); recontar(atk, hit, w.rules); }
   if (evade(a, b)) what.sinRepetir = true;      // Evasión sinuosa (Señores Dragoneros)
   if (what.sinRepetir) { delete atk.porRepetir; w = sinRepetir(w); recontar(atk, hit, w.rules); }
   const salva = salvaCon(w, b, guardaCobertura(w, b, what.cover)), conSalva = salva.lpa === null ? salva.save : T.mandragoras.salvaCon(salva.lpa);   // su Salvación o, contra Rompealmas, su LPA
@@ -470,8 +477,9 @@ async function secuenciaDisparo(what, a, b, die) {
   const dfn = [...r.dfn.dice];
   const zuerte = { a, b, w, what, r, dados: dfn, otros: atk.dice, exito: salva.exito };
   if (dfn.length) { conDefensa(); await ventanaArdides('dadosDefensa', zuerte); }   // Kanijo zuertudo (Peña de Noblez)
-  if (zuerte.cambio) r = resolverDisparo(what, w, hit, atk, b, die, dfn, r.hotDado);
-  if (dfn.length && !zuerte.cambio && !crestaCerca(b) && await repeticionDeMando(b.team, dfn, salva.exito, die, b.name, ctxDfn, siCritico === r.dmg, emergencia && emergencia.repetidos, salva.critico, { cobertura: r.dfn.cover, guardados: r.dfn.guardados || 0, quitados: quitadosDe(r.dfn) }))
+  if (zuerte.cambio || zuerte.relanzado !== undefined) r = resolverDisparo(what, w, hit, atk, b, die, dfn, r.hotDado);      // relanzado: el dado repetido junto al marcador de Defensa (Sucesores Recuperadores)
+  const fijosDfn = zuerte.relanzado === undefined ? emergencia && emergencia.repetidos : new Set([...((emergencia && emergencia.repetidos) || []), zuerte.relanzado]);
+  if (dfn.length && !zuerte.cambio && !crestaCerca(b) && await repeticionDeMando(b.team, dfn, salva.exito, die, b.name, ctxDfn, siCritico === r.dmg, fijosDfn, salva.critico, { cobertura: r.dfn.cover, guardados: r.dfn.guardados || 0, quitados: quitadosDe(r.dfn) }))
     r = resolverDisparo(what, w, hit, atk, b, die, dfn, r.hotDado);
   conDefensa();
   // Fisiología transhumana: tras la defensa, un éxito normal se guarda como crítico
@@ -514,7 +522,7 @@ async function disparosSecundarios(a, what, lista, caido = false, regla = "") {
         const r = n != null || online() ? shootRoll(w2, a, b, die) : await secuenciaDisparo(w2, a, b, die);
         delete b.sec;
         if (!r) { fin(); return; }
-        r.notes.push(...notasPN(b, WPN[what.w]), ...notasRA(a, b, WPN[what.w]), ...notasEX(a, b, WPN[what.w]), ...notasBA(a, b, WPN[what.w], what.sec ? null : state.lastShot)); finDisparoEnLineaPN(b, r);
+        r.notes.push(...notasPN(b, WPN[what.w]), ...notasRA(a, b, WPN[what.w]), ...notasEX(a, b, WPN[what.w]), ...notasBA(a, b, WPN[what.w], what.sec ? null : state.lastShot), ...notasRE(a, b, WPN[what.w])); finDisparoEnLineaPN(b, r);
         const vidaAntes = [a.wounds, b.wounds];
         showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
         showRoll(r.dfn.dice, r.salva.save, b.team, T.disparo.tiradaDef(b.name, r.dfn.cover) + (r.salva.lpa === null ? "" : T.mandragoras.salvaNota(r.salva.lpa)));
@@ -750,7 +758,7 @@ export async function doShoot() {
     else {
       r = await secuenciaDisparo(what, a, b, die);
     }
-    r.notes.push(...notasPN(b, WPN[what.w]), ...notasRA(a, b, WPN[what.w]), ...notasEX(a, b, WPN[what.w]), ...notasBA(a, b, WPN[what.w], what.sec ? null : state.lastShot)); finDisparoEnLineaPN(b, r);
+    r.notes.push(...notasPN(b, WPN[what.w]), ...notasRA(a, b, WPN[what.w]), ...notasEX(a, b, WPN[what.w]), ...notasBA(a, b, WPN[what.w], what.sec ? null : state.lastShot), ...notasRE(a, b, WPN[what.w], state.lastShot)); finDisparoEnLineaPN(b, r);
     const vidaAntes = [a.wounds, b.wounds];   // para la escena de combate
     showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
     showRoll(r.dfn.dice, r.salva.save, b.team, T.disparo.tiradaDef(b.name, r.dfn.cover) + (r.salva.lpa === null ? "" : T.mandragoras.salvaNota(r.salva.lpa)));
@@ -785,6 +793,7 @@ export async function doShoot() {
     logLine(line + fairNote(n), r.dmg > 0, !escena);   // también en un aviso en pantalla (si no hay escena de combate)
     rolled(n, done);
     if (secundarios.length) await disparosSecundarios(a, what, secundarios, auto, reglaArea(w));
+    await hazRE(a, b, r);                 // Haz* (Sucesores Recuperadores): los que quedan en línea detrás del blanco
     ataqueResueltoPN();                   // Peña de Noblez: ya se tiró contra todos
     if (reanimador && b.alive) correrReanimado(b, reanimador, { terminar: o => endActivation(o), esIA: s => esDeLaIA(s) });   // Explosiva*: el Área estalla aunque él ya cayera
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
@@ -960,7 +969,9 @@ export function doFight(opts = {}) {
       terrotoxinas(b, a, r.wb.rules, critDanoCombate(r.pasos, 1)) && a].filter(Boolean);
     // quien la recibe en plena activación (el atacante, en el contraataque) sufre el veneno en la siguiente
     for (const o of envenenados) if (o.ready && empezo(o)) o.venenoTP = tray.tp;
+    marcarPelea(true);                    // ¡Sanitario!: quien cae peleando está trabado
     const siguen = [a, b].map(o => o.alive ? null : aguanta(o)).filter(Boolean);      // Red Terror: no cae
+    marcarPelea(false);
     let line = T.combate.log(a.name, b.name, fmtDice(r.ra.dice), fmtDice(r.rb.dice), a.wounds, b.wounds) + siguen.join('');
     if ((n != null || online()) && (r.wa.asiste || r.wb.asiste)) line += ' ' + T.combate.asistidos(r.wa.asiste || 0, r.wb.asiste || 0);
     if (!b.alive) line += T.combate.cae(b.name);
@@ -972,7 +983,7 @@ export function doFight(opts = {}) {
       line += efectosPlaga(x, y, ws, danoCombate(r.pasos, q) ? Math.max(1, perdidas) : 0);
     }
     line += textoPasos(r.pasos, a, b) + textoPasosK(r.pasos, a, b);   // Mordisco, Semilla de renacimiento y Ez lo mejor ke zabez hazer?
-    line += textoPasosBA(r.pasos, a, b);        // Duelista feroz
+    line += textoPasosBA(r.pasos, a, b) + textoPasosRE(r.pasos, a, b);        // Duelista feroz; Peleador y Asegurar restos
     line += textoPasosFellgor(r.pasos, a, b) + textoPasosL(r.pasos, a, b);   // Luchadores salvajes   // Furia asesina y Cazacabezas
     line += trasCombateMD(a, b, r);             // Cosecha de almas y oubliex (Mandrágoras)
     line += trasCombateCC(a, b, die);           // Defensa agresiva (Círculo Canóptico)
@@ -1147,7 +1158,7 @@ export function renderCard() {
   c.innerHTML = `
     <div class="opcabeza">${retratoHtml(state.sel)}
     <div class="opname" style="color:${TEAMCOL_LT[state.sel.team]}">${state.sel.id} · ${state.sel.name} ${KINDS[state.sel.kind] && KINDS[state.sel.kind].comando ? (KINDS[state.sel.kind].lider ? `<span class="tag">${T.fichaDatos.lider}</span>` : "") : `<span class="tag">${T.tipos[state.sel.kind] || state.sel.kind}</span>`}
-      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasVespid(state.sel)}${etiquetasMD(state.sel)}${etiquetasMX(state.sel)}${etiquetasLC(state.sel)}${etiquetasXV(state.sel)}${etiquetasRA(state.sel)}${etiquetasBA(state.sel)}${etiquetasEX(state.sel)}${etiquetasPN(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
+      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasRE(state.sel)}${etiquetasVespid(state.sel)}${etiquetasMD(state.sel)}${etiquetasMX(state.sel)}${etiquetasLC(state.sel)}${etiquetasXV(state.sel)}${etiquetasRA(state.sel)}${etiquetasBA(state.sel)}${etiquetasEX(state.sel)}${etiquetasPN(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
     <div class="stats">
       <div><div class="v">${state.sel.apl}</div><div class="k">${T.ficha.stat.lpa}</div></div>
       <div><div class="v">${pulg(RULES.moves.primary.allow(state.sel))}</div><div class="k">${T.ficha.stat.mov}</div></div>
@@ -1427,6 +1438,7 @@ export function registrarColocaciones() {
   registrarColocacion("salidaMX", colocacionSalida); registrarColocacion("tunelMX", colocacionTunel); registrarColocacion("llegadaLC", colocacionLlegada); registrarColocacion("manifLC", colocacionManif); registrarColocacion("emboscadaXV", colocacionEmboscada);   // Mántifex: salir del túnel y marcadores de Túnel
   registrarColocacionesEX();      // Señores Dragoneros: Esprintar, Girar, Salto y entrar en la mesa
   registrarColocacion("pechraBA", colocacionPechra);   // Marcado para la caza (Bandaestirpe Acechante)
+  registrarColocacion("marcadorRE", colocacionRE);     // VÂYR-3, Ataque, Defensa y Escaneo (Sucesores Recuperadores)
   registrarColocacion("lluvia", colocacionLluvia);   // Bombardeo de neutrones (Aguijones Alados Véspid)
   registrarColocacion("quemarPN", colocacionQuemar);   // Quemar (Jefe Kema, Peña de Noblez)
   registrarColocacion("gancho", { tipo: "brecha", nombre: () => T.unicas.ganchoPaTrepar.nombre, coste: pa("ganchoPaTrepar"), valida: motivoGancho, hacer: colocarGancho, volver: cancelMode });
@@ -1613,6 +1625,11 @@ async function usarUnica(op, id) {
   if (UNICAS[id].ex) {               // Señores Dragoneros: Canción de renovación y las que dan las mejoras
     usandoUnica = true;
     try { await usarUnicaEX(op, id); } finally { usandoUnica = false; }
+    return;
+  }
+  if (UNICAS[id].re) {               // Sucesores Recuperadores: nudillazo, botiquín, VÂYR-3, señal, interferir, evaluación, avistar y escaneo
+    usandoUnica = true;
+    try { await usarUnicaRE(op, id); } finally { usandoUnica = false; }
     return;
   }
   if (UNICAS[id].noblez) {           // Peña de Noblez: Kortar y Machakar
@@ -1818,6 +1835,7 @@ function iniciarActivacion(op) {
 function comprobarInicio() {
   const op = state.sel;
   if (horrorEnCurso()) return;       // Horror reptante (Mandrágoras): ese Correr libre no es su activación
+  if (state.recolocar) return;       // un movimiento libre de una regla (Nudillazo brutal empuja a un enemigo): tampoco
   iniciarActivacion(op);
   if (preguntandoInicio || online() || !op || !op.alive || !op.ready || op.reaccion || op.inicioTP === tray.tp
     || esDeLaIA(op.team) || !mayControl(op) || !puedeActuar(op) || empezo(op)) return;
@@ -1840,7 +1858,7 @@ function terminarActivacion(op) {
   const activacion = !op.reaccion;
   if (activacion) { comprobarVenenoPlaga(op); comprobarAtaud(op); }   // si no hizo ninguna acción, lo de «al activarse» ocurre ahora
   delete op.movido; delete op.drenado;   // Lentos y mortíferos, Drenaalmas
-  finActivacionMX(op); finActivacionLC(op); finActivacionXV(op); finActivacionRA(op); finActivacionBA(op); finActivacionEX(op);
+  finActivacionMX(op); finActivacionLC(op); finActivacionXV(op); finActivacionRA(op); finActivacionBA(op); finActivacionEX(op); finActivacionRE(op);
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion) finUltimoDeber(op.team);   // Solo en la muerte termina el deber: al terminar la siguiente activación de su bando
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones

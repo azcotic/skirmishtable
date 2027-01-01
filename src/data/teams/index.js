@@ -26,9 +26,10 @@ import xv26Sigilo from './xv26-sigilo.js';
 import rastreadores from './rastreadores.js';
 import bandaestirpe from './bandaestirpe.js';
 import exoditas from './exoditas.js';
+import sucesores from './sucesores.js';
 import { comandoTerror } from '../../pve/datos.js';
 
-export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez, xv26Sigilo, rastreadores, bandaestirpe, exoditas];
+export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez, xv26Sigilo, rastreadores, bandaestirpe, exoditas, sucesores];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
 const TODOS = [...COMANDOS, comandoTerror];      // y los ANJ de la campaña, que no se ofrecen para jugar
@@ -100,9 +101,9 @@ export function aplicarOpciones(op) {
   const base = KINDS[op.kind];
   if (!base || !base.comando) return op;
   const ops = opcionesDe(op), yaUna = new Set();   // unaPsiquica: solo la primera arma psíquica
-  const c = comandoPorId(base.comando), conEquipo = ops.find(d => d.equipo);
+  const c = comandoPorId(base.comando), conEquipo = ops.filter(d => d.equipo);       // casi siempre una; el Theyn de los Sucesores Recuperadores, dos
   // masArmas: las que una opción suma a las de su ficha (Ira de la roca del Cantarroca)
-  const deFicha = [...(conEquipo ? conEquipo.equipo.map(w => `${c.prefijo}.${w}`) : base.weapons), ...ops.flatMap(d => (d.masArmas || []).map(w => `${c.prefijo}.${w}`))];
+  const deFicha = [...(conEquipo.length ? conEquipo.flatMap(d => d.equipo).map(w => `${c.prefijo}.${w}`) : base.weapons), ...ops.flatMap(d => (d.masArmas || []).map(w => `${c.prefijo}.${w}`))];
   const armas = deFicha.map(k => {
     let w = WPN[k], ids = [];
     for (const d of ops) {

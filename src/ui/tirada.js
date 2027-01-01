@@ -138,7 +138,7 @@ export function elegirRelanzo({ regla, nombre, quien, comando, arma, dados, exit
     : grupos.map(([v, is]) => regla === "Balanced" ? [R.uno(v), is.slice(0, 1)] : [R.iguales(v, is.length), is]);
   const caras = dados.map((v, i) => `<span class="tdado${exito[i] ? " exito" : ""}${exito[i] && critico(v) ? " critico" : ""}${si[0] && si[0][1].includes(i) ? " elegido" : ""}" aria-label="${esc(R.dado(v, exito[i]))}">${v}</span>`).join("");
   const mia = { mia: true, nombre: quien, sub: arma, dados: caras + dadosFuera(fuera) };
-  return preguntarSolo(tarjetaDados({ filas: vista.rival ? [mia, filaRival(vista.rival)] : [mia], icono: spriteDibujo(DADOS, comando), etiqueta: R.etiqueta, nombre: nombre || R.nombre[regla], texto: R.explica[regla], si, no: R.no }), quien);
+  return preguntarSolo(tarjetaDados({ filas: vista.rival ? [mia, filaRival(vista.rival)] : [mia], icono: spriteDibujo(DADOS, comando), etiqueta: vista.etiqueta || R.etiqueta, nombre: nombre || R.nombre[regla], texto: vista.texto || R.explica[regla], si, no: R.no }), quien);
 }
 
 // La recompensa de repetir: los dados elegidos ruedan en la misma tarjeta, caen en su nuevo valor y el rótulo dice qué ganaste.

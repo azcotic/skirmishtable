@@ -276,11 +276,13 @@ ignoraDadoNormal.push((b, n, what) => {
 });
 // ¡Sanitario!: el que iba a caer se queda con 1 herida, y lo que queda de acción no lo incapacita
 const salvados = [];
+let peleando = false;      // mientras se aplica el daño de un combate (panels.js)
+export const enPelea = si => { peleando = si; };
 noCae.push(op => {
-  if (!esRA(op)) return null;
+  if (!X.SANITARIOS.some(r => r.ampara(op))) return null;
   if (op.protegidoRA) { op.wounds = 1; op.alive = true; return N().sanitarioSigue; }
   if (op.sinSanitario) return null;
-  const s = X.sanitarioPara({ ...op, alive: true }, blancos || []);
+  const s = peleando ? null : X.sanitarioPara({ ...op, alive: true }, blancos || []);      // quien cae peleando está trabado: no vale
   if (!s) { op.sinSanitario = true; return null; }           // se mira solo en el momento de caer
   gastarPI('sanitarioRA', op.team);
   op.wounds = 1; op.alive = true; op.protegidoRA = true; op.sanitarioTP = tray.tp;

@@ -43,6 +43,10 @@ export const TIPOS = {
   tunel:             { forma: 'circulo',  r: 0.394, temporal: false, max: 5,    color: '#c24a8a', i18n: 'marcadores.tunel' },        // Túnel de los Mántifex (src/game/mantifex.js): 20 mm, datos.n = su número (0…4)
   emboscadaXV:       { forma: 'circulo',  r: 0.394, temporal: false, hastaPI: true, max: 1, color: '#ffb04a', i18n: 'marcadores.emboscadaXV' },   // Preparar emboscada (Exoarmaduras XV26 Sigilo, src/game/xv26.js): 20 mm
   pechra:            { forma: 'circulo',  r: 0.394, temporal: false, max: 1, color: '#e0a020', i18n: 'marcadores.pechra' },      // Marcador de Pech'ra (Bandaestirpe Acechante, src/game/bandaestirpe.js): 20 mm; datos.act = la activación en que se puso
+  vayrRE:            { forma: 'circulo',  r: 0.394, temporal: true,  max: null, color: '#4ab0b8', i18n: 'marcadores.vayrRE' },     // Granada especial VÂYR-3 (Sucesores Recuperadores, src/game/sucesores.js): 20 mm; dura como el humo
+  ataqueRE:          { forma: 'circulo',  r: 0.394, temporal: false, hastaPI: true, max: 1, color: '#e0603a', i18n: 'marcadores.ataqueRE' },     // Táctico del Anâlista: Ataque…
+  defensaRE:         { forma: 'circulo',  r: 0.394, temporal: false, hastaPI: true, max: 1, color: '#4a90d8', i18n: 'marcadores.defensaRE' },    // … o Defensa
+  escaneoRE:         { forma: 'circulo',  r: 0.394, temporal: false, max: 1, color: '#58d0c0', i18n: 'marcadores.escaneoRE' },   // Escaneo panespectral (Locâlizador); datos.act = la activación en que se puso
   manifestacion:     { forma: 'circulo',  r: 0.394, temporal: false, max: null, color: '#ff7a2a', i18n: 'marcadores.manifestacion' },   // Manifestación (Legión de los Condenados, src/game/legion.js): 20 mm
 };
 export const NOMBRES_TIPO = Object.keys(TIPOS);   // whitelist (red, guardado)

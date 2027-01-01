@@ -33,6 +33,7 @@ import { aReserva, claveLC, puedeReserva } from './legion.js';
 import './xv26.js';      // Campos de sigilo: los tiros se juzgan con ellos
 import './bandaestirpe.js';
 import { esMontado, puedeReservaEX } from './exoditas.js';
+import './sucesores.js';
 import './rastreadores.js';   // el Movimiento de sus drones
 
 export const REGLAS_DESPLIEGUE = {
@@ -85,6 +86,10 @@ export const REGLAS_DESPLIEGUE = {
   // Señores Dragoneros Exoditas: a la mesa, solo las dos Dracolitas; los tres jinetes, en reserva. Las Dracolitas corren 8″ y pelean de cerca
   "exoditas.dragoneros": { bajo: lista => lista.filter(esMontado).map(o => o.id), papel: { dracolita: 'cuerpo' },
     nota: 'Tácticas de dracocaballería (PDF oficial): las dos Dracolitas se despliegan de forma normal; los jinetes, en reserva, y entran por su borde de la mesa al activarse en la primera fase de tiroteo.' },
+  // Sucesores Recuperadores: el PDF oficial no dice nada de desplegar. El Bulldôzer y el del propulsor (8″ volando) van a la cabeza; el Médico, el
+  // Anâlista y el Locâlizador sirven cerca de los suyos; los demás, con sus bólteres de siempre, como uno más
+  "sucesores.recuperadores": { papel: { tirador: 'tirador', bulldozer: 'cuerpo', propulsor: 'cuerpo', theyn: 'lider', medico: 'lider', analista: 'lider', localizador: 'normal', radiovinculado: 'lider', granadero: 'normal', sherpa: 'normal', combatiente: 'normal' },
+    nota: 'El Ojo de los ancestros y Táctico son gambitos de la fase de estrategia, ya desplegados; el propulsor mueve durante la batalla: no cambian el despliegue.' },
   // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonaliza se elige antes de la batalla, pero no mueve a nadie). El Kema y el
   // Machaka deciden de cerca, y los Kanijoz van a los objetivos: ninguno es un tirador de los que se quedan atrás
   "pena.noblez": { papel: { kema: 'cuerpo', machaka: 'cuerpo', bombaz: 'normal', piztolaz: 'normal', kuchilloz: 'normal' } },

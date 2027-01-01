@@ -5,7 +5,7 @@
  * Las reglas de selección de agentes (src/data/teams/index.js: puedeAnadir, validarComando) se cumplen siempre.
  */
 import { comandoPorId, eleccionesDe, puedeAnadir, recomendadosDe, selecciones, validarComando } from '../data/teams/index.js';
-import { topeEquipo, alternarEquipo } from './equipo.js';
+import { alternarEquipo, equipoExtra, topeEquipo } from './equipo.js';
 import { validarEquipo } from './equiposGuardados.js';
 
 const copia = o => JSON.parse(JSON.stringify(o));
@@ -69,10 +69,12 @@ export function anadirAgente(b, clave) {
 // Quita el agente de la posición i y reordena lo que dependía de los índices
 export function quitarAgente(b, i) {
   if (!(i >= 0 && i < b.agentes.length)) return false;
-  b.agentes.splice(i, 1);
+  const [clave] = b.agentes.splice(i, 1);
   const f = {}, a = {};
   for (const [n, v] of Object.entries(b.faccion)) if (+n !== i) f[+n > i ? +n - 1 : +n] = v;
   for (const [n, v] of Object.entries(b.armas)) if (+n !== i) a[+n > i ? +n - 1 : +n] = v;
+  const c = comandoDe(b), pierde = equipoExtra(c, [...b.agentes, clave]) - equipoExtra(c, b.agentes);
+  if (pierde > 0 && b.equipo.length > topeEquipo(c, b.agentes)) b.equipo.splice(topeEquipo(c, b.agentes));      // se fue el Sherpa: la última opción ya no cabe
   b.faccion = f; b.armas = a;
   limpiar(b); personalizar(b);
   return true;
@@ -107,7 +109,7 @@ const esDeArma = e => e.opciones.some(o => o.equipo);
 export function opcionPorDefecto(e, agente) {
   if (!esDeArma(e) || !agente) return undefined;
   const mismas = (x, y) => x.length === y.length && x.every(v => y.includes(v));
-  const o = e.opciones.find(o => o.equipo && mismas(o.equipo, agente.armas));
+  const o = e.opciones.find(o => o.equipo && (e.parte ? o.equipo.every(v => agente.armas.includes(v)) : mismas(o.equipo, agente.armas)));
   return o ? o.id : undefined;
 }
 export const elegidoDe = (b, x) => (b.faccion[x.i] || {})[x.e.id] || opcionPorDefecto(x.e, comandoDe(b).agentes[b.agentes[x.i]]);
@@ -121,15 +123,15 @@ export function completarArmas(b) {
 }
 // Las armas que lleva el agente i del borrador: las de la opción de arma elegida (o la de su ficha) o, si no, las de su ficha
 export function armasDe(b, i) {
-  const c = comandoDe(b), k = b.agentes[i], a = c.agentes[k], f = b.faccion[i] || {};
-  const mas = eleccionesDe(c.id).flatMap(e => e.agentes.includes(k) ? (e.opciones.find(o => o.id === f[e.id]) || {}).masArmas || [] : []);      // Ira de la roca
+  const c = comandoDe(b), k = b.agentes[i], a = c.agentes[k], partes = [];       // partes: el agente elige por separado (e.parte)
+  const mas = eleccionesDe(c.id).flatMap(e => e.agentes.includes(k) ? (e.opciones.find(o => o.id === (b.faccion[i] || {})[e.id]) || {}).masArmas || [] : []);      // Ira de la roca
   if (mas.length) return [...a.armas, ...mas];
   for (const e of eleccionesDe(c.id)) {
     if (!e.agentes.includes(k) || !esDeArma(e)) continue;
     const id = (b.faccion[i] || {})[e.id] || opcionPorDefecto(e, a), o = e.opciones.find(x => x.id === id);
-    if (o && o.equipo) return o.equipo;
+    if (o && o.equipo) { if (!e.parte) return o.equipo; partes.push(...o.equipo); }
   }
-  return a.armas;
+  return partes.length ? partes : a.armas;
 }
 // lo que ya eligieron los demás agentes en esa elección (si es "única", no se repite)
 export const tomadas = (b, x) => porElegir(b).filter(y => y.e === x.e && y.i !== x.i).map(y => elegidoDe(b, y)).filter(Boolean);
@@ -189,7 +191,7 @@ export const tieneHabilidades = c => { const s = seccionesHabilidades(c); return
 
 /* ---------- equipo ---------- */
 export function alternarEquipoB(b, id) {
-  const nuevo = alternarEquipo(comandoDe(b), b.equipo, id);
+  const nuevo = alternarEquipo(comandoDe(b), b.equipo, id, b.agentes);
   if (nuevo.length === b.equipo.length && nuevo.every((x, k) => x === b.equipo[k])) return false;
   b.equipo = nuevo; personalizar(b);
   return true;

@@ -45,6 +45,7 @@ const FACCIONES = {
   xv: ['#101c28', '#24506a', '#f0a81c', .22, 'panal'],    // Exoarmaduras XV26 Sigilo: azul noche y ámbar
   ra: ['#4a3a1e', '#8c7038', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
   ba: ['#1c2c14', '#466424', '#d8901c', .28, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
+  re: ['#3a1c0c', '#a8551f', '#e8d4a8', .28, 'panal'],     // Sucesores Recuperadores: naranja de minero y crema
   ex: ['#0c3438', '#1f7468', '#c8482c', .28, 'quitina'],   // Señores Dragoneros Exoditas: verde azulado de escama y rojo de cresta
 };
 // colores reservados para los demás comandos de esas facciones (al añadir uno, pasar su línea a FACCIONES)
@@ -126,6 +127,12 @@ const HOJAS = {
   'ex-4': ['ex:tacticasEX', 'ex:velocesEX', 'ex:Escudo de escamas', 'ex:Mejoras de Filo del Clan', 'ex:Mejoras de Leyacechador', null, 'ex:Apuntada', 'ex:Evasión sobrenatural', 'ex:armaduraEX'],
   'ex-5': ['ex:Bestia', 'ex:Canto letal', 'ex:Nimbo espectral', 'ex:Ataque reflejado', 'ex:puntaLanza|Punta de lanza del clan', 'ex:Esgrimista experto', 'ex:Verdugo nómada', 'ex:Fantasma esquivo', 'ex:Disparo predestinado'],
   'ex-6': ['ex:Centinela del Nexo|guardiaEX', 'ex:Manto crepuscular', 'ex:Sembrar las semillas', null, 'ex:Escama oscura Implacable', null, null, 'ex:lamentosEX|Lamentos del mundo', 'ex:Mejoras de Cantarroca'],
+  're-1': ['re:w/Pistola bólter modelo Autoch', 're:w/Bólter modelo Autoch', 're:w/Rebóltver', 're:w/Pistola de plasma EtaCarn', 're:w/Bláster iónico', 're:w/Pistola de iones', 're:w/Carga C8 HX', 're:w/Cañón rotativo LasMAX', 're:w/Fusil lineal magnético'],
+  're-2': ['re:w/Haz de plasma EtaCarn', 're:w/Lanzamisiles L7', 're:w/Rifle automático LasMAX', 're:w/Guantelete conmocionador', 're:w/Arma de plasma', 're:w/Nudillos de conmoción', 're:w/Cuchillo de plasma', 're:cuchillosRE', 're:anclajesRE'],
+  're-3': ['re:agravioRE|Agravio', 're:La necesidad mantiene', 're:El trabajo obtiene', 're:Defensa templada', 're:Potencia de fuego cercana', 're:Los Ancestros nos observan', 're:Esfuerzo final', 're:Robusto', 're:Trabarse por la recompensa'],
+  're-4': ['re:Ojo de los ancestros', 're:Táctico', 're:herramientasRE', 're:mandatoRE', 're:nudillazoRE', 're:botiquinRE|Botiquín', 're:vayrRE', 're:senalRE|Señal', 're:interferirRE'],
+  're-5': ['re:evaluacionRE', 're:avistarRE', 're:escaneoRE', 're:Cresta de campo entrelazado', 're:Peleador', 're:¡Sanitario!', 're:Haz', 're:Propulsor de salto', 're:Impacto brutal'],
+  're-6': ['re:Buenos suministros', 're:¡Yo me encargo!', 're:Asegurar restos', null, null, null, null, null, null],
   'ra-4': ['ra:Analizar', 'ra:Generador de escudos', 'ra:Inhibidor de gravedad', 'ra:Arte de la guerra', null, null, null, null, null],
   // las armas («w/Nombre», sin el modo que va entre paréntesis): src/ui/armas.js. «armas:», las que llevan varios comandos
   'armas-1': ['armas:w/Pistola bólter', 'armas:w/Bólter|w/Rifle bólter', 'armas:w/Rifle bólter automático', 'armas:w/Pistola de plasma', 'armas:w/Rifle de plasma', 'armas:w/Rifle de fusión', 'armas:w/Lanzallamas', 'armas:w/Lanzallamas pesado', 'armas:w/Bólter pesado'],

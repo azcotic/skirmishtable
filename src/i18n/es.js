@@ -121,6 +121,7 @@ export const REGLAS_ARMA = {
   'Explosive*': 'Explosiva*', 'Hidden*': 'Posición oculta*', 'Aimed*': 'Apuntada*', 'Earthen Wrath*': 'Ira de la roca*',
   'Toxic': 'Tóxica', 'Poison': 'Veneno', 'Headhunter': 'Cazacabezas*', 'Sensory': 'Cazador sensorial*', 'Demolishing': 'Golpes demoledores*', 'PSYCHIC': 'Psíquica', 'Terrorchem*': 'Terrotoxinas*', 'Mindburn*': 'Quemar mente*', 'Shield*': 'Escudo*', 'Banishment*': 'Destierro dimensional*', 'Soulstrike*': 'Rompealmas*',
   'Salvo*': 'Salva*', 'Spray*': 'Rociar*', 'Burn*': 'Quemar*', 'Kaboom!*': '¡Boom!*', 'Squeeze*': 'Estrujar*',
+  'Beam*': 'Haz*', 'Force Impact*': 'Impacto brutal*', 'Grudge': 'Agravio',
   'Ravener Poison*': 'Veneno*', 'Crush*': 'Machacar*', 'Swallow Whole*': 'Engullir*',
   'Neutron Fragment*': 'Fragmento de neutrones*', 'Neutron Bombardment*': 'Bombardeo de neutrones*', 'Skytorch*': 'Antorcha celeste*',
 };
@@ -157,6 +158,9 @@ const QUE_HACE = {
   'Neutron Bombardment*': () => 'Deja un marcador de Lluvia de neutrones junto al blanco principal: el enemigo que se active a 2″ o menos, o pase por ahí, sufre 1D3 (una vez por activación).',
   'Aimed*': () => 'No se puede usar si en esta activación ya se movió más de 3″ y, después de usarla, tampoco puede moverse más de 3″.',
   'Earthen Wrath*': () => 'Si el blanco está a cubierto, tiene Letal 5+.',
+  'Beam*': () => 'Por cada éxito crítico que guardas, cada agente que quede en línea detrás del blanco sufre 1D3, sean amigos o enemigos. Si hay varias líneas posibles, eliges una. El blanco no recibe ese daño, y la línea no atraviesa muros ni terreno Pesado.',
+  'Force Impact*': () => 'Si cargó en esta activación, al combatir tiene Brutal: el rival solo bloquea con éxitos críticos.',
+  'Grudge': x => `Contra este rival, hasta ${x} de tus éxitos normales ${x === '1' ? 'pasa' : 'pasan'} a ser críticos, también los de Certera.`,
   'Salvo*': () => 'Puedes disparar contra dos blancos válidos distintos, en el orden que elijas, con una tirada completa para cada uno.',
   'Spray*': () => 'Puedes disparar contra todos los blancos válidos que quieras, en el orden que elijas, con una tirada completa para cada uno.',
   'Burn*': () => 'No eliges blanco: colocas un marcador de 40 mm entero a 6″ o menos y disparas contra cada agente visible que esté en él o en la franja hasta este agente, amigos incluidos. No están a cubierto.',
@@ -602,6 +606,7 @@ export const T = {
         emboscada: 'Emboscada', determinacion: 'Determinación temeraria', ezkondidoz: 'Ezkondidoz', fisiologia: 'Fisiología transhumana: una salvación pasa a crítica', indomitus: 'Indomitus', ocultos: 'Ocultos en la tormenta',
         colmillo: 'Colmillo en la brecha', estrellas: 'Lector de estrellas', sigilosos: 'Sigilosos: mejor cobertura', veloCeleste: 'Velo celeste', furiaAnimal: 'Furia animal: más daño', gong: 'Tañido de gong', portento: 'Portento: un golpe ignorado',
         vel4EX: 'Velocidad 4+: una defensa guardada', vel7EX: 'Velocidad 7+: una defensa crítica guardada', mantoEX: 'Manto crepuscular', armaduraEX: 'Armadura de escamas de dragón: una salvación pasa a crítica', matricesEX: 'Matrices cristalinas: Penetración 1', evadeEX: 'Evasión sinuosa: sin repetir', predEX: 'Disparo predestinado', merma: 'Escudo de escamas: 1 menos de Penetración',
+        grudge: `Agravio: ${v === '1' ? 'un éxito pasa' : `${v} éxitos pasan`} a crítico`, robustoRE: 'Robusto: los críticos pasan a normales', restosRE: 'Asegurar restos: 1 de daño menos', templadaRE: 'Defensa templada: un fallo defiende', crestaRE: 'Cresta de campo entrelazado: un dado normal ignorado', ataqueRE: 'Marcador de Ataque', escaneoRE: 'Escaneo panespectral', avistarRE: 'Avistar: Buscadora (Ligero)',
         picaro: 'Pícaro: mejor cobertura', presaBA: 'Presa marcada o Chillido de victoria', vengarBA: 'Vengar la Bandaestirpe: Implacable', perforanteBA: 'Bala perforante', toxinasBA: 'Bala de toxinas', pechraBA: 'Pech’ra: Buscadora (Ligero)', robustoBA: 'Robusto: los críticos le hacen daño normal',
         marcasRA: `Marcadores telemétricos: ${v}`, mejoraCobertura: '¡A cubierto!: Salvación 1 mejor', induccionRA: 'Acelerador de inducción', escudoRA: 'Generador de escudos: un dado normal ignorado',
         holo: 'Oleada holográfica: se descarta un éxito', filtros: 'ofuscado: los críticos pasan a normales, pero con los Filtros solnegro no se descarta ninguno',
@@ -873,6 +878,7 @@ export const T = {
     tacticasEX: ["Tácticas de dracocaballería", "Solo las dos Dracolitas empiezan en la mesa. Los jinetes esperan en reserva y entran por tu borde al activarse en el primer punto de inflexión: cuenta como Girar. Cada jinete se activa dos veces por punto de inflexión, con 3 PA como mucho en cada una y su LPA entre las dos. Son tan grandes que solo un terreno pesado de 2″ o más que esté por completo en medio los cubre o los ofusca. Al combatir alcanzan a enemigos hasta 4″ más arriba o más abajo."],
     velocesEX: ["Veloces cual rayo", "Cuanto más corre uno de los tuyos, más cuesta acertarle. Un jinete que esprinta 4″ o más hacia delante tiene Velocidad 4+, y con 7″ o más, Velocidad 7+. Una Dracolita la consigue si termina a más de 2″ o de 5″ de donde estaba. Con 4+ guarda un dado de defensa como éxito normal sin tirarlo; con 7+, como crítico. Si en una activación no corre, vuelve a 3−."],
     acechanteBA: ["Acechante", "Tus Kroot cambian de orden cuando a nadie más le toca. En la Preparación de cada punto de inflexión puedes cambiar la orden de hasta tres que estén trabados con un enemigo (sale en los gambitos). Y cuando te toque reaccionar, en su lugar puedes cambiar la orden de uno que no esté trabado: después le toca al rival, pero ese agente todavía puede reaccionar más tarde."],
+    agravioRE: ["Agravio", "Tu Familia no olvida. Cada vez que un enemigo incapacita a uno de los tuyos, ese enemigo gana una ficha de Agravio para toda la batalla. Por cada ficha que tenga, en cada tirada de ataque contra él (al disparar, combatir o contraatacar) uno de tus éxitos normales pasa a crítico. Las fichas no se gastan y se acumulan. La app lo aplica sola y lo enseña con un sello."],
     dronesRA: ["Drones", "Los drones solo pueden Cargar, Combatir, Correr, Disparar, Reposicionarse, Retroceder y lo que diga su propia ficha: ni acciones de misión, ni granadas. Para controlar marcadores cuentan 1 LPA menos. Con el Controlador de drones en la mesa se mueven 2″ más, y él puede ordenarles cualquier acción con Pilotaje remoto."],
     kauyonXV: ["Kauyon", "Cuando uno de tus agentes dispara, sus armas ganan Certera según dónde esté el blanco: Certera 1 a 3″ o menos de tu mitad de la mesa, Certera 2 dentro de ella y Certera 3 a 3″ o menos de tu zona de descenso. Deja que se acerquen: cuanto más entran, más duele."],
     camposSigiloXV: ["Campos de sigilo", "Con orden de ocultarse, tus agentes no son visibles para ningún enemigo a más de 3″, haya terreno o no: no les pueden disparar ni elegir con nada que pida verlos. A 3″ o menos todo es normal, y los pueden cargar desde lejos. Además, ocultos, Retroceder les cuesta 1 PA menos."],
@@ -954,6 +960,7 @@ export const T = {
       'pena.noblez': { desc: 'Cinco jefazos orkos enormes y malhumorados con tres Kanijoz que les llevan la munición: pegan dos veces y, cuanto más les pegas, más se cabrean.', dificultad: 'media', estilo: 'Choque y aguante' },
       '3499872484': { desc: 'Cinco depredadores tiránidos que cavan un túnel por la mesa, salen de golpe junto a su presa y vuelven a desaparecer.', dificultad: 'alta', estilo: 'Emboscada y combate' },
       'exoditas.dragoneros': { desc: 'Tres jinetes de dragón, cada uno un ejército, y sus dos Dracolitas: entran a toda carrera por el borde de la mesa y se activan dos veces. Cada uno que cae se nota.', dificultad: 'alta', estilo: 'Caballería de élite' },
+      'sucesores.recuperadores': { desc: 'Diez enanos de armadura gruesa que avanzan despacio y no sueltan lo que agarran. Casi todos son especialistas, y quien tumba a uno se gana el rencor de los demás.', dificultad: 'media', estilo: 'Aguante, marcadores y revancha' },
       'bandaestirpe.acechante': { desc: 'Doce cazadores Kroot y sus mastines: marcan una presa, la rastrean entre el terreno y la rematan entre todos. Muchos, rápidos y frágiles.', dificultad: 'media', estilo: 'Caza en grupo y emboscada' },
       '3466150755': { desc: 'Once o doce exploradores T’au y sus drones: marcan al enemigo con láser entre todos y lo derriban a distancia. De cerca son frágiles.', dificultad: 'alta', estilo: 'Disparo en equipo y drones' },
       'xv26.sigilo': { desc: 'Cinco exoarmaduras T’au y dos drones que nadie ve a más de 3″ mientras se esconden: esperan a que te acerques y te acribillan.', dificultad: 'alta', estilo: 'Sigilo y disparo' },
@@ -1037,6 +1044,7 @@ export const T = {
       'pena.noblez': 'Cinco Noblez orkos y tres Kanijoz: combaten dos veces por activación y gastan sus fichas de Cabreado para aguantar golpes o pegar más fuerte.',
       '3499872484': 'Cinco tiránidos de élite: esperan bajo tierra, salen de su túnel junto al enemigo y combaten dos veces por activación.',
       'exoditas.dragoneros': 'Solo cinco agentes: tres jinetes de 24 Heridas que corren en línea recta y se activan dos veces, y dos Dracolitas. Cuanto más rápido van, menos les aciertan.',
+      'sucesores.recuperadores': 'Diez Sucesores con buena armadura y un especialista para cada cosa. Lentos, tercos sobre los marcadores y peores cuanto más te deben.',
       'bandaestirpe.acechante': 'Doce Kroot, casi todos especialistas: marcan una presa y todos repiten dados contra ella. Cambian de orden cuando menos se espera.',
       '3466150755': 'Once o doce Rastreadores T’au con drones: cada ficha de marcador telemétrico sobre un enemigo mejora los disparos de todos contra él.',
       'xv26.sigilo': 'Cinco exoarmaduras T’au y dos drones: ocultos, nadie los ve a más de 3″. Aciertan más cuanto más se mete el rival en tu mitad.',
@@ -1123,6 +1131,7 @@ export const T = {
     devastating: v => `Devastadora: ${v} de daño directo`, piercing: v => `Penetración: ${v} ${v === '1' ? 'dado menos' : 'dados menos'} de defensa`,
     saturate: () => 'Saturación: sin cobertura', hot: v => `Sobrecalentamiento: el tirador pierde ${v}`, obscured: () => 'Ofuscado: un éxito menos',
     vel4EX: () => 'Velocidad 4+: defensa guardada', vel7EX: () => 'Velocidad 7+: defensa crítica', mantoEX: () => 'Manto crepuscular', armaduraEX: () => 'Escamas: salvación crítica', matricesEX: () => 'Matrices: Penetración 1', evadeEX: () => 'Evasión: no repite', predEX: () => 'Disparo predestinado', merma: () => 'Escudo: 1 menos de Penetración', feral: () => 'Hambre feral: dados repetidos',
+    grudge: v => `Agravio: ${v === '1' ? '1 crítico más' : `${v} críticos más`}`, robustoRE: () => 'Robusto: sus críticos pasan a normales', restosRE: () => 'Asegurar restos: 1 menos', templadaRE: () => 'Defensa templada', crestaRE: () => 'Cresta: un golpe ignorado', ataqueRE: () => 'Marcador de Ataque', escaneoRE: () => 'Escaneado', avistarRE: () => 'Avistado: lo encuentra',
     picaro: () => 'Pícaro: mejor cobertura', presaBA: () => 'Presa marcada', vengarBA: () => 'Venganza: repite los fallos', perforanteBA: () => 'Bala perforante', toxinasBA: () => 'Bala de toxinas', pechraBA: () => 'Pech’ra: lo encuentra', robustoBA: () => 'Robusto: el crítico pasa a normal',
     mejoraCobertura: () => '¡A cubierto!: Salvación 1 mejor', marcasRA: v => `Marcado: ${v} ${v === '1' ? 'ficha' : 'fichas'}`, induccionRA: () => 'Acelerador: Letal 5+ y Severa', escudoRA: () => 'Generador de escudos: un golpe ignorado',
     holo: () => 'Oleada holográfica: un éxito menos', filtros: () => 'Filtros solnegro: no pierde un éxito', camuflado: () => 'Camuflado: cobertura crítica', agilidad: v => `Agilidad aérea (${v}): un golpe ignorado`, agilidadNo: v => `Agilidad aérea (${v}): sin efecto`, sobrecarga: v => `Sobrecarga: +${v} de daño`, croma: () => 'Cromatoesporas: otra salvación',
@@ -1355,6 +1364,15 @@ export const T = {
     'Canto letal': 'Incapacitó a su rival y quedó libre: sigue la carrera con lo que le quedaba, recto y sin girar. Su Velocidad cuenta los dos tramos.',
     'Fantasma esquivo': 'Se acaba la fase de tiroteo y está libre: esprinta hasta 3″ o gira, gratis, sin cambiar su Velocidad.',
     'Centinela del Nexo': 'Está en guardia y un enemigo acaba de actuar a su alcance: le dispara o combate contra él, gratis, y deja de vigilar.',
+    // Sucesores Recuperadores (src/ui/sucesores.js); Robusto, en ardidDescComando
+    'La necesidad mantiene': 'Eliges un marcador de objetivo o uno tuyo de misión. Si uno de los tuyos lo disputa, tu bando suma 1 LPA más para controlarlo. Y los tuyos a 3″ o menos de él tienen 1 Ataque más al pelear cuerpo a cuerpo (hasta 4); con un arma que ya tenga 4, Equilibrada.',
+    'El trabajo obtiene': 'Eliges un marcador de objetivo o uno tuyo de misión. Cada enemigo a 3″ o menos de él cuenta como si tuviera una ficha de Agravio más.',
+    'Defensa templada': 'Cuando disparan a uno de los tuyos y tus dados de defensa dan un éxito o ninguno, un fallo pasa a ser un éxito normal. La app lo aplica sola, ya con las repeticiones hechas.',
+    'Potencia de fuego cercana': 'Cuando uno de los tuyos dispara a un enemigo a 6″ o menos, impacta 1 mejor, hasta 3+.',
+    'Los Ancestros nos observan': 'En la activación de uno de los tuyos: hace gratis un Disparar o un Combatir que no haya hecho ya, y hasta que termine no impacta peor por estar lesionado.',
+    'Esfuerzo final': 'Cuando cae uno de los tuyos: antes de retirarlo hace gratis una acción de misión, si puede.',
+    'Trabarse por la recompensa': 'Uno de los tuyos dispara o combate contra un enemigo que controla un marcador: viendo tus dados de ataque, repites los que fallaron. Esos dados no se vuelven a repetir.',
+    'Cresta de campo entrelazado': 'Un dado de ataque normal va a herir al Theyn: ignora su daño. Una vez por batalla.',
     // Bandaestirpe Acechante (src/ui/bandaestirpe.js)
     'Degolladores': 'Las armas de combate de todos los tuyos tienen 1 ataque más, hasta 5.',
     'Pícaro': 'Cuando disparan a uno de los tuyos, ignora Saturación. Y si guarda una salvación por cobertura, guarda otra más o convierte la suya en crítica. No se suma a la cobertura mejorada por disparos desde arriba.',
@@ -1434,6 +1452,9 @@ export const T = {
   ardidDescComando: {
     '3466150755': {
       'Protocolos de salvamento': 'Le van a disparar a uno de tus Rastreadores: un dron que él vea a 3″ o menos recibe el disparo en su lugar, con la misma cobertura. No cuesta PM si lo recibe el dron de defensa MV4 o si tienes en la mesa al Controlador de drones. No vale contra armas con Área o Ráfaga.',
+    },
+    'sucesores.recuperadores': {
+      'Robusto': 'Le disparan a uno de los tuyos y el atacante guardó críticos: pasan a ser éxitos normales, más fáciles de bloquear. Lo que esos críticos ya hicieron (Devastadora, Críticos de penetración…) no cambia.',
     },
     'pena.noblez': {
       '¡Dakka! ¡Dakka! ¡Dakka!': 'Las armas a distancia de toda tu peña, también las de los Kanijoz, tienen Castigadora: con algún crítico, un fallo pasa a ser un éxito normal.',
@@ -1655,6 +1676,7 @@ export const T = {
     objetivo: 'Marcador de objetivo', humo: 'Humo', nube: 'Nube de moscas', deposito: 'Depósito', comunicaciones: 'Comunicaciones',
     mina: 'Mina', barricadaLigera: 'Barricada ligera', barricadaPesada: 'Barricada pesada', barricadaPortatil: 'Barricada portátil',
     escalera: 'Escalera', alambre: 'Alambre de espino', ficha: 'Ficha', envenenado: 'Objetivo envenenado', brecha: 'Brecha',
+    vayrRE: 'Granada especial VÂYR-3', ataqueRE: 'Marcador de Ataque', defensaRE: 'Marcador de Defensa', escaneoRE: 'Escaneo panespectral',
     tormenta: 'Tormenta', minaDisrupcion: 'Mina de disrupción', nodo: 'Nodo de obeliscos', flujo: 'Flujo temporal', lluvia: 'Lluvia de neutrones', tunel: 'Marcador de Túnel', manifestacion: 'Marcador de Manifestación', emboscadaXV: 'Marcador de Emboscada', pechra: 'Marcador de Pech’ra', quemar: 'Marcador de Quemar', portalSombrio: 'Portal sombrío', tinieblas: 'Tinieblas (humo de la Tejesombras)',
   },
   granadas: {
@@ -1678,6 +1700,23 @@ export const T = {
       desc: 'La Velocidad de uno de los tuyos que vea cuenta un nivel más hasta la primera activación del Cantarroca en el siguiente punto de inflexión. Una vez por punto de inflexión.' },
     guardiaEX: { nombre: 'Ponerse en guardia',
       desc: 'Con Velocidad 3− y orden de trabarse: si un enemigo actúa a su alcance, le dispara o combate contra él, gratis, una vez. Cuenta como Disparar. Una vez por punto de inflexión.' },
+    // Sucesores Recuperadores (src/ui/sucesores.js). corto: lo que se lee al elegir
+    nudillazoRE: { nombre: 'Nudillazo brutal', corto: '¿A quién golpea?',
+      desc: 'A un enemigo que tenga pegado: puede empujarlo hasta 3″ y le hace 1D3+1 de daño. Con un 3 en el dado, también le quita 1 LPA hasta el final de su siguiente activación. Después, si quedó libre, carga gratis hasta 3″, aunque ya hubiera cargado.' },
+    botiquinRE: { nombre: 'Botiquín', corto: '¿A quién cura? Recupera hasta 2D3.',
+      desc: 'Uno de los tuyos en su zona de control recupera hasta 2D3 heridas perdidas. No a quien salvó ¡Sanitario! en este punto de inflexión.' },
+    vayrRE: { nombre: 'Granada especial VÂYR-3',
+      desc: 'Coloca su marcador a 6″ o menos, en un punto que vea o en lo alto de un terreno que vea. A 3″ o menos de él, recoger marcadores y las acciones de misión cuestan 1 PA más a todos, también a los tuyos. Dura como el humo: hasta 1D3 activaciones del siguiente punto de inflexión.' },
+    senalRE: { nombre: 'Señal', corto: '¿A quién le da 1 LPA?',
+      desc: 'Otro de los tuyos, esté donde esté en la mesa, suma 1 a su LPA hasta el final de su siguiente activación.' },
+    interferirRE: { nombre: 'Interferir sistemas', corto: '¿A quién interfiere? Tendrá que activarse el último.',
+      desc: 'Un enemigo al que podría disparar gana una ficha: no se puede activar mientras a su bando le quede alguien apostado sin ficha. La pierde al activarse.' },
+    evaluacionRE: { nombre: 'Evaluación apresurada',
+      desc: 'Retira su marcador de Ataque o de Defensa, si está en la mesa, y coloca uno de los dos donde quiera.' },
+    avistarRE: { nombre: 'Avistar', corto: '¿A quién avista?',
+      desc: 'Un enemigo que vea: hasta el final del punto de inflexión, los tuyos a 3″ o menos del Locâlizador le disparan con Buscadora (Ligero), y no puede estar ofuscado para ellos.' },
+    escaneoRE: { nombre: 'Escaneo panespectral',
+      desc: 'Coloca su marcador donde quiera. Los tuyos disparan con Saturación y Certera 1 a los enemigos a 3″ o menos de él. Dura hasta que el Locâlizador se active otra vez.' },
     // Bandaestirpe Acechante (src/ui/bandaestirpe.js). corto: lo que se lee al elegir
     energizarBA: { nombre: 'Energizar',
       desc: 'Su arco acelerador tiene Letal 5+, con cualquier flecha, hasta que dispare con él o acabe el punto de inflexión.' },
@@ -1803,6 +1842,7 @@ export const T = {
       golpeCavador: 'Ya usó Golpe cavador en esta activación.', sinBlancoEmbestida: 'No hay ningún enemigo a su alcance (2″ y visible; bajo tierra, en tu túnel).',
       bestiaEX: 'La Dracolita solo se mueve, combate y, con el Leyacechador en juego, hace acciones de misión.', sinLeyacechador: 'Las Dracolitas solo hacen acciones de misión mientras el Leyacechador siga en juego.', pausaEX: 'Está a mitad de la carrera: síguela o termínala primero.',
       guardiaVel: 'Solo con Velocidad 3−.', guardiaDisparo: 'Ya disparó en esta activación.', cancionNadie: 'Ninguno de los tuyos está herido.', purificaNadie: 'Nadie a la vista tiene un efecto del rival que se pueda quitar.', lamentosNadie: 'No ve a ningún enemigo al que le afecte.',
+      nudillazoNadie: 'No tiene a ningún enemigo pegado.', senalNadie: 'No hay otro de los tuyos en la mesa al que le sirva.', interferirNadie: 'No hay ningún enemigo al que pueda disparar y que no esté ya interferido.', interferirCampana: 'Aquí no sirve: estos enemigos salen de un mazo, no los activa nadie.', avistarNadie: 'No ve a ningún enemigo.',
       bestiaBA: 'El Mastín de guerra solo se mueve, combate, trae, y recoge o deja marcadores.', energizadoBA: 'Ya tiene el arco energizado.', ojosNadie: 'No hay otro de los tuyos, visible a 6″ o menos, al que le sirva.',
       furtivoOrden: 'Necesita orden de ocultarse.', furtivoTerreno: 'Tiene que estar a 1″ o menos de terreno ligero o pesado.', furtivoMovido: 'Ya se movió o combatió en esta activación.', traerMovido: 'Ya hizo sus movimientos en esta activación.',
       dronRA: 'Los drones no hacen esta acción, salvo con el Pilotaje remoto del Controlador.', pilotajeNadie: 'No te queda ningún dron en la mesa.', pilotajeRepetida: 'Ese dron ya hizo esta misma acción con Pilotaje remoto en esta activación.',
@@ -2174,6 +2214,52 @@ export const T = {
       lamento: ['Lamentos del mundo', 'Tiene 2″ menos de Movimiento hasta el final de su siguiente activación.'], espiritu: ['Espíritu de supervivencia', 'Estar lesionado no empeora sus armas hasta su siguiente activación.'], pred: 'Disparo predestinado',
       semilla: ['Semillas', o => `${o} es suyo aunque esté lejos, hasta que un enemigo lo controle.`], reserva: ['En reserva', 'Entra por tu borde de la mesa cuando se active, mirando hacia donde quieras.'],
       mov: ['Le quedan', (d, n, pa) => `En este punto de inflexión: ${d} de movimiento, ${n === 1 ? '1 activación' : `${Math.max(0, n)} activaciones`} y ${pa} ${G.pa.abrev}.`],
+    },
+  },
+  // Sucesores Recuperadores (src/game/sucesores.js, src/ui/sucesores.js, src/ui/sucesores-mapa.js, src/ui/sucesores-ia.js)
+  sucesores: {
+    // Agravio
+    fichas: n => n === 1 ? '1 ficha de Agravio' : `${n} fichas de Agravio`, queDa: (n, marcador) => `Los Sucesores Recuperadores convierten ${n === 1 ? 'un éxito normal' : `${n} éxitos normales`} en crítico en cada tirada contra él.${marcador ? ' Una es por estar junto al marcador de El trabajo obtiene.' : ''}`,
+    logAgravio: (k, v, n) => `Agravio: ${k} incapacitó a ${v} y ya tiene ${n === 1 ? '1 ficha' : `${n} fichas`}.`,
+    // gambitos
+    ojo: 'Ojo de los ancestros', ojoDesc: 'El Theyn señala a un enemigo, que gana una ficha de Agravio para toda la batalla.', ojoEs: n => `Señalado: ${n}. Toca para cambiarlo.`,
+    ojoTexto: n => n === 2 ? '¿A quién señala? Con tantos caídos, puede ser a dos.' : '¿A quién señala? Gana una ficha de Agravio.', ojoOtro: '¿Y a quién más?', soloUno: 'Solo a ese', logOjo: (b, n) => `Ojo de los ancestros: ${b} le da una ficha de Agravio a ${n}.`,
+    tactico: 'Táctico', tacticoDesc: 'El Anâlista coloca su marcador de Ataque o el de Defensa.', tacticoHecho: 'Marcador colocado. Toca para cambiarlo.', tacticoCual: '¿Qué marcador coloca?',
+    tacticoDa: { ataqueRE: 'Equilibrada contra los enemigos a 3″', defensaRE: 'Repites un dado de defensa a 3″' },
+    tacticoPista: { ataqueRE: 'Toca dónde va el marcador de Ataque: cuentan los enemigos a 3″ o menos', defensaRE: 'Toca dónde va el marcador de Defensa: cuentan los tuyos a 3″ o menos' },
+    logTactico: (n, t) => `${n} coloca el marcador de ${t === 'ataqueRE' ? 'Ataque' : 'Defensa'}.`,
+    // ardides con marcador
+    cualMarcador: { 'La necesidad mantiene': '¿Qué marcador? Ahí cuentas 1 LPA más y peleas mejor.', 'El trabajo obtiene': '¿Qué marcador? Los enemigos junto a él cuentan con una ficha de Agravio más.' },
+    objetivo: n => `Objetivo ${n}`, cercaDe: (m, r) => `A 3″: ${m} de los tuyos y ${r === 1 ? '1 enemigo' : `${r} enemigos`}`, marcadorEs: n => n ? `Marcador elegido: ${n}.` : 'Falta elegir el marcador.', logMarcador: (a, m) => `${a}: ${m}.`,
+    // Mandato de Reclamación y Buenos suministros
+    mandatoDesc: (b, v) => `${b}: repite tu dado (sacaste ${v}). Una vez por batalla.`, logMandato: (b, v, w) => `Mandato de Reclamación: ${b} repite su dado de iniciativa (${v} → ${w}).`, logSherpa: b => `Buenos suministros: ${b} empieza con 1 PM más.`,
+    // colocar
+    ahiNo: 'Ahí no', enMuro: 'Ahí hay un muro', vayrPista: 'Toca un punto a 6″ o menos que vea el Granadero', vayrLejos: 'Está a más de 6″', vayrNoVe: 'No lo ve desde donde está', escaneoPista: 'Toca dónde va el marcador: cuentan los enemigos a 3″ o menos',
+    logVayr: n => `${n} lanza la granada VÂYR-3: a 3″ o menos, recoger marcadores y las acciones de misión cuestan 1 PA más.`, logEscaneo: (n, e) => `Escaneo panespectral de ${n}: ${e ? `descubre a ${e}` : 'nadie cerca por ahora'}.`, logEscaneoFin: 'El marcador de Escaneo panespectral se retira.',
+    // acciones únicas
+    logSenal: (a, b) => `Señal: ${a} da 1 LPA a ${b} hasta el final de su siguiente activación.`, logSenalNada: b => `Señal: ${b} no puede ganar LPA ahora.`,
+    logInterferir: (a, b) => `Interferir sistemas: por ${a}, ${b} se activa el último de los suyos.`, logSinInterferir: n => `${n} se activa y pierde la ficha de Interferir sistemas.`, interferidoEspera: n => `${n} está interferido: activa antes a los demás.`,
+    logAvistar: (a, b) => `Avistar: ${a} señala a ${b} para los que estén a 3″ o menos de él.`, logBotiquin: (a, b, t, c) => `Botiquín: ${a} saca ${t} y ${b} recupera ${c} H.`, cura: (c, q, m) => `2D3: recupera ${c}. ${q}/${m} H`,
+    nudillazoTexto: 'Le hace 1D3+1 de daño. ¿Lo mueves antes?', empujar: 'Empujarlo', empujarDet: 'Hasta 3″, donde quepa', sinMover: 'Golpear sin moverlo', sinMoverDet: 'Solo el daño', empujaPista: n => `Toca hasta dónde sale despedido ${n} (3″ como mucho), o «No mover» para dejarlo.`,
+    logEmpuja: (n, d) => `Nudillazo brutal: ${n} sale despedido ${pulg(+d.toFixed(1))}.`, logNudillazo: (a, b, d, t) => `Nudillazo brutal: ${a} le hace ${d} de daño a ${b}${t ? ' y le quita 1 LPA' : ''}.`, nudillazoDado: (d, t, cae) => `1D3+1: ${d} de daño${cae ? ' y cae' : t ? ' y pierde 1 LPA' : ''}`,
+    cargaPista: (n, d) => `${n} puede cargar gratis hasta ${pulg(d)}. Toca dónde termina, o «No mover».`, logCargaCorta: (n, d) => `${n} carga ${pulg(+d.toFixed(1))} después del nudillazo.`,
+    // en las tiradas
+    trabarseTitulo: 'Trabarse por la recompensa · 1 PM', trabarseTexto: n => `${n} controla un marcador: repites los dados que fallaron.`, logRobusto: (n, c) => `Robusto: ${n} aguanta; ${c === 1 ? 'el crítico pasa' : `los ${c} críticos pasan`} a normal.`, defensaTexto: 'Repite un dado de defensa. Gratis.', logDefensa: (n, a, b) => `Marcador de Defensa: ${n} repite un ${a} y saca ${b}.`,
+    haz: 'Haz', hazTexto: c => `Elige la línea: cada uno de los que están en ella sufre ${c}D3.`, hazNadie: 'A nadie', tuyo: 'tuyo', hazUno: (n, d) => `${n} sufre ${d}`, logHaz: (a, t) => `Haz de ${a}: ${t}.`,
+    logCresta: n => `Cresta de campo entrelazado: ${n} ignora el daño de un dado normal.`, logUltimo: n => `Peleador: ${n} golpea antes de caer.`, logPeleador: n => `Peleador: ${n} encaja 1 de daño menos.`, logRestos: n => `Asegurar restos: ${n} sufre 1 menos.`,
+    esfuerzoQue: '¿Qué hace antes de caer?', logEsfuerzo: n => `Esfuerzo final: ${n} cumple antes de caer.`, logAncestros: n => `Los Ancestros nos observan: ${n} dispara o combate gratis una vez, y no impacta peor por sus heridas.`,
+    logAnclaje: (n, m) => m === 'sube' ? `Anclajes: cada subida de ${n} cuenta como 2″ en esta activación.` : `Anclajes: ${n} baja sin gastar movimiento en esta activación.`,
+    boton: { ancestros: ['Ancestros', 'Los Ancestros nos observan: un Disparar o un Combatir gratis en esta activación, el que no haya hecho'] },
+    cuando: {
+      'Los Ancestros nos observan': 'Sale como botón en la barra, en la activación de uno de los tuyos, cuando tenga a quién disparar o con quién combatir.',
+      'Esfuerzo final': 'Sale solo cuando cae uno de los tuyos y puede hacer una acción de misión.',
+      'Robusto': 'Sale solo cuando disparan a uno de los tuyos y el atacante guardó algún crítico.',
+      'Trabarse por la recompensa': 'Sale solo, con tus dados a la vista, cuando disparas o combates contra un enemigo que controla un marcador.',
+    },
+    estado: {
+      interferido: ['Interferido', 'No se puede activar mientras a los suyos les quede alguien apostado sin interferir.'],
+      avistado: ['Avistado', 'Los Sucesores a 3″ o menos de su Locâlizador le disparan con Buscadora (Ligero), y no está ofuscado para ellos.'],
+      ancestros: 'En esta activación hace gratis un Disparar o un Combatir, y no impacta peor por estar lesionado.',
     },
   },
   // Bandaestirpe Acechante (src/game/bandaestirpe.js, src/ui/bandaestirpe.js, src/ui/bandaestirpe-mapa.js, src/ui/bandaestirpe-ia.js)
@@ -2962,6 +3048,7 @@ export const T = {
       donEmperador: 'Don del Emperador', bendicionSanctica: 'Bendición sanctica', plataVerdadera: 'Armadura de plata verdadera',
       palozJefe: 'Paloz de jefe', garrapatoPikon: 'Garrapato pikón', ezpezialMekaniko: 'Ezpezial del Mekániko', armaduraPezada: 'Armadura pezada',
       cromatoesporas: 'Camuflaje de cromatoesporas', sentidosAgudizados: 'Sentidos agudizados', sangreAcida: 'Sangre ácida', carneMetamorfica: 'Carne metamórfica',
+      cuchillosRE: 'Cuchillos de plasma', anclajesRE: 'Anclajes', herramientasRE: 'Herramientas de excavación', mandatoRE: 'Mandato de Reclamación',
       perforanteBA: 'Bala perforante', toxinasBA: 'Bala de toxinas', carneBA: 'Carne', trofeoBA: 'Trofeo',
       armaduraEX: 'Armadura de escamas de dragón', talismanesEX: 'Talismanes del clan', matricesEX: 'Matrices cristalinas de Lileath', joyasEX: 'Joyas espirituales',
       visorRA: 'Visor de análisis de tiro', altaIntensidadRA: 'Marcador telemétrico de alta intensidad', fotonicaRA: 'Granada fotónica', orbitalRA: 'Enlace de rastreo orbital',
@@ -2989,6 +3076,10 @@ export const T = {
       talismanesEX: 'Una vez por punto de inflexión, cuando un jinete dispara, combate o contraataca y falla dos dados o más, descarta uno y cambia otro por un éxito normal.',
       matricesEX: 'Una vez por punto de inflexión, al disparar una carabina solar o el rifle largo: esa arma tiene Penetración 1 hasta el final de la activación.',
       joyasEX: 'Cada vez que cae uno de tus jinetes, ganas 1 PM.',
+      cuchillosRE: 'Todos los tuyos llevan un cuchillo de plasma para pelear (3 dados, 4+, daño 3/5, Letal 5+). El Médico ya tiene uno mejor.',
+      anclajesRE: 'En cada activación, uno de los tuyos trepa como si cada subida fuera de 2″, o baja sin gastar nada. La app usa la que más le conviene a la ruta, y vale para toda la activación.',
+      herramientasRE: 'A los tuyos, recoger un marcador les cuesta 1 PA menos, y les basta con disputarlo: no hace falta controlarlo.',
+      mandatoRE: 'Una vez por batalla, si los tuyos disputan dos marcadores de objetivo o más, repites tu dado de iniciativa.',
       perforanteBA: 'Una vez por punto de inflexión, al disparar un rifle Kroot, un trabuco o las pistolas concentradas: ese disparo tiene Penetración 1.',
       toxinasBA: 'Una vez por punto de inflexión, al disparar un rifle Kroot, un trabuco o las pistolas concentradas: ese disparo tiene Letal 5+ y Aturdidora, pero hace 1 de daño menos.',
       carneBA: 'Una vez por punto de inflexión, al activarse uno de los tuyos que no esté trabado (no un Mastín), recupera hasta 1D3+1 heridas.',
@@ -3069,7 +3160,7 @@ export const T = {
   // Elecciones de facción (src/data/teams: `elecciones`): pantallas de inicio y ficha.
   // Las opciones se resumen con nuestras palabras, por su id.
   faccion: {
-    titulo: { mejoraFCa: 'Primera mejora', mejoraFCb: 'Segunda mejora', mejoraLAa: 'Primera mejora', mejoraLAb: 'Segunda mejora', mejoraCRa: 'Primera mejora', mejoraCRb: 'Segunda mejora', armaNegociamuertes: 'Elige su arma', armaPesadaBA: 'Elige su arma pesada', armaCombatienteBA: 'Elige su arma', armaExperto: 'Elige su arma', armaShasvre: 'Elige su arma (2 fundidores por comando)', armaXV: 'Elige su arma (2 fundidores por comando)', armaLiberador: 'Elige su arma (2 fundidores por comando)', veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasVisionario: 'Elige su equipo', armasPesado: 'Elige su arma pesada', armasCombatiente: 'Elige sus armas', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
+    titulo: { mejoraFCa: 'Primera mejora', mejoraFCb: 'Segunda mejora', mejoraLAa: 'Primera mejora', mejoraLAb: 'Segunda mejora', mejoraCRa: 'Primera mejora', mejoraCRb: 'Segunda mejora', armaTheyn: 'Elige su arma a distancia', filoTheyn: 'Elige su arma de combate', armaTiradorRE: 'Elige su arma (cada Tirador, una distinta)', armaSucesor: 'Elige su arma', armaNegociamuertes: 'Elige su arma', armaPesadaBA: 'Elige su arma pesada', armaCombatienteBA: 'Elige su arma', armaExperto: 'Elige su arma', armaShasvre: 'Elige su arma (2 fundidores por comando)', armaXV: 'Elige su arma (2 fundidores por comando)', armaLiberador: 'Elige su arma (2 fundidores por comando)', veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasVisionario: 'Elige su equipo', armasPesado: 'Elige su arma pesada', armasCombatiente: 'Elige sus armas', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
       armasSargentoAsalto: 'Elige sus armas', armasSargento: 'Elige sus armas', armasTiradorIntercesor: 'Elige su rifle bólter', armasCombatienteIntercesor: 'Elige su arma', armasTrepatumbas: 'Elige su arma', armasCombatienteCC: 'Elige su arma', armasKazike: 'Elige sus armas', armasNoblez: 'Elige sus armas', armasMachaka: 'Elige sus armas', perzonaliza: 'Perzonaliza: la regla de las rebanadoraz de todos los Jefez Noblez', entrarComunion: 'Entrar en comunión: su ardid gratis' },
     tituloGenerico: 'Regla de facción: elige',
     sub: (n, i, total, unica, cuantos = 1) => `Para ${cuantos > 1 ? `los ${cuantos} ${n}` : n}${total > 1 ? ` (${i} de ${total})` : ''}.${unica && total > 1 ? ' Cada opción solo puede elegirla un agente.' : ''}`,
@@ -3096,6 +3187,21 @@ export const T = {
       lamentosMundo: 'Acción: frena 2″ a un enemigo y a los que tenga al lado, y los hiere.', purificacionLuna: 'Acción: le quita a uno de los tuyos un efecto del rival.',
       sembrarSemillas: 'Una vez por punto de inflexión, conserva un objetivo que controla aunque se aleje.', vientoProtector: 'Acción: la Velocidad de uno de los tuyos cuenta un nivel más.',
       iraRoca: 'Otra arma a distancia: impacta con 3+, ignora la cobertura y cada crítico hace 2 de daño seguro.',
+      pistolaRE: 'A 8″ o menos; impacta con 3+ y uno de sus dados entra seguro.',
+      bolterTheynRE: 'Sin límite de alcance, pero impacta con 4+.',
+      revolverRE: 'A 8″ o menos; impacta con 3+ y sus críticos duelen más.',
+      plasmaRE: 'A 8″ o menos; atraviesa armaduras, pero impacta con 4+.',
+      blasterTheynRE: 'Sin límite de alcance; un crítico atraviesa la armadura.',
+      ionesRE: 'A 8″ o menos; impacta con 3+ y un crítico atraviesa la armadura.',
+      armaPlasmaRE: 'Impacta con 3+ y saca críticos con 5+.',
+      guanteleteRE: 'Impacta con 4+, pero pega más fuerte y cuesta bloquearlo.',
+      automaticoRE: 'Se mueve y dispara sin trabas: repite fallos y un crítico arrastra a otro.',
+      hazRE: 'Atraviesa armaduras, y sus críticos queman a los que queden en línea detrás del blanco.',
+      rotativoRE: 'Cinco dados contra uno, o una ráfaga contra varios. La cobertura no salva de él.',
+      misilesRE: 'Un misil que atraviesa armaduras, o una explosión de 2″.',
+      fusilRE: 'Quita dos dados de defensa, y cada crítico hace 3 de daño sin salvación. No dispara si se reposicionó.',
+      bolterRE: 'Uno de sus dados entra seguro.',
+      blasterRE: 'Un crítico atraviesa la armadura.',
       rifleBA: 'Impacta con 3+. Puede llevar las balas especiales.',
       induccionBA: 'Pega más fuerte, pero impacta con 4+ y no lleva balas especiales.',
       desolladorBA: 'Un chorro a 6″: impacta con 2+, atraviesa armaduras y alcanza a los que estén a 2″ del blanco.',
@@ -3485,6 +3591,36 @@ export const T = {
       'exoditas.dragoneros:dracolita': [
         ['Evasión sobrenatural', 'Si al Cargar, Reposicionarse o Retroceder termina a más de 2″ de donde estaba, tiene Velocidad 4+; a más de 5″, Velocidad 7+. Si en una activación no lo hace, vuelve a 3−.'],
         ['Bestia', 'Solo se mueve, combate y hace acciones de misión, y estas solo mientras el Leyacechador siga en juego. No lleva otras armas ni granadas.'],
+      ],
+      'sucesores.recuperadores:theyn': [
+        ['Ojo de los ancestros', 'Gambito en cada fase de estrategia, si está en la mesa: un enemigo gana una ficha de Agravio. Con tres o más de los tuyos caídos, puedes elegir a dos.'],
+        ['Cresta de campo entrelazado', 'Una vez por batalla, ignora el daño de un dado de ataque normal.'],
+      ],
+      'sucesores.recuperadores:bulldozer': [
+        ['Peleador', 'Al combatir o contraatacar: nadie puede asistir contra él, cada golpe normal de 4 o más le hace 1 de daño menos y, si cae, antes golpea con uno de los éxitos que le quedaban.'],
+      ],
+      'sucesores.recuperadores:medico': [
+        ['¡Sanitario!', 'Una vez por punto de inflexión, cuando otro de los tuyos iba a caer a 3″ o menos y él lo ve, lo deja con 1 herida. Después puede correr gratis hasta él. Los dos pierden 1 LPA hasta el final de su siguiente activación, y si pasó en la activación del caído, esta se acaba. No vale si alguno está trabado, ni si el disparo también iba contra el Médico. La app lo usa sola.'],
+      ],
+      'sucesores.recuperadores:granadero': [
+        ['Granadero', 'Lleva siempre granadas frag, perforantes, de humo y aturdidoras, sin gastar las de tu comando. Con las frag y las perforantes impacta 1 mejor.'],
+      ],
+      'sucesores.recuperadores:tirador': [
+        ['Haz*', 'Solo con el haz de plasma: por cada crítico que guarda, cada agente en línea detrás del blanco sufre 1D3, amigos incluidos. Si hay varias líneas, eliges una.'],
+      ],
+      'sucesores.recuperadores:propulsor': [
+        ['Propulsor de salto', 'Siempre que se mueve puede volar: aterriza a su Movimiento o menos en horizontal (3″ al Correr; al Cargar, sin las 2″ de más), sin importar el terreno. También puede ir a pie.'],
+        ['Impacto brutal*', 'Si cargó en esta activación, su arma de plasma tiene Brutal al combatir.'],
+      ],
+      'sucesores.recuperadores:analista': [
+        ['Táctico', 'Gambito en cada fase de estrategia, si está en la mesa: coloca el marcador de Ataque o el de Defensa. Ataque: los tuyos tienen Equilibrada contra los enemigos a 3″ o menos de él. Defensa: cuando disparan a uno de los tuyos a 3″ o menos de él, repites un dado de defensa.'],
+      ],
+      'sucesores.recuperadores:sherpa': [
+        ['Buenos suministros', 'Con él en el comando eliges una opción de equipo más y empiezas la batalla con 1 PM más.'],
+        ['¡Yo me encargo!', 'Una vez en cada una de sus activaciones, una acción de misión le cuesta 1 PA menos.'],
+      ],
+      'sucesores.recuperadores:combatiente': [
+        ['Asegurar restos', 'Mientras disputa un marcador de objetivo o uno tuyo de misión, cada disparo o combate contra él le hace 1 de daño menos. La app lo aplica sola.'],
       ],
       'bandaestirpe.acechante:negociamuertes': [
         ['Ordenar la muerte', 'Gambito en cada fase de estrategia, si está en la mesa: marca a un enemigo. Los tuyos tienen Equilibrada contra él, también al contraatacar. Si cae, eliges otro enseguida (al acabar la acción).'],
@@ -3961,6 +4097,7 @@ export const T = {
         '2272196183': ['Una cápsula de desembarco cae del cielo como un martillo. Dentro, los Ángeles de la Muerte ya sueltan los arneses.'],
         '3604255424': ['La cápsula se clava en la pista. Antes de que caigan las rampas ya se oye un aullido.'],
         '2591533422': ['Una cápsula plateada cae en silencio. Seis voces rezan lo mismo, a la vez, sin mover los labios.'],
+        'sucesores.recuperadores': ['Un carguero achaparrado baja sin prisa y toma nota del precio del aterrizaje. Diez pares de botas pesadas pisan la pista.'],
         'bandaestirpe.acechante': ['No aterriza nada. De las rocas, al borde de la pista, se levantan doce sombras con plumas. Llevaban ahí desde ayer.'],
         '3466150755': ['Primero baja un dron. Mira la pista, mira la torre, da una vuelta. Solo entonces bajan los demás, sin hacer ruido.'],
         'xv26.sigilo': ['La arena de la pista se aparta sola. Nadie ve la nave. Nadie ve quién baja.'],
@@ -4105,6 +4242,7 @@ export const T = {
       'pena.noblez': [['oriel', 'Aquí torre de control. Cinco orkos enormes discuten en la pista quién baja primero. Van por la tercera nariz rota. Avísenme cuando haya un ganador.']],
       '3499872484': [['oriel', 'Aquí torre de control. Los sensores dicen que ustedes son… del mismo tipo que él. El doctor insiste en que no se llevan bien. Espero que tenga razón.']],
       'exoditas.dragoneros': [['oriel', 'Aquí torre de control. Hay tres… caballos con dientes en la pista, y sus jinetes me miran como si yo fuera la maleza. Por favor, que no se coman las luces.']],
+      'sucesores.recuperadores': [['oriel', 'Aquí torre de control. Diez señores muy bajos y muy anchos revisan la puerta y me preguntan cuánto pesa. Creo que quieren llevársela. Díganles que primero el bicho.']],
       'bandaestirpe.acechante': [['oriel', 'Aquí torre de control. Tengo doce pájaros enormes y dos perros con pico oliendo la puerta. Preguntan cuánto se paga. Y si pueden quedarse con lo que sobre.']],
       '3466150755': [['oriel', 'Aquí torre de control. Un dron lleva diez minutos parado frente a mi ventana. Me apunta con una lucecita roja. Si es un saludo, hola. Si no, estoy en el baño.']],
       'xv26.sigilo': [['oriel', 'Aquí torre de control. La puerta de la pista se abrió y se cerró sola. Siete veces. Si son ustedes, bienvenidos. Si no, no quiero saberlo.']],

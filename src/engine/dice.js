@@ -51,6 +51,7 @@ export const critDesde = rules => { const l = regla(rules, "Lethal"); return typ
 // Castigadora (con algún crítico, un fallo pasa a normal), Desgarradora (con algún crítico, un
 // normal pasa a crítico) y Severa (sin críticos, un normal pasa a crítico).
 // Un dado solo se guarda una vez: el que guardó Castigadora no lo cambia Desgarradora, y ninguna de las dos toca los de Certera.
+// Agravio x (Sucesores Recuperadores): va primero y convierte hasta x normales, antes los de Certera, así que su crítico activa las otras dos.
 // Severa sí puede cambiar un dado ya guardado. acc: dados de Certera de la secuencia; si solo hay de esos, Severa cambia uno y
 // `norm` sale -1 (quien suma los de Certera a `norm` obtiene la cuenta buena).
 export function clasificarAtaque(dice, hit, rules, acc = 0) {
@@ -61,7 +62,9 @@ export function clasificarAtaque(dice, hit, rules, acc = 0) {
   const notes = [];
   // Castigadora y Desgarradora piden haber guardado un crítico de la tirada; Severa, ninguno (y el
   // crítico que crea Severa no activa las otras dos)
-  const libres = norm;                     // normales que se pueden convertir: los que no guardó otra regla
+  const agravio = Math.min(numero(rules, "Grudge"), norm + acc), deCertera = Math.min(agravio, acc);
+  if (agravio > 0) { crit += agravio; norm -= agravio; notes.push("grudge:" + agravio); }
+  const libres = norm + deCertera;         // normales que se pueden convertir: los que no guardó otra regla
   if (regla(rules, "Punishing") && crit > 0 && fail > 0) { fail--; norm++; notes.push("punishing"); }
   if (regla(rules, "Rending") && crit > 0 && libres > 0) { norm--; crit++; notes.push("rending"); }
   if (regla(rules, "Severe") && crit === 0 && norm + acc > 0) { norm--; crit++; notes.push("severe"); }
@@ -190,6 +193,9 @@ export const reduceNormal = [];
 export const bajaNormal = (b, dmg) => dmg >= 3 ? reduceNormal.reduce((s, f) => s + (f(b, dmg) || 0), 0) : 0;
 // Reglas que bajan el daño de un dado de ataque crítico contra un agente (Marea de Unidad): (defensor, daño) -> cuánto
 export const reduceCritico = [];
+// Reglas que bajan una sola vez en todo el disparo el daño que recibe un agente, sea de un dado normal o crítico (Asegurar restos):
+// (defensor, what) => cuánto
+export const reduceUnaVez = [];
 export const bajaCritico = (b, dmg) => reduceCritico.reduce((s, f) => s + (f(b, dmg) || 0), 0);
 // Reglas que cambian los dados de un combate recién tirado (Resguardo hexagrámico): (est) => void
 export const ajustesCombate = [];
@@ -234,6 +240,8 @@ export const mejoraConCobertura = [];
 export const guardaCobertura = (w, b, cubierto) => !!cubierto && !(regla(w.rules, "Saturate") && !ignoraSaturacion.some(f => f(b)));
 // Reglas que actúan al terminar un combate (Mordisco): f(est, die); pueden quitar heridas con danarVida
 export const trasCombate = [];
+// Reglas por las que quien cae en un combate aún golpea con uno de sus éxitos sin resolver (Peleador del Bulldôzer): (agente) => true
+export const ultimoGolpe = [];
 // Quita `dmg` heridas al agente i (0 o 1) del combate `est`; si iba a quedar incapacitado y puede renacer, tira 1D6.
 // Devuelve el resultado de la semilla ({ dado, ok }) o null.
 // Furia asesina en un combate: con ficha, un golpe crítico (con daño) o el segundo golpe normal lo incapacita y el daño
@@ -319,6 +327,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     aNorm += aCrit; aCrit = 0;
     if (notes.includes("punishing")) aNorm--;   // Castigadora pide un crítico guardado, y aquí no se guarda ninguno
     for (const n of ["punishing", "rending", "severe"]) if (notes.includes(n)) notes.splice(notes.indexOf(n), 1);
+    for (let i = notes.length - 1; i >= 0; i--) if (String(notes[i]).startsWith("grudge:")) notes.splice(i, 1);
     if (w.filtros) notes.push("filtros");       // Filtros solnegro avanzados (XV26): no descarta el éxito; lo demás del ofuscado sigue
     else { if (aNorm > 0) aNorm--; notes.push("obscured"); }
   } else if (w.holo && !what.obsc && aNorm + aCrit > 0) {   // Contramedidas de oleada holográfica (XV26): un éxito menos, mejor uno normal
@@ -337,6 +346,8 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   if (merma) notes.push("merma");
   const pen = numero(R, "Piercing") - merma + (aCrit > 0 ? numero(R, "Piercing Crits") : 0);
   if (pen) notes.push("piercing:" + pen);
+  const critG = aCrit;      // los que guardó: lo que ya hicieron (Devastadora, Críticos de penetración, Aturdidora, Haz) no cambia
+  if (what.sinCriticos && aCrit) { aNorm += aCrit; aCrit = 0; notes.push("robustoRE"); }      // Robusto (Sucesores Recuperadores)
   const salva = salvaCon(w, b, cover), save = salva.save;
   // Rompealmas: `eq` pasa cada dado a su equivalente en una defensa normal (crítico 6, éxito justo, fallo 1): así se clasifica con la
   // misma cuenta y las reglas que miran los dados (ajustesDefensa) siguen valiendo sin conocer esta
@@ -416,7 +427,9 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   // atkN/atkC: los éxitos del ataque que llegan a la defensa (para explicar decisiones)
   // critDano: algún crítico hizo daño (Devastadora o sin bloquear): Quemar mente
   // Semilla de renacimiento: si el daño lo incapacita, 1D6 (guardado en `what` para no tirar otro al repetir la resolución)
-  let dmgTotal = dev + rest.dmg, semilla = null, furia = null;
+  const unaVez = Math.min(dev + rest.dmg, reduceUnaVez.reduce((m, f) => Math.max(m, f(b, what) || 0), 0));
+  if (unaVez > 0) notes.push("restosRE");
+  let dmgTotal = dev + rest.dmg - Math.max(0, unaVez), semilla = null, furia = null;
   // Furia asesina: sin ficha, el daño que lo mataría le deja 1 herida y gana la ficha ('gana'); con ficha solo lo
   // incapacitan un daño crítico o el daño normal de 2 o más dados ('incapacita'); el resto del daño no lo mata.
   const fr = rasgos(b).furia;
@@ -432,7 +445,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     }
     if (semilla.ok) dmgTotal = b.wounds - 1;
   }
-  return { w, hit, atk, dfn, dmg: dmgTotal, semilla, furia, notes, selfDmg, pen, cover, salva, sinBloquear: { n: rest.n, c: rest.c }, hotDado: hotV, atkN: aNorm, atkC: aCrit, dev, devArea, aura: !!aura, auraPosible,
+  return { w, hit, atk, dfn, dmg: dmgTotal, semilla, furia, notes, selfDmg, pen, cover, salva, sinBloquear: { n: rest.n, c: rest.c }, hotDado: hotV, atkN: aNorm, atkC: aCrit, critG, dev, devArea, aura: !!aura, auraPosible,
     critDano: dev > 0 || rest.c > 0 };
 }
 
@@ -566,6 +579,11 @@ export function aplicarCombate(est, op) {
     if (op.con === "crit" && regla(p.w.rules, "Sensory") && est.oponenteUsado && est.oponenteUsado[i] && !u["sens" + i] && rival.alive && p.crit + p.norm > 0) {
       u["sens" + i] = true;
       aplicarCombate(est, { tipo: "golpe", con: p.crit > 0 ? "crit" : "norm", sensorial: true });
+    }
+    // Peleador: si este golpe lo incapacita, antes de caer golpea él con un éxito que le quedaba (el que más daño hace)
+    if (!rival.alive && est.ops && est.vida[i].alive && q.crit + q.norm > 0 && !u["ult" + (1 - i)] && ultimoGolpe.some(f => f(est.ops[1 - i]))) {
+      u["ult" + (1 - i)] = true; est.turno = 1 - i;
+      aplicarCombate(est, { tipo: "golpe", con: q.crit > 0 && (q.w.dmgC >= q.w.dmgN || !q.norm) ? "crit" : "norm", ultimo: true });
     }
     // Maestría némesis (Duelista de los Caballeros Grises): una vez, resuelve otro éxito como golpe antes que el rival
     const rp = est.rasgos ? est.rasgos[i] : {};

@@ -737,6 +737,9 @@ export function legCosts(path) {
     const c = out.find(q => q.up > 1e-9), menos = c ? Math.min(BRINCO, c.up) : 0;
     if (c) { c.up -= menos; c.cost -= menos; }
   }
+  // Anclajes (Sucesores Recuperadores): cada subida cuesta 2″ como mucho, o bajar no cuesta nada
+  if (path.anclaje === "sube") for (const c of out) { if (c.up > BRINCO + 1e-9) { c.cost -= c.up - BRINCO; c.up = BRINCO; } }
+  if (path.anclaje === "baja") for (const c of out) { c.cost -= c.down; c.down = 0; }
   return out;
 }
 // Reglas que limitan cuánto puede escalar un agente en una misma acción (Inmenso): (agente) => pulgadas máximas o null
@@ -755,7 +758,7 @@ export function pathTotalInches(path) {
 // final leg may use exactly the remaining whole inches. Returns {path, total, clamped}.
 export function clampPath(path, cap) {
   const out = [path[0]], lc = legCosts(path);
-  out.split = path.split; if (path.propulsores) out.propulsores = true; if (path.brinco) out.brinco = true;
+  out.split = path.split; if (path.propulsores) out.propulsores = true; if (path.brinco) out.brinco = true; if (path.anclaje) out.anclaje = path.anclaje;
   let rounded = 0, clamped = false;
   for (let i = 1; i < path.length; i++) {
     const [x1, y1] = path[i-1], [x2, y2] = path[i];
@@ -882,17 +885,23 @@ export const verticalGratis = [];
 // Reglas que ignoran las primeras 2″ de una subida (Brincar): (op) => true. La ruta que lo aprovecha sale con `brinco: true`
 export const brincoGratis = [];
 const BRINCO = 2;
+// Reglas que abaratan todo lo vertical de una manera, a elegir (Anclajes): (op) => ['sube', 'baja'], las que aún puede usar. La ruta sale con
+// `anclaje`: la que le sirvió
+export const anclajes = [];
 export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false) {
   const normal = rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas);
   const salta = cap !== undefined && !verticalGratis.some(f => f(op)) && hi >= 0 && brincoGratis.some(f => f(op));
-  if (cap === undefined || (!salta && !verticalGratis.some(f => f(op)))) return normal;
+  const libre = salta || verticalGratis.some(f => f(op)), ancla = cap === undefined || (normal && !normal.partial && pathTotalInches(normal) <= cap) ? [] : anclajes.flatMap(f => f(op) || []);
+  if (cap === undefined || (!libre && !ancla.length)) return normal;
   const sinAltura = f => { const antes = SIN_ALTURA; SIN_ALTURA = true; try { return f(); } finally { SIN_ALTURA = antes; } };
   let mejor = normal, total = normal && !normal.partial ? pathTotalInches(normal) : Infinity;
-  for (const p of [normal, rutaNormal(op, gx, gy, lo, hi < 0 ? hi : hi + (salta ? BRINCO : 6), cap + (salta ? BRINCO : 6), charge, gl, sinZonas), sinAltura(() => rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas))]) {
+  const rutas = [normal, rutaNormal(op, gx, gy, lo, hi < 0 ? hi : hi + (salta ? BRINCO : 6), cap + (salta ? BRINCO : 6), charge, gl, sinZonas), sinAltura(() => rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas))];
+  for (const p of rutas) for (const modo of libre ? [null] : ancla) {
     if (!p || p.partial || !p.some((q, i) => i && q[2] > 0)) continue;
     const con = p.map(q => [...q]);
-    if (salta) con.brinco = true; else con.propulsores = true;
+    if (modo) con.anclaje = modo; else if (salta) con.brinco = true; else con.propulsores = true;
     const t = pathTotalInches(con);
+    if (modo && t > cap + 1e-9) continue;      // si ni así llega, no gasta la de esta activación
     if (t < total - 1e-9) { total = t; mejor = con; }
   }
   return mejor;
