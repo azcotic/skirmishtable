@@ -33,9 +33,9 @@ export function dibujarPechra({ el, g: padre, px: P }, m) {
 export function botonesBA(op) {
   if (!op || !B.esBA(op) || !op.alive || !op.ready || !mayControl(op) || esDeLaIA(op.team) || h.enLinea() || porQueNoActua(op)) return [];
   const out = [], S = N().boton, pon = (id, ico, sub, hacer, mas = {}) => out.push({ id: 'ba-' + id, ico, corto: S[id][0], sub, title: S[id][1], hacer, ...mas });
-  if (B.puedeCarne(op)) pon('carne', 'habilidad', B.listoBA(op) ? N().listoCorto : N().unaPorPI, () => comerCarne(op));
+  if (B.puedeCarne(op)) pon('carne', 'habilidad', N().gratis, () => comerCarne(op));
   if (puedeEscabullirse(op)) pon('escabullirse', 'habMover', T.acciones.ardidPM(1), () => alternarEscabullirse(op), { activo: state.escabulleBA === op.id, explica: true });
-  if (B.puedeTrofeo(op)) pon('trofeo', 'habilidad', N().unaPorBatalla, () => cobrarTrofeo(op));
+  if (B.puedeTrofeo(op)) pon('trofeo', 'habilidad', N().gratis, () => cobrarTrofeo(op));
   if (abreHurtar(op).length) pon('hurtar', 'habilidad', T.acciones.ardidPM(1), () => hurtar(op));
   return out;
 }

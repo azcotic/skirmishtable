@@ -57,9 +57,10 @@ import { alcanceVuelo, anotarCarga, cobrar, conectarMuros, esAlado, formasDePago
 // cargar: es una carga (Sin parar del Lobo Fenrisiano): la ruta puede entrar en zonas de control y debe terminar en la de un enemigo;
 // atraviesa: la ruta puede cruzar zonas de control enemigas (no terminar en ellas); trepa: puede escalar en todo el recorrido;
 // vuelo: en línea recta y sin mirar el terreno (Asalto con antorcha celeste; antorcha: { x0, y0 }, de donde sale la franja; confirmar: el botón);
+// rotulo: [nombre, coste] que enseña la barra en lugar de «Reposicionarse»;
 // alAterrizar(op, ruta): al soltarlo, tras moverlo (antes de alTerminar)
-ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null, cargar = false, atraviesa = false, trepa = false, alAterrizar = null, vuelo = false, antorcha = null, confirmar = null }) => {
-  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log, cargar, atraviesa, trepa, alAterrizar, vuelo, antorcha, confirmar };
+ganchos.recolocar = ({ op, max, lejos, valida = null, alTerminar = null, texto = null, log = null, cargar = false, atraviesa = false, trepa = false, alAterrizar = null, vuelo = false, antorcha = null, confirmar = null, rotulo = null }) => {
+  state.recolocar = { id: op.id, max, lejos, valida, alTerminar, log, cargar, atraviesa, trepa, alAterrizar, vuelo, antorcha, confirmar, rotulo };
   state.sel = op; state.target = null;
   hint(texto || T.saurios.pista(op.name, max, lejos));
   renderAll();

@@ -207,7 +207,7 @@ export function ofrecerArdides({ lista, pm }) {
     const fin = r => { cerrarTarjeta(d); resolve(r); };
     const dato = (activar, silenciar) => `data-v='${JSON.stringify({ activar, silenciar })}'`;
     const tarjeta = a => `<div class="tar" data-id="${esc(a.id)}">${sprite(a.nombre, a.comando)}
-      <h2><span class="tar-quien">${esc(V.deQuien(a.quien, lista.length - pendientes.length + 1, lista.length, esEquipo(a.nombre)))}</span>${esc(a.nombre)}</h2>
+      <h2><span class="tar-quien">${esc(V.deQuien(a.quien, lista.length - pendientes.length + 1, lista.length, esEquipo(a.nombre), a.ficha))}</span>${esc(a.nombre)}</h2>
       <p>${esc(a.desc)}</p>
       <div class="tar-botones">
         <button class="tar-si" ${dato([a.id], [])}>${esc(a.gratis ? V.usar : V.activar(a.coste, pm[a.bando]))}</button>

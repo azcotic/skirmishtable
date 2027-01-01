@@ -202,7 +202,7 @@ export async function ventanaArdides(momento, ctx) {
   const c = candidatos(tray, momento, ctx).filter(({ d, bando }) => !d.directo && !esDeLaIA(bando) && mayControl({ team: bando }));
   if (!c.length) return [];
   const { activar: si, silenciar: no } = await ofrecerArdides({ pm: tray.cp,
-    lista: c.map(({ d, bando }) => ({ id: d.id, nombre: d.ardid, desc: queHace(d.ardid, (teamOf(bando) || {}).id), gratis: !!d.gratis, coste: costeDe(d, ctx), bando, comando: (teamOf(bando) || {}).id, quien: (teamOf(bando) || {}).name || TEAMNAME[bando] })) });
+    lista: c.map(({ d, bando }) => ({ id: d.id, nombre: d.ardid, desc: queHace(d.ardid, (teamOf(bando) || {}).id), gratis: !!d.gratis, ficha: !!d.deFicha && !!d.gratis, coste: costeDe(d, ctx), bando, comando: (teamOf(bando) || {}).id, quien: (teamOf(bando) || {}).name || TEAMNAME[bando] })) });
   const hechos = [];
   for (const { d, bando } of c) {
     if (no.includes(d.id)) silenciar(tray, bando, d.ardid);

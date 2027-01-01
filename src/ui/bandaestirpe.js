@@ -115,7 +115,7 @@ export async function usarUnicaBA(op, id, t = null) {
 reglasOp.push(op => op.furtivoBA ? { maestria: () => {} } : null);
 const alcanceFurtivo = op => RULES.moves.primary.allow(op);
 async function furtivo(op) {
-  const d = await mover(op, { max: alcanceFurtivo(op), cargar: true, trepa: true, texto: N().furtivoPista(op.name), log: N().logFurtivo });
+  const d = await mover(op, { max: alcanceFurtivo(op), cargar: true, trepa: true, rotulo: [T.unicas.furtivoBA.nombre, T.colocar.pa(2)], texto: N().furtivoPista(op.name), log: N().logFurtivo });
   return d !== null && rematarFurtivo(op);
 }
 // Ya cargó: paga, deja que respondan a la carga y combate. Lo comparte la computadora
@@ -155,12 +155,12 @@ async function traer(op) {
   }
   const max = maxTraer(op, tipo), listo = () => { if (!listo.ya) { listo.ya = true; empezarTraer(op, tipo); } };
   if (marcadoresAMano(op).length) { h.snapshot(); if (await marcadorAlPaso(op, true)) listo(); }
-  const d = await mover(op, { max, trepa: tipo === 'reposition', texto: N().traerPista(op.name, max), log: N().logTraer });
+  const d = await mover(op, { max, trepa: tipo === 'reposition', rotulo: [T.unicas.traerBA.nombre, listo.ya ? '' : T.colocar.pa(1)], texto: N().traerPista(op.name, max), log: N().logTraer });
   if (d === null) { h.redibujar(); return !!listo.ya; }
   listo();
   for (const f of alMover) f(op, [tipo], false);
   const resto = Math.round((max - d) * 10) / 10;
-  if (op.alive && await marcadorAlPaso(op) && resto >= 0.5) await mover(op, { max: resto, trepa: tipo === 'reposition', texto: N().traerSigue(op.name, resto), log: N().logTraer });
+  if (op.alive && await marcadorAlPaso(op) && resto >= 0.5) await mover(op, { max: resto, trepa: tipo === 'reposition', rotulo: [T.unicas.traerBA.nombre, ''], texto: N().traerSigue(op.name, resto), log: N().logTraer });
   if (op.alive) state.sel = op;
   h.redibujar();
   return true;
@@ -314,7 +314,7 @@ registrarDisparador({
       const max = RULES.moves.charge.allow(m);
       let fue = false;
       if (esDeLaIA(m.team)) { const p = sitioCarga(m, e); fue = !!p && !!ganchos.moverLibre && ganchos.moverLibre(m, p[0], p[1], max, N().logDefiende, null, true, true); await h.asentado(); }
-      else fue = await mover(m, { max, cargar: true, trepa: true, valida: aqui => enControl(aqui, e) ? null : 'mastinSitio', texto: N().defiendePista(m.name, e.name), log: N().logDefiende }) !== null;
+      else fue = await mover(m, { max, cargar: true, trepa: true, rotulo: [T.mover.nombre.charge, T.mover.destino.gratis], valida: aqui => enControl(aqui, e) ? null : 'mastinSitio', texto: N().defiendePista(m.name, e.name), log: N().logDefiende }) !== null;
       if (fue && m.order === 'conceal') { m.order = 'engage'; h.registro(T.orden.pasaATrabarse(m.name)); }
     }
     state.sel = esDeLaIA(e.team) ? null : antes && antes.alive ? antes : null; state.target = null;
