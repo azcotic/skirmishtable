@@ -265,7 +265,7 @@ export function cleanOps(incoming, local) {
       controlCanoptico: controlCC(o.controlCanoptico),
       apl: KINDS[l.kind] ? KINDS[l.kind].apl - (o.aturdido ? 1 : 0) + (o.apoyo ? 1 : 0) + (o.cosechaLPA ? 1 : 0) + (o.piroLPA ? 1 : 0) + (o.lpaMatriz ? 1 : 0) - (o.reanimarAPL ? 1 : 0) : l.apl,
       disparadas: Array.isArray(o.disparadas) ? o.disparadas.filter(k => typeof k === "string" && Object.hasOwn(WPN, k)).slice(0, 8) : [],
-      base: BASE_SIZES.includes(o.base) ? o.base : undefined,
+      base: BASE_SIZES.includes(o.base) || (o.base && o.base === (KINDS[l.kind] || {}).peana) ? o.base : undefined,      // (50 mm: los jinetes exoditas)
       weapon: armas.includes(o.weapon) ? o.weapon : armas.includes(l.weapon) ? l.weapon : armas[0],
       used: Array.isArray(o.used) ? o.used.filter(u => ACTS.includes(u)).slice(0, 12) : [] });
   }

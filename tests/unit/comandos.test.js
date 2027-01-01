@@ -15,7 +15,7 @@ describe('fichas de los comandos', () => {
   for (const c of COMANDOS) {
     it(`${c.nombre}: agentes y armas completos`, () => {
       for (const [k, a] of Object.entries(c.agentes)) {
-        expect([2, 3], k).toContain(a.apl);
+        expect([2, 3, 4], k).toContain(a.apl);
         expect(a.move, k).toBeGreaterThanOrEqual(5);
         expect(a.save, k).toBeGreaterThanOrEqual(2);
         expect(a.wounds, k).toBeGreaterThanOrEqual(5);

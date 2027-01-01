@@ -76,6 +76,14 @@ function findBase(meshes, all) {
   }
   return best;
 }
+// Una peana ovalada (75 × 42 mm de los jinetes exoditas): la primera pieza, plana y en el suelo. No da diámetro (el modelo conserva el tamaño del mod,
+// que es el real), pero la miniatura se centra en ella y no en la cola que le sobresale
+function peanaOvalada(meshes, all) {
+  const m = meshes[0];
+  if (!m || meshes.length < 2) return null;
+  const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), w = Math.max(s.x, s.z);
+  return w && s.y < 0.15 * w && Math.min(s.x, s.z) / w > 0.45 && Math.min(s.x, s.z) / w <= 0.8 && b.min.y - all.min.y < 0.1 * (all.max.y - all.min.y) ? { b, m } : null;
+}
 // One model as a template group in table space, base centred on the origin, +z mirrored
 // (TTS is left-handed) and the base's diameter in `userData.diameter` (null: no base found).
 // Null when none of the miniature itself arrived: the operative keeps its cylinder.
@@ -112,12 +120,13 @@ function template(model) {
     root.add(inner);
     root.updateMatrixWorld(true);
     const all = new THREE.Box3().setFromObject(inner), base = findBase(inner.children, all);
-    const foot = base ? base.b : all;
+    const oval = base ? null : peanaOvalada(inner.children, all), pie = base || oval;
+    const foot = pie ? pie.b : all;
     // idle motion (idle.js): every part but the base gets its displacement fields
-    const fc = foot.getCenter(new THREE.Vector3()), feet = base ? base.b.max.y : all.min.y;
+    const fc = foot.getCenter(new THREE.Vector3()), feet = pie ? pie.b.max.y : all.min.y;
     const frame = { x: fc.x, z: fc.z, foot: feet, H: all.max.y - feet };
     for (const m of inner.children) {
-      if ((base && m === base.m) || !m.isMesh || !m.geometry || !m.geometry.attributes.position) continue;
+      if ((pie && m === pie.m) || !m.isMesh || !m.geometry || !m.geometry.attributes.position) continue;
       const f = idleFields(m.geometry.attributes.position.array, m.matrixWorld.elements, frame);
       if (f) m.geometry = idleGeometry(m.geometry, f);
     }

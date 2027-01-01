@@ -2150,6 +2150,7 @@ export const T = {
     // mejoras
     logCanto: (n, d) => `Canto letal: ${n} sigue la carrera. Le quedan ${d}.`, logEsquiva: (n, d) => `Fantasma esquivo: ${n} se recoloca ${d}, sin cambiar su Velocidad.`, esquivaTexto: 'El punto de inflexión se acaba. ¿Cómo se recoloca?', esquivaCorre: 'Hasta 3″, recto y con un giro', esquivaGira: '45° como mucho, sin moverse',
     logNimbo: n => `Nimbo espectral: contra ${n}, en este combate solo los 6 son críticos.`, esgrimaTexto: 'Uno de tus éxitos bloquea ya, antes del primer golpe. ¿Cuál?', esgrimaOp: (c, q) => `Con ${c}, bloquear ${q}`, logEsgrima: (n, q) => `Esgrimista experto: ${n} desvía ${q} antes del primer golpe.`,
+    logLanza: n => `Punta de lanza del clan: el primer golpe normal de ${n} hace 1 más.`,
     logReflejo: (n, d) => `Ataque reflejado: ${n} sufre ${d} de daño.`,
     predestinado: { texto: '¿Qué ignora su próximo disparo con el rifle largo, en esta activación?', ofuscado: ['El humo y los obstáculos', 'Nadie está ofuscado para él en ese disparo'], amigos: ['A los tuyos', 'Puede disparar a un enemigo que pelea con otro de los tuyos'] },
     guardiaQue: n => `${n} está encima. ¿Qué hace?`, guardiaDispara: 'Disparar a bocajarro', guardiaCombate: 'Combatir', logGuardia: n => `Centinela del Nexo: ${n} se pone en guardia hasta que haga algo o acabe el punto de inflexión.`, logVigila: (n, e) => `Centinela del Nexo: ${n} interrumpe a ${e}.`,

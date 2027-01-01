@@ -107,6 +107,7 @@ aguantaGolpe.push((est, i, op, dmg) => {
   const a = i === 0 && est.ops && est.ops[0];
   if (!a || est.lanzaEX || op.con !== 'norm' || !mejora(a, 'puntaLanza') || nivelVel(a) !== 4) return null;
   est.lanzaEX = true;
+  if (!h.enLinea()) h.registro(N().logLanza(a.name));
   return { dmg: dmg + 1, paso: { lanzaEX: true } };
 });
 

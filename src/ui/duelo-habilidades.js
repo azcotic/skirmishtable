@@ -17,6 +17,8 @@ const deFicha = (p, nombre) => (reglasDe(p).find(r => nombreBase(r[0]).replace(/
 const enUso = (op, ardid) => ((tray.ardides || [])[op.team] || []).includes(ardid);
 const conEquipo = (op, id) => ((tray.equipoFaccion || [])[op.team] || []).includes(id);
 
+import { mejora, nivelVel } from '../game/exoditas.js';
+
 // reglas de arma que actúan al resolver los dados o al terminar: primero estas; las de la tirada ya se ven en los dados y van al final
 const AL_RESOLVER = ['Squeeze*', 'Shock', 'Brutal', 'Shield*', 'Crush*', 'Sensory', 'Headhunter', 'Ravener Poison*', 'Poison', 'Toxic', 'Terrorchem*', 'Stun'];
 const SIN_EFECTO = /^(Range|PSYCHIC|Limited|Silent|Seek|Heavy)/;
@@ -50,6 +52,7 @@ export function habilidadesDuelo(est, k, ops) {
   if (k === 1 && enUso(op, 'Luchadores salvajes')) poner('luchadores', 'Luchadores salvajes', T.ardidDescDe('Luchadores salvajes', p.comando));
   if (k === 0 && deFicha(p, 'Mordisco')) poner('mordisco', 'Mordisco', D.mordisco);
   if (deFicha(p, 'Duelista feroz')) poner('feroz', 'Duelista feroz', deFicha(p, 'Duelista feroz'), 'Duelista feroz', 'cuerpo');
+  if (k === 0 && mejora(op, 'puntaLanza') && nivelVel(op) > 3) poner('lanza', 'Punta de lanza del clan', T.faccion.desc.puntaLanza, 'puntaLanza', 'habCombate');      // Filo del Clan
   if (deFicha(p, 'Robusto')) poner('robusto', 'Robusto', deFicha(p, 'Robusto'), 'Robusto', 'habDefensa');
   if (deFicha(p, '¿Ez lo mejor ke zabez hazer?')) poner('rajador', '¿Ez lo mejor ke zabez hazer?', deFicha(p, '¿Ez lo mejor ke zabez hazer?'));
   if (r.sinChoque && typeof r.asqueroso !== 'object') poner('sinChoque', D.resueltos, T.tacticas.desc.resueltos, 'resueltos');

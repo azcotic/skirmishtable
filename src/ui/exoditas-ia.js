@@ -13,7 +13,7 @@ import { dist, opGap } from '../engine/geometry.js';
 import { BH, BW, OBJECTIVES, OPS } from '../engine/world.js';
 import { isInjured } from '../engine/dice.js';
 import { lineBlocked } from '../engine/sight.js';
-import { puede } from '../game/acciones.js';
+import { alcanzaExtra, puede } from '../game/acciones.js';
 import { conAsistencia } from '../game/asistencias.js';
 import { combate } from '../game/probabilidades.js';
 import { puedeUnica, unicasDe } from '../game/unicas.js';
@@ -171,7 +171,7 @@ export async function rematarEXIA(op, combatir, disparar) {
   if (puedeEspiritu(op) && E.enemigosEn(op).length) { await respiro(); usarEspiritu(op); }
   // primero, los ataques; dos vueltas: disparar y, si Canto letal o un choque lo dejan trabado, combatir
   for (let n = 0; n < 2 && op.alive && op.ready && op.ap > 0; n++) {
-    const e = E.enemigosEn(op).map(x => [x, mejorCombate(op, x)]).sort((a, b) => b[1].puntos - a[1].puntos)[0];
+    const junto = E.enemigosEn(op), e = (junto.length ? junto : alcanzaExtra(op, OPS)).map(x => [x, mejorCombate(op, x)]).sort((a, b) => b[1].puntos - a[1].puntos)[0];
     if (e) { op.weapon = e[1].arma; if (!puede(op, 'fight', OPS).ok) break; await respiro(); await combatir(op, e[0]); continue; }
     if (op.order !== 'engage' || (op.used || []).includes('shoot')) break;
     const armas = esDe(op, 'R').filter(k => puede({ ...op, weapon: k }, 'shoot', OPS).ok), d = armas.length ? mejorDisparo({ ...op, weapons: armas }, op.x, op.y) : null;
