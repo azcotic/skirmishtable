@@ -19,7 +19,7 @@ import { equipoDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
 import { COSTE_ARDID } from '../game/fases.js';
 import { borrarEquipo, leerEquipos, renombrarEquipo, validarEquipo } from '../game/equiposGuardados.js';
 import * as F from '../game/formacion.js';
-import { COLORES_CAPITULO, COMANDO_CAPITULOS } from '../data/capitulos.js';
+import { coloresDe } from '../data/capitulos.js';
 import { conexionLenta, cuerpoEnCache, figuraDeAgente, figurasDeFormacion, retratoCuerpo } from '../view3d/retratos.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -138,14 +138,14 @@ function selectores(b, ui, ctx) {
     <label class="fm2-campo"><span>${M.recomendados}</span><select data-a="eq">
       ${esRec ? '' : `<option value="" selected>${b.origen === 'propio' && !b.agentes.length ? M.propio : M.personalizado}</option>`}${opsR}
       <option value="propio">${M.propio}</option></select></label>
-    ${c.id === COMANDO_CAPITULOS ? `<button class="fm2-libro fm2-pintura" data-a="colores" aria-expanded="${!!ui.colores}" aria-label="${M.color}" title="${M.color}"><i style="background:${tonoDe(b)}"></i></button>` : ''}
+    ${coloresDe(c.id) ? `<button class="fm2-libro fm2-pintura" data-a="colores" aria-expanded="${!!ui.colores}" aria-label="${M.color}" title="${M.color}"><i style="background:${tonoDe(b)}"></i></button>` : ''}
     <button class="fm2-libro" data-a="vista:reglas" aria-label="${M.reglasComando}" title="${M.reglasComando}"><i class="ico ico-libro"></i></button></div>`;
 }
 
 // Colores de capítulo (Ángeles de la Muerte): una tira sobre la escena, para ver el cambio en las miniaturas al momento
-const tonoDe = b => (COLORES_CAPITULO.find(x => x.id === (b.color || 'azul')) || COLORES_CAPITULO[0]).tono;
-const tiraColores = b => `<div class="fm2-colores" role="group" aria-label="${Q().color}"><p>${esc(Q().colores[b.color || 'azul'])}</p>${COLORES_CAPITULO.map(x =>
-  `<button data-a="color:${x.id}" class="${(b.color || 'azul') === x.id ? 'activa' : ''}" aria-pressed="${(b.color || 'azul') === x.id}" aria-label="${esc(Q().colores[x.id])}" title="${esc(Q().colores[x.id])}"><i style="background:${x.tono}"></i></button>`).join('')}</div>`;
+const tonoDe = b => (coloresDe(b.comando).find(x => x.id === b.color) || coloresDe(b.comando)[0]).tono;
+const tiraColores = (b, l = coloresDe(b.comando), de = b.color || l[0].id) => `<div class="fm2-colores" role="group" aria-label="${Q().color}"><p>${esc(Q().colores[de])}</p>${l.map(x =>
+  `<button data-a="color:${x.id}" class="${de === x.id ? 'activa' : ''}" aria-pressed="${de === x.id}" aria-label="${esc(Q().colores[x.id])}" title="${esc(Q().colores[x.id])}"><i style="background:${x.tono}"></i></button>`).join('')}</div>`;
 function escena(b, ui) {
   const c = F.comandoDe(b), M = Q();
   const puede = Object.keys(c.agentes).some(k => puedeAnadir(c, b.agentes, k).ok);
@@ -183,7 +183,7 @@ function escena(b, ui) {
   const ver = faltanCuerpos(b) ? `<button class="fm2-ver" data-a="ver-minis">${conexionLenta() ? M.verMinis : M.reintentar}</button>` : '';
   return `<section class="fm2-escena" aria-label="${T.formacion.escena}"><div class="fm2-suelo"></div>
     <div class="fm2-filas filas-${filas}">${filasHtml}</div>${b.agentes.length ? '' : `<p class="fm2-vacio">${M.sinAgentes}</p>`}${prog}${ver}
-    ${ui.colores && !ui.hoja && b.comando === COMANDO_CAPITULOS ? tiraColores(b) : ''}${ui.hoja ? hoja(b, ui) : ''}</section>`;
+    ${ui.colores && !ui.hoja && coloresDe(b.comando) ? tiraColores(b) : ''}${ui.hoja ? hoja(b, ui) : ''}</section>`;
 }
 
 const perfilDe = a => { const P = Q().perfil; return `<div class="fm2-stats">${[[P.mov, pulg(a.move)], [P.salv, `${a.save}+`], [P.heridas, a.wounds], [P.lpa, a.apl]]
@@ -402,7 +402,7 @@ export function accionFormacion(a, b, ui, lado, ctx) {
       Object.assign(b, F.desdeEquipo(eq)); ui.sel = 0; ui.hoja = null; return true;
     }
     case 'colores': ui.colores = !ui.colores; ui.hoja = null; return true;
-    case 'color': b.color = x === 'azul' ? null : x; return true;
+    case 'color': b.color = x === coloresDe(b.comando)[0].id ? null : x; return true;
     case 'agente': ui.sel = +x; ui.hoja = null; return true;
     case 'anadir': abrirAnadir(); return true;
     case 'cand': ui.cand = x || null; return true;

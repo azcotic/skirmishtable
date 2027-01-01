@@ -119,7 +119,7 @@ MAPEOS['3847578993'] = { nombre: 'XV26 Stealth Battlesuits', agentes: {
 TEAMS.push(...Object.keys(MAPEOS));
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
-const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo' }, REPINTAR = { '3685236310': '#tau' };
+const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)

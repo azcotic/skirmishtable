@@ -819,8 +819,9 @@ export const T = {
   },
   // formación de equipo, diseño de pedestales (src/ui/formacion.js, docs/FICHAS-PANTALLAS.md §2-4)
   fm2: {
-    porCapitulo: 'Por capítulo', color: 'Color del capítulo',
-    colores: { azul: 'Azul · Ultramarines', rojo: 'Rojo · Ángeles Sangrientos', amarillo: 'Amarillo · Puños Imperiales', verde: 'Verde · Salamandras', verdeoscuro: 'Verde oscuro · Ángeles Oscuros', negro: 'Negro · Guardia del Cuervo y Templarios Negros', blanco: 'Blanco · Cicatrices Blancas' },
+    porCapitulo: 'Por capítulo', color: 'Color de las miniaturas',
+    colores: { azul: 'Azul · Ultramarines', rojo: 'Rojo · Ángeles Sangrientos', amarillo: 'Amarillo · Puños Imperiales', verde: 'Verde · Salamandras', verdeoscuro: 'Verde oscuro · Ángeles Oscuros', negro: 'Negro · Guardia del Cuervo y Templarios Negros', blanco: 'Blanco · Cicatrices Blancas',
+      eva: 'Morado y verde · EVA-01', ambar: 'Negro y ámbar · original' },
     guardados: 'Equipos guardados', recomendados: 'Equipos recomendados', sinGuardar: '— Sin guardar —', sinGuardados: 'Aún no tienes equipos guardados',
     propio: 'Armar uno propio (vacío)', personalizado: '— Personalizado —', invalido: '(ya no es válido)',
     renombrar: 'Renombrar', borrar: 'Borrar', nombreEt: 'Nombre del equipo', guardarNombre: 'Guardar', cancelar: 'Cancelar',

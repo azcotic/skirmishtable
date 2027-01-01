@@ -5,6 +5,7 @@
  *
  * mantifex: ver su función.
  * cap<color>: la armadura azul de los Ángeles de la Muerte, con el color de su capítulo (src/data/capitulos.js).
+ * eva: las XV26 Sigilo, negras y ámbar en el original, con el morado y el verde del EVA-01. La arena de la peana no se toca.
  * tau: cascos, equipo y armas rojos o amarillos pasan a blanco hueso; el cuerpo naranja no se toca.
  */
 import { pinturaDe } from '../data/capitulos.js';
@@ -49,7 +50,26 @@ function capitulo(a, { pintura: [s, m, l], gamma }) {
     for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - w) + 255 * w * (A[j] + (B[j] - A[j]) * t);
   }
 }
-const PINTURAS = { tau, mantifex };
+// eva: lo frío u oscuro (paneles negros, bordes azulados) pasa a morado y el ámbar a verde vivo; lo casi negro queda negro y lo naranja, naranja
+function eva(a) {
+  const N = [.03, .02, .05], P = [.36, .15, .68], L = [.78, .62, 1];
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i] / 255, v = a[i + 1] / 255, b = a[i + 2] / 255, M = Math.max(r, v, b), k = M - Math.min(r, v, b), S = M ? k / M : 0;
+    const h = k < .004 ? 220 : M === r ? (v - b) / k * 60 : M === v ? 120 + (b - r) / k * 60 : 240 + (r - v) / k * 60;      // -60 a 300
+    const verde = suave(S, .44, .56) * suave(M, .2, .42) * suave(h, 22, 31) * (1 - suave(h, 62, 75));
+    if (verde) {
+      const l = Math.min(1, .08 + M * .98);
+      a[i] = 255 * (r * (1 - verde) + .42 * l * verde); a[i + 1] = 255 * (v * (1 - verde) + l * verde); a[i + 2] = 255 * (b * (1 - verde) + .16 * l * verde);
+      continue;
+    }
+    const frio = suave(h, 150, 190) * (1 - suave(h, 285, 300)) * suave(k, .008, .03), oscuro = (1 - suave(M, .16, .3)) * (1 - suave(k, .05, .1));
+    const w = Math.max(frio, oscuro);
+    if (!w) continue;
+    const u = Math.pow(M, .7), t = u < .5 ? u / .5 : (u - .5) / .5, A = u < .5 ? N : P, B = u < .5 ? P : L;
+    for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - w) + 255 * w * (A[j] + (B[j] - A[j]) * t);
+  }
+}
+const PINTURAS = { tau, mantifex, eva };
 const pintorDe = marca => { const p = /^cap/.test(marca || '') && pinturaDe(marca.slice(3)); return p ? a => capitulo(a, p) : PINTURAS[marca]; };
 // Los píxeles de una textura sin comprimir (los modelos con la textura dentro), en una copia
 export function repintarPixeles(rgba, marca) {

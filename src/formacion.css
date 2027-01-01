@@ -144,7 +144,7 @@ div.fc-cuerpo .fc-marca { align-self: start; padding: 0 7px; height: 26px; }
 
 /* ---------- color de capítulo (src/ui/formacion.js, tiraColores) ---------- */
 .fm2-pintura i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #f0d79a; box-shadow: 0 0 0 2px #14100a; }
-.fm2-colores { position: absolute; z-index: 14; left: 50%; bottom: 4px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 8px); box-sizing: border-box;
+.fm2-colores { position: absolute; z-index: 14; left: 50%; bottom: 4px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; width: max-content; min-width: 210px; max-width: calc(100% - 8px); box-sizing: border-box;
   padding: 4px 4px 2px; background: rgba(8, 14, 16, .9); border: 1px solid #8a7048; }
 .fm2-colores p { flex: 0 0 100%; width: 0; min-width: 100%; margin: 0; padding: 2px 0; text-align: center; font: 700 15px/1.15 "Big Shoulders", sans-serif; color: var(--kt-oro); }
 .fm2-colores button { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
