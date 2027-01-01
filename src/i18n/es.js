@@ -1441,7 +1441,7 @@ export const T = {
     titulo: 'Ardid de tiroteo disponible',
     pm: (equipo, pm, coste = 1) => `${equipo} tiene ${pm} ${PM}. Activarlo cuesta ${coste} ${PM}.`,
     activar: (coste, pm) => `Usar · ${coste} de ${pm} ${PM}`,
-    deQuien: (equipo, i, n) => n > 1 ? `${equipo} · ardid ${i} de ${n}` : `${equipo} · ardid de tiroteo`,
+    deQuien: (equipo, i, n, objeto) => `${equipo} · ${objeto ? 'equipo' : 'ardid'}${n > 1 ? ` ${i} de ${n}` : objeto ? '' : ' de tiroteo'}`,
     usar: 'Usar (sin coste)',
     pmEquipo: equipo => `${equipo}: regla de equipo de facción, no cuesta PM.`,
     noActivar: 'Ahora no',

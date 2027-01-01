@@ -43,10 +43,10 @@ const FACCIONES = {
   lc: ['#120c0a', '#3a1408', '#ff7a1a', .3],   // Legión de los Condenados: negro carbón y llama
   nz: ['#3a2408', '#8a5a10', '#5c9a26', .36],   // Peña de Noblez: ocre de óxido y verde orko
   xv: ['#101c28', '#24506a', '#f0a81c', .22, 'panal'],    // Exoarmaduras XV26 Sigilo: azul noche y ámbar
+  ra: ['#4a3a1e', '#8c7038', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
 };
 // colores reservados para los demás comandos de esas facciones (al añadir uno, pasar su línea a FACCIONES)
 const RESERVADOS = {
-  rt: ['#5c4a2a', '#a88a4c', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
   ba: ['#24381a', '#54762a', '#e0a020', .3, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
   fs: ['#231a3c', '#54408c', '#f0a030', .3, 'quitina'],   // Filosierpe: índigo y naranja
   hp: ['#1e2c22', '#45604a', '#c04a78', .3, 'quitina'],   // Hermanos de Progenie: verde militar y rosa
@@ -58,7 +58,7 @@ const RESERVADOS = {
 const HOJAS = {
   'marines-1': ['Doctrina de combate', 'comunes:Y no conocerán el miedo', 'Tácticas flexibles', 'Indomitus', 'Ajustar doctrina', 'comunes:Fisiología transhumana', 'Asalto de choque', 'Ira de venganza', 'comunes:Astartes'],
   'marines-2': ['devastadora', 'tactica', 'asalto', 'agresivos', 'duelistas', 'resueltos', 'sigilosos', 'moviles', 'robustos'],
-  'marines-3': ['tiradores', 'asedios', 'Líder heroico', 'Aura de hierro', 'Guerra según las doctrinas', 'Veterano del Capítulo', 'comunes:Granadero', 'Capa de camuflaje', 'optica|Óptica'],
+  'marines-3': ['tiradores', 'asedios', 'Líder heroico', 'Aura de hierro', 'Guerra según las doctrinas', 'Veterano del Capítulo', 'comunes:Granadero|Especialista granadero', 'Capa de camuflaje', 'optica|Óptica'],
   'expoliagores-1': ['fg:Temperamento violento', 'fg:Emboscada', 'fg:Disparos desgarradores', 'fg:Determinación temeraria', 'fg:Asalto despiadado', 'fg:Rabia salvaje', 'fg:Furia animal', 'fg:Impulso sangriento', 'fg:alataque|¡Al ataque!'],
   'expoliagores-2': ['fg:tanidoGong|Tañido de gong', 'fg:golpeCircular|Golpe circular', 'fg:incitarFuria|Incitar furia', 'fg:rejuvenecimiento|Rejuvenecimiento apoplético', 'fg:torbellinoCuchillas|Torbellino de cuchillas', 'fg:ataqueContundente|Ataque contundente', 'fg:capaOscuridad|Capa de oscuridad', 'fg:Furia asesina', 'fg:Gong de guerra'],
   'expoliagores-3': ['fg:Portaicono', 'fg:Filos giratorios', null, 'fg:Campeón', 'fg:Cazacabezas', 'fg:A latigazos', 'fg:Cazador sensorial', 'fg:Berserker', 'fg:Salvaje'],
@@ -107,10 +107,14 @@ const HOJAS = {
   'noblez-2': ['nz:armaduraPezada', 'nz:Loz fuertez mandan', 'nz:Kanijo furriel', "nz:¡Bazta d'azer el kateto!", 'nz:Amenaza verde', 'nz:Perzonalizá', 'nz:Akorazado', 'nz:kortar|Kortar', 'nz:Tránkaloz'],
   'noblez-3': ['nz:Manoz de garraz', 'nz:Tiparrako duro', 'nz:machakar|Machakar', 'nz:Bombaz palo', null, 'nz:Furtivo', 'nz:Luchador taimado', 'nz:¡Eh, ezo ez mío!', 'nz:¡Déjame probar ezo!'],
   'mixta-3': [null, null, 'lc:La ira del Emperador', 'nz:¡Boom!', 'lc:Rifle de fusión y rifle de plasma', 'nz:¡Waaagh!', 'nz:¡Dakka! ¡Dakka! ¡Dakka!|Salva|Rociar', 'nz:Quemar', 'nz:Estrujar'],
-  'xv-1': ['xv:Cazadores pacientes', 'xv:Vínculos de unidad', 'xv:Preparar emboscada', 'xv:Contramedidas de oleada holográfica', 'xv:Retropropulsores vectorizados', 'xv:Camuflaje fantasmal', 'xv:Propulsores al máximo', null, 'xv:kauyonXV|Kauyon'],
-  'xv-2': ['xv:camposSigiloXV|Campos de sigilo', 'xv:multiapuntadoresXV|Multiapuntadores XV26', 'xv:interferidoresXV|Interferidores de redes', 'xv:filtrosXV|Filtros solnegro avanzados', 'xv:Controlador de Dron XV26', 'xv:Marcador telemétrico', 'xv:Marcador telemétrico concentrado', 'xv:Baliza', 'xv:Lanzador de electrobengalas'],
-  'xv-3': ['xv:Pack de sensores multiespectro', 'xv:Interferir sistemas', 'xv:Lanzador de granada de fotones', 'xv:Protocolos de encubrimiento', null, null, null, null, 'xv:Dron'],
-  'xv-4': ['xv:w/Bláster fundidor', 'xv:w/Cañón rotativo', 'xv:w/Pistola de inducción', 'xv:w/Bomba PEM', 'xv:w/Carabina de inducción doble', 'xv:Protocolos de salvamento', 'xv:selectoresXV|Selectores de objetivo integrados', 'xv:Por el Bien Supremo', 'xv:Granadero'],
+  'xv-1': ['xv:Cazadores pacientes', 'xv:Vínculos de unidad', 'xv:Preparar emboscada', 'xv:Contramedidas de oleada holográfica', 'xv:Retropropulsores vectorizados', 'xv:Camuflaje fantasmal', 'xv:Propulsores al máximo', null, 'comunes:kauyonXV|Kauyon'],
+  'xv-2': ['xv:camposSigiloXV|Campos de sigilo', 'xv:multiapuntadoresXV|Multiapuntadores XV26', 'xv:interferidoresXV|Interferidores de redes', 'xv:filtrosXV|Filtros solnegro avanzados', 'comunes:Controlador de Dron XV26|Controlador de drones', 'comunes:Marcador telemétrico|marcadoresRA', 'comunes:Marcador telemétrico concentrado|altaIntensidadRA|Marcador telemétrico de alta intensidad', 'xv:Baliza', 'xv:Lanzador de electrobengalas'],
+  'xv-3': ['xv:Pack de sensores multiespectro', 'comunes:Interferir sistemas', 'comunes:Lanzador de granada de fotones|fotonicaRA|Granada fotónica', 'xv:Protocolos de encubrimiento', null, null, null, null, 'comunes:Dron|dronesRA'],
+  'xv-4': ['xv:w/Bláster fundidor', 'armas:w/Cañón rotativo', 'xv:w/Pistola de inducción', 'xv:w/Bomba PEM', 'armas:w/Carabina de inducción doble', 'comunes:Protocolos de salvamento', 'xv:selectoresXV|Selectores de objetivo integrados', 'xv:Por el Bien Supremo', 'xv:Granadero'],
+  'ra-1': ['ra:w/Carabina de inducción', 'ra:w/Carabina de inducción silenciada', 'ra:w/Granada fundidora', 'ra:w/Rifle acelerador de precisión', 'ra:w/Rifle acelerador', 'ra:w/Rifle iónico', 'ra:w/Culata', 'ra:w/Brazo biónico', 'ra:Veterano'],
+  'ra-2': ['ra:Barrido de reconocimiento', 'ra:Fuego de supresión', 'ra:¡A cubierto!', 'ra:Una causa valiosa', 'ra:Fuego de apoyo', 'ra:Descarga a bocajarro', 'ra:Mont’ka', 'ra:visorRA', 'ra:orbitalRA'],
+  'ra-3': ['ra:senalRA|Señal', 'ra:pilotajeRA|Pilotaje remoto', 'ra:botiquinRA|Botiquín', 'ra:induccionRA|Acelerador de inducción', 'ra:Activación en grupo|Vínculo', 'ra:¡Sanitario!', 'ra:Amortiguador de inercia', 'ra:Visión multidimensional', 'ra:Valor en primera línea'],
+  'ra-4': ['ra:Analizar', 'ra:Generador de escudos', 'ra:Inhibidor de gravedad', 'ra:Arte de la guerra', null, null, null, null, null],
   // las armas («w/Nombre», sin el modo que va entre paréntesis): src/ui/armas.js. «armas:», las que llevan varios comandos
   'armas-1': ['armas:w/Pistola bólter', 'armas:w/Bólter|w/Rifle bólter', 'armas:w/Rifle bólter automático', 'armas:w/Pistola de plasma', 'armas:w/Rifle de plasma', 'armas:w/Rifle de fusión', 'armas:w/Lanzallamas', 'armas:w/Lanzallamas pesado', 'armas:w/Bólter pesado'],
   'armas-2': ['armas:w/Pistola bólter pesada', 'armas:w/Pistola lanzallamas', 'armas:w/Lanzamisiles', 'armas:w/Rifle bólter silencio', 'armas:w/Rifle bólter de francotirador', 'armas:w/Lanzagranadas auxiliar', 'armas:w/Pistola bólter con mirilla', 'armas:w/Pistola automática', 'armas:w/Carabina bólter instigador'],

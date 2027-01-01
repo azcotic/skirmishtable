@@ -39,6 +39,7 @@ export function filaDefensa({ dados, exito, critico = v => v === 6, cobertura, g
     (cobertura ? `<span class="tdado exito cob" title="${esc(E.cobertura)}">${ESCUDO}<small>${esc(E.cobCorto)}</small></span>` : "") +
     `<span class="tdado quitado" title="${esc(E.quitado)}">✕<small>${esc(E.quitadoCorto)}</small></span>`.repeat(quitados || 0);
 }
+const esEquipo = nombre => Object.values(T.equipo.nombre).includes(nombre);      // un objeto que se ofrece a mitad de la jugada no es un ardid
 const ESCUDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l8.4 3v6.2c0 5.2-3.5 8.8-8.4 10.8-4.9-2-8.4-5.6-8.4-10.8V5z"/></svg>';
 function resumenEnCurso() {
   const t = enCurso.tirada, E = T.enCurso;
@@ -206,7 +207,7 @@ export function ofrecerArdides({ lista, pm }) {
     const fin = r => { cerrarTarjeta(d); resolve(r); };
     const dato = (activar, silenciar) => `data-v='${JSON.stringify({ activar, silenciar })}'`;
     const tarjeta = a => `<div class="tar" data-id="${esc(a.id)}">${sprite(a.nombre, a.comando)}
-      <h2><span class="tar-quien">${esc(V.deQuien(a.quien, lista.length - pendientes.length + 1, lista.length))}</span>${esc(a.nombre)}</h2>
+      <h2><span class="tar-quien">${esc(V.deQuien(a.quien, lista.length - pendientes.length + 1, lista.length, esEquipo(a.nombre)))}</span>${esc(a.nombre)}</h2>
       <p>${esc(a.desc)}</p>
       <div class="tar-botones">
         <button class="tar-si" ${dato([a.id], [])}>${esc(a.gratis ? V.usar : V.activar(a.coste, pm[a.bando]))}</button>
@@ -235,7 +236,7 @@ export function ofrecerArdides({ lista, pm }) {
 
 // Elegir una opción de una lista: opciones = [{ id, etiqueta, detalle? }]. Devuelve el id o `porDefecto` (Esc).
 export function elegirOpcion({ titulo, quien, texto, opciones, porDefecto = null }) {
-  const botones = opciones.map(o => `<button class="topc" data-v='${JSON.stringify(o.id)}'>${esc(o.etiqueta)}${o.detalle ? `<small>${esc(o.detalle)}</small>` : ""}</button>`).join("");
+  const botones = opciones.map(o => `<button class="topc${o.id === null || o.id === 'no' ? ' atras' : ''}" data-v='${JSON.stringify(o.id)}'>${esc(o.etiqueta)}${o.detalle ? `<small>${esc(o.detalle)}</small>` : ""}</button>`).join("");
   return preguntar(`<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p>
     <div class="tctx"><p>${esc(texto)}</p></div><div class="topciones">${botones}</div>`, porDefecto, quien);
 }

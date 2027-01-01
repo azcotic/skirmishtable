@@ -789,7 +789,7 @@ dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
 .fm2-cab { display: flex; gap: 10px; align-items: center; }
 .fm2-busto { flex: none; width: 52px; height: 52px; border-radius: 6px; border: 2px solid #c79a4a; background: #13262b no-repeat 50% 22% / 280% auto; box-shadow: inset 0 0 8px rgba(0, 0, 0, .6); }
 .fm2-cab-t { min-width: 0; }
-.fm2-cab-t h3 { margin: 0; font: 800 20px/1 "Big Shoulders", sans-serif; text-transform: uppercase; color: var(--kt-oro); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.fm2-cab-t h3 { margin: 0; font: 800 clamp(16px, 4.8vw, 20px)/1.05 "Big Shoulders", sans-serif; text-transform: uppercase; color: var(--kt-oro); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .fm2-cab-t p { margin: 2px 0 0; font-size: 12px; color: var(--kt-texto2); }
 .fm2-lider { font-style: normal; color: #1a1408; background: var(--kt-oro); border-radius: 3px; padding: 0 4px; font-size: 10px; font-weight: 700; }
 .fm2-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 7px 0 4px; }
@@ -994,7 +994,7 @@ dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
 .emb-am { background-image: url("./assets/ui/emb-am.png"); } .emb-sl { background-image: url("./assets/ui/emb-sl.png"); }
 .emb-mp { background-image: url("./assets/ui/emb-mp.png"); } .emb-ok { background-image: url("./assets/ui/emb-ok.png"); }
 .emb-fg { background-image: url("./assets/ui/emb-fg.png"); } .emb-md { background-image: url("./assets/ui/emb-md.png"); } .emb-el { background-image: url("./assets/ui/emb-el.png"); } .emb-cc { background-image: url("./assets/ui/emb-cc.png"); } .emb-av { background-image: url("./assets/ui/emb-av.png"); } .emb-mx { background-image: url("./assets/ui/emb-mx.png"); }
-.emb-lc { background-image: url("./assets/ui/emb-lc.png"); } .emb-nz { background-image: url("./assets/ui/emb-nz.png"); } .emb-xv { background-image: url("./assets/ui/emb-xv.png"); }
+.emb-lc { background-image: url("./assets/ui/emb-lc.png"); } .emb-nz { background-image: url("./assets/ui/emb-nz.png"); } .emb-xv { background-image: url("./assets/ui/emb-xv.png"); } .emb-ra { background-image: url("./assets/ui/emb-ra.png"); }
 .fc { height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
 /* busto del agente: su retrato de battlekit (si carga) tapa el recorte del modelo 3D */
 .fm2-busto { position: relative; overflow: hidden; }
