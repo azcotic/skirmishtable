@@ -33,6 +33,7 @@ import { KINDS } from '../engine/world.js';
 import { alNuevoPI, nuevoMarcador, trasActivacion } from './marcadores.js';
 import { ID_NOBLEZ } from '../data/teams/pena-noblez.js';
 import { XV26_SIGILO } from '../data/teams/xv26-sigilo.js';
+import { RASTREADORES } from '../data/teams/rastreadores.js';
 
 export const ARMAS = { frag: 'granada.frag', perf: 'granada.perf' };
 // Granada de plaga (equipo de facción de los Marines de Plaga): 2 usos para todo el comando; el Bombardero no los gasta
@@ -49,11 +50,13 @@ WPN[ARMAS.perf] = { name: 'Granada perforante', granada: true, type: 'R', atk: 4
 
 // usos que le quedan al comando de ese tipo (clave: 'granadaHumo', 'granadaAturdidora', 'granada.frag', 'granada.perf')
 export const esGranadero = op => !!op && (((KINDS[op.kind] || {}).comando === '2272196183' && (KINDS[op.kind] || {}).clave === 'granaderoAsalto')
-  || ((KINDS[op.kind] || {}).comando === '3466172522' && (KINDS[op.kind] || {}).clave === 'bombardero') || conBombazPalo(op) || esLiberador(op));   // Granadero Intercesor de Asalto, Bombardero y Kanijo Bombaz
+  || ((KINDS[op.kind] || {}).comando === '3466172522' && (KINDS[op.kind] || {}).clave === 'bombardero') || conBombazPalo(op) || esLiberador(op) || esGranaderoRA(op));   // Granadero de asalto de los Rastreadores, Granadero Intercesor de Asalto, Bombardero y Kanijo Bombaz
 // Kanijo Bombaz (Peña de Noblez): frag y perforantes propias, pero sin mejorar Impactar (src/ui/unicas.js)
 export const conBombazPalo = op => !!op && (KINDS[op.kind] || {}).comando === ID_NOBLEZ && KINDS[op.kind].clave === 'bombaz';
 // Liberador (Exoarmaduras XV26 Sigilo): frag, perforantes, de humo y aturdidoras propias, sin límite y sin gastar las del comando
 export const esLiberador = op => !!op && (KINDS[op.kind] || {}).comando === XV26_SIGILO && KINDS[op.kind].clave === 'liberador';
+// Granadero de asalto (Rastreadores): frag y perforantes propias, sin límite, impactando 1 mejor
+export const esGranaderoRA = op => !!op && (KINDS[op.kind] || {}).comando === RASTREADORES && KINDS[op.kind].clave === 'granadero';
 export function quedan(ops, team, clave) {
   const del = ops.filter(o => o.team === team && !esGranadero(o));   // el Granadero no gasta los usos del comando
   const max = del.reduce((m, o) => Math.max(m, (o.granadas || {})[clave] || 0), 0);

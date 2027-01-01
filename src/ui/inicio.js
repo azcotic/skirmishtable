@@ -34,7 +34,7 @@ import { cerrarHoja } from './sidepanel.js';
 import { state } from '../state.js';
 import { control, esDeLaIA } from './control.js';
 import { desplegarTodo, despliegueActivo, pista, setAlTerminarDespliegue } from './despliegue.js';
-import { doUndo, snapshot, tray } from './panels.js';
+import { doUndo, snapshot, tray, ventanaArdides } from './panels.js';
 import { hint, logLine } from './dom.js';
 import { aplazarPintado, renderAll } from './board.js';
 import { setAlNuevoPI } from './controls.js';
@@ -70,6 +70,9 @@ import { ardidDesdePantallaXV, controlador, controladorUsado, interferidores, mo
 import { pedirEmboscada } from './xv26-mapa.js';
 import { estrategiaXVIA } from './xv26-ia.js';
 import { ARDID_XV, interferido, juegaXV } from '../game/xv26.js';
+import { arteDelPI, barrido, elegirArte, motivoArdidRA, motivoEstrategiaRA, prepararRA, tieneArte } from './rastreadores.js';
+import { estrategiaRAIA } from './rastreadores-ia.js';
+import { ARDID_RA, arteLibre, juegaRA } from '../game/rastreadores.js';
 import { esGranadaArma } from '../game/granadas.js';
 import { misionActual } from './ops.js';
 import { pasarTurno } from './panels.js';
@@ -103,7 +106,7 @@ import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './ap
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez", "xv26.sigilo"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez", "xv26.sigilo", "3466150755"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -389,6 +392,13 @@ function gambitoXVHTML(lado, mio) {
     + (tieneInterferidores(lado) ? opcion("xv:interf", sprite("interferidoresXV", id) + esc(T.equipo.nombre.interferidoresXV), esc(N.interferidoresDesc), { activa: !!interferido(lado), deshabilitada: !mio }) : "")
     + (t ? `<div class="pant-op lc-tarot"><span class="pant-op-t">${sprite("Baliza", id)}${esc(N.baliza)}</span><span class="tdados"><span class="tdado${t.pm ? " exito" : ""}">${t.dado}</span></span><span class="pant-op-d">${esc(N.balizaNota(t.dado, t.mas, t.pm))}</span></div>` : "");
 }
+// Rastreadores: Arte de la guerra del Shas'ui (Mont'ka o Kauyon; cada uno, una vez por batalla)
+function gambitoRAHTML(lado, mio) {
+  if (!tieneArte(lado)) return "";
+  const N = T.rastreadores, id = (teamOf(lado) || {}).id, ya = arteDelPI(lado);
+  const op = que => { const gastado = ya !== que && !arteLibre(lado, que); return opcion("ra:" + que, sprite(N.arte[que], id) + esc(N.arte[que]), esc(gastado ? N.arteGastado : N.arteDesc[que]), { activa: ya === que, deshabilitada: !mio || gastado }); };
+  return op("montka") + op("kauyon");
+}
 function notaPlan(lado) {
   const f = formacion(lado);
   if (!f) return "";
@@ -562,7 +572,7 @@ function contenido() {
       const usados = (tray[clave] && tray[clave][lado]) || [];
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
-        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
+        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidRA(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
         return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
@@ -592,7 +602,8 @@ function contenido() {
       const c = comandoPorId(t && t.id);
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardides");
-        const carta = { v: "ardid:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, coste) };
+        const noRA = usado ? null : motivoEstrategiaRA(lado, n);      // Barrido de reconocimiento (Rastreadores)
+        const carta = { v: "ardid:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !noRA && puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, coste), ...(noRA ? { extra: `<p class="ar-nota">${esc(noRA)}</p>` } : {}) };
         if (usado && n === ARDID.destino) {   // los dos dados: se lanzan con un botón y se ven en pantalla
           const d = dadosGuardados(lado);
           carta.extra = !d.length ? opcion("destino:tirar", T.destino.lanzar, T.destino.lanzarDesc, { deshabilitada: !mio })
@@ -611,9 +622,9 @@ function contenido() {
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
       const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
-      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio);
+      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio) + gambitoRAHTML(lado, mio);
       return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
-        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (!usados.length && ((tieneControlador(lado) && !controladorUsado(lado)) || (tieneInterferidores(lado) && !interferido(lado)))) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
+        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (!usados.length && ((tieneControlador(lado) && !controladorUsado(lado)) || (tieneInterferidores(lado) && !interferido(lado)) || (tieneArte(lado) && !arteDelPI(lado) && (arteLibre(lado, "montka") || arteLibre(lado, "kauyon"))))) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
         botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
     case "fin": {
@@ -783,6 +794,11 @@ function elegir(v) {
         cerrar();
         return pedirManifestacion(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
+      if (v === "ra:montka" || v === "ra:kauyon") {      // Rastreadores: Arte de la guerra
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (mayControl({ team: lado })) elegirArte(lado, v.slice(3));
+        return render();
+      }
       if (v === "xv:dron" || v === "xv:interf") {   // Exoarmaduras XV26 Sigilo: con la mesa a la vista
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -939,8 +955,10 @@ function alternarArdid(lado, n, clave = "ardides") {
     const motivoXV = motivoArdidXV(lado, n);   // Exoarmaduras XV26 Sigilo: Propulsores al máximo; los otros tres salen en su ventana
     if (motivoXV) return;
     if (motivoXV === "") { cerrar(); ardidDesdePantallaXV(); renderAll(); return; }
+    if (motivoArdidRA(lado, n)) return;        // Rastreadores: los cuatro salen en su ventana
     if (motivoArdidPN(lado, n)) return;        // Peña de Noblez: los cuatro salen en su ventana
-  }
+  } else if (!usados.includes(n) && motivoEstrategiaRA(lado, n)) return;      // Barrido de reconocimiento: la carta ya dice por qué
+  if (clave === "ardides" && usados.includes(n) && n === ARDID_RA.barrido && juegaRA(lado)) { hint(T.rastreadores.barridoYa); logLine(T.rastreadores.barridoYa, false, true); return; }
   if (n === ARDID_PN.lio && usados.includes(n) && lioHecho(lado)) { hint(T.noblez.lioYa); logLine(T.noblez.lioYa, false, true); return; }
   snapshot();
   const [base, coste] = costesArdid(lado, n, clave);
@@ -987,6 +1005,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { abre(); render(); }, () => { abre(); devolver(); }); }
     if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, oDevolver); }
     if (n === ARDID_MX.sibilina && clave === "ardides" && juegaMX(lado)) { cerrar(); sibilina(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Mántifex
+    if (n === ARDID_RA.barrido && juegaRA(lado)) { cerrar(); barrido(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolverBarrido(lado, coste); }); }   // Rastreadores
     if (n === ARDID_PN.lio) { cerrar(); alLio(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Peña de Noblez
     if (n === ARDID_K.ssshhhh) { cerrar(); pedirSsshhhh(lado, oDevolver); }
     if (n === ARDID_LC.apariciones) { cerrar(); aparicionesInmortales(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Legión de los Condenados
@@ -997,6 +1016,12 @@ function alternarArdid(lado, n, clave = "ardides") {
   }
   renderAll();
   render();
+}
+// Nadie corrió con el Barrido de reconocimiento: se devuelve lo que costó
+function devolverBarrido(lado, coste) {
+  tray.ardides[lado] = tray.ardides[lado].filter(x => x !== ARDID_RA.barrido); tray.cp[lado] += coste;
+  logLine(T.estrategia.logDevuelto(TEAMNAME[lado], ARDID_RA.barrido));
+  renderAll(); render();
 }
 // Lanza los 2D6 de El destino es mi arma y los guarda para el tiroteo (se ven en la pantalla y en la caja de dados)
 function lanzarDestino(lado) {
@@ -1022,11 +1047,12 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); await estrategiaXVIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); await estrategiaXVIA(s); await estrategiaRAIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
   hint(T.estrategia.tiroteo(TEAMNAME[tray.ini]));
+  if (!online()) { for (const s of [tray.ini, 1 - tray.ini]) await ventanaArdides("inicioTiroteo", { bando: s }); renderAll(); }      // Una causa valiosa (Rastreadores)
   control.alEmpezarTiroteo();        // si la IA tiene la iniciativa, empieza ella (ia.js)
 }
 
@@ -1085,6 +1111,7 @@ function empezarYa(hecho) {
   prepararNodosDespiertos(() => 1 + Math.floor(Math.random() * 3));   // Círculo Canóptico: 1D3 usos de Animar nodos sin coste
   repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);
   prepararXV(esGranadaArma);                      // Exoarmaduras XV26 Sigilo: los drones, sin granadas
+  prepararRA(esGranadaArma);                      // Rastreadores: los drones, sin granadas; fichas y usos a cero
   prepararPN();                                   // Peña de Noblez: el Jefe Garra, sin granadas; fichas y usos a cero
   for (const s of [0, 1]) {   // el arma de cada agente, si la formación cambió la primera (índice del agente -> clave de arma)
     const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);

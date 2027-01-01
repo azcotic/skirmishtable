@@ -16,6 +16,7 @@ import { interrumpeMX } from '../game/mantifex.js';
 import { esperaReserva } from '../game/legion.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { turnoDeActivacion } from '../game/acciones.js';
+import { cadenaRA, claveRA } from '../game/rastreadores.js';
 import { options } from './options.js';
 import { control, esDeLaIA } from './control.js';
 // Sin importar panels.js ni despliegue.js: crearían un ciclo de módulos (board → hud → turno →
@@ -77,6 +78,9 @@ export function porQueNoActua(op) {
     const sig = OPS.find(o => o.id === per.sig);
     if (sig && sig.alive && sig.ready && sig.team === op.team) return T.mandragoras.persecSolo(`${sig.id} ${queEs(sig)}`);
   }
+  // Activación en grupo (Rastreadores): tras un Shas'la, su bando activa a otro
+  const cad = cadenaRA();
+  if (cad && op.team === cad.team && claveRA(op) !== 'shasla') return T.rastreadores.soloShasla;
   const t = toca();
   if (t !== null && op.team !== t) return T.turno.noEsTuTurno(TEAMNAME[t]);
   return null;

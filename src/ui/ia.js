@@ -26,6 +26,7 @@ import { esperarLlamas } from './legion.js';
 import { esperarXV } from './xv26.js';
 import { conSelectores, esXV } from '../game/xv26.js';
 import { plantadoXVIA, reaccionXVIA, rematarXVIA } from './xv26-ia.js';
+import { antesDeDispararRAIA, excluidosRA, rematarRAIA } from './rastreadores-ia.js';
 import { claveLC, esLC } from '../game/legion.js';
 import { reaccionPNIA, rematarPNIA } from './noblez-ia.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
@@ -185,14 +186,15 @@ export async function jugarTurnoIA() {
     }
     hint(T.ia.pensando);
     await esperar(80);                       // deja que la pista se pinte antes de pensar
-    let plan = planPersecucion(bando) || await decidirPoco(bando);   // Persecución obsesiva (Mandrágoras): solo puede activar a la Fauces
+    const otros = excluidosRA(bando);      // Activación en grupo (Rastreadores): solo puede activar a otro Shas'la
+    let plan = planPersecucion(bando) || await decidirPoco(bando, otros);   // Persecución obsesiva (Mandrágoras): solo puede activar a la Fauces
     if (!sigo()) return;
     // el rival humano puede responder al inicio de su activación (Vocogrito de la Garra Némesis)
     if (plan && !online()) {
       await ventanaArdides('inicioActivacion', { op: plan.op });
-      if (vocogritoBloquea(plan.op)) plan = await decidirPoco(bando, [plan.op.id]);
+      if (vocogritoBloquea(plan.op)) plan = await decidirPoco(bando, [...otros, plan.op.id]);
       // Susurros atormentadores (Mandrágoras): elige a otro, que también puede oírlos
-      for (const callados = []; plan && susurroBloquea(plan.op);) {
+      for (const callados = [...otros]; plan && susurroBloquea(plan.op);) {
         callados.push(plan.op.id);
         plan = await decidirPoco(bando, callados);
         if (plan && !callados.includes(plan.op.id)) await ventanaArdides('inicioActivacion', { op: plan.op });
@@ -256,6 +258,7 @@ export async function jugarTurnoIA() {
         if (!paso.blanco.alive) break;
         if (paso.arma) op.weapon = paso.arma;
         mostrar(op, paso.blanco); renderAll();
+        if (paso.accion === "shoot") await antesDeDispararRAIA(op, paso.blanco);      // Rastreadores: marca al blanco si le sobra un PA
         await esperar(control.pausa / 2);
         await atacarCon(op, paso.blanco, paso.accion === "shoot" ? doShoot : doFight);   // espera a que se resuelva (y a tus decisiones)
         await esperar(control.pausa / 3);
@@ -265,6 +268,7 @@ export async function jugarTurnoIA() {
     const ataca = f => async (o, e) => { mostrar(o, e); renderAll(); await atacarCon(o, e, f); };
     await rematarLCIA(op, ataca(doFight), ataca(doShoot));      // Legión de los Condenados: segundo Disparar o Combatir
     await rematarXVIA(op, ataca(doShoot));      // Exoarmaduras XV26 Sigilo: marcar, interferir, fotones, la baliza y Camuflaje fantasmal
+    await rematarRAIA(op, ataca(doShoot));      // Rastreadores: señal, botiquín, interferir, acelerador y fichas con lo que le quede
     await rematarPNIA(op, async (o, e, que) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 3); await atacarCon(o, e, que === "shoot" ? doShoot : doFight); });   // Peña de Noblez: lo que le quede
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda
     // mientras le queden PA (heurística sencilla: siempre valen la pena; nunca deja lo que lleva)

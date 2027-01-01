@@ -7,8 +7,8 @@ import { enControl, estorba } from '../engine/control.js';
 import { state } from '../state.js';
 import { CTRL, S } from '../config.js';
 import { dist, opGap, opR } from '../engine/geometry.js';
-import { climbDown, climbUp, escaladaExcede, chopIncrements, clampPath, nearestFree, opLayer, placeBlocked, planRoute, useBase } from '../engine/movement.js';
-import { C_WALL, G, GRES, LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
+import { Z_PUERTA, climbDown, climbUp, escaladaExcede, chopIncrements, clampPath, nearestFree, opLayer, placeBlocked, planRoute, useBase } from '../engine/movement.js';
+import { COSTE_ACCESIBLE, C_WALL, G, GRES, LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
 import { foesNear } from '../engine/engage.js';
 import { BH, BW, MAP, OPS } from '../engine/world.js';
 import { RULES, fmtIn, moveSpec } from '../rules/index.js';
@@ -16,7 +16,7 @@ import { renderAll, renderOverlay } from './board.js';
 import { animarMovimiento } from './animar.js';
 import { vibrar } from './tacto.js';
 import { HINT0, aviso, hint, logLine, svg } from './dom.js';
-import { nombreTerreno, T } from '../i18n/es.js';
+import { nombreTerreno, pulg, T } from '../i18n/es.js';
 import { lienzo } from './dom.js';
 import { colocarEn, despliegueActivo, objetoEn } from './despliegue.js';
 import { porQueNoActua } from './turno.js';
@@ -45,6 +45,7 @@ import { botonesLC, tocarReserva } from './legion-mapa.js';
 import { maxFormas, pagarFormas, puedeFormas } from './legion.js';
 import { trasMoverEnemigo } from './mantifex.js';
 import { pagarPropulsores } from './xv26.js';
+import { extraGravedad } from '../game/rastreadores.js';
 import { esMX } from '../game/mantifex.js';
 import { alcanceVuelo, anotarCarga, cobrar, conectarMuros, esAlado, formasDePago, pagoCarga, trasMover } from './vespid.js';
 
@@ -237,10 +238,11 @@ function planAtraviesa(d, gx, gy, gl, charging, retroceso) {
   d.valid = !d.why;
   renderOverlay();
 }
+let gravedadActual = 0;    // Inhibidor de gravedad (MV33 de los Rastreadores): las pulgadas de más del arrastre actual
 let repulsionActual = 0;   // Repulsión criptogravítica: 1 si el arrastre actual entra en una matriz enemiga
 function planVuelo(d, gx, gy, gl, charging, retroceso = false) {
   if (esAlado(d.op)) {               // Aguijones Alados Véspid: cualquier movimiento
-    const tipo = charging ? "charge" : retroceso ? "fallBack" : state.moveType === "dash" ? "dash" : "reposition", max = alcanceVuelo(d.op, tipo);
+    const tipo = charging ? "charge" : retroceso ? "fallBack" : state.moveType === "dash" ? "dash" : "reposition", max = Math.max(0, alcanceVuelo(d.op, tipo) - gravedadActual);
     enLineaRecta(d, gx, gy, gl, max);
     Object.assign(d, { p1: { type: tipo, allow: max, climb: false }, p2: null, primAllow: max, secondary: null, secAllow: 0, autoCharge: charging && state.moveType !== "charge", vuelo: true, paso: false });
     const r = puede(d.op, tipo, OPS), [ex, ey] = d.goal;
@@ -249,7 +251,7 @@ function planVuelo(d, gx, gy, gl, charging, retroceso = false) {
     d.valid = !d.why;
     renderOverlay(); return;
   }
-  const op = d.op, R = opR(op), max = op.reaccion ? Math.min(2, effMove(op)) : effMove(op);
+  const op = d.op, R = opR(op), max = Math.max(0, (op.reaccion ? Math.min(2, effMove(op)) : effMove(op)) - gravedadActual);
   const tipo = charging ? "charge" : retroceso ? "fallBack" : "reposition";
   let ex = gx, ey = gy;
   const lejos = dist(op.x, op.y, ex, ey);
@@ -326,7 +328,8 @@ export function armDrag(op, ev, from3d = false) {
 function plansFor(op, type = state.moveType) {
   const M = RULES.moves, used = t => op.used.includes(t);
   // reaccionando, no mueve más de 2″ (Reglas breves)
-  const phase = (type, spec) => ({type, allow: op.reaccion || op.controlCanoptico ? Math.min(2, spec.allow(op)) : type === "charge" && op.gratisCargar ? Math.min(op.cargaResto ?? 3, spec.allow(op)) : spec.allow(op), climb: spec.climb});   // Predisposición homicida: el Cargar libre, 3″ como mucho
+  const corta = op.reaccion || op.controlCanoptico || op.pilotoRA, frena = type => type !== "dash" && state.drag && state.drag.op === op ? gravedadActual : 0;
+  const phase = (type, spec) => ({type, allow: Math.max(0, (corta ? Math.min(2, spec.allow(op)) : type === "charge" && op.gratisCargar ? Math.min(op.cargaResto ?? 3, spec.allow(op)) : spec.allow(op)) - frena(type)), climb: spec.climb});   // Predisposición homicida: el Cargar libre, 3″ como mucho
   const prim = phase("reposition", M.primary), sec = phase("dash", M.secondary);
   const plan = (p1, p2) => {
     // Repulsión criptogravítica (Círculo Canóptico): moverse dentro de la matriz enemiga cuesta 1″ más, una vez por acción
@@ -338,7 +341,7 @@ function plansFor(op, type = state.moveType) {
     return {p1, p2, lo, hi, cap};
   };
   // reaccionando (o con la acción libre de Control canóptico): una sola acción, sin encadenar un segundo movimiento
-  if (op.reaccion || op.controlCanoptico) {
+  if (corta) {
     const spec = type === "dash" ? M.secondary : type === "charge" && M.charge ? M.charge : M.primary;
     return [plan(phase(type === "fallBack" ? "reposition" : type, spec), null)];
   }
@@ -387,11 +390,12 @@ function planear(x, y, hint, up) {
   const retroceso = state.moveType === "fallBack";
   const charging = !retroceso && (state.moveType === "charge" || (intoFoes && mayCharge(d.op)));
   d.autoCharge = charging && state.moveType !== "charge";
-  repulsionActual = 0;
+  repulsionActual = 0; gravedadActual = d.gravedad = 0;
   if (state.recolocar && state.recolocar.id === d.op.id) return planLibre(d, gx, gy, gl);   // Formación de los Saurios
   if (d.op.brecha) return planBrecha(d, gx, gy, gl, charging, retroceso);   // Brecha molecular (Círculo Canóptico)
   if (state.atraviesa === d.op.id && (puedeAtravesar(d.op) || puedeFormas(d.op))) return planAtraviesa(d, gx, gy, gl, charging, retroceso);
   repulsionActual = repulsionPara(d.op, gx, gy);
+  if (charging || state.moveType !== "dash") gravedadActual = d.gravedad = extraGravedad(d.op, gx, gy, layerZ(gl));
   // Vuelo inmaterial: en línea recta, sin rodear el terreno (Reposicionarse o Cargar); Paso disforme: Reposicionarse o Retroceder
   const paso = !tieneEfecto(d.op, "vuelo");
   if (state.volar === d.op.id && puedeVolar(d.op) && (!retroceso || paso) && (charging || state.moveType !== "dash")) {
@@ -404,9 +408,9 @@ function planear(x, y, hint, up) {
     if ((d.valid && !(charging && d.clamped)) || d.why === "vueloNoPuede") return;
     volado = { ...d }; d.vuelo = false;
   }
-  const plans = plansFor(d.op, charging ? "charge" : state.moveType);
+  let plans = plansFor(d.op, charging ? "charge" : state.moveType);
   let bestPlan = null;
-  if (free) for (const pl of plans) {
+  const probar = () => { if (free) for (const pl of plans) {
     const raw = planRoute(d.op, gx, gy, pl.lo, pl.hi, pl.cap, pl.p1.type === "charge", gl);
     if (!raw) continue;
     if (pl.p2) raw.split = pl.p1.allow;             // each move action gets its own free drop
@@ -418,6 +422,13 @@ function planear(x, y, hint, up) {
         || (reach && !bestPlan.reach)
         || (reach === bestPlan.reach && (reach ? c.total < bestPlan.c.total - 1e-9 : gapd < bestPlan.gapd - 1e-9)))
       bestPlan = {pl, c, reach, gapd, partial: !!raw.partial};
+  } };
+  probar();
+  // frenado por el MV33: la pulgada de una puerta no se suma a las 2″ de la gravedad. Si solo llega así, se acepta
+  if (gravedadActual > COSTE_ACCESIBLE && !(bestPlan && bestPlan.reach)) {
+    const antes = bestPlan, planes = plans;
+    gravedadActual -= COSTE_ACCESIBLE; bestPlan = null; plans = plansFor(d.op, charging ? "charge" : state.moveType); probar();
+    if (!(bestPlan && bestPlan.reach && bestPlan.c.path.some(p => p[2] === Z_PUERTA))) { bestPlan = antes; plans = planes; gravedadActual += COSTE_ACCESIBLE; }
   }
   if (bestPlan) {
     const {pl, c, partial} = bestPlan;
@@ -596,6 +607,7 @@ function landDrag(d) {
   if (d.path.propulsores) logLine(pagarPropulsores(d.op), true, true);   // Propulsores al máximo (XV26): 1 PM
   if (d.brecha) { delete d.op.brecha; logLine(T.canoptico.logBrechaHecha(d.op.name)); }
   if (repulsionActual && !d.brecha && !d.vuelo) logLine(T.canoptico.logRepulsion(d.op.name));
+  if (d.gravedad) logLine(T.rastreadores.logGravedad(d.op.name, pulg(d.gravedad)), true);
   if (state.aPie === d.op.id) state.aPie = null;
   d.op.movido = (d.op.movido || 0) + d.total;      // Lentos y mortíferos: lo recorrido en esta activación
   pasarPorMatriz(d.op, d.vuelo || d.brecha ? d.path.slice(-1) : d.path);   // Drenaalmas

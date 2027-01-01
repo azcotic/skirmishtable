@@ -28,8 +28,10 @@ import { peleaEnPuerta } from './puertas.js';
 // puede usar el terreno para estar a cubierto: se le puede disparar, conserva su salvación;
 // Buscadora (Ligero), solo si su cobertura es ligera).
 export const alcanceArma = w => { const v = regla(w && w.rules, "Range"); return typeof v === "number" ? v : Infinity; };
+// Reglas que dan Buscadora a un disparo por cómo está el blanco (fichas de marcador telemétrico de los Rastreadores): (arma, disparo) => true
+export const buscadoraExtra = [];
 export const buscadoraAplica = (w, sh) => !!w && sh.kind === "concealed" && !sh.escurridizo
-  && (regla(w.rules, "Seek") === true || ((w.rules || []).includes("Seek Light") && !sh.sight.hardCover));
+  && (buscadoraExtra.some(f => f(w, sh)) || regla(w.rules, "Seek") === true || ((w.rules || []).includes("Seek Light") && !sh.sight.hardCover));
 export const blancoValidoCon = (w, sh) => (SHOT_KINDS[sh.kind].valid || buscadoraAplica(w, sh)) && sh.range <= alcanceArma(w) + 1e-9;
 // Limitada x: usos por batalla de cada arma (op.usos)
 // Reglas que agotan un arma además de Limitada (p. ej. la Dinamita de los Orkomandos, una vez por batalla para el comando): (op, claveDeArma) => true

@@ -459,6 +459,7 @@ export const T = {
       vueloLejos: 'volando no llega tan lejos (como mucho su Movimiento)',
       vueloMuro: 'no puede volar a través de un muro',
       libreEnZona: `no puede terminar en la ${G.zonaControl.es} de un enemigo`,
+      sanitarioSitio: 'tiene que acabar en la zona de control del Técnico sanitario', barridoSitio: 'tiene que acabar entero a 6″ de un borde que no sea el tuyo',
       reanimarSitio: 'tiene que acabar en la zona de control del Reanimador o dentro de tu matriz',
       brechaNoPuede: 'ahora no puede hacer esa acción de movimiento',
       brechaLejos: 'no llega tan lejos (su Movimiento; 3″ si es Correr)',
@@ -596,6 +597,7 @@ export const T = {
         soulstrike: `Rompealmas: salva con ${v} o menos`, mortaja: 'Mortaja de crepúsculo: una defensa guardada', oubliex: 'Oubliex: un golpe ignorado',
         emboscada: 'Emboscada', determinacion: 'Determinación temeraria', ezkondidoz: 'Ezkondidoz', fisiologia: 'Fisiología transhumana: una salvación pasa a crítica', indomitus: 'Indomitus', ocultos: 'Ocultos en la tormenta',
         colmillo: 'Colmillo en la brecha', estrellas: 'Lector de estrellas', sigilosos: 'Sigilosos: mejor cobertura', veloCeleste: 'Velo celeste', furiaAnimal: 'Furia animal: más daño', gong: 'Tañido de gong', portento: 'Portento: un golpe ignorado',
+        marcasRA: `Marcadores telemétricos: ${v}`, induccionRA: 'Acelerador de inducción', escudoRA: 'Generador de escudos: un dado normal ignorado',
         holo: 'Oleada holográfica: se descarta un éxito', filtros: 'ofuscado: los críticos pasan a normales, pero con los Filtros solnegro no se descarta ninguno',
         camuflado: 'Camuflado: la cobertura cuenta como crítica', agilidad: `Agilidad aérea: saca ${v} e ignora un dado normal`, agilidadNo: `Agilidad aérea: saca ${v}, no ignora nada`, sobrecarga: `Sobrecarga de neutrones: ${v} de daño más`,
         croma: 'Camuflaje de cromatoesporas: otra salvación guardada',
@@ -860,6 +862,8 @@ export const T = {
     fuertezMandan: ["Loz fuertez mandan", "Cada Noble (los que no son Kanijoz) puede Combatir dos veces en su activación. Cuando tira dados de ataque o de defensa, o va a sufrir daño, puede pasar de ocultarse a trabarse y gana una ficha de Cabreado, si no tenía. Con orden de trabarse la puede gastar para ignorar 1D6 de un daño (no de un crítico) o para que un golpe haga 1D3 más. No puede ganarla y gastarla en la misma acción."],
     kanijoFurriel: ["Kanijo furriel", "Un Kanijo con orden de ocultarse y a cubierto no es blanco válido a más de 2″, ni con Buscadora ni desde arriba. Un Noble a 3″ o menos de un Kanijo que lo vea puede Disparar dos veces en su activación, y al menos una con un arma akribillador (las que llevan esa palabra en el nombre)."],
     instintosMX: ["Instintos de depredador", "Cada Mántifex puede Combatir dos veces en su activación. Puede reaccionar con cualquier orden, y antes cambiarla (o solo cambiarla). Al reaccionar, además de su acción, puede Excavar gratis si no hizo una acción de misión."],
+    marcadoresRA: ["Marcadores telemétricos", "Casi todos tus Rastreadores pueden marcar a un enemigo que vean (1 PA): gana una ficha, hasta 5. Cuantas más tenga, mejor le disparan todos los tuyos con las armas de su ficha, y todo se suma. 1: Saturación y Equilibrada. 2: impactan 1 mejor, hasta 3+. 3: no puede estar ofuscado. 4: Buscadora si solo lo cubre terreno ligero. 5: Buscadora del todo, a 8″ o menos. Quien marca y dispara en la misma activación tiene que apuntar al mismo enemigo (el dron MB3 no). El marcado pierde una ficha la primera vez que se mueve en cada una de sus activaciones."],
+    dronesRA: ["Drones", "Los drones solo pueden Cargar, Combatir, Correr, Disparar, Reposicionarse, Retroceder y lo que diga su propia ficha: ni acciones de misión, ni granadas. Para controlar marcadores cuentan 1 LPA menos. Con el Controlador de drones en la mesa se mueven 2″ más, y él puede ordenarles cualquier acción con Pilotaje remoto."],
     kauyonXV: ["Kauyon", "Cuando uno de tus agentes dispara, sus armas ganan Certera según dónde esté el blanco: Certera 1 a 3″ o menos de tu mitad de la mesa, Certera 2 dentro de ella y Certera 3 a 3″ o menos de tu zona de descenso. Deja que se acerquen: cuanto más entran, más duele."],
     camposSigiloXV: ["Campos de sigilo", "Con orden de ocultarse, tus agentes no son visibles para ningún enemigo a más de 3″, haya terreno o no: no les pueden disparar ni elegir con nada que pida verlos. A 3″ o menos todo es normal, y los pueden cargar desde lejos. Además, ocultos, Retroceder les cuesta 1 PA menos."],
     llegarLC: ["Llegar en momentos de necesidad", "Al desplegar solo van a la mesa el Sargento y otro agente; los demás esperan en reserva. En la fase de estrategia de los tres primeros puntos de inflexión colocas dos marcadores de Manifestación a 2″, 4″ y 6″ como mucho de tu zona de descenso. Cuando ya no te queda nadie apostado en la mesa, se activan los de la reserva: cada uno aparece junto a uno de tus marcadores (y con orden de trabarse) o dentro de tu zona, gasta 1 PA como si se reposicionara, retira un marcador y sigue con su activación. Llegan dos por punto de inflexión como mucho; los demás quedan usados hasta el siguiente."],
@@ -939,6 +943,7 @@ export const T = {
       '2591533422': { desc: 'Comando casero: seis Caballeros Grises, psíquicos de élite con armas némesis y bólter de tormenta.', dificultad: 'media', estilo: 'Élite y psíquicos' },
       'pena.noblez': { desc: 'Cinco jefazos orkos enormes y malhumorados con tres Kanijoz que les llevan la munición: pegan dos veces y, cuanto más les pegas, más se cabrean.', dificultad: 'media', estilo: 'Choque y aguante' },
       '3499872484': { desc: 'Cinco depredadores tiránidos que cavan un túnel por la mesa, salen de golpe junto a su presa y vuelven a desaparecer.', dificultad: 'alta', estilo: 'Emboscada y combate' },
+      '3466150755': { desc: 'Once o doce exploradores T’au y sus drones: marcan al enemigo con láser entre todos y lo derriban a distancia. De cerca son frágiles.', dificultad: 'alta', estilo: 'Disparo en equipo y drones' },
       'xv26.sigilo': { desc: 'Cinco exoarmaduras T’au y dos drones que nadie ve a más de 3″ mientras se esconden: esperan a que te acerques y te acribillan.', dificultad: 'alta', estilo: 'Sigilo y disparo' },
       'legion.condenados': { desc: 'Marines espectrales que aparecen de la nada: empiezan dos, llegan más cada turno y arden con más fuerza hasta consumirse.', dificultad: 'alta', estilo: 'Refuerzos y fuego' },
       '3356062570': { desc: 'Guerreros alados del Imperio T’au: vuelan sobre el terreno y disparan neutrones, pero hay que guiarlos con puntos de Comunión.', dificultad: 'media', estilo: 'Vuelo y disparo' },
@@ -1019,6 +1024,7 @@ export const T = {
       '3604255424': 'Lobos Espaciales de élite con un Lobo Fenrisiano: se refuerzan dentro de su Tormenta y disparan o combaten dos veces.',
       'pena.noblez': 'Cinco Noblez orkos y tres Kanijoz: combaten dos veces por activación y gastan sus fichas de Cabreado para aguantar golpes o pegar más fuerte.',
       '3499872484': 'Cinco tiránidos de élite: esperan bajo tierra, salen de su túnel junto al enemigo y combaten dos veces por activación.',
+      '3466150755': 'Once o doce Rastreadores T’au con drones: cada ficha de marcador telemétrico sobre un enemigo mejora los disparos de todos contra él.',
       'xv26.sigilo': 'Cinco exoarmaduras T’au y dos drones: ocultos, nadie los ve a más de 3″. Aciertan más cuanto más se mete el rival en tu mitad.',
       'legion.condenados': 'Ocho Marines espectrales: dos empiezan en la mesa y los demás se materializan junto a tus marcadores. Cada punto de inflexión pegan más fuerte.',
       '3356062570': 'Once agentes alados del Imperio T’au: vuelan en cada movimiento y sus armas de neutrones atraviesan armaduras; atacan al más cercano salvo que gastes Comunión.',
@@ -1102,6 +1108,7 @@ export const T = {
     punishing: () => 'Castigadora: un fallo pasa a éxito', rending: () => 'Desgarradora: un éxito pasa a crítico', severe: () => 'Severa: un éxito pasa a crítico',
     devastating: v => `Devastadora: ${v} de daño directo`, piercing: v => `Penetración: ${v} ${v === '1' ? 'dado menos' : 'dados menos'} de defensa`,
     saturate: () => 'Saturación: sin cobertura', hot: v => `Sobrecalentamiento: el tirador pierde ${v}`, obscured: () => 'Ofuscado: un éxito menos',
+    marcasRA: v => `Marcado: ${v} ${v === '1' ? 'ficha' : 'fichas'}`, induccionRA: () => 'Acelerador: Letal 5+ y Severa', escudoRA: () => 'Generador de escudos: un golpe ignorado',
     holo: () => 'Oleada holográfica: un éxito menos', filtros: () => 'Filtros solnegro: no pierde un éxito', camuflado: () => 'Camuflado: cobertura crítica', agilidad: v => `Agilidad aérea (${v}): un golpe ignorado`, agilidadNo: v => `Agilidad aérea (${v}): sin efecto`, sobrecarga: v => `Sobrecarga: +${v} de daño`, croma: () => 'Cromatoesporas: otra salvación',
     soulstrike: v => `Rompealmas: salva con ${v === '1' ? 'un 1' : `${v} o menos`}`, mortaja: () => 'Mortaja: una defensa guardada', oubliex: () => 'Oubliex: un golpe ignorado', pesadilla: () => 'Pesadilla inescapable: dado repetido',
     nunka: () => 'Loz orkoz nunka pierden: mejor defensa', akorazado: () => 'Akorazado: solo los 6 son críticos', cabreadoAguanta: v => `Cabreado: ignora ${v} de daño`,
@@ -1303,6 +1310,16 @@ export const T = {
     'Golpe cavador': 'Cuando un Mántifex excava, justo antes de bajar o al salir: cada enemigo en su zona de control sufre 1D3+1. No en la fase de estrategia, ni con un Garravil que use Embestida tóxica en esa activación.',
     'Frenesí de muerte': 'Cuando un Mántifex tuyo queda incapacitado: cada enemigo en su zona de control sufre 1D3 (2D3 si es un Escupeveneno con el saco dorsal distendido).',
     'Emboscada subterránea': 'Un enemigo se movió más de 2″ y acabó a 2″ o menos de tu túnel. Tu Guadaña trémula puede interrumpirlo: se activa (o reacciona) ya y tiene que atacarlo. Si no lo ataca, vuelve a estar como estaba. Una vez por punto de inflexión.',
+    // Rastreadores (src/ui/rastreadores.js); Protocolos de salvamento, en ardidDescComando
+    'Barrido de reconocimiento': 'Elige un borde de la mesa que no sea el tuyo: cada uno de los tuyos a 6″ o menos de él corre gratis, y tiene que acabar entero a 6″ de un borde que no sea el tuyo. No en el primer punto de inflexión.',
+    'Fuego de supresión': 'Cuando un enemigo dispara a alguien que no es su blanco válido más cercano, no puede repetir dados de ataque. Tus Rastreadores ocultos u ofuscados no cuentan como los más cercanos.',
+    'Vínculo': 'Tus Rastreadores a 3″ o menos de otro (sin contar drones) tienen Certera 1 en sus armas a distancia, al disparar y con Descarga a bocajarro.',
+    '¡A cubierto!': 'Cuando disparan a uno de los tuyos, drones incluidos, y guarda una salvación por cobertura, su Salvación mejora 1.',
+    'Una causa valiosa': 'Al empezar la fase de tiroteo, uno de tus Rastreadores (no un dron) hace ya, gratis, una acción de misión.',
+    'Fuego de apoyo': 'En este disparo, los tuyos que pelean con el blanco no impiden apuntarle, si está a 6″ o menos.',
+    'Descarga a bocajarro': 'Van a combatir contra uno de tus Rastreadores que no estaba trabado: contraataca con su arma a distancia, sin poder bloquear. Si está apostado, con orden de trabarse y el arma es de inducción, golpea él primero.',
+    'Visor de análisis de tiro': 'En este disparo, el blanco cuenta como si tuviera una ficha más de marcador telemétrico. Una vez por punto de inflexión.',
+    'Generador de escudos': 'El dron de defensa va a sufrir daño normal: ignora el de uno de los dados. Una vez por punto de inflexión.',
     // Exoarmaduras XV26 Sigilo (src/ui/xv26.js)
     'Cazadores pacientes': 'Cuando uno de tus agentes dispara o combate contra un enemigo ya usado, su arma tiene Equilibrada, y si es a distancia, también Saturación.',
     'Vínculos de unidad': 'Cuando se activa una exoarmadura que otra ve a 6″ o menos, ignora los cambios a su LPA y elige qué ignora por estar lesionada en esa activación: el Movimiento o el Impactar. Los drones no.',
@@ -1366,6 +1383,9 @@ export const T = {
   },
   // Descripción propia de un ardid que otro comando tiene con el mismo nombre y otro efecto: { [id del comando]: { nombre: texto } }
   ardidDescComando: {
+    '3466150755': {
+      'Protocolos de salvamento': 'Le van a disparar a uno de tus Rastreadores: un dron que él vea a 3″ o menos recibe el disparo en su lugar, con la misma cobertura. No cuesta PM si lo recibe el dron de defensa MV4 o si tienes en la mesa al Controlador de drones. No vale contra armas con Área o Ráfaga.',
+    },
     'pena.noblez': {
       '¡Dakka! ¡Dakka! ¡Dakka!': 'Las armas a distancia de toda tu peña, también las de los Kanijoz, tienen Castigadora: con algún crítico, un fallo pasa a ser un éxito normal.',
       '¡Waaagh!': 'Las armas de combate de toda tu peña, también las de los Kanijoz, tienen Equilibrada: repites un dado de ataque.',
@@ -1598,6 +1618,21 @@ export const T = {
     // Exoarmaduras XV26 Sigilo (src/ui/xv26.js). corto: lo que se lee al elegir al enemigo
     telemetriaXV: { nombre: 'Marcador telemétrico concentrado', corto: '¿A quién marca?',
       desc: 'Marca a un enemigo visible. Una vez en este punto de inflexión, cuando uno de los tuyos le dispare, puede mejorar 1 su Impactar en ese disparo (no con granadas).' },
+    // Rastreadores (src/ui/rastreadores.js). corto: lo que se lee al elegir
+    marcadorRA: { nombre: 'Marcador telemétrico', corto: '¿A quién marca?',
+      desc: 'Un enemigo que vea gana 1 ficha (el MV7 pone 2), hasta 5. Cuantas más tenga, mejor le disparan los tuyos. Si además dispara en esta activación, tiene que ser al mismo.' },
+    senalRA: { nombre: 'Señal', corto: '¿A quién le da 1 LPA?',
+      desc: 'Un Rastreador tuyo, también un dron, que vea a 6″ o menos suma 1 a su LPA hasta el final de su siguiente activación.' },
+    pilotajeRA: { nombre: 'Pilotaje remoto', corto: '¿Qué dron actúa? El PA se gasta cuando haga su acción.',
+      desc: 'Un dron hace ya una acción, también de misión, moviendo 2″ como mucho. Se puede repetir en la misma activación, pero no la misma acción con el mismo dron.' },
+    botiquinRA: { nombre: 'Botiquín', corto: '¿A quién cura? Recupera hasta 2D3 heridas.',
+      desc: 'Un Rastreador en su zona de control (no un dron) recupera hasta 2D3 heridas perdidas. No a quien salvó ¡Sanitario! en este punto de inflexión.' },
+    interferirRA: { nombre: 'Interferir sistemas', corto: '¿A quién le quita 1 LPA?',
+      desc: 'Un enemigo visible resta 1 a su LPA hasta el final de su siguiente activación. No con orden de ocultarse.' },
+    induccionRA: { nombre: 'Acelerador de inducción',
+      desc: 'Hasta que empiece su siguiente activación, los tuyos que disparen a 3″ o menos de él con un arma de inducción tienen Letal 5+ y Severa.' },
+    granadaFotonicaRA: { nombre: 'Granada fotónica', corto: '¿A quién ciega? Con 3+ pierde 2″ de Movimiento.',
+      desc: 'Tira 1D6 contra un enemigo visible: con 3 o más, pierde 2″ de Movimiento hasta el final de su siguiente activación. Una vez por punto de inflexión para el comando.' },
     interferirXV: { nombre: 'Interferir sistemas', corto: '¿A quién le quita 1 LPA?',
       desc: 'Un enemigo visible resta 1 a su LPA hasta el final de su siguiente activación. Con orden de ocultarse cuesta 1 PA más.' },
     fotonesXV: { nombre: 'Lanzador de granada de fotones', corto: '¿A quién ciega? Con 3+ pierde 2″ de Movimiento.',
@@ -1693,6 +1728,8 @@ export const T = {
       fueraTunel: 'Tiene que estar en tu túnel, en el suelo.', excavarCarga: 'No puede excavar mientras lleva un marcador.',
       reaccionExcavo: 'Ya excavó gratis en esta reacción: no puede hacer además una acción de misión.', reaccionMision: 'Ya hizo una acción de misión en esta reacción: no puede excavar gratis.',
       golpeCavador: 'Ya usó Golpe cavador en esta activación.', sinBlancoEmbestida: 'No hay ningún enemigo a su alcance (2″ y visible; bajo tierra, en tu túnel).',
+      dronRA: 'Los drones no hacen esta acción, salvo con el Pilotaje remoto del Controlador.', pilotajeNadie: 'No te queda ningún dron en la mesa.', pilotajeRepetida: 'Ese dron ya hizo esta misma acción con Pilotaje remoto en esta activación.',
+      marcadorNadie: 'No ve a ningún enemigo al que le quepa otra ficha.', marcadorBlanco: 'Ya disparó en esta activación: solo puede marcar al mismo enemigo.',
       dronXV: 'El dron solo puede Cargar, Combatir, Correr, Disparar, Reposicionarse y Retroceder (y el MV15, su granada de fotones), salvo con el Controlador de Dron.',
       selectorXV: 'Reacciona con los Selectores de objetivo: solo puede disparar.', encubrimientoXV: 'Reacciona oculto: solo puede recoger o dejar marcadores y hacer acciones de misión.',
       dronEvasivo: 'El Dron de vigilancia solo puede Cargar, Combatir, Correr, Reposicionarse, Retroceder y hacer Guía aérea (Dron evasivo).',
@@ -2008,6 +2045,65 @@ export const T = {
     logSepultado: n => `<b>${n}</b> seguía bajo tierra al final de la batalla: queda incapacitado.`,
     reaccionBajo: 'Puede salir', reaccionBajoSin: 'Sin salida libre',
     reaccionPista: 'Puedes cambiar su orden antes, y Excavar gratis además de su acción.',
+  },
+  // Rastreadores (src/game/rastreadores.js, src/ui/rastreadores.js, src/ui/rastreadores-mapa.js, src/ui/rastreadores-ia.js)
+  rastreadores: {
+    fichas: n => n === 1 ? '1 ficha' : `${n} fichas`,
+    // lo que ganan los Rastreadores al dispararle, con n fichas (todo se suma)
+    queDan: n => `Los Rastreadores le disparan con ${['Saturación y Equilibrada', 'impactan 1 mejor (hasta 3+)', 'no está ofuscado', 'Buscadora tras terreno ligero', 'Buscadora del todo a 8″ o menos'].slice(0, n).join('; ')}.`,
+    logMarca: (a, b, puso, total, orbital) => `${orbital ? 'Enlace de rastreo orbital' : 'Marcador telemétrico'}: ${a} marca a <b>${b}</b> (+${puso}). Tiene ${total} de 5.`,
+    logAnalizar: (a, l) => `Analizar: ${a} marca también a ${l}.`, logPierde: (n, q) => `${n} se mueve y pierde una ficha de marcador telemétrico (${q ? (q === 1 ? 'queda 1' : `quedan ${q}`) : 'no le quedan'}).`,
+    orbitalDet: 'Cualquier enemigo de la mesa, sin verlo', orbitalElige: '¿A quién señala desde la órbita? Gana 1 ficha.',
+    altaTexto: n => `¿Cuántas fichas le pone? ${n === 1 ? 'Te queda 1 uso' : `Te quedan ${n} usos`} de alta intensidad en este punto de inflexión.`, altaGuardar: 'Guardar la alta intensidad',
+    soloMarcado: n => `En esta activación marcó a <b>${n}</b>: solo puede disparar a ese enemigo.`,
+    // al disparar
+    logVisor: (a, b, n) => `Visor de análisis de tiro: para ${a}, <b>${b}</b> cuenta como si tuviera ${n} fichas.`,
+    visorTexto: n => `${n} está oculto y a cubierto. Con una ficha más, se le puede disparar.`, visorSi: 'Usar el visor', visorDet: 'Una vez por punto de inflexión',
+    apoyoTexto: n => `${n} está peleando con uno de los tuyos.`, apoyoSi: 'Disparar igual', sinPM: `0 ${PM}`,
+    logSupresion: n => `Fuego de supresión: <b>${n}</b> no apunta al más cercano y no puede repetir dados de ataque.`,
+    // Descarga a bocajarro
+    bocaElige: '¿Con qué arma contraataca?',
+    logBocajarro: (n, w, primero) => `Descarga a bocajarro: <b>${n}</b> contraataca con ${w}, sin bloquear${primero ? ', y golpea primero' : ''}.`,
+    // ¡Sanitario!
+    sanitarioLog: n => ` — ${n} lo salva con 1 herida`, sanitarioSigue: ' — sigue en pie hasta que acabe la acción', logSanitario: (s, n) => `¡Sanitario! <b>${s}</b> salva a <b>${n}</b>: 1 herida, y los dos pierden 1 LPA hasta acabar su siguiente activación.`,
+    sanitarioPista: (n, s) => `${n} puede correr gratis hasta ponerse junto a ${s}. Toca dónde termina, o «No mover».`, logSanitarioCorre: (n, d) => `<b>${n}</b> corre ${pulg(+d.toFixed(1))} hasta el sanitario.`,
+    // acciones únicas
+    logSenal: (a, b) => `Señal: ${a} da 1 LPA a <b>${b}</b> hasta el final de su siguiente activación.`, logSenalNada: b => `Señal: ${b} no puede ganar LPA ahora.`,
+    logPilota: (a, d) => `Pilotaje remoto: ${a} toma el control de <b>${d}</b>.`, pilotaPista: d => `${d} hace una acción gratis (moviendo 2″ como mucho). Si al final no hace nada, no cuesta PA.`,
+    logInterferir: (a, b) => `Interferir sistemas: ${a} le quita 1 LPA a <b>${b}</b> hasta el final de su siguiente activación.`, logInterferirNada: b => `Interferir sistemas: ${b} ignora los cambios de LPA, o ya tenía uno.`,
+    logInduccion: n => `Acelerador de inducción: a 3″ o menos de <b>${n}</b>, las armas de inducción tienen Letal 5+ y Severa.`,
+    logFotonica: (a, b, v, ok) => `Granada fotónica de ${a} contra ${b}: ${v} (3+). ${ok ? 'Pierde 2″ de Movimiento hasta el final de su siguiente activación' : 'Sin efecto'}.`,
+    logBotiquin: (a, b, t, c) => `Botiquín: ${a} atiende a <b>${b}</b> (2D3 = ${t}): recupera ${c} H.`, cura: (c, q, m) => `Recupera ${c}: ${q}/${m} H`,
+    // ardides
+    causaElige: '¿Quién hace una acción de misión gratis?', causaQue: '¿Qué hace?', logCausa: n => `Una causa valiosa: <b>${n}</b> hace una acción de misión gratis.`,
+    borde: { rival: 'El borde del rival', izq: 'El costado izquierdo', der: 'El costado derecho' },
+    barridoElige: '¿Qué borde? Izquierda y derecha, mirando desde tu lado.', barridoQuien: '¿Quién corre?', barridoFin: 'Listo',
+    barridoPista: n => `${n} corre gratis: toca hasta dónde. Tiene que acabar entero a 6″ de un borde que no sea el tuyo.`, logBarrido: (n, d) => `Barrido de reconocimiento: <b>${n}</b> corre ${pulg(+d.toFixed(1))}.`,
+    barridoPrimero: 'No se puede en el primer punto de inflexión.', barridoNadie: 'No tienes a nadie a 6″ o menos de un borde que no sea el tuyo.', barridoYa: `El Barrido de reconocimiento ya se hizo: no se puede devolver.`,
+    cuando: {
+      'Una causa valiosa': 'Sale solo al empezar la fase de tiroteo, si alguno de los tuyos puede hacer una acción de misión.',
+      'Fuego de apoyo': 'Apunta a un enemigo a 6″ o menos que esté peleando con uno de los tuyos y toca Disparar.',
+      'Protocolos de salvamento': 'Sale solo cuando disparan a uno de tus Rastreadores con un dron a 3″ o menos.',
+      'Descarga a bocajarro': 'Sale solo cuando un enemigo llega a combatir contra uno de tus Rastreadores.',
+    },
+    // Arte de la guerra
+    arte: { montka: 'Mont’ka', kauyon: 'Kauyon' },
+    arteDesc: { montka: 'Arte de la guerra: los tuyos suman 1″ a su Movimiento en este punto de inflexión.', kauyon: 'Arte de la guerra: los tuyos con orden de ocultarse marcan gratis en su activación, en este punto de inflexión.' },
+    arteGastado: 'Ya lo usaste en esta batalla.', logArte: (b, q) => `Arte de la guerra de ${b}: <b>${q === 'montka' ? 'Mont’ka' : 'Kauyon'}</b>.`, logArteNo: b => `${b} retira su Arte de la guerra.`,
+    veteranoCorto: 'Veterano', veteranoTitulo: q => `Veterano: en esta activación usa ${q} en lugar del Arte de la guerra elegido`,
+    veterano: q => q === 'montka' ? 'Veterano, Mont’ka: suma 1″ a su Movimiento en esta activación.' : 'Veterano, Kauyon: con orden de ocultarse marca gratis en esta activación.',
+    logVeterano: (n, q) => `Veterano: <b>${n}</b> usa ${q === 'montka' ? 'Mont’ka' : 'Kauyon'} en su activación.`,
+    // Activación en grupo
+    logCadena: b => `Activación en grupo: ${b} activa ahora a otro Shas’la.`, soloShasla: 'Activación en grupo: ahora tienes que activar a otro Shas’la.',
+    // Inhibidor de gravedad
+    gravedad: d => `+${d} por el dron antigravedad`, logGravedad: (n, d) => `Inhibidor de gravedad: a ${n} le cuesta ${d} más moverse.`,
+    estado: {
+      induccion: ['Acelerado', 'Está a 3″ o menos del dron acelerador: sus armas de inducción tienen Letal 5+ y Severa.'],
+      acelera: ['Acelerador encendido', 'Los suyos a 3″ o menos disparan sus armas de inducción con Letal 5+ y Severa, hasta que empiece su siguiente activación.'],
+      gravedad: ['Frenado', 'El dron antigravedad lo ve a 6″ o menos: moverse por ahí le cuesta 2″ más, e impacta 1 peor con sus armas de combate.'],
+      vinculo: 'Tiene a otro Rastreador a 3″ o menos: Certera 1 en sus armas a distancia.',
+      piloto: 'Hace una acción libre (moviendo 2″ como mucho) en plena activación del Controlador de drones.',
+    },
   },
   // Exoarmaduras XV26 Sigilo (src/game/xv26.js, src/ui/xv26.js, src/ui/xv26-mapa.js, src/ui/xv26-ia.js)
   xv26: {
@@ -2671,6 +2767,7 @@ export const T = {
       donEmperador: 'Don del Emperador', bendicionSanctica: 'Bendición sanctica', plataVerdadera: 'Armadura de plata verdadera',
       palozJefe: 'Paloz de jefe', garrapatoPikon: 'Garrapato pikón', ezpezialMekaniko: 'Ezpezial del Mekániko', armaduraPezada: 'Armadura pezada',
       cromatoesporas: 'Camuflaje de cromatoesporas', sentidosAgudizados: 'Sentidos agudizados', sangreAcida: 'Sangre ácida', carneMetamorfica: 'Carne metamórfica',
+      visorRA: 'Visor de análisis de tiro', altaIntensidadRA: 'Marcador telemétrico de alta intensidad', fotonicaRA: 'Granada fotónica', orbitalRA: 'Enlace de rastreo orbital',
       multiapuntadoresXV: 'Multiapuntadores XV26', interferidoresXV: 'Interferidores de redes', filtrosXV: 'Filtros solnegro avanzados', selectoresXV: 'Selectores de objetivo integrados',
       proyectilesAparicion: 'Proyectiles Aparición', lectorTarot: 'Lector del Tarot imperial', sellosExecracion: 'Sellos de execración', llamasFantasmales: 'Llamas fantasmales',
       neuroestimulante: 'Neuroestimulante', convergencia: 'Estimulante de convergencia', acelerador: 'Estimulante acelerador', agresividad: 'Estimulante de agresividad',
@@ -2691,6 +2788,10 @@ export const T = {
       sentidosAgudizados: 'Una vez por batalla, tras tirar los dados de iniciativa, repites el tuyo si tienes a alguien bajo tierra y hay un enemigo a 5″ o menos de tu túnel. En la app sale en línea: en un mismo teléfono la iniciativa se elige sin tirar.',
       sangreAcida: 'Cuando un Mántifex tuyo combate o contraataca, cada dado que le hace daño tira 1D6: con 5+, quien lo golpeó sufre 1 de daño.',
       carneMetamorfica: 'Cada vez que se activa un Mántifex tuyo, recupera hasta 1D3 heridas perdidas.',
+      visorRA: 'Una vez por punto de inflexión, cuando uno de tus Rastreadores dispara a un enemigo con alguna ficha de marcador telemétrico, cuenta como si tuviera una más en ese disparo. Los drones no.',
+      altaIntensidadRA: 'Hasta dos veces por punto de inflexión, al marcar a un enemigo, le pones 2 fichas en lugar de 1. No con el dron telemétrico MV7, que ya pone 2.',
+      fotonicaRA: 'Una vez por punto de inflexión, quien pueda marcar (no los drones) ciega a un enemigo visible por 1 PA: con 3+ en 1D6 pierde 2″ de Movimiento hasta el final de su siguiente activación.',
+      orbitalRA: 'Una vez por punto de inflexión, al marcar, eliges a cualquier enemigo de la mesa aunque no lo veas: gana 1 ficha. No se suma a la alta intensidad ni a lo que ponen los drones de más.',
       multiapuntadoresXV: 'Una vez por punto de inflexión, al disparar un cañón rotativo en barrido: alcanza a todos los blancos a 2″ del principal, o a uno solo a 3″.',
       interferidoresXV: 'En cada fase de estrategia eliges un marcador de objetivo o de misión: durante el punto de inflexión, si algún enemigo que lo disputa está a 3″ o menos de uno de los tuyos, su bando cuenta 1 LPA menos en él.',
       filtrosXV: 'Cuando uno de los tuyos dispara a un blanco ofuscado, no descarta un éxito por ello. Los críticos siguen contando como normales.',
@@ -2763,7 +2864,7 @@ export const T = {
   // Elecciones de facción (src/data/teams: `elecciones`): pantallas de inicio y ficha.
   // Las opciones se resumen con nuestras palabras, por su id.
   faccion: {
-    titulo: { armaShasvre: 'Elige su arma (2 fundidores por comando)', armaXV: 'Elige su arma (2 fundidores por comando)', armaLiberador: 'Elige su arma (2 fundidores por comando)', veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasVisionario: 'Elige su equipo', armasPesado: 'Elige su arma pesada', armasCombatiente: 'Elige sus armas', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
+    titulo: { armaExperto: 'Elige su arma', armaShasvre: 'Elige su arma (2 fundidores por comando)', armaXV: 'Elige su arma (2 fundidores por comando)', armaLiberador: 'Elige su arma (2 fundidores por comando)', veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasVisionario: 'Elige su equipo', armasPesado: 'Elige su arma pesada', armasCombatiente: 'Elige sus armas', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
       armasSargentoAsalto: 'Elige sus armas', armasSargento: 'Elige sus armas', armasTiradorIntercesor: 'Elige su rifle bólter', armasCombatienteIntercesor: 'Elige su arma', armasTrepatumbas: 'Elige su arma', armasCombatienteCC: 'Elige su arma', armasKazike: 'Elige sus armas', armasNoblez: 'Elige sus armas', armasMachaka: 'Elige sus armas', perzonaliza: 'Perzonaliza: la regla de las rebanadoraz de todos los Jefez Noblez', entrarComunion: 'Entrar en comunión: su ardid gratis' },
     tituloGenerico: 'Regla de facción: elige',
     sub: (n, i, total, unica, cuantos = 1) => `Para ${cuantos > 1 ? `los ${cuantos} ${n}` : n}${total > 1 ? ` (${i} de ${total})` : ''}.${unica && total > 1 ? ' Cada opción solo puede elegirla un agente.' : ''}`,
@@ -2777,6 +2878,8 @@ export const T = {
       vuelo: 'Una vez por punto de inflexión, al cargar o reposicionarse, puede volar: se levanta y se coloca a la distancia de su Movimiento, sin importar el terreno.',
       giro: 'Sus armas psíquicas a distancia ganan Críticos de penetración 1.',
       bombardeo: 'Una de sus armas psíquicas a distancia gana Devastadora 1; el Proyectil de condenación, que ya la tiene, pasa a Devastadora a 2″ (también daña a quien esté cerca del blanco). Con las armas del Fuego Disforme es Devastadora 1 o Buscadora (Ligero), no las dos: la app usa Buscadora solo si hace falta para ver al blanco.',
+      ionicoRA: 'Cinco dados y dos modos: normal, o sobrecarga, que atraviesa más pero puede dañarlo a él.',
+      aceleradorRA: 'Un disparo que perfora armaduras: cada crítico hace 2 de daño seguro, y basta un 5.',
       canonXV: 'Dos modos de disparo, sin límite de alcance: concentrado contra uno, o barrido contra varios juntos.',
       fundidorXV: 'Muy fuerte de cerca (6″) y todavía peligroso a 12″. Como mucho, dos en el comando.',
       canon: 'Dos modos de disparo (concentrado y barrido) y puños.',
@@ -2903,7 +3006,7 @@ export const T = {
       shoot: G.disparar.es, fight: G.combatir.es },
     noPuede: (accion, motivo) => `No puede ${accion}: ${motivo}.`,
     // el motivo en el propio botón apagado (dos palabras; caben unas 11 letras)
-    corto: { selectorXV: 'Solo dispara', encubrimientoXV: 'Oculto', sinPA: `Sin ${G.pa.abrev}`, sinPAExtra: `Sin ${G.pa.abrev}`, yaHecha: 'Ya hecha', sinBlanco: 'Sin blanco', fueraDeAlcance: 'Lejos', enZonaDeControl: 'Trabado', yaEnZona: 'Trabado',
+    corto: { pilotajeRepetida: 'Ya hecha', selectorXV: 'Solo dispara', encubrimientoXV: 'Oculto', sinPA: `Sin ${G.pa.abrev}`, sinPAExtra: `Sin ${G.pa.abrev}`, yaHecha: 'Ya hecha', sinBlanco: 'Sin blanco', fueraDeAlcance: 'Lejos', enZonaDeControl: 'Trabado', yaEnZona: 'Trabado',
       sinEnemigoEnZona: 'Lejos', armaPesada: 'Ya movió', ocultarse: 'Oculto', armaAgotada: 'Gastada', ordenFijada: 'Fijada', yaSeMovio: 'Ya movió', yaCargo: 'Ya cargó', psiquicaRepetida: 'Otra arma',
       trankaloz: 'Agarrado', manozGarraz: 'No dispara', soloBoom: 'Otra arma', sinAkribillador: 'Akribillador', dosPsiquicas: 'Otra arma', dardosUsados: 'Otra arma', sinBolter: 'Usa bólter', sinArmaDistancia: 'Otra arma', reaccionNo: 'Reacción', otro: 'No puede',
       blanco: { sigilo: 'En sigilo', hidden: 'No lo ve', concealed: 'Oculto', engaged: 'En combate' } },
@@ -2937,6 +3040,7 @@ export const T = {
       bajoTierra: 'está bajo tierra: antes tiene que Excavar para salir',
       reserva: 'está en reserva: antes tiene que materializarse',
       dronEvasivo: 'el Dron de vigilancia no dispara',
+      pilotajeRepetida: 'ya hizo esa misma acción con Pilotaje remoto en esta activación',
       selectorXV: 'reacciona con los Selectores de objetivo: solo puede disparar', encubrimientoXV: 'reacciona oculto: solo puede recoger o dejar marcadores y hacer acciones de misión',
       vueloRaudo: 'usó Vuelo raudo: no puede disparar ni combatir en este punto de inflexión',
       vueloRaudoAntes: 'usó Vuelo raudo: primero tiene que Reposicionarse',
@@ -3138,6 +3242,53 @@ export const T = {
       '3499872484:demoledor': [
         ['Cascarón reforzado', 'Los daños normales y críticos de 4 o más le hacen 1 de daño menos.'],
         ['Machacar*', 'Con cada golpe los dos tiran 1D6 (sumas 1 si el rival tiene 9 Heridas o menos en su ficha). Si ganas, haces de más la diferencia, hasta 3.'],
+      ],
+      '3466150755:shasui': [
+        ['Arte de la guerra', 'Gambito en cada fase de estrategia, si está en la mesa. Mont’ka: los tuyos suman 1″ a su Movimiento. Kauyon: los que tengan orden de ocultarse marcan gratis en su activación. Dura el punto de inflexión, y cada uno se usa una sola vez por batalla.'],
+      ],
+      '3466150755:granadero': [
+        ['Especialista granadero', 'Tiene siempre granadas frag y perforantes, sin gastar las del comando, y con ellas impacta 1 mejor.'],
+      ],
+      '3466150755:aguerrido': [
+        ['Veterano', 'Si en este punto de inflexión elegiste un Arte de la guerra, en su activación puede usar el otro. Sale como botón antes de su primera acción.'],
+      ],
+      '3466150755:controlador': [
+        ['Controlador de drones', 'Mientras está en la mesa, tus drones se mueven 2″ más y Protocolos de salvamento no cuesta PM.'],
+      ],
+      '3466150755:ojo': [
+        ['Amortiguador de inercia', 'Nada empeora el Impactar de su rifle acelerador de precisión, ni estar lesionado.'],
+      ],
+      '3466150755:sanitario': [
+        ['¡Sanitario!', 'Una vez por punto de inflexión, cuando otro de tus Rastreadores (no un dron) iba a caer a 3″ o menos y él lo ve, lo deja con 1 herida. Después puede correr gratis hasta él, y los dos restan 1 a su LPA hasta acabar su siguiente activación. No si alguno de los dos está trabado, ni si él también era blanco del disparo. La app lo usa sola.'],
+      ],
+      '3466150755:interferidor': [
+        ['Visión multidimensional', 'Cuando él dispara, ningún enemigo está ofuscado.'],
+      ],
+      '3466150755:shasla': [
+        ['Activación en grupo', 'Cuando termina su activación, activas enseguida a otro Shas’la apostado, si te queda alguno. Después le toca al rival.'],
+        ['Valor en primera línea', 'Puede marcar aunque tenga a un enemigo encima, y Retroceder le cuesta 1 PA menos.'],
+      ],
+      '3466150755:reconocimiento': [
+        ['Analizar', 'Cuando marca a un enemigo, cada otro enemigo que vea a 3″ o menos de él gana también una ficha.'],
+        ['Dron', 'Solo puede Cargar, Combatir, Correr, Disparar, marcar, Reposicionarse y Retroceder. Para controlar marcadores cuenta 1 LPA menos. Puede marcar a uno y disparar a otro. Ocupa dos puestos del comando.'],
+      ],
+      '3466150755:combate': [
+        ['Dron', 'Solo puede Cargar, Combatir, Correr, Disparar, Reposicionarse y Retroceder. Para controlar marcadores cuenta 1 LPA menos. No lleva otras armas.'],
+      ],
+      '3466150755:defensa': [
+        ['Generador de escudos', 'Ignora la regla de arma Penetración. Una vez por punto de inflexión, ignora el daño normal de un dado. Y si recibe un disparo por otro con Protocolos de salvamento, no cuesta PM.'],
+        ['Dron', 'Solo puede Cargar, Combatir, Correr, Reposicionarse y Retroceder. Para controlar marcadores cuenta 1 LPA menos. No lleva otras armas.'],
+      ],
+      '3466150755:telemetrico': [
+        ['Marcador telemétrico de alta intensidad', 'Cuando marca a un enemigo, le pone 2 fichas en lugar de 1.'],
+        ['Dron', 'Solo puede Cargar, Combatir, Correr, marcar, Reposicionarse y Retroceder. Para controlar marcadores cuenta 1 LPA menos. No lleva otras armas.'],
+      ],
+      '3466150755:acelerador': [
+        ['Dron', 'Solo puede Cargar, Combatir, Correr, Reposicionarse, Retroceder y usar su acelerador. Para controlar marcadores cuenta 1 LPA menos. No lleva otras armas.'],
+      ],
+      '3466150755:antigravedad': [
+        ['Inhibidor de gravedad', 'A los enemigos que ve a 6″ o menos les cuesta 2″ más moverse por ahí (menos al Correr), e impactan 1 peor con sus armas de combate. Se suma a estar lesionado.'],
+        ['Dron', 'Solo puede Cargar, Combatir, Correr, Reposicionarse y Retroceder. Para controlar marcadores cuenta 1 LPA menos. No lleva otras armas.'],
       ],
       'xv26.sigilo:shasvre': [
         ['Controlador de Dron XV26', 'Gambito en cada fase de estrategia, si está en la mesa: elige un dron tuyo. Hasta el final de su siguiente activación puede hacer cualquier acción y cuenta toda su LPA en los objetivos.'],
@@ -3519,6 +3670,7 @@ export const T = {
         '2272196183': ['Una cápsula de desembarco cae del cielo como un martillo. Dentro, los Ángeles de la Muerte ya sueltan los arneses.'],
         '3604255424': ['La cápsula se clava en la pista. Antes de que caigan las rampas ya se oye un aullido.'],
         '2591533422': ['Una cápsula plateada cae en silencio. Seis voces rezan lo mismo, a la vez, sin mover los labios.'],
+        '3466150755': ['Primero baja un dron. Mira la pista, mira la torre, da una vuelta. Solo entonces bajan los demás, sin hacer ruido.'],
         'xv26.sigilo': ['La arena de la pista se aparta sola. Nadie ve la nave. Nadie ve quién baja.'],
         'legion.condenados': ['No aterriza ninguna nave. El fuego se abre en la pista, y alguien sale caminando.'],
         '3592724257': ['Nadie llega de fuera. Bajo la arena, algo mucho más viejo abre los ojos.'],
@@ -3614,6 +3766,7 @@ export const T = {
       '3352896702': [['oriel', 'Aquí torre de control. Las cámaras muestran sombras donde no hay nadie. Si son ustedes, tosan. Si no, que nadie tosa.']],
       'pena.noblez': [['oriel', 'Aquí torre de control. Cinco orkos enormes discuten en la pista quién baja primero. Van por la tercera nariz rota. Avísenme cuando haya un ganador.']],
       '3499872484': [['oriel', 'Aquí torre de control. Los sensores dicen que ustedes son… del mismo tipo que él. El doctor insiste en que no se llevan bien. Espero que tenga razón.']],
+      '3466150755': [['oriel', 'Aquí torre de control. Un dron lleva diez minutos parado frente a mi ventana. Me apunta con una lucecita roja. Si es un saludo, hola. Si no, estoy en el baño.']],
       'xv26.sigilo': [['oriel', 'Aquí torre de control. La puerta de la pista se abrió y se cerró sola. Siete veces. Si son ustedes, bienvenidos. Si no, no quiero saberlo.']],
       'legion.condenados': [['oriel', 'Aquí torre de control. Subieron al ascensor dos y bajaron ocho, en llamas. Los detectores de humo están apagados. De nada.']],
       '3272457903': [['oriel', 'Aquí torre de control. Lagartos con plumas y oro. En el manual no sale. En el manual tampoco sale lo otro, así que vamos bien.']],

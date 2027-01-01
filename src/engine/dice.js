@@ -126,8 +126,9 @@ export function clasificarDefensa(dice, save, cover) {
 export const esRompealmas = w => !!w && (w.rules || []).includes("Soulstrike*");
 // Cómo salva `b` contra el arma `w`: { lpa (o null: salva normal), save, exito(v), critico(v) }. Lo usan la tirada y todo lo que
 // enseña los dados de defensa (ventanas, escena de combate).
-export function salvaCon(w, b) {
-  const save = effSave(b);
+// cubierto: va a guardar una salvación por cobertura (¡A cubierto! de los Rastreadores le mejora la Salvación)
+export function salvaCon(w, b, cubierto = false) {
+  const save = Math.max(2, effSave(b) - (cubierto ? mejoraConCobertura.reduce((n, f) => n + (f(b) || 0), 0) : 0));
   if (!esRompealmas(w)) return { lpa: null, save, exito: v => v === 6 || (v !== 1 && v >= save), critico: v => v === 6 };
   const lpa = Math.max(1, Math.min(5, b.apl ?? 4));
   return { lpa, save, exito: v => v <= lpa, critico: v => v === 1 };
@@ -156,6 +157,7 @@ export const topeImpactar = [];
 // Reglas que hacen ignorar solo el cambio de Impactar por estar lesionado (Vínculos de unidad): (op) => true
 export const ignoraLesionImpactar = [];
 export function effHit(op, w) {
+  if (w.inercia) return Math.max(2, Math.min(6, w.hit));      // Amortiguador de inercia (Ojo preciso): nada se lo empeora
   const v = Math.max(2, Math.min(6, w.hit + ((penalizaLesion(op) && !ignoraLesionImpactar.some(f => f(op))) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0)));
   return topeImpactar.reduce((m, f) => Math.min(m, f(op) || 6), v);
 }
@@ -224,6 +226,10 @@ export const renaceCon = v => v >= 4;
 // Salvación efectiva (p. ej. Cohortes ordenadas): la mejor entre la base y la que den las reglas: (agente) => número o null
 export const ajustesSalvacion = [];
 export const effSave = op => ajustesSalvacion.reduce((m, f) => { const v = f(op); return typeof v === "number" ? Math.min(m, v) : m; }, op.save);
+// Reglas que mejoran la Salvación solo si guarda una salvación por cobertura: (defensor) => cuánto
+export const mejoraConCobertura = [];
+// Lo mismo para quien solo tiene el arma y el blanco: ¿guardará su cobertura contra esta arma?
+export const guardaCobertura = (w, b, cubierto) => !!cubierto && !(regla(w.rules, "Saturate") && !ignoraSaturacion.some(f => f(b)));
 // Reglas que actúan al terminar un combate (Mordisco): f(est, die); pueden quitar heridas con danarVida
 export const trasCombate = [];
 // Quita `dmg` heridas al agente i (0 o 1) del combate `est`; si iba a quedar incapacitado y puede renacer, tira 1D6.
@@ -327,7 +333,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   if (saturacion && what.cover) notes.push("saturate");
   const pen = numero(R, "Piercing") + (aCrit > 0 ? numero(R, "Piercing Crits") : 0);
   if (pen) notes.push("piercing:" + pen);
-  const salva = salvaCon(w, b), save = salva.save;
+  const salva = salvaCon(w, b, cover), save = salva.save;
   // Rompealmas: `eq` pasa cada dado a su equivalente en una defensa normal (crítico 6, éxito justo, fallo 1): así se clasifica con la
   // misma cuenta y las reglas que miran los dados (ajustesDefensa) siguen valiendo sin conocer esta
   const eq = salva.lpa === null ? null : v => salva.critico(v) ? 6 : salva.exito(v) ? Math.min(5, b.save) : 1;
@@ -437,7 +443,7 @@ export const meleeKey = op => WPN[op.weapon] && WPN[op.weapon].type === "M" ? op
 // primera vez que se golpea con un crítico, se descarta también un éxito del rival. Escudo: cada
 // bloqueo anula dos éxitos sin resolver del rival (contra: una lista de dos).
 export function iniciarCombate(what, a, b, die = d6) {
-  const ok = (op, k) => WPN[k] && WPN[k].type === "M" && (k === "knife" || op.weapons.includes(k));
+  const ok = (op, k) => WPN[k] && WPN[k].type === "M" && (k === "knife" || op.weapons.includes(k) || op.weapons.includes(WPN[k].bocajarro));   // bocajarro: Descarga a bocajarro (Rastreadores)
   if (!ok(a, what.wa) || !ok(b, what.wb)) return null;
   const wa = armaPara(WPN[what.wa], a, b, "combate"), wb = armaPara(WPN[what.wb], b, a, "contraataque");
   const hitA = effHit(a, wa), hitB = effHit(b, wb);
@@ -475,7 +481,7 @@ export function opcionesCombate(est) {
   const soloCriticos = !!regla(q.w.rules, "Brutal");
   if (p.crit > 0) out.push({ tipo: "golpe", con: "crit" });
   if (p.norm > 0) out.push({ tipo: "golpe", con: "norm" });
-  if (est.sinBloqueos) return out;   // Apalizar (Peña de Noblez): en este combate nadie bloquea
+  if (est.sinBloqueos || p.w.bocajarro) return out;   // Apalizar (Peña de Noblez): en este combate nadie bloquea. Descarga a bocajarro: él no bloquea
   if (p.crit > 0 && q.crit > 0) out.push({ tipo: "bloqueo", con: "crit", contra: "crit" });
   if (p.crit > 0 && q.norm > 0) out.push({ tipo: "bloqueo", con: "crit", contra: "norm" });
   // Duelistas: un éxito normal puede bloquear un crítico sin resolver (salvo contra Brutal)

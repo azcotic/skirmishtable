@@ -140,6 +140,15 @@ export const UNICAS = {
   interferirXV: { pa: 1, objetivo: 'enemigo', alcance: null, xv: true },
   fotonesXV: { pa: 1, objetivo: 'enemigo', alcance: null, xv: true },
   packXV: { pa: 0, objetivo: 'amigo', propio: true, alcance: 3, apoyo: true, xv: true },
+  // Rastreadores (src/game/rastreadores.js, src/ui/rastreadores.js). Marcador telemétrico: con Kauyon y orden de ocultarse, 0 PA; el Shas'la, también
+  // trabado (filtro en vetoUnica). Pilotaje remoto se puede repetir en la misma activación (repite)
+  marcadorRA: { pa: 1, objetivo: 'enemigo', alcance: null, libre: true, ra: true },
+  senalRA: { pa: 1, objetivo: 'amigo', alcance: 6, apoyo: true, ra: true },
+  pilotajeRA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noReaccion: true, repite: true, ra: true },
+  botiquinRA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, ra: true },
+  interferirRA: { pa: 1, objetivo: 'enemigo', alcance: null, noOcultarse: true, ra: true },
+  induccionRA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, ra: true },
+  granadaFotonicaRA: { pa: 1, objetivo: 'enemigo', alcance: null, unaPorPI: true, ra: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
   // juegue esa operación; sus vetos (PI 1, objetivo que controla, ya hecha) los pone ops.js en vetoUnica
   misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
@@ -234,7 +243,7 @@ export function puedeUnica(op, id, ops, tray) {
   if (u.noOcultarse && op.order === 'conceal') return no('ocultarse');
   if ((op.ap ?? op.apl) < paUnica(op, id)) return no('sinPA');
   if (op.reaccion && paUnica(op, id) > 1) return no('sinPA');   // reaccionando, solo acciones de 1 PA
-  if (!u.combate && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // ninguna acción se repite en la misma activación o reacción
+  if (!u.combate && !u.repite && (op.used || []).includes('unica:' + id)) return no('yaHecha');   // ninguna acción se repite en la misma activación o reacción
   if (u.combate) {   // Mayal giratorio: cuenta como Combatir (se puede en zona de control, no con orden de ocultarse; Astartes: hasta 2)
     if (op.order === 'conceal') return no('ocultarse');
     const n = (op.used || []).filter(x => x === 'fight').length;

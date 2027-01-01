@@ -117,6 +117,13 @@ MAPEOS['3847578993'] = { nombre: 'XV26 Stealth Battlesuits', agentes: {
   'E {7/7} MV15 GUN DRONE': [['Dron de combate MV15', 7]], 'E {7/7} MV75 MARKER DRONE': [['Dron telemétrico MV75', 7]],
 } };
 TEAMS.push(...Object.keys(MAPEOS));
+// Retoques a un mod que se lee solo (serie Yellowscribed): nombres con erratas, heridas que ya no son las vigentes y modelos de otro mod.
+// Rastreadores (Pathfinders): el archivo de su MV7 ya no está en Steam; el de «T'au Faction Tools» es del mismo autor y del mismo lote que sus MV31 y MV33
+const RETOQUES = { '3466150755': {
+  nombres: { 'Weaons Expert Pathfinder (Ion Rifle)': 'Weapons Expert Pathfinder (Ion rifle)', 'Weapons Expert Pathdfinder (Rail Rifle)': 'Weapons Expert Pathfinder (Rail rifle)' },
+  heridas: { 'Weapons Expert Pathfinder (Ion rifle)': 7, 'MV4 Shield Drone': 7 },
+  mezclar: [{ id: '3519840420', agentes: { 'MV7 Marker Drone': [['MV7 Marker Drone', 7]] } }],
+} };
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
 const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva' };
@@ -181,7 +188,7 @@ const teams = [];
 for (const d of await details(TEAMS)) {
   if (d.result !== 1 || !d.file_url) { console.log(`skip ${d.publishedfileid} (result ${d.result})`); continue; }
   const root = await save(d);
-  const mapeo = MAPEOS[d.publishedfileid];
+  const mapeo = MAPEOS[d.publishedfileid], retoque = RETOQUES[d.publishedfileid] || {};
   const name = mapeo ? mapeo.nombre : clean(d.title).replace(/\s*\(Yellowscribed\)\s*/i, '').replace(/\s*(Kill Team\b|KT26$)/i, '').trim();
   const models = [], seen = new Set(), variante = {};   // variante: cuántos modelos con ese nombre se han visto
   // el nombre de la miniatura: "14/14 Nombre", "{14/14} Nombre", "E {14/14} Nombre" o, con
@@ -189,7 +196,9 @@ for (const d of await details(TEAMS)) {
   const agentesDe = nick => {
     if (mapeo) return mapeo.agentes[nick] || null;
     const m = /^\s*(?:E\s+)?[{]?\s*(\d+)\s*\/\s*(\d+)\s*[}]?\s*(.+)$/.exec(nick);
-    return m ? [[m[3].trim(), +m[2]]] : null;
+    if (!m) return null;
+    const n = (retoque.nombres || {})[m[3].trim()] || m[3].trim();
+    return [[n, (retoque.heridas || {})[n] || +m[2]]];
   };
   const recorrer = (root, agentesDe) => (function visit(o) {
     if (!o || typeof o !== 'object') return;
@@ -210,7 +219,7 @@ for (const d of await details(TEAMS)) {
   })(root.ObjectStates);
   recorrer(root, agentesDe);
   // modelos sueltos de otros mods (mezclar: [{ id, agentes }]), para agentes que el mod principal no trae
-  for (const x of (mapeo && mapeo.mezclar) || []) {
+  for (const x of (mapeo && mapeo.mezclar) || retoque.mezclar || []) {
     const [dx] = x.url ? [{ publishedfileid: 'externo', result: 1, file_url: x.url, time_updated: 'web' }] : await details([x.id]);
     const antes = models.length;
     if (dx.result === 1 && dx.file_url) recorrer(await save(dx), nick => x.agentes[nick] || null);

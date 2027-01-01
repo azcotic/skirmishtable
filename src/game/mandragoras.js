@@ -27,6 +27,7 @@ import { WPN } from '../config.js';
 import { C_HEAVY, C_WALL, G, GRES, LEVELS, floorAt } from '../engine/grid.js';
 import { dist, opR } from '../engine/geometry.js';
 import { armaPara, d6, effSave } from '../engine/dice.js';
+import { RASTREADORES } from '../data/teams/rastreadores.js';
 import { LEGION_CONDENADOS } from '../data/teams/legion-condenados.js';
 import { esXV } from './xv26.js';
 
@@ -74,13 +75,14 @@ export const ensombrecido = op => !!op && (bajoPiso(op) || cercaDePesado(op) || 
 export const firmaSombra = () => [...portales(), ...marcadores('barricadaPesada')].map(m => `${m.x},${m.y},${m.z || 0},${m.rot || 0}`).join(';');
 
 // Las sombras y los perfiles de un ataque, tal como se tirarían (vista previa y computadora). Fuera de este comando, los de la ficha.
+const conRA = (a, b) => [a, b].some(o => (KINDS[o.kind] || {}).comando === RASTREADORES);      // fichas de marcador, drones, Inhibidor de gravedad…
 export function previstoDisparo(w, a, b) {
-  if (!esMD(a) && !esMD(b) && (esXV(a) || esXV(b))) return { w: conCompacta(armaPara(w, a, b, 'disparo'), b), blanco: { save: effSave(b), heridas: b.wounds } };   // Kauyon, marcadores telemétricos, oleada holográfica…
+  if (!esMD(a) && !esMD(b) && (esXV(a) || esXV(b) || conRA(a, b))) return { w: conCompacta(armaPara(w, a, b, 'disparo'), b), blanco: { save: effSave(b), heridas: b.wounds } };   // Kauyon, marcadores telemétricos, oleada holográfica…
   if (!esMD(a) && !esMD(b)) return { w: (KINDS[a.kind] || {}).comando === LEGION_CONDENADOS ? armaPara(w, a, b, 'disparo') : conCompacta(w, b), blanco: { save: b.save, heridas: b.wounds } };
   return { w: armaPara(w, a, b, 'disparo'), blanco: { save: effSave(b), heridas: b.wounds, lpa: b.apl,
     guardados: esMD(b) && activoMD(b.team, 'Mortaja de crepúsculo') && ensombrecido(b) ? 1 : 0 } };
 }
-export const previstoCombate = (w, a, b, modo = 'combate') => (w && (esMD(a) || esMD(b)) ? armaPara(w, a, b, modo) : conAsistencia(w, a, b));
+export const previstoCombate = (w, a, b, modo = 'combate') => (w && (esMD(a) || esMD(b) || conRA(a, b)) ? armaPara(w, a, b, modo) : conAsistencia(w, a, b));
 
 /* ---------- Paso sombrío ---------- */
 // Con qué puede hacer ahora el Paso: { normal: queda el del comando, desde: portales junto a ella } (o null si no puede ninguno)

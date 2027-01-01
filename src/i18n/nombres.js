@@ -24,6 +24,7 @@ import mandragoras from '../data/teams/mandragoras.js';
 import mantifex from '../data/teams/mantifex.js';
 import legionCondenados from '../data/teams/legion-condenados.js';
 import xv26Sigilo from '../data/teams/xv26-sigilo.js';
+import rastreadores from '../data/teams/rastreadores.js';
 import penaNoblez from '../data/teams/pena-noblez.js';
 
 export const COMANDOS = {
@@ -43,6 +44,7 @@ export const COMANDOS = {
   'Legion of the Damned': 'Legión de los Condenados',
   'Nobz Mob': 'Peña de Noblez',
   'XV26 Stealth Battlesuits': 'Exoarmaduras XV26 Sigilo',
+  'Pathfinders': 'Rastreadores',
 };
 
 export const AGENTES = {
@@ -170,6 +172,23 @@ export const AGENTES = {
   'Skinthief': 'Robapieles',
   'Ventrilokar': 'Ventrilokar',
   'Night Lord Warrior': 'Combatiente',
+  // Rastreadores
+  "Shas'ui Pathfinder": "Shas'ui",
+  "Shas'la Pathfinder": "Shas'la",
+  'Assault Grenadier Pathfinder': 'Granadero de asalto',
+  'Blooded Pathfinder': 'Aguerrido',
+  'Comms Specialist Pathfinder': 'Técnico de comunicaciones',
+  'Drone Controller Pathfinder': 'Controlador de drones',
+  'Marksman Pathfinder': 'Ojo preciso',
+  'Medical Technician Pathfinder': 'Técnico sanitario',
+  'Transpectral Interference Pathfinder': 'Interferidor transpectral',
+  'Weapons Expert Pathfinder': 'Experto en armas',
+  'MB3 Recon Drone': 'Dron de reconocimiento MB3',
+  'MV1 Gun Drone': 'Dron de combate MV1',
+  'MV4 Shield Drone': 'Dron de defensa MV4',
+  'MV7 Marker Drone': 'Dron telemétrico MV7',
+  'MV31 Pulse Accelerator Drone': 'Dron acelerador de inducción MV31',
+  'MV33 Grav-Inhibitor Drone': 'Dron antigravedad MV33',
   // Legión de los Condenados
   'Legionnaire Sergeant': 'Sargento de la Legión',
   'Legionnaire Ancient': 'Anciano de la Legión',
@@ -180,7 +199,7 @@ export const AGENTES = {
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez, xv26Sigilo]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez, xv26Sigilo, rastreadores]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 
@@ -251,6 +270,9 @@ export const ARMAS = {
   'Plasma gun': 'Rifle de plasma',
   'Heavy bolter': 'Bólter pesado',
   'Missile launcher': 'Lanzamisiles',
+  // Rastreadores
+  'Ion rifle': 'Rifle iónico',
+  'Rail rifle': 'Rifle acelerador',
   // Círculo Canóptico
   'Twin gauss reaper': 'Segador gauss doble',
   'Transdimensional isolator': 'Aislador transdimensional',

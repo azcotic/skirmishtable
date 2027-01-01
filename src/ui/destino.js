@@ -11,7 +11,6 @@ import { setModoEspecial } from './acciones.js';
 import { OPS } from '../engine/world.js';
 import { esAlado, resumenAntorcha } from './vespid.js';
 import { costeAccion } from '../game/acciones.js';
-import { esMX } from '../game/mantifex.js';
 import { avisoExposicion, lineasExposicion, tocarExposicion } from './expuesto.js';
 import { cancelarDestino, confirmarDestino, elegirCapa, volverRecolocar } from './input.js';
 
@@ -29,7 +28,7 @@ function resumen(d) {
   if (d.capa && (d.goalLayer || 0) !== d.capa) return [D.noSube, D.cuesta(layerZ(d.capa))];
   if (!d.valid) return [D.no, T.mover.motivo[d.why] || T.mover.bloqueado];
   const gratis = d.p1.type === "charge" && d.op.gratisCargar;      // un Cargar libre
-  const pa = d.libre || gratis ? 0 : d.p1.type === "fallBack" && esMX(d.op) ? costeAccion(d.op, "fallBack") : d.p1.type === "fallBack" || doble ? 2 : 1;
+  const pa = d.libre || gratis ? 0 : d.p1.type === "fallBack" ? costeAccion(d.op, "fallBack") : doble ? 2 : 1;
   const com = d.comunion && d.comunion.formas.length ? T.vespid.boton[d.comunion.formas[0]] : "";   // Comunión: cargar contra otro
   if (com) return [`${T.mover.nombre[d.p1.type]} · ${com}`, [pulg(d.total), T.vespid.cargaDetalle(d.comunion.cercanos.map(e => e.id).join(", "))].join(" · ")];
   return [doble ? D.doble(T.mover.nombre[d.p1.type], T.mover.nombre[d.p2.type]) : T.mover.nombre[d.p1.type],

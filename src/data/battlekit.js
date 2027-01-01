@@ -17,6 +17,7 @@ export const BATTLEKIT = {
   '3356062570': 'vespid-stingwings',  // Aguijones Alados Véspid
   '3352896702': 'mandrakes',          // Mandrágoras
   '3499872484': 'raveners',           // Mántifex
+  '3466150755': 'pathfinders',        // Rastreadores
   '3592724257': 'canoptek',           // Círculo Canóptico
   // Caballeros Grises: comando casero (no son un equipo de Kill Team 2024), sin logo en battlekit
   // Saurios de Lustria: comando casero, sin logo en battlekit (se usa el emblema propio)

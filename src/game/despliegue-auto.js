@@ -31,6 +31,7 @@ import { apoyarEscalera, motivoObjeto } from './objetos.js';
 import { claveMX, desplegarBajo, puedeDesplegarBajo } from './mantifex.js';
 import { aReserva, claveLC, puedeReserva } from './legion.js';
 import './xv26.js';      // Campos de sigilo: los tiros se juzgan con ellos
+import './rastreadores.js';   // el Movimiento de sus drones
 
 export const REGLAS_DESPLIEGUE = {
   "3352828814": {},                                   // Garra Némesis
@@ -71,6 +72,10 @@ export const REGLAS_DESPLIEGUE = {
   // necesitan un muro, así que solo cuenta el camino a los objetivos y no quedar al alcance de una carga
   "xv26.sigilo": { invisible: true, papel: { shasvre: 'lider', telemetrico: 'normal', dronCombate: 'normal', designador: 'normal', infiltrador: 'normal', liberador: 'normal', faro: 'normal', neutralizador: 'normal' },
     nota: 'El Pack de sensores y los Retropropulsores mueven agentes durante la batalla: no cambian el despliegue.' },
+  // Rastreadores: el PDF oficial no dice nada de desplegar. Los drones sin armas no van a la cabeza (a los objetivos cuentan 1 LPA menos): siguen a
+  // los suyos, que es donde sirven. El MB3 dispara desde lejos pero es el que más aguanta: va como uno más
+  "3466150755": { papel: { telemetrico: 'normal', defensa: 'normal', acelerador: 'normal', antigravedad: 'normal', reconocimiento: 'normal', combate: 'normal', sanitario: 'lider', controlador: 'lider', granadero: 'normal', aguerrido: 'normal' },
+    nota: 'Barrido de reconocimiento es un ardid de la fase de estrategia, y no se puede usar en el primer punto de inflexión: no cambia el despliegue.' },
   // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonaliza se elige antes de la batalla, pero no mueve a nadie). El Kema y el
   // Machaka deciden de cerca, y los Kanijoz van a los objetivos: ninguno es un tirador de los que se quedan atrás
   "pena.noblez": { papel: { kema: 'cuerpo', machaka: 'cuerpo', bombaz: 'normal', piztolaz: 'normal', kuchilloz: 'normal' } },

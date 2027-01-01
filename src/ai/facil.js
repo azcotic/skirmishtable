@@ -70,6 +70,9 @@ const pesadaMovida = (op, w, x, y) => dist(op.x, op.y, x, y) > 0.05 && (w.rules 
 // Lo que otros comandos saben (src/ui/xv26-ia.js): lo que vale terminar oculto en (x, y); sitios de más a los que probar a moverse (op, pulgadas)
 // => [[x, y]]; y tiros que solo valen con una regla suya: (op, arma, disparo juzgado) => true
 export const ajusteOculto = [], destinosExtra = [], tiroExtra = [];
+// Lo que cuesta de más moverse hasta (x, y, z), salvo al Correr (Inhibidor de gravedad de los Rastreadores): (op, x, y, z) => pulgadas
+export const frenos = [];
+const freno = (op, x, y, z) => frenos.reduce((n, f) => n + (f(op, x, y, z) || 0), 0);
 const oculto = (op, x, y) => ajusteOculto.reduce((n, f) => n + (f(op, x, y) || 0), 0);
 export const armaVetada = [];     // (op, clave del arma, x, y) => true si desde (x, y) no puede usarla (Pesada, tras Reposicionarse)
 const ajuste = (lista, ...a) => { let n = 0; for (const f of lista) { const v = f(...a); if (v === null) return null; n += v || 0; } return n; };
@@ -196,7 +199,7 @@ function* destinos(op, tipo, cache, memo) {
     }
     const raw = planRoute(op, p[0], p[1], 0, hi, allow, tipo === "charge", 0);
     if (!raw) continue;
-    const c = clampPath(raw, allow);
+    const c = clampPath(raw, tipo === "dash" ? allow : allow - freno(op, p[0], p[1], 0));
     if (c.clamped || raw.partial) continue;
     if (tipo !== "charge" && foesNear(p[0], p[1], op.team, op.id, R).length) continue;
     if (escaladaExcede(op, c.path)) continue;
@@ -230,7 +233,7 @@ function* destinosArriba(op, allow, tipo, out, memo) {
       if (!p || foesNear(p[0], p[1], op.team, op.id, R, L.z).length) continue;
       const raw = planRoute(op, p[0], p[1], 0, allow, allow, tipo === "charge", L.l);
       if (!raw || raw.partial) continue;
-      const r = clampPath(raw, allow);
+      const r = clampPath(raw, tipo === "dash" ? allow : allow - freno(op, p[0], p[1], L.z));
       if (r.clamped || escaladaExcede(op, r.path)) continue;
       out.push({ x: p[0], y: p[1], z: L.z, capa: L.l });
       n++;
@@ -458,7 +461,7 @@ function* planesPasos(op, rng, ctx) {
       if (!p || !enControl({ ...op, x: p[0], y: p[1], z }, e)) continue;
       const raw = planRoute(op, p[0], p[1], 0, allow, allow, true, capa);
       if (!raw || raw.partial) continue;
-      const ruta = clampPath(raw, allow);
+      const ruta = clampPath(raw, allow - freno(op, p[0], p[1], z));
       if (ruta.clamped || escaladaExcede(op, ruta.path)) continue;
       const wB = ARMAS_CC(e)[0];
       const r = combate(conAsistencia(WPN[ARMAS_CC(op)[0]], op, e), wB ? conAsistencia(WPN[wB], e, op) : null, { heridas: op.wounds }, { heridas: e.wounds },

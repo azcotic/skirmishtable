@@ -81,6 +81,11 @@ export const elevado = [];
 export const noValidoLejos = [];
 // Blancos enormes (Red Terror): el terreno de menos de 3″ de alto ni les da cobertura ni los ofusca. (blanco) => true
 export const blancoEnorme = [];
+// Reglas por las que un blanco no puede estar ofuscado para quien le dispara (Visión multidimensional y 3 fichas de marcador telemétrico de los
+// Rastreadores): (tirador, blanco) => true
+export const noOfuscable = [];
+// Reglas por las que los amigos trabados con el blanco no impiden dispararle (Fuego de apoyo): (tirador, blanco) => true
+export const ignoraAmigos = [];
 const BAJOS = /rubble|fire step/i;
 export function judgeShot(eye, target) {
   const shooter = eye.op || eye;
@@ -89,23 +94,24 @@ export function judgeShot(eye, target) {
     if (s.coverBy && BAJOS.test(s.coverBy.id)) { s.coverBy = null; s.hardCover = false; }
     if (s.obscBy && BAJOS.test(s.obscBy.id)) s.obscBy = null;
   }
+  const sinOfuscar = noOfuscable.some(f => f(shooter, target));
   // Un mismo elemento de terreno no da cobertura y ofusca a la vez: el defensor elige. La app elige por él lo que más lo protege: oculto,
   // la cobertura (así no es blanco válido); trabado, la ofuscación, salvo contra un arma que la ignora.
   if (s.mismo && RULES.obscure && RULES.obscure.notSameAsCover) {
     const w = WPN[shooter.weapon];
-    if ((RULES.orders && target.order === "conceal") || (w && w.sinOfuscar)) s.obscBy = null;
+    if ((RULES.orders && target.order === "conceal") || (w && w.sinOfuscar) || sinOfuscar) s.obscBy = null;
     else { s.coverBy = null; s.hardCover = false; }
   }
   // the friend in melee with the target: one of the shooter's side within the target's
   // engagement range (never the shooter itself: it is at the eye point)
-  const engagedBy = eye.team === undefined ? null
+  const engagedBy = eye.team === undefined || ignoraAmigos.some(f => f(shooter, target)) ? null
     : foesNear(target.x, target.y, target.team, shooter.id ?? null, undefined, target.z || 0).find(o => o.team === eye.team && o !== shooter) || null;
   const mas = elevado.reduce((n, f) => n + (f(shooter) || 0), 0), pie = standing(eye), up = mas ? { z: pie.z + mas, vantage: true } : pie;
   const V = RULES.vantage, drop = up.z - standing(target).z;
   const onVantage = !!(V && up.vantage);
   const ligera = !!(s.coverBy && !s.hardCover && sinCoberturaLigera.some(f => f(target)));   // solo terreno ligero: no le sirve
   const inCover = !!(s.visible && ((s.coverBy && !ligera) || camuflaje.some(f => f(target, s.gap))));
-  const obscured = !!(s.visible && (s.obscBy || ofuscado.some(f => f(eye, target, s.gap, inCover))));
+  const obscured = !!(s.visible && !sinOfuscar && (s.obscBy || ofuscado.some(f => f(eye, target, s.gap, inCover))));
   const conceal = !!(RULES.orders && target.order === "conceal");
   // a Concealed target in light cover, seen past from a Vantage Point
   const vantage = inCover && conceal && onVantage && !s.hardCover && drop >= V.accurate[0] - 1e-9;   // al menos 2″ más abajo
@@ -121,7 +127,7 @@ export function judgeShot(eye, target) {
   const line = !s.visible ? null
              : kind === "concealed" ? (s.coverBy || {}).line || s.clearLine
              : obscured ? (s.obscBy || {}).line || s.clearLine : inCover ? (s.coverBy || {}).line || s.clearLine : s.clearLine;
-  return {target, kind, sight: s, line, range: Math.max(0, s.gap), engagedBy,
+  return {target, tirador: shooter, kind, sight: s, line, range: Math.max(0, s.gap), engagedBy,
           obscured, inCover, save: inCover, accurate, vantage, escurridizo};
 }
 
