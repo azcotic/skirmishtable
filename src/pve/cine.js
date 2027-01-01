@@ -42,7 +42,10 @@ const IMAGEN = {
 // Quién llega y cómo: los Marines Espaciales, en cápsula; los demás, a su manera
 const LLEGADA = { '2272196183': ['capsula'], '3604255424': ['capsula'], '2591533422': ['capsula'], 'legion.condenados': ['incendio'], 'xv26.sigilo': ['silencio'], '3592724257': ['tuneles'], '3352896702': ['apagon'], '3499872484': ['ojos'] };
 export const PLANOS = {
-  3: { abre: ['planeta', 'sala', 'boca', 'ojos', 'torre'], llega: true, gana: ['partida'], pierde: ['apagon'] },
+  1: { abre: ['planeta', 'sala', 'torre'], llega: true, gana: ['niebla'], pierde: ['apagon'] },
+  2: { abre: ['boca', 'entrada'], gana: ['incendio', 'ojos'], pierde: ['boca'] },
+  6: { abre: ['incendio', 'huida', 'niebla'], gana: ['torre'], pierde: ['niebla'] },
+  3: { abre: ['ojos', 'laboratorio', 'sala'], gana: ['partida'], pierde: ['apagon'] },
   4: { abre: ['laboratorio', 'tuneles', 'cascos', 'entrada'], gana: ['incendio'], pierde: ['cascos'] },
   5: { abre: ['huida', 'niebla', 'ojos'], gana: ['vencida'], pierde: ['apagon'] },
   7: { abre: ['foso', 'herida', 'tuneles', 'sala'], gana: ['silencio', 'despegue', 'partida', 'radio', 'radio'], pierde: ['apagon'] },

@@ -27,5 +27,5 @@ export function pantallaCampana() {
   };
   const d = dificultadElegida(), D = C.dificultad;
   const nivel = (x, i) => `<button data-a="dificultad:${i}" aria-pressed="${i === d}" class="ca-niv${i === d ? ' sel' : ''}">${x.nombre}</button>`;
-  return { titulo: C.titulo, pie: '', cuerpo: `<div class="ca"><section class="ca-cab"><i aria-hidden="true"></i><p>${C.lema}</p></section><section class="ca-dif" role="group" aria-label="${D.titulo}"><h3>${D.titulo}</h3><div>${D.niveles.map(nivel).join('')}</div><p>${D.niveles[d].desc}</p></section><ol class="ca-lista">${MISIONES_PVE.map(fila).join('')}<li class="ca-mis pronto"><span class="ca-num">…</span><span class="ca-t"><b>${C.sinNombre}</b></span><em>${C.pronto}</em></li></ol><p class="ca-nota">${C.nota}</p></div>` };
+  return { titulo: C.titulo, pie: '', cuerpo: `<div class="ca"><section class="ca-cab"><i aria-hidden="true"></i><p>${C.lema}</p></section><section class="ca-dif" role="group" aria-label="${D.titulo}"><h3>${D.titulo}</h3><div>${D.niveles.map(nivel).join('')}</div><p>${D.niveles[d].desc}</p></section><ol class="ca-lista">${MISIONES_PVE.map(fila).join('')}</ol><p class="ca-nota">${C.nota}</p></div>` };
 }

@@ -12,7 +12,7 @@
 import { T } from '../i18n/es.js';
 import { TEAMCOL, TEAMNAME } from '../config.js';
 import { BH, BW, DROPZONES, MAP, OPS } from '../engine/world.js';
-import { cajaDeZona, chocaConAgente, dentroDeEmboscada, dentroDeZona, desplegar, enDespliegue, porDesplegar, retirarParaDesplegar, turnoDespliegue } from '../engine/deploy.js';
+import { parteDe, cajaDeZona, chocaConAgente, dentroDeEmboscada, dentroDeZona, desplegar, enDespliegue, porDesplegar, retirarParaDesplegar, turnoDespliegue } from '../engine/deploy.js';
 import { nearestFree, useBase } from '../engine/movement.js';
 import { opR } from '../engine/geometry.js';
 import { mayControl, online } from '../net/sync.js';
@@ -157,7 +157,7 @@ function restoObjetos() {
 }
 function todosLosObjetos() { for (let g = 0; g < 60 && colocandoObjetos(); g++) objetoSolo(turnoObjetos()); }
 
-export const zonaActiva = () => { if (colocandoObjetos()) return null; const t = turno(); return t === null ? null : DROPZONES.find(d => d.team === t) || null; };
+export const zonaActiva = () => { if (colocandoObjetos()) return null; const t = turno(), dz = DROPZONES.find(d => d.team === t); return t === null ? null : (dz && dz.partes && siguiente() && parteDe(siguiente(), dz)) || dz || null; };
 
 function siguiente() {
   const t = turno();

@@ -7,7 +7,7 @@ import { OPS } from '../engine/world.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { state } from '../state.js';
 import { control } from '../ui/control.js';
-import { AGUANTAR, DANO_BOMBAS } from './datos.js';
+import { AGUANTAR, VENTAJA, DANO_BOMBAS } from './datos.js';
 import * as A from './anj.js';
 
 // El paso: [texto, urgente]
@@ -41,6 +41,19 @@ export function pasoActual(pve, tp, motivo) {
     if (b) return [M.cae(b.faltan, cerca && sel.name), b.faltan <= 1 || cerca];
     if (t && t.bajoTierra && pve.madriguera) return [M.espera];
     return sel && !motivo(sel) ? [M.pon(DANO_BOMBAS - pve.golpes), true] : [M.acerca(DANO_BOMBAS - pve.golpes)];
+  }
+  if (pve.mision === 1) { const f = Math.max(0, A.hacenFalta(pve) - pve.salvos.length); return sel && A.juntoASalida(sel) ? [M.escapa, true] : pve.oleada ? [M.corre(f), true] : [M.cruza(f)]; }
+  if (pve.mision === 2) {
+    const n = A.porSellar(pve).length, tn = sel && A.tunelDe(sel);
+    if (tp < 2) return [M.acerca(n)];
+    if (tn && !pve.volados[tn.id]) { const no = motivo(sel); return no ? [no] : [M.vuela, true]; }
+    return [M.ve(n)];
+  }
+  if (pve.mision === 6) {
+    const c = A.reagrupados(), n = A.tuyos().length, m = A.cuartos().sort((a, b) => b.mios - a.mios || b.ventaja - a.ventaja)[0];
+    if (c) return tp >= 4 ? [M.ultimo(c.i + 1), true] : [M.aguanta(c.i + 1, tp)];
+    if (m.mios === n) return [m.terror ? M.echalo(m.i + 1) : M.limpia(m.i + 1, VENTAJA - m.ventaja), true];
+    return [M.junta(m.i + 1, n - m.mios)];
   }
   if (pve.mision === 9) return pve.aguanto ? [M.sigue(tp)] : t && t.acecho && !t.bajoTierra ? [M.huye(tp), true] : [M.aguanta(tp), tp >= AGUANTAR];
   if (pve.falta) return [M.revisa(3 - pve.revisadas.length)];

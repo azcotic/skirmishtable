@@ -32,8 +32,16 @@ export function turnoDespliegue(ops, inicia = 0) {
 
 // La peana completa dentro de la zona de descenso.
 // (una zona puede sumar más rectángulos en `mas`: las de la campaña, en L)
+// `partes` (una misión de la campaña): la zona son varios cuartos y a cada agente le tocó uno (op.parte); queda a más de 2″ de los demás
+export function parteDe(op, dz) {
+  const z = dz && dz.partes && dz.partes[op.parte];
+  if (!z) return null;
+  const x = z.x > dz.x ? 2 : 0, y = z.y > dz.y ? 2 : 0;      // el margen, solo del lado de los otros cuartos
+  return { x: z.x + x, y: z.y + y, w: z.w - 2, h: z.h - 2 };
+}
 export function dentroDeZona(op, x, y, dz) {
-  const R = opR(op);
+  const R = opR(op), suya = parteDe(op, dz);
+  if (suya) return dentroDeZona(op, x, y, suya);
   if (dz && dz.mas && dz.mas.some(z => dentroDeZona(op, x, y, z))) return true;
   return !!dz && x - R >= dz.x - 1e-9 && x + R <= dz.x + dz.w + 1e-9 && y - R >= dz.y - 1e-9 && y + R <= dz.y + dz.h + 1e-9;
 }

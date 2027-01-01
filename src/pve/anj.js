@@ -11,6 +11,7 @@
  *   misión 7: falta, restan (las heridas que le quedan como máximo), quitadas [cartas fuera para siempre], porQuitar [[cartas entre las que eliges]],
  *   perdio (lo último que perdió, hasta que se enseña). op.muere: se quedó sin heridas y cae de verdad
  *   misión 8: baliza {x, y, faltan (activaciones), dado} | null, golpes (daño de bombardeo que lleva el Red Terror), impacto {x, y, r} | null (mientras cae)
+ *   misión 1: oleada (ya salió la carta 1) · misión 2: volados {objetivo: 1}, vioTerror (salió una carta suya desde que volvieron al mazo), seFue
  *   misión 9: aguanto (pasó del cuarto punto de inflexión), esquina (ya salió por una), desafio [agentes que lo derribaron y aún no cobran], blanco (a quien ataca un ANJ)
  * En el Red Terror: op.acecho (comportamiento) y op.regenera (fichas de Regeneración).
  */
@@ -24,7 +25,7 @@ import { reglasOp } from '../engine/dice.js';
 import { noCae } from '../engine/efectos.js';
 import { distanciaAZona } from '../engine/deploy.js';
 import { controlDe, enRangoDe } from '../engine/objetivos.js';
-import { ARMAS_TERROR, DIFICULTADES, DANO_BOMBAS, MAX_TERMAGANTES, FOSO, MISION, cartaDe } from './datos.js';
+import { ARMAS_TERROR, DIFICULTADES, DANO_BOMBAS, VENTAJA, MAX_TERMAGANTES, FOSO, MISION, cartaDe } from './datos.js';
 
 export const esTerror = op => !!op && op.kind === 'td.terror';
 export const esTermagante = op => !!op && op.kind === 'td.termagante';
@@ -178,8 +179,8 @@ export function sitioEmerger(op, madriguera, rng = Math.random, donde = MAP.zona
   return null;
 }
 // Un termagante nuevo en una zona al azar: a más de 2″ de los demás si puede, sin que lo vean y lo más cerca de los tuyos.
-// zona: el número de la zona, si no es al azar · arriba: en un piso superior (terreno aventajado) · apostado: false si llega usado
-export function llegaTermagante(pve, { zona = 0, arriba = false, apostado = true } = {}, rng = Math.random) {
+// junto: un punto: sale a 3″ o menos de él · zona: el número de la zona, si no es al azar · arriba: en un piso superior (terreno aventajado) · apostado: false si llega usado
+export function llegaTermagante(pve, { zona = 0, arriba = false, apostado = true, junto = null } = {}, rng = Math.random) {
   const D = dificultad(pve), vivos = OPS.filter(o => esTermagante(o) && o.alive).length;
   if (vivos >= MAX_TERMAGANTES + D.mas) return null;
   for (let i = OPS.length - 1; i >= 0; i--) if (esTermagante(OPS[i]) && !OPS[i].alive) OPS.splice(i, 1);      // los caídos dejan sitio
@@ -187,13 +188,14 @@ export function llegaTermagante(pve, { zona = 0, arriba = false, apostado = true
   if (!op) return null;
   op.base = 28; op.name = KINDS['td.termagante'].nombre;
   if (D.voraz) { op.weapons = op.weapons.map(k => k === 'td.perforacarnes' ? 'td.perforavoraz' : k); op.weapon = op.weapons[0]; }
-  const zonas = MAP.zonas.anj.map((z, n) => ({ ...z, n: n + 1 })).filter(z => zona ? z.n === zona : !MISION[pve.mision].llegan || MISION[pve.mision].llegan.includes(z.n)).sort(() => rng() - 0.5), r = opR(op);
+  const zonas = junto ? [{ x: Math.max(0, junto.x - 3), y: Math.max(0, junto.y - 3), w: Math.min(BW, junto.x + 3) - Math.max(0, junto.x - 3), h: Math.min(BH, junto.y + 3) - Math.max(0, junto.y - 3), n: 0 }] : MAP.zonas.anj.map((z, n) => ({ ...z, n: n + 1 })).filter(z => zona ? z.n === zona : !MISION[pve.mision].llegan || MISION[pve.mision].llegan.includes(z.n)).sort(() => rng() - 0.5), r = opR(op);
   let mejor = null;
   for (const z of zonas) {
     for (const L of arriba ? [...LEVELS, null] : [null]) {
       if (!L && mejor) break;
       for (let k = 0; k < 90; k++) {
         const x = z.x + r + rng() * Math.max(0, z.w - 2 * r), y = z.y + r + rng() * Math.max(0, z.h - 2 * r), alto = L ? L.z : 0;
+        if (junto && dist(x, y, junto.x, junto.y) - r > 3) continue;
         if (!(L ? onLayer(L.l, () => clearAt(x, y)) >= r - 0.02 : cabe(op, x, y)) || !libreDe(x, y, r, op)) continue;
         const cerca = Math.min(9, ...OPS.filter(o => o !== op && enMesa(o)).map(o => dist(o.x, o.y, x, y) - opR(o) - r)), aqui = { ...op, x, y, z: alto, order: 'conceal' };
         const visto = k % 3 === 0 && tuyos().some(o => SHOT_KINDS[judgeShot({ x: o.x, y: o.y, z: o.z || 0, team: 0, op: o }, aqui).kind].valid);
@@ -208,15 +210,16 @@ export function llegaTermagante(pve, { zona = 0, arriba = false, apostado = true
   return { op, zona: mejor.zona };
 }
 // El Enjambre de Devoradores sale pegado a `junto` (misión 4: usado y trabado con él)
-export function llegaEnjambre(junto) {
+export function llegaEnjambre(junto, suelto = false) {
   const op = addOp(1, 'Enjambre de Devoradores', 'td.devoradores');
   if (!op) return null;
   op.base = 40; op.name = KINDS['td.devoradores'].nombre;
   const r = opR(op);
-  for (const g of [0.1, 0.4, 0.8]) for (let k = 0; k < 36; k++) {
-    const t = k * Math.PI / 18, x = junto.x + Math.cos(t) * (opR(junto) + r + g), y = junto.y + Math.sin(t) * (opR(junto) + r + g);
+  for (const g of suelto ? [2.2, 1.6, 1, 2.9, 0.4] : [0.1, 0.4, 0.8]) for (let k = 0; k < 36; k++) {
+    const t = k * Math.PI / 18, R0 = suelto ? 0 : opR(junto) + r, x = junto.x + Math.cos(t) * (R0 + g), y = junto.y + Math.sin(t) * (R0 + g);
     if (!cabe(op, x, y) || !libreDe(x, y, r, op)) continue;
     colocar(op, { x, y });
+    if (suelto) { Object.assign(op, { order: 'conceal', ready: true, ap: op.apl }); return op; }      // misión 2: junto al túnel que se acaba de sellar
     if (!enControl(op, junto)) continue;
     Object.assign(op, { order: 'engage', ready: false, ap: op.apl });
     return op;
@@ -256,6 +259,23 @@ export const aCubiertoDeBombas = op => LEVELS.some(L => (op.z || 0) < L.z - 0.1 
 // Los agentes de la mesa a `r` pulgadas o menos en horizontal (da igual la altura)
 export const bajoBombas = (x, y, r) => OPS.filter(o => enMesa(o) && dist(o.x, o.y, x, y) - opR(o) <= r + 1e-9 && !aCubiertoDeBombas(o));
 
+/* ---------- misión 2: sellar los túneles ---------- */
+export const sellados = pve => Object.keys(pve.volados || {}).length;
+export const porSellar = pve => OBJECTIVES.filter(o => !(pve.volados || {})[o.id]);
+
+/* ---------- misión 6: reagruparse ---------- */
+const entera = (o, z) => { const r = opR(o); return o.x - r >= z.x - 1e-9 && o.x + r <= z.x + z.w + 1e-9 && o.y - r >= z.y - 1e-9 && o.y + r <= z.y + z.h + 1e-9; };
+// Por cada cuarto: cuántos de los tuyos están enteros en él, la diferencia de LPA (sin contar a quien tenga un enemigo encima) y si está el Red Terror
+export function cuartos() {
+  const p = (MAP.zonas && MAP.zonas.tuya.partes) || [], vivos = OPS.filter(enMesa), libres = vivos.filter(o => !vivos.some(e => e.team !== o.team && enControl(e, o)));
+  return p.map((z, i) => {
+    const suma = s => libres.filter(o => o.team === s && entera(o, z)).reduce((n, o) => n + Math.max(0, o.apl), 0), t = terror();
+    return { i, z, mios: tuyos().filter(o => entera(o, z)).length, ventaja: suma(0) - suma(1), terror: !!t && enMesa(t) && entera(t, z) };
+  });
+}
+// El cuarto donde están todos los que siguen en pie, si es seguro
+export const reagrupados = () => { const n = tuyos().length; return n ? cuartos().find(c => c.mios === n && c.ventaja >= VENTAJA && !c.terror) || null : null; };
+
 /* ---------- misión 9: la última defensa ---------- */
 // La primera vez, el Red Terror sale por una esquina de la mesa
 export const esquinas = () => [[0, 0], [BW - 4, 0], [0, BH - 4], [BW - 4, BH - 4]].map(([x, y]) => ({ x, y, w: 4, h: 4 }));
@@ -269,7 +289,9 @@ export function resultado(pve) {
   if (pve.mision === 5 && pve.fichas >= FICHAS_FIN && t && t.bajoTierra) return 'gana';
   if (pve.mision === 7 && pve.restan <= 0) return 'gana';
   if (pve.mision === 8 && pve.golpes >= DANO_BOMBAS) return pve.impacto ? null : 'gana';
+  if (pve.mision === 2 && OBJECTIVES.length && !porSellar(pve).length) return 'gana';
   if (OPS.some(o => o.team === 0 && (o.alive || o.deployed === false))) return null;
+  if (pve.mision === 1) return pve.salvos.length >= hacenFalta(pve) ? 'gana' : 'pierde';
   if (pve.mision === 9) return pve.aguanto ? 'gana' : 'pierde';
   return pve.mision === 3 && pve.salvos.length >= hacenFalta(pve) && pve.salvos.some(id => pve.escaneos.includes(id)) ? 'gana' : 'pierde';
 }

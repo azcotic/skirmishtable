@@ -3659,15 +3659,17 @@ export const T = {
   campana: {
     titulo: 'La campaña del Red Terror', lema: 'El espaciopuerto de Devlan se queda sin gente. Algo sube de noche por debajo del suelo, y siempre se lleva a alguien.',
     portada: 'Campaña del Red Terror', portadaDesc: 'Tu comando contra una bestia que no se puede matar.',
-    jugar: 'Jugar', pronto: 'Pronto', sinNombre: 'La cacería sigue', marca: (g, j, d) => g ? `Superada en ${d} · ${g} de ${j}` : `Sin superar · ${pl(j, 'intento', 'intentos')}`,
+    jugar: 'Jugar', marca: (g, j, d) => g ? `Superada en ${d} · ${g} de ${j}` : `Sin superar · ${pl(j, 'intento', 'intentos')}`,
     nota: 'Se juega contra ANJ (agentes no jugador): un mazo de cartas decide cuáles se mueven. Puedes jugar los episodios en cualquier orden.',
-    misiones: { 3: { nombre: 'Conoce a tu enemigo', desc: 'Atráelo, escanéalo y sal con los datos.' }, 4: { nombre: 'La guarida de la bestia', desc: 'Busca en los túneles y toma sus guaridas.' },
+    misiones: { 1: { nombre: 'Empieza la cacería', desc: 'Una patrulla tranquila. Hasta que deja de serlo.' }, 2: { nombre: 'Tras la pista', desc: 'Sella tres túneles antes de que algo suba por ellos.' },
+      6: { nombre: 'Los cazadores, cazados', desc: 'Separados y rodeados: júntense en un mismo sitio y aseguren la zona.' },
+      3: { nombre: 'Conoce a tu enemigo', desc: 'Atráelo, escanéalo y sal con los datos.' }, 4: { nombre: 'La guarida de la bestia', desc: 'Busca en los túneles y toma sus guaridas.' },
       5: { nombre: 'Al descubierto', desc: 'Sin guarida ni escondite: acorrálalo tres veces.' }, 7: { nombre: 'La última cacería', desc: 'Baja al foso y acaba con él. Esta vez, de verdad.' },
       8: { nombre: 'Fuego desde el cielo', desc: 'Planta balizas y haz que le caiga encima un bombardeo.' },
       9: { nombre: 'La última nave', desc: 'Aguanta cuatro puntos de inflexión, rodeado por todas partes.' } },
     dificultad: { titulo: 'Dificultad', niveles: [
       { nombre: 'Oficial', desc: 'Las reglas oficiales, sin cambios.' },
-      { nombre: 'Difícil', desc: 'Llega un ANJ más cada vez y el Red Terror tiene 35 heridas. En el episodio 1 ya hay termagantes esperándote.' },
+      { nombre: 'Difícil', desc: 'Llega un ANJ más cada vez y el Red Terror tiene 35 heridas. En «Conoce a tu enemigo» ya hay termagantes esperándote.' },
       { nombre: 'Pesadilla', desc: 'Llegan dos ANJ más, con armas Equilibradas. El Red Terror tiene 40 heridas y no se retira después de comer.' }] },
     tiranidos: 'Tiránidos',
     personajes: {
@@ -3679,12 +3681,27 @@ export const T = {
     // las escenas en pixel art: un texto por plano (src/pve/cine.js, PLANOS)
     cine: {
       titulo: 'Escena', saltar: 'Saltar escena',
-      3: { abre: [
+      1: { abre: [
         'Devlan, borde exterior. Un planeta de arena, una tormenta que no se acaba y un solo espaciopuerto.',
         'Hace nueve noches, alguien dejó su turno a medias. La silla todavía giraba.',
-        'La noche siguiente faltó la cuadrilla de la pista dos. Solo quedó su lámpara. Seguía encendida.',
-        'Once desaparecidos. Nadie ha visto dos veces lo que se los lleva.',
         'En la torre queda una luz. La operadora pide ayuda cada noche. Esta noche, alguien contesta.'],
+        gana: ['Detrás, entre la niebla, los ojos rojos se paran en la puerta. Todavía no. Todavía no.'],
+        pierde: ['En la torre, la operadora deja el micrófono abierto toda la noche. Nadie lo usa.'] },
+      2: { abre: [
+        'Una noche faltó la cuadrilla de la pista dos. Solo quedó su lámpara, junto a un agujero. Seguía encendida.',
+        'En el barrio viejo hay tres bocas más. Con explosivos se pueden cerrar. Si alguien llega hasta ellas.'],
+        gana: ['Tres explosiones, tres agujeros menos. Por un momento, la pista se queda en silencio.', 'Luego, muy abajo, algo grande se da la vuelta.'],
+        pierde: ['Las bocas siguen abiertas. De una sube un aire tibio, como de alguien que duerme.'] },
+      6: { abre: [
+        'Bajo la pista todavía sale humo. De los túneles sale otra cosa.',
+        'No huye. Persigue. Conoce cada pasillo entre la guarida y la torre.',
+        'Una galería se hunde y el comando queda separado. Cuatro grupos, mucha niebla y una sola radio de fiar.'],
+        gana: ['Los cuatro grupos llegan juntos a la luz de la torre. La bestia se queda fuera, contando.'],
+        pierde: ['La niebla se levanta por la mañana. En las cuatro esquinas no queda nadie.'] },
+      3: { abre: [
+        'Once desaparecidos. Nadie ha visto dos veces lo que se los lleva.',
+        'El doctor Morn, xenobiólogo, pidió el traslado en cuanto leyó el informe. Fue el único.',
+        'La operadora quiere que vuelvan vivos. El doctor quiere un escaneo. Esta noche tienen que salir bien las dos cosas.'],
         gana: ['La nave despega con los datos a bordo. Abajo, algo cuenta los pasos que faltan.'], pierde: ['Esa noche se apaga la última luz de la torre. Nadie sabe quién la apagó.'] },
       llegada: {
         otros: ['Una nave sin permiso de aterrizaje baja entre la arena. No lo pide dos veces.'],
@@ -3753,6 +3770,9 @@ export const T = {
     // «Ahora»: lo que toca hacer (src/pve/guia.js)
     guia: {
       ahora: 'Ahora',
+      1: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', cruza: f => `Silencio. Cruza la mesa <b>deprisa</b> hacia la franja verde: tienen que salir <b>${f}</b>.`, corre: f => f > 0 ? `¡Salieron! Saca a <b>${f} más</b> por la <b>franja verde</b>.` : 'Ya ganaste. Saca a los que puedas por la <b>franja verde</b>.', escapa: 'Está en la salida: toca <b>Escapar</b>.' },
+      2: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', acerca: () => 'Acércate a los letreros <b>VOLAR</b>. Las cargas funcionan desde el <b>segundo punto de inflexión</b>.', ve: n => `Lleva a alguien junto a un letrero <b>VOLAR</b>. ${n === 1 ? 'Queda <b>1 túnel</b>' : `Quedan <b>${n} túneles</b>`}.`, vuela: 'Está junto a un túnel: toca <b>Volar</b>.' },
+      6: { despliega: 'A cada agente le tocó un <b>cuarto</b>: lo verde es el suyo. O toca <b>Auto</b>.', junta: (z, n) => `Junta a todos en el <b>cuarto ${'ABCD'[z - 1]}</b>: ${n === 1 ? 'falta <b>1</b>' : `faltan <b>${n}</b>`}. Así se gana desde el <b>4.º punto de inflexión</b>.`, limpia: (z, n) => `Están todos en el <b>cuarto ${'ABCD'[z - 1]}</b>. Falta ventaja: <b>${n} LPA</b>. Saca de ahí a los enemigos.`, echalo: z => `Están todos en el <b>cuarto ${'ABCD'[z - 1]}</b>, pero también el <b>Red Terror</b>. Échalo.`, aguanta: (z, tp) => `El <b>cuarto ${'ABCD'[z - 1]}</b> es seguro. Aguanta ahí hasta el final del <b>4.º punto de inflexión</b> (van ${tp}).`, ultimo: z => `¡Nadie sale del <b>cuarto ${'ABCD'[z - 1]}</b>! Al acabar este punto de inflexión, <b>ganas</b>.` },
       3: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', avanza: 'El Red Terror sigue abajo. Cruza la mesa <b>a cubierto</b> hacia la franja verde.', acerca: 'Ha salido: acerca a alguien <b>a 8″</b> o menos, donde lo vea, para <b>Escanear</b>.',
         escanea: '¡Lo tiene a tiro! Toca <b>Escanear</b>.', saca: (n, f) => `<b>${n}</b> lleva el escaneo: sácalo por la <b>franja verde</b>${f > 0 ? `, y a ${f} más` : ''}.`, escapa: 'Está en la salida: toca <b>Escapar</b>.', salgan: f => `Los datos están fuera. Saca a <b>${f} más</b> por la franja verde.` },
       4: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>. Lo mejor: cerca de las bocas de túnel.', ve: n => `Lleva a alguien junto a un letrero <b>BUSCAR</b>. ${n === 1 ? 'Falta <b>1 guarida</b>' : `Faltan <b>${n} guaridas</b>`}.`,
@@ -3768,6 +3788,12 @@ export const T = {
     },
     // lo que dicen al empezar cada punto de inflexión, desde el segundo
     turno: {
+      1: { 2: [['oriel', 'Los sigo en el radar. Si ven algo moverse y no son ustedes, no se queden a presentarse.']], 3: [['oriel', 'La puerta del perímetro sigue abierta. La aguanto todo lo que pueda. Corran.']] },
+      2: { 2: [['oriel', 'Las cargas ya están armadas. Cuando alguien controle una boca sin enemigos encima, toquen <b>Volar</b>.'], ['oriel', 'Y otra cosa. El sismógrafo marca algo <b>grande</b>. Espero que sea el sismógrafo.']],
+        3: [['oriel', 'Cada explosión va a hacer salir a lo que esté pegado a la pared. Ténganlo en cuenta. Y ténganlo lejos.']] },
+      6: { 2: [['oriel', 'Los veo en cuatro puntos distintos. Elijan <b>uno</b> y vayan todos. El que tenga menos termagantes, por favor.'], ['morn', 'Y no disparen si no hace falta. Cada tiro lo oye. Cada uno.']],
+        3: [['terror', '«…júntense… júntense…»'], ['oriel', 'No le hagan caso a… bueno, a esa sí. Pero por otro motivo.']],
+        4: [['oriel', 'Es ahora. Al final de este punto de inflexión, <b>todos</b> en el mismo cuarto, con más LPA que ellos: 4 más, por lo menos.']] },
       9: { 2: [['oriel', 'Va subiendo la gente. Un cuarto de la fila. Hay un señor que quiere volver por su gato. Le dije que el gato ya subió.'], ['morn', 'El gato lo tengo yo.']],
         3: [['oriel', 'Media nave. Lo están haciendo muy bien. No miren cuántos son.'], ['terror', '«…suban… suban… suban…»'], ['morn', 'Ese no es el que conocíamos. Es uno <b>nuevo</b>. Y ya se sabe todas nuestras frases.']],
         4: [['oriel', 'Última tanda. Cierro la rampa cuando acabe este punto de inflexión. Con que quede <b>uno</b> en pie, llegamos.']] },
@@ -3792,6 +3818,8 @@ export const T = {
     },
     // y algo que solo se dice una vez, cuando viene al caso
     momento: {
+      volado: [['oriel', 'Uno menos. Oigo la explosión desde la torre, y a los vecinos quejarse. Me alegra que queden vecinos.']],
+      ruido: [['morn', 'Lo ha oído. Cada <b>Disparar</b> o <b>Combatir</b>, de quien sea, mete una carta suya en el mazo cuando se baraja de nuevo.'], ['oriel', 'Traducción: cuanto más ruido, más monstruo.']],
       heroe: [['oriel', '¡Lo tumbaron! ¡Eso se oyó hasta en la rampa! La gente aplaude.'], ['morn', 'Cada vez que lo <b>derriben</b>, quien lo haga elige un premio y se recupera un poco. La moral es una medicina. Mal estudiada, pero lo es.']],
       despega: [['oriel', 'Rampa cerrada. Motores al máximo. <b>Despegamos</b>.'], ['oriel', 'Comando… les dejé una lanzadera pequeña detrás de las fortalezas. Tiene combustible. No me discutan.'], ['morn', 'Si prefieren quedarse a tomar notas, yo no voy a impedirlo.']],
       baliza: [['oriel', 'Baliza recibida. Cañoneras en camino. El número del mapa son las <b>activaciones</b> que faltan, de cualquiera.'], ['morn', 'Ahora, lo difícil: que él esté ahí cuando llegue a cero. Y que ustedes no.']],
@@ -3848,7 +3876,54 @@ export const T = {
     },
     // Lo propio de cada episodio; lo que falte sale de `escena`
     episodio: {
-      3: {},
+      1: {
+        intro: [
+          ['oriel', 'Tengo una patrulla fácil para empezar. Crucen el sector y salgan por la franja verde del otro lado. Con que vuelva <b>un tercio</b> me doy por satisfecha.'],
+          ['oriel', 'No hay nada en el radar. Nada de nada. Ni ratas. Antes había ratas.'],
+          ['oriel', 'Les pediría que fueran a cubierto y sin pararse. Es un presentimiento. Trabajo de noche, tengo muchos.'],
+        ],
+        oleada: [['oriel', '¡Contacto! ¡Contacto por todas partes! Diez, no… ¡son más de diez!'], ['oriel', 'Salen de los muros. ¡A la franja verde, ya! ¡No se paren a contarlos, eso lo hago yo!']],
+        termagante: [['oriel', 'Más. Siguen saliendo. ¡Sigan corriendo!']],
+        baja: n => [['oriel', `Perdí la señal de ${n}. …Sigan. Sigan, por favor.`]],
+        gana: [['oriel', 'Cierro la puerta. Ya está. Respiren. ¿Alguien quiere agua?'], ['oriel', 'Esos bichos tenían la puerta rodeada desde hace días y no han hecho nada. Como si <b>esperaran permiso</b>.']],
+        nadie: [['oriel', 'He tenido que cerrar la puerta. Perdón. He tenido que cerrarla.'], ['oriel', '¿Hay alguien en este canal? …¿Alguien?']],
+      },
+      2: {
+        antes: { gana: [['oriel', 'Buenas noches otra vez, comando. Dormí dos horas. Es mi récord de la semana.']], pierde: [['oriel', 'Los que volvieron hablaron de agujeros en el suelo. Así que hoy vamos a por los agujeros.']] },
+        intro: [
+          ['oriel', 'Hay <b>tres bocas de túnel</b> en el barrio viejo. Si las cerramos, por ahí no sube nada más.'],
+          ['oriel', 'Pónganse junto a una, contrólenla y toquen <b>Volar</b>. Las cargas tardan en armarse: hasta el <b>segundo punto de inflexión</b> no funcionan.'],
+          ['oriel', 'Los termagantes las vigilan. Y el sismógrafo marca algo debajo que no tiene tamaño de termagante.'],
+        ],
+        terror: [['terror', '…'], ['oriel', '¿Qué es… qué es <b>eso</b>?'], ['oriel', 'No se queden mirando. ¡Yo ya miro por todos! ¡Sigan con los túneles!']],
+        termagante: [['oriel', 'Sale otro por una de las bocas. Por eso hay que cerrarlas.']],
+        baja: n => [['oriel', `Perdimos a ${n}. …Apunto el nombre. Los estoy apuntando todos.`]],
+        aguanta: [['oriel', '¡Lo tumbaron! …Se está levantando. ¿Por qué se está levantando?']],
+        hunde: [['oriel', 'Se ha ido. Así, sin más. Como si ya tuviera lo que venía a buscar.'], ['oriel', 'No creo que vuelva esta noche. Acaben con esas bocas.']],
+        gana: [['oriel', 'Tres de tres. Comando, son ustedes lo mejor que me ha pasado en nueve noches.'], ['morn', '¿Torre? Aquí el doctor Morn, de Xenobiología. Estoy en la lanzadera. ¿Es verdad que lo han <b>visto</b>? ¿Cuántos dientes? ¡No cuelgue!']],
+        nadie: [['oriel', 'Comando, las cargas siguen sin sonar. Comando.'], ['oriel', '…Hay un doctor en una lanzadera que quiere hablar conmigo. Dice que trae ideas. Ojalá sean buenas.']],
+      },
+      3: {
+        antes: { gana: [['oriel', 'Cerramos tres bocas y ayer se abrieron otras. Al menos ya sabemos que es <b>uno</b>, y que es enorme.'], ['morn', 'Doctor Morn, encantado. No me den la mano, he estado tocando muestras.']],
+          pierde: [['oriel', 'Las bocas siguen abiertas. Pero alguien lo ha visto y ha vuelto para contarlo. Eso es nuevo.'], ['morn', 'Doctor Morn, encantado. ¿Quién lo vio? ¿Puedo hacerle unas preguntas? Son ciento doce.']] },
+      },
+      6: {
+        antes: { gana: [['oriel', 'Volaron el nido. Ahora viene la parte en la que él se entera.'], ['morn', 'Está <b>furioso</b>. Técnicamente no puede estarlo. Técnicamente.']],
+          pierde: [['oriel', 'El nido aguantó, y ahora sale él a buscarlos. Vuelvan a la torre.'], ['morn', 'Nos sigue el rastro. Los cazadores somos… bueno. Ya no somos los cazadores.']] },
+        intro: [
+          ['oriel', 'El derrumbe los dejó separados en <b>cuatro cuartos</b>. Hay que juntarse: <b>todos los que sigan en pie, en el mismo</b>.'],
+          ['morn', 'Y que sea seguro: la LPA de ustedes ahí dentro, <b>4 más</b> que la de ellos, y el Red Terror fuera. El que tenga un enemigo encima no cuenta.'],
+          ['oriel', 'Se mira al acabar cada punto de inflexión, desde el <b>cuarto</b>. Elijan pronto el sitio. El mapa dice cuántos hay en cada uno.'],
+          ['morn', 'Él todavía no sabe dónde están. Cada <b>disparo y cada combate</b> se lo dice un poco más. Vayan de puntillas.'],
+        ],
+        terror: [['terror', '«¿Alguien… me recibe…?»'], ['oriel', 'Los encontró. ¡No se separen más! ¡Más no!'], ['morn', 'Si lo derriban se irá a curarse. Con eso basta. Hoy no se trata de ganarle.']],
+        termagante: [['oriel', 'Más termagantes por los bordes. Cierren filas.']],
+        baja: n => [['oriel', `${n} no llegó. …Los demás, júntense. Ahora cuenta cada uno.`], ['morn', 'Ya no hace falta esperarlo. Suena horrible. Es una ventaja horrible.']],
+        aguanta: [['oriel', '¡Cayó! ¡Muévanse ahora, todos al mismo sitio!'], ['morn', 'Se va a curar. Tienen un rato. Un rato <b>corto</b>.']],
+        hunde: [['oriel', 'Se hundió. Es el momento de cruzar.'], ['morn', 'Volverá por el mismo agujero. Yo no me reagruparía encima.']],
+        gana: [['oriel', 'Los cuento desde la ventana. Están todos los que pueden estar. Abro la puerta.'], ['terror', '«…todos… los que… pueden estar…»'], ['morn', 'Se ha quedado fuera, mirando. Está cansado. ¿Saben lo que eso significa? Que ahora <b>corre</b> él.']],
+        nadie: [['oriel', '¿Grupo uno? ¿Grupo dos?'], ['terror', '«…grupo tres… grupo cuatro…»'], ['oriel', 'Doctor. Cierre la puerta.']],
+      },
       4: {
         antes: { gana: [['morn', 'Crucé su escaneo con mis mapas. No vaga: vuelve siempre al mismo sitio. ¡Tiene <b>casa</b>! ¡Tiene costumbres!'], ['oriel', 'El doctor no ha dormido. Yo tampoco. Bienvenidos otra vez, comando.']],
           pierde: [['oriel', 'Aquí torre de control. No sabemos lo que queríamos saber, pero sabemos por dónde sale. Tendrá que bastar.'], ['morn', 'Mis mapas tienen un agujero del tamaño de un escaneo. No se lo reprocho. Bueno, un poco.']] },
@@ -3947,6 +4022,7 @@ export const T = {
       },
     },
     radio: {
+      volado: [['oriel', 'Otro agujero cerrado. Sigan así.'], ['oriel', '¡Ese se oyó bien! ¿Cuántos quedan?']],
       baliza: [['oriel', 'Baliza activa. Salgan de ahí.'], ['oriel', 'La tengo. Las cañoneras viran.'], ['morn', '¡Otra! ¡Qué luz tan bonita! ¡Corran!']],
       acierto: [['morn', '¡De lleno! ¡Lo sentí desde aquí!'], ['oriel', 'Impacto confirmado. Sigue moviéndose. Menos.']],
       fallo: [['oriel', 'Nada. Solo arena. Otra vez.'], ['morn', 'Estaba en otro sitio. Qué falta de educación.']],
@@ -3964,7 +4040,8 @@ export const T = {
       salvo: ['oriel', 'Uno a salvo. Vamos por el siguiente.'], salvoDatos: ['morn', '¡Los datos están fuera! ¡Que nadie los toque! ¡Que nadie los mire!'],
     },
     activa: n => `Se activa ${n}.`,
-    carta: { titulo: 'Carta de los ANJ', dos: 'Se activan dos termagantes', termagante: 'Se activa un termagante', llega: 'Llega un termagante', terror: 'El Red Terror', furia: 'El Red Terror, desesperado: 1 PA más y dos combates', nada: 'No pasa nada… todavía' },
+    carta: { oleada: '¡Salen todos a la vez!', tunel: 'Sale un termagante de un túnel', titulo: 'Carta de los ANJ', dos: 'Se activan dos termagantes', termagante: 'Se activa un termagante', llega: 'Llega un termagante', terror: 'El Red Terror', furia: 'El Red Terror, desesperado: 1 PA más y dos combates', nada: 'No pasa nada… todavía' },
+    volar: 'Volar', volarTitulo: 'Sella este túnel. Saldrá tocado lo que hubiera dentro',
     desafio: { titulo: 'Desafío heroico', carta: n => `${n} derribó al Red Terror`, texto: (v, c) => `${c ? `Recupera ${pl(c, 'herida', 'heridas')}. ` : ''}Con un ${v}, elige un premio.`,
       mirar: 'Ver la próxima carta', mirarD: 'Y descartarla o moverla en el mazo', mover: 'Moverse gratis', moverD: 'Hasta 3″, ahora mismo', lpa: '1 LPA más', lpaD: 'Hasta el final de la batalla',
       carta2: (n, t) => `La próxima carta es el ${n}: «${t}». ¿Qué haces con ella?`, fuera: 'Descartarla', pista: n => `Mueve a ${n} hasta 3″, o déjalo donde está.`, logMueve: (n, d) => `${n} se mueve ${d}″ gratis.` },
@@ -3975,7 +4052,7 @@ export const T = {
     escanear: 'Escanear', escapar: 'Escapar', escaparTitulo: 'Sale de la mesa a salvo. No gasta PA',
     escanearTitulo: m => `Tira 1D6 y suma la distancia al Red Terror: con 9 o menos sale bien. Ahora necesitas ${m === 6 ? 'cualquier resultado' : `${m} o menos`}`,
     accion: { charge: 'carga', reposition: 'se reposiciona', dash: 'corre', fallBack: 'retrocede' },
-    motivo: { turno: 'Espera a que le toque activarse a este agente.', yaBaliza: 'Ya hay una baliza en la mesa: espera a que caiga el golpe.', sinPABaliza: 'La baliza cuesta 1 PA y no le quedan.', yaPuso: 'Ya puso una baliza en esta activación.', trabadoBaliza: 'No puede poner la baliza con un enemigo en su zona de control.', balizaLejos: 'Demasiado lejos: a 3″ o menos del agente.', balizaNoVe: 'El agente no ve ese punto.', sinPA: `Escanear cuesta 1 PA y no le quedan.`, yaHecha: 'Ya escaneó en esta activación.', sinPABuscar: 'Buscar cuesta 1 PA y no le quedan.', yaBusco: 'Ya buscó en esta activación.', trabadoBuscar: 'No puede buscar con un enemigo en su zona de control.', sinTunel: 'No está junto a ningún túnel.', buscado: 'Ese túnel ya está registrado.', sinControl: 'No controlas ese túnel: suma más LPA que los ANJ a su alrededor.', trabado: 'No puede escanear con un enemigo en su zona de control.',
+    motivo: { pronto: 'Las cargas no están armadas: se pueden volar desde el segundo punto de inflexión.', yaVolado: 'Ese túnel ya está sellado.', sinPAVolar: 'Volar cuesta 1 PA y no le quedan.', yaVolo: 'Ya voló un túnel en esta activación.', trabadoVolar: 'No puede volar el túnel con un enemigo en su zona de control.', turno: 'Espera a que le toque activarse a este agente.', yaBaliza: 'Ya hay una baliza en la mesa: espera a que caiga el golpe.', sinPABaliza: 'La baliza cuesta 1 PA y no le quedan.', yaPuso: 'Ya puso una baliza en esta activación.', trabadoBaliza: 'No puede poner la baliza con un enemigo en su zona de control.', balizaLejos: 'Demasiado lejos: a 3″ o menos del agente.', balizaNoVe: 'El agente no ve ese punto.', sinPA: `Escanear cuesta 1 PA y no le quedan.`, yaHecha: 'Ya escaneó en esta activación.', sinPABuscar: 'Buscar cuesta 1 PA y no le quedan.', yaBusco: 'Ya buscó en esta activación.', trabadoBuscar: 'No puede buscar con un enemigo en su zona de control.', sinTunel: 'No está junto a ningún túnel.', buscado: 'Ese túnel ya está registrado.', sinControl: 'No controlas ese túnel: suma más LPA que los ANJ a su alrededor.', trabado: 'No puede escanear con un enemigo en su zona de control.',
       pveYaEscaneo: 'Ya lleva un escaneo: sácalo por la franja verde.', pveSinTerror: 'El Red Terror está bajo tierra: no hay nada que escanear.', pveTerrorOculto: 'Desde ahí el Red Terror no es un blanco válido: búscale el ángulo.',
       pveLejos: 'Está demasiado lejos: la distancia más 1D6 tiene que dar 9 o menos. Acércate a 8″.' },
     buscar: 'Buscar', buscarTitulo: 'Registra este túnel: roba una carta de Búsqueda. Puede ser una guarida, y despierta al Red Terror',
@@ -3985,11 +4062,14 @@ export const T = {
       salta: { titulo: 'Sin biodatos', texto: n => `Los ANJ sacan el ${n}: el Red Terror. Una vez en la batalla puedes ignorar una carta y hacer que roben otra. ¿La ignoras?`, si: 'Ignorarla', no: 'Guardar para después' } },
     herida: { titulo: 'Bestia herida', quedan: n => `Para siempre. Le quedan ${n}`, nada: 'Ya no le queda ninguna' },
     quitar: { titulo: 'Más torpe', texto: 'El Red Terror pierde fuerzas. Elige qué carta, de las que ya salieron, se quita del mazo para siempre.', van: n => pl(n, 'ya salió', 'ya salieron'), terror: 'Se activa el Red Terror', dos: 'Se activan dos termagantes', llega: 'Llega un termagante', termagante: 'Se activa un termagante' },
-    hud: { aguanta: 'Aguanta', pie: 'En pie', bombas: 'Bombas', baliza: 'Cae en', restan: 'Su vida', quitadas: 'Cartas fuera', guaridas: 'Guaridas', control: 'Tuyas', zonas: 'Zonas', fichas: 'Fichas', titulo: 'Ver la misión', escaneo: 'Escaneo', no: 'Falta', mesa: 'Sácalo', fuera: 'Hecho', salvo: 'A salvo' }, salida: 'SALIDA',
+    hud: { radar: 'Radar', sellados: 'Sellados', juntos: 'Juntos', ventaja: 'Ventaja', aguanta: 'Aguanta', pie: 'En pie', bombas: 'Bombas', baliza: 'Cae en', restan: 'Su vida', quitadas: 'Cartas fuera', guaridas: 'Guaridas', control: 'Tuyas', zonas: 'Zonas', fichas: 'Fichas', titulo: 'Ver la misión', escaneo: 'Escaneo', no: 'Falta', mesa: 'Sácalo', fuera: 'Hecho', salvo: 'A salvo' }, salida: 'SALIDA',
     // los letreros sobre el mapa
-    letrero: { baliza: n => n > 0 ? `BALIZA · ${n}` : 'BALIZA', bombas: 'BOMBAS', buscar: 'BUSCAR', vacio: 'VACÍO', guarida: n => `GUARIDA ${n}`, guaridaTuya: n => `GUARIDA ${n} ✓`, revisar: 'POR REVISAR', foso: 'FOSO', madriguera: 'MADRIGUERA', salida: 'SALIDA' },
+    letrero: { volar: 'VOLAR', sellado: 'SELLADO', cuarto: (z, n, ok) => `CUARTO ${'ABCD'[z - 1]}${n ? ` · ${n}` : ''}${ok ? ' ✓' : ''}`, baliza: n => n > 0 ? `BALIZA · ${n}` : 'BALIZA', bombas: 'BOMBAS', buscar: 'BUSCAR', vacio: 'VACÍO', guarida: n => `GUARIDA ${n}`, guaridaTuya: n => `GUARIDA ${n} ✓`, revisar: 'POR REVISAR', foso: 'FOSO', madriguera: 'MADRIGUERA', salida: 'SALIDA' },
     hoja: {
       mapa: 'En el mapa', senas: {
+        1: [['tuyo', 'SALIDA', 'La franja por donde escapan los tuyos.']],
+        2: [['hacer', 'VOLAR', 'Una boca de túnel abierta. Contrólala y toca Volar.'], ['nada', 'SELLADO', 'Ya no sale nada por ahí.']],
+        6: [['hacer', 'CUARTO B · 3', 'El que tiene más de los tuyos, y cuántos hay dentro.'], ['tuyo', 'CUARTO B · 5 ✓', 'Con ✓ es seguro: 4 LPA de ventaja y sin el Red Terror.'], ['meta', 'MADRIGUERA', 'Por aquí volverá a salir el Red Terror.']],
         3: [['tuyo', 'SALIDA', 'La franja por donde escapan los tuyos.'], ['meta', 'MADRIGUERA', 'Por aquí volverá a salir el Red Terror.']],
         4: [['hacer', 'BUSCAR', 'Una boca de túnel sin registrar.'], ['meta', 'GUARIDA', 'Descubierta, pero sin controlar. Lleva a alguien encima.'], ['tuyo', 'GUARIDA ✓', 'La controlas: cuenta para ganar.'], ['nada', 'VACÍO', 'Ya no sirve: no vuelvas.'], ['meta', 'MADRIGUERA', 'Por aquí volverá a salir el Red Terror. No es una guarida.']],
         5: [['hacer', 'POR REVISAR', 'Aquí puede estar escondido. Acerca a alguien a 2″.'], ['meta', 'MADRIGUERA', 'Por aquí volverá a salir el Red Terror: rodéala.']],
@@ -3998,6 +4078,9 @@ export const T = {
         9: [['meta', 'MADRIGUERA', 'Por aquí volverá a salir el Red Terror.']] },
       cerrar: 'Cerrar', mision: 'La misión', dificultad: n => `Dificultad: <b>${n}</b>.`, objetivo: { 3: (f, t) => `Escanea al Red Terror y saca a <b>${f} de tus ${t}</b> agentes por la franja verde. Al menos uno de los que salgan tiene que llevar un escaneo. No hay límite de puntos de inflexión.`,
         4: () => 'Descubre las <b>3 guaridas</b> con Buscar y controla al menos <b>2</b> al acabar un punto de inflexión, desde el <b>cuarto</b>. Pierdes si caen todos los tuyos.',
+        1: (f, t) => `Saca a <b>${f} de tus ${t}</b> agentes por la franja verde del otro lado. Pierdes si salen menos.`,
+        2: () => 'Vuela las <b>3 bocas de túnel</b>. Pierdes si caen todos los tuyos.',
+        6: () => 'Al acabar un punto de inflexión, desde el <b>cuarto</b>, todos los que sigan en pie tienen que estar en el <b>mismo cuarto</b>, y que sea seguro. Pierdes si caen todos los tuyos.',
         9: () => 'Que al menos uno de los tuyos siga en pie al acabar el <b>cuarto punto de inflexión</b>. Pierdes si caen todos antes.',
         8: () => 'Haz que las bombas le causen <b>35 de daño</b> al Red Terror entre todos los golpes. Pierdes si caen todos los tuyos.',
         7: () => 'Acaba con el <b>Red Terror</b>: deja sus heridas máximas en <b>0</b>. Pierdes si caen todos los tuyos.',
@@ -4005,17 +4088,22 @@ export const T = {
       propias: { 3: [['Se retira', 'Cuando hace caer a uno de los tuyos, se pone al acecho (salvo en Pesadilla).']],
         4: [['Buscar', '1 PA, junto a un túnel que controles y sin enemigos en tu zona de control. Cada túnel, una vez.'], ['Hacen ruido', 'Cada búsqueda añade una carta del Red Terror al mazo cuando se vuelve a barajar.']],
         5: [['Zonas', 'La primera vez que uno de los tuyos queda a 2″ de una zona sale lo que esconde. Si es la última, es él.'], ['Vigías', 'Los termagantes no dejan su zona hasta que la revisas.'], ['Fichas', 'Gana una al hundirse y otra si lo derribas mientras está al acecho.'], ['Acorralado', 'Al salir tira 2D6: si está a esa distancia o menos de uno de los tuyos, tiene 1 PA menos.']],
+        1: [['Silencio', 'No hay enemigos hasta que los ANJ roban la carta 1. Entonces salen 10 termagantes a la vez, por todos los bordes.'], ['Buena puntería', 'Con las cartas 1 a 7, el termagante que se activa dispara con un arma Equilibrada.'], ['Refuerzos', 'Después de la oleada llegan 1D3+1 termagantes en cada fase de estrategia.']],
+        2: [['Volar', '1 PA, desde el segundo punto de inflexión, junto a un túnel que controles y sin enemigos en tu zona de control.'], ['Algo sale', 'Al sellar un túnel sale de él un Enjambre de Devoradores, o un termagante, con 1D3+2 de daño.'], ['La bestia', 'Sus cartas entran en el mazo en el segundo punto de inflexión.'], ['A su ritmo', 'Cuando hace caer a uno de los tuyos, o si lo derribas, busca hundirse. Si se hunde, no vuelve en esta batalla.']],
+        6: [['Separados', 'A cada agente le toca al azar uno de los cuatro cuartos, y se coloca ahí.'], ['Zona segura', 'La LPA de los tuyos dentro supera por 4 o más a la de los ANJ, sin contar a quien tenga un enemigo encima, y el Red Terror no está dentro.'], ['Que no los oiga', 'Cada Disparar o Combatir, de quien sea, añade una carta del Red Terror al mazo cuando se vuelve a barajar.'], ['Refuerzos', 'Desde el segundo punto de inflexión llegan 1D3+1 termagantes en cada fase de estrategia.']],
         9: [['Bien preparados', 'Puedes llevar hasta 6 opciones de equipo en vez de 4.'], ['Por todas partes', 'En cada fase de estrategia llegan 1D3+2 termagantes, cada uno por un lado al azar. La primera vez, el Red Terror sale por una esquina.'], ['Desafío heroico', 'Quien derribe al Red Terror tira 1D6, recupera esas heridas y elige un premio: ver la próxima carta (1+), moverse 3″ gratis (3+) o 1 LPA más (5+, una vez por agente).'], ['Seguir', 'Al cumplir la misión puedes terminar o seguir luchando.']],
         8: [['Baliza', '1 PA, sin enemigos en tu zona de control. A 3″ o menos, donde la veas. Solo una a la vez.'], ['El golpe', 'Cae tras 1D6 activaciones o reacciones, de quien sea. Alcanza 1D6″ y hace 2D6 de daño a cada uno, también a los tuyos.'], ['A salvo', 'No le pasa nada a quien esté entero debajo de un piso alto, ni a quien esté bajo tierra.'], ['Bestia herida', 'Si un golpe le hace 8 o más, quitas del mazo una carta que ya salió (nunca el 1 ni el 13).'], ['Refuerzos', 'En cada fase de estrategia llegan 1D3 termagantes a cada zona, hasta el máximo de la mesa.']],
         7: [['El foso', 'No aparece hasta que uno de los tuyos queda a 2″ de la fortaleza central. Mientras, sus cartas no hacen nada.'], ['Bestia herida', 'Con cada ficha de Regeneración pierde 1D6+4 heridas para siempre. Gana una al hundirse y otra si lo derribas al acecho.'], ['Más torpe', 'Por cada ficha quitas del mazo una carta que ya salió (nunca el 1 ni el 13).'], ['Refuerzos', 'En cada fase de estrategia llegan 1D3+1 termagantes, más en las dificultades altas.'], ['Carta 13', 'El Red Terror tiene 1 PA más y puede Combatir dos veces.']] },
       terror: 'El Red Terror', mazo: 'Quedan en el mazo',
-      estado: { foso: 'En el foso de la fortaleza central, esperando.', falta: 'Escondido en una de las zonas sin revisar.', caza: (h, m) => `Está de caza: ${h} de ${m} heridas.`, acecha: 'Está al acecho: busca dónde hundirse.', abajo: 'Está bajo tierra. Puede salir en cualquier momento.', regenera: n => n ? `Está bajo tierra, regenerándose (${pl(n, 'ficha', 'fichas')}).` : 'Está bajo tierra y ya se curó: la próxima vez sale.' },
+      estado: { seFue: 'Se hundió. No volverá en esta batalla.', foso: 'En el foso de la fortaleza central, esperando.', falta: 'Escondido en una de las zonas sin revisar.', caza: (h, m) => `Está de caza: ${h} de ${m} heridas.`, acecha: 'Está al acecho: busca dónde hundirse.', abajo: 'Está bajo tierra. Puede salir en cualquier momento.', regenera: n => n ? `Está bajo tierra, regenerándose (${pl(n, 'ficha', 'fichas')}).` : 'Está bajo tierra y ya se curó: la próxima vez sale.' },
       noMuere: ['No muere', 'Si llega a 0 heridas, las recupera todas y se retira.'], muere: ['Esta vez, muere', 'Si llega a 0 heridas se cura y huye, pero cada vez aguanta menos.'],
       reglas: [['Excava', 'No sigue rutas: desaparece y sale en otro sitio. Aparta a quien estorbe.'], ['Llega arriba', 'Su zona de control sube 6″: los pisos altos no te salvan.'],
         ['Engulle', 'Con cada crítico en combate tira 1D6: si supera las heridas que te quedan, caes.'], ['Va al más cercano', 'Úsalo: deja a uno de cebo y mueve a los demás.'], ['Escombros', 'El terreno de menos de 3″ de alto no le da cobertura.']],
-      cartas: { dos: 'Se activan dos termagantes', termagante: 'Se activa un termagante', llega: 'Llega un termagante', terror: 'Se activa el Red Terror' },
+      cartas: { tunel: 'Sale un termagante de un túnel', dos: 'Se activan dos termagantes', termagante: 'Se activa un termagante', llega: 'Llega un termagante', terror: 'Se activa el Red Terror' },
     },
     log: {
+      oleada: '<b>Carta 1: salen todos de golpe.</b>', llegaTunel: n => `Llega ${n} por una boca de túnel.`, vuela: (n, v) => `<b>${n} sella un túnel</b> (${v} de 3).`, saleTunel: (n, d, cae) => `${n} sale del túnel con ${d} de daño${cae ? ' y <b>cae</b>' : ''}.`,
+      seFue: 'El <b>Red Terror</b> se hunde bajo tierra. Esta noche no vuelve.', ruido: 'El ruido llega abajo: una carta del Red Terror va al descarte y volverá al barajar.',
       desafio: (n, v, c, q) => `<b>Desafío heroico.</b> ${n} saca un ${v}${c ? `, recupera ${pl(c, 'herida', 'heridas')}` : ''} y elige «${q}».`,
       baliza: (n, v) => `${n} pone una baliza. El golpe cae tras ${v === 1 ? '1 activación' : `${v} activaciones`}.`, bombas: (r, n) => `<b>Bombardeo.</b> Alcanza ${r}″: ${n ? `le da a ${n === 1 ? '1 agente' : `${n} agentes`}` : 'no le da a nadie'}.`, bomba: (n, d, cae) => `Bombas: ${n} sufre ${d} de daño${cae ? ' y <b>cae</b>' : ''}.`, bombaTerror: (d, t) => `Bombas: el Red Terror sufre <b>${d}</b> de daño. Lleva <b>${t} de 35</b>.`,
       furia: 'Carta 13: el Red Terror tiene 1 PA más y puede Combatir dos veces.', noLlega: '<b>El Red Terror no llega a esconderse.</b> Se desploma y ya no se levanta.', pierde: (n, q) => `Bestia herida: pierde ${n} heridas para siempre. ${q ? `Le quedan <b>${q}</b>.` : '<b>Ya no le queda ninguna.</b>'}`,
@@ -4030,6 +4118,9 @@ export const T = {
       escaneo: (n, v, m, ok) => `${n} escanea al Red Terror: saca un ${v} (necesitaba ${m} o menos). ${ok ? '<b>Lleva el escaneo.</b>' : 'No sirve.'}`, escapa: (n, d) => `<b>${n} escapa</b>${d ? ' con el escaneo' : ''}.`,
     },
     tras: {
+      1: { gana: 'El comando está dentro del perímetro. Lo que hay fuera ya sabe que llegaron.', pierde: 'La puerta se cerró antes de tiempo. Mañana habrá otra patrulla.' },
+      2: { gana: 'Tres túneles menos. Lo malo es que lo de abajo sabe cavar.', pierde: 'Las bocas siguen abiertas. Quedan explosivos para otro intento.' },
+      6: { gana: 'El comando vuelve a ser uno solo. La bestia se cansa y deja rastro.', pierde: 'Cuatro grupos, cuatro silencios. Pueden volver a intentarlo.' },
       9: { gana: 'Has terminado la campaña. La última nave está a salvo, con todos dentro. Y el gato.', pierde: 'La nave despegó medio vacía. Pueden volver a las fortalezas y darle más tiempo.' },
       3: { gana: 'Ahora el espaciopuerto sabe a qué se enfrenta. La bestia también.', pierde: 'La torre sigue encendida, y él sigue abajo. Pueden volver a intentarlo.' },
       4: { gana: 'El nido arde. En algún lugar bajo la pista, algo muy grande busca dónde dormir.', pierde: 'La radio del fondo sigue encendida, y ya ha aprendido palabras nuevas.' },
@@ -4038,7 +4129,7 @@ export const T = {
       7: { gana: 'El Red Terror no se levanta. Eso dice el doctor, que solo contó cuatro corazones.', pierde: 'El Red Terror sigue en su foso, cerrando heridas. Vuelvan antes de que termine.' },
     },
     engulle: (n, r, v, ok) => ok ? `Engullir: ${n} saca un ${v} y se traga a ${r}.` : `Engullir: ${n} saca un ${v}; ${r} se libra.`,
-    final: { gana: 'Misión cumplida', pierde: 'Misión fallida', salvos: (n, t, f) => `${n} de ${t} a salvo (hacían falta ${f})`, datos: 'El escaneo salió de la mesa', sinDatos: 'El escaneo no salió de la mesa', guaridas: n => `${n} de 3 guaridas descubiertas`, control: n => `${pl(n, 'guarida controlada', 'guaridas controladas')} (hacían falta 2)`, fichas: n => `${n} de 3 fichas de Regeneración`, bombas: (n, t) => `${n} de ${t} de daño con las bombas`, puntos: (n, t) => `${pl(n, 'punto de inflexión aguantado', 'puntos de inflexión aguantados')} (hacían falta ${t})`, muerto: 'El Red Terror ha muerto', vivo: n => `Al Red Terror le quedaban ${n} heridas`, enPie: (n, t) => `${n} de ${t} siguen en pie`,
+    final: { gana: 'Misión cumplida', pierde: 'Misión fallida', salvos: (n, t, f) => `${n} de ${t} a salvo (hacían falta ${f})`, datos: 'El escaneo salió de la mesa', sinDatos: 'El escaneo no salió de la mesa', guaridas: n => `${n} de 3 guaridas descubiertas`, control: n => `${pl(n, 'guarida controlada', 'guaridas controladas')} (hacían falta 2)`, fichas: n => `${n} de 3 fichas de Regeneración`, bombas: (n, t) => `${n} de ${t} de daño con las bombas`, sellados: n => `${n} de 3 túneles sellados`, juntos: 'Todos juntos, en una zona segura', separados: 'No lograron reagruparse', puntos: (n, t) => `${pl(n, 'punto de inflexión aguantado', 'puntos de inflexión aguantados')} (hacían falta ${t})`, muerto: 'El Red Terror ha muerto', vivo: n => `Al Red Terror le quedaban ${n} heridas`, enPie: (n, t) => `${n} de ${t} siguen en pie`,
       dificultad: n => `Dificultad: ${n}`, siguiente: n => `Siguiente: ${n}`, repetir: 'Jugar otra vez', campana: 'Ver la campaña', menu: 'Menú' },
   },
   tutorial: {
