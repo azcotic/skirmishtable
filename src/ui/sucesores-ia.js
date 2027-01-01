@@ -28,8 +28,8 @@ const A = S.ARDID_RE;
 const unica = (op, id) => unicasDe(op).includes(id) && puedeUnica(op, id, OPS, trayRE()).ok;
 const pa = op => op.ap ?? op.apl;
 const respiro = () => esperar(control.pausa / 2);
-// La Carga C8 HX, una vez gastada, no la tiene en cuenta
-armaVetada.push((op, k) => S.esRE(op) && agotada(op, k));
+// Un arma Limitada o una granada ya gastadas no las tiene en cuenta (con ningún comando: intentaba usarlas y perdía la acción)
+armaVetada.push((op, k) => agotada(op, k));
 const tirador = o => o.weapons.some(k => WPN[k] && WPN[k].type === 'R');
 
 /* ---------- a quién activar ---------- */
