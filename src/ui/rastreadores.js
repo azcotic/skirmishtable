@@ -232,8 +232,9 @@ registrarDisparador({
   condicion: ctx => !ctx.combate && ctx.a.team !== ctx.b.team && raNoDron(ctx.b) && !distanciaRegla(arma(ctx).rules, 'Blast') && !distanciaRegla(arma(ctx).rules, 'Torrent') && escudos(ctx.b).length > 0,
   ia: ctx => { const w = arma(ctx), d = X.escoltas(ctx.b)[0]; return !!d && ctx.b.wounds <= 3 * Math.max(w.dmgN || 0, w.dmgC || 0); },
   efecto: async ctx => {
-    const s = ctx.b.team, libre = escudos(ctx.b).some(d => gratisCon(s, d)), orden = ['defensa', 'combate', 'reconocimiento', 'antigravedad', 'acelerador', 'telemetrico'];
-    const c = escudos(ctx.b).sort((x, y) => orden.indexOf(claveRA(x)) - orden.indexOf(claveRA(y)) || y.wounds - x.wounds);
+    // si alguno es gratis, todavía no se pagó nada y los demás cuestan su PM; si no, el PM ya está pagado y valen todos
+    const s = ctx.b.team, todos = X.escoltas(ctx.b), libre = todos.some(d => gratisCon(s, d)), orden = ['defensa', 'combate', 'reconocimiento', 'antigravedad', 'acelerador', 'telemetrico'];
+    const c = (libre ? escudos(ctx.b) : todos).sort((x, y) => orden.indexOf(claveRA(x)) - orden.indexOf(claveRA(y)) || y.wounds - x.wounds);
     let d = c[0];
     if (c.length > 1 && !esDeLaIA(s)) {
       const id = await elegirOpcion({ titulo: A.salvamento, quien: ctx.b.name, texto: T.xv26.salvamentoElige, porDefecto: d.id, opciones: c.map(o => ({ ...etiqueta(o), detalle: `${vida(o)} · ${gratisCon(s, o) ? N().sinPM : T.colocar.pm(COSTE_RA)}` })) });
