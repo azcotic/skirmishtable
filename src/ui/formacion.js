@@ -15,7 +15,7 @@ import { iconoArma, nombreArma } from './armas.js';
 import { reglasDeComando } from './reglascomando.js';
 import { T, pulg, traducirRegla } from '../i18n/es.js';
 import { pesoAgente, puedeAnadir, recomendadosDe } from '../data/teams/index.js';
-import { equipoDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
+import { equipoDeFaccion, equipoDelAgente, esDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
 import { COSTE_ARDID } from '../game/fases.js';
 import { borrarEquipo, leerEquipos, renombrarEquipo, validarEquipo } from '../game/equiposGuardados.js';
 import * as F from '../game/formacion.js';
@@ -204,6 +204,8 @@ function panelAgente(b, ui) {
     return x ? `<button class="fm2-fila-det" data-a="hoja:arma:${w}">${dibujoArma(x, c)}<span><b>${nombreArma(x)}</b><small>${x.type === 'M' ? M.combate : M.distancia}</small></span><u class="fm2-mini-st"><s><i>${M.arma.ataques}</i>${x.atk}</s><s><i>${M.arma.impactar}</i>${x.hit}+</s><s><i>${M.arma.dano}</i>${x.dmgN}/${x.dmgC}</s></u><em>›</em></button>` : '';
   }).join('');
   const habs = habilidadesDe(c, k).map(h => `<button class="fm2-fila-det" data-a="hoja:hab:${h.id}">${dibujoHab(h, c)}<span><b>${esc(h.nombre)}</b><small>${h.tipo === 'accion' ? M.accion : M.pasiva}${h.pendiente ? ' · ' + M.aunNo : ''}</small></span><em>›</em></button>`).join('');
+  const deEquipo = equipoDelAgente(b.equipo.filter(id => esDeFaccion(c, id)), a, k, F.armasDe(b, i).map(w => (c.armas[w] || {}).name || '')).map(id =>
+    `<button class="fm2-fila-det" data-a="hoja:eq:${id}">${sprite(T.equipo.nombre[id], c.id)}<span><b>${esc(T.equipo.nombre[id])}</b><small>${M.equipoNota}</small></span><em>›</em></button>`).join('');
   const FA = T.faccion;
   const elecc = eleccionesDelAgente(b, i).map(({ g, gi }) => {
     const elegido = F.elegidoGrupo(b, g), ya = F.agotadas(b, g.miembros[0]);
@@ -218,6 +220,7 @@ function panelAgente(b, ui) {
     <div class="fm2-panel-cont" data-scr="${i}:${k}">
       <h4 class="fm2-sec">${M.armas}</h4>${armas}
       ${habs ? `<h4 class="fm2-sec">${M.habilidades}</h4>${habs}` : ''}
+      ${deEquipo ? `<h4 class="fm2-sec">${M.deEquipo}</h4>${deEquipo}` : ''}
       ${elecc ? `<h4 class="fm2-sec">${M.elecciones}</h4>${elecc}` : ''}
       <div class="fm2-acc"><button class="fm2-btn" data-a="vista:reglas">${M.reglasComando}</button></div>
     </div></section>`;
@@ -238,6 +241,8 @@ function hoja(b, ui) {
     const h = habilidadesDe(c, b.agentes[ui.sel]).find(x => x.id === id);
     if (!h) return '';
     cuerpo = `<h3>${dibujoHab(h, c)}${esc(h.nombre)}</h3><p class="fm2-nota">${h.tipo === 'accion' ? M.accion : M.pasiva}${h.pendiente ? ' · ' + M.aunNo : ''}</p><p class="fm2-texto">${esc(h.desc)}</p>`;
+  } else if (tipo === 'eq') {
+    cuerpo = `<h3>${sprite(T.equipo.nombre[id], c.id)}${esc(T.equipo.nombre[id])}</h3><p class="fm2-nota">${M.equipoNota}</p><p class="fm2-texto">${esc(T.equipo.desc[id] || '')}</p>`;
   } else if (tipo === 'ren') {
     cuerpo = `<h3>${M.renombrar}</h3><label class="fm2-nota" for="fmnombre">${M.nombreEt}</label><input class="fm-input" id="fmnombre" maxlength="40" value="${esc(ui.nombreTmp)}">
       <div class="fm2-acc"><button class="fm2-btn oro" data-a="ren-ok">${M.guardarNombre}</button><button class="fm2-btn" data-a="cerrar-hoja">${M.cancelar}</button></div>`;

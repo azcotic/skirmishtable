@@ -208,6 +208,7 @@ export const T = {
     cerrar: 'Cerrar',
   },
   acciones: {
+    ardidPM: n => `Ardid · ${n} PM`,
     titulo: 'Acciones',
     deseleccionarTitulo: 'Quitar la selección',
     costo: n => `cuesta ${n} ${G.pa.abrev}`, pa: G.pa.abrev,
@@ -756,7 +757,7 @@ export const T = {
   },
 
   // reglas de un comando durante la partida (src/ui/reglascomando.js)
-  reglasComando: { titulo: 'Reglas del comando', ver: 'Reglas de facción', mias: 'Las mías', rival: 'Las del rival', faccion: 'Reglas de facción', elegido: 'Elegido antes de jugar', estrategia: 'Ardides de estrategia', tiroteo: 'Ardides de tiroteo' },
+  reglasComando: { titulo: 'Reglas del comando', ver: 'Reglas de facción', mias: 'Las mías', rival: 'Las del rival', faccion: 'Reglas de facción', elegido: 'Elegido antes de jugar', equipo: 'Equipo que lleva', estrategia: 'Ardides de estrategia', tiroteo: 'Ardides de tiroteo' },
 
   // mirar el mapa desde los ardides, y la regla (src/ui/mirar.js)
   mirar: { titulo: 'Mirando el mapa', pista: 'Toca un agente para ver sus datos.', registro: 'Registro', regla: 'Medir', volver: 'Ardides', listo: 'Listo',
@@ -830,7 +831,7 @@ export const T = {
     anadir: 'Añadir agente', anadirTitulo: 'Añadir agentes', anadirEste: 'Añadir al equipo', volverLista: 'Ver todos', verFicha: n => `Ver la ficha de ${n}`, tuEquipo: 'Tu equipo', sinNadie: 'Aún no llevas a nadie.', sinAgentes: 'Toca el pedestal + para añadir agentes.', sinElegir: 'Toca a un agente para ver su ficha, o añade uno.',
     perfil: { mov: 'MOV', salv: 'SALV', heridas: 'HERIDAS', lpa: 'LPA' },
     lider: 'Líder', armas: 'Armas', habilidades: 'Habilidades', elecciones: 'Elecciones', distancia: 'A distancia', combate: 'Cuerpo a cuerpo',
-    reglasComando: 'Reglas del comando', quitarCorto: 'Quitar', quitarA: n => `Quitar a ${n}`, quitado: n => `${n} ya no está en el equipo.`, deshacer: 'Deshacer', ocupa: n => n < 1 ? 'Ocupa media selección' : `Ocupa ${n} selecciones`, cerrar: 'Cerrar', elegir: 'Elige una',
+    deEquipo: 'Equipo', equipoNota: 'Del equipo de facción', reglasComando: 'Reglas del comando', quitarCorto: 'Quitar', quitarA: n => `Quitar a ${n}`, quitado: n => `${n} ya no está en el equipo.`, deshacer: 'Deshacer', ocupa: n => n < 1 ? 'Ocupa media selección' : `Ocupa ${n} selecciones`, cerrar: 'Cerrar', elegir: 'Elige una',
     equipoLinea: (n, max) => `Equipo ${n}/${max}`, sinEquipo: 'Sin equipo', elegirEquipo: 'Elegir equipo', confirmar: 'Confirmar equipo',
     motivoElecciones: 'Faltan elecciones (◆)', motivoTacticas: 'Falta elegir en Reglas del comando', motivoAgentes: 'Revisa los agentes',
     arma: { ataques: 'A', impactar: 'IMP', dano: 'DAÑO', reglas: 'Reglas', sinReglas: 'Sin reglas especiales' },
@@ -2044,7 +2045,7 @@ export const T = {
     logRetro: (n, d) => `Retropropulsores vectorizados: <b>${n}</b> se aparta ${pulg(+d.toFixed(1))}.`, logRetroSigue: (n, d) => `<b>${n}</b> sigue ${pulg(+d.toFixed(1))} con lo que le quedaba de la carga.`,
     logFantasmal: n => `Camuflaje fantasmal: <b>${n}</b> pasa a ocultarse.`,
     propulsoresCorto: 'Propulsar', propulsoresTitulo: 'Propulsores al máximo (1 PM): en su próximo movimiento, la subida o bajada más larga no cuesta pulgadas',
-    propulsoresPista: `Propulsores al máximo: elige el movimiento y toca el destino. La subida o bajada más larga sale gratis; el ${PM} se gasta solo si te sirve.`, propulsoresNo: 'Vuelve a contar toda la altura.',
+    propulsoresPista: `Propulsores al máximo: muévete y la subida o bajada más larga no gastará pulgadas.`, propulsoresNo: 'Sin propulsores: la altura vuelve a contar entera.',
     logPropulsores: n => `<b>Propulsores al máximo</b> ${n} no cuenta una subida o bajada.`,
     cuando: {
       'Retropropulsores vectorizados': 'Sale solo cuando un enemigo termina de cargar contra una de tus exoarmaduras.',
@@ -2118,7 +2119,7 @@ export const T = {
     logMiedo: n => `Sembrar el miedo: <b>${n}</b> pierde 1 LPA hasta el final de su siguiente activación.`, logMiedoNada: n => `Sembrar el miedo: ${n} ignora los cambios de LPA.`,
     logMartires: n => `Mártires eternos: <b>${n}</b> estalla en llamas.`,
     formasCorto: 'Espectral', formasTitulo: 'Formas espectrales (1 PM): su próximo movimiento atraviesa el terreno, con 2″ menos',
-    formasPista: `Formas espectrales: elige Mover, Correr o Cargar y toca el destino; va en línea recta a través del terreno, con 2″ menos. El ${PM} se gasta al confirmar.`,
+    formasPista: `Formas espectrales: muévete en línea recta a través del terreno, con 2″ menos.`,
     formasNo: 'Vuelve a moverse rodeando el terreno.',
     logFormas: n => `<b>Formas espectrales</b> ${n} atraviesa el terreno.`,
     sanaNadie: 'Ninguno de tus agentes en la mesa tiene heridas que recuperar.', sanaElige: '¿Quién recupera heridas? Tantas como su nivel de Piromortis.', sanaCuanto: n => `recupera ${n}`,
@@ -2332,7 +2333,7 @@ export const T = {
     // No hay donde esconderse
     atraviesaCorto: 'Etérea',
     atraviesaTitulo: 'No hay donde esconderse (1 PM): en esta activación, sus movimientos atraviesan el terreno',
-    atraviesaPista: coste => `No hay donde esconderse: elige Mover, Correr o Cargar y toca el destino; va en línea recta a través del terreno.${coste ? ` El ${PM} se gasta al confirmar.` : ''}`,
+    atraviesaPista: coste => `No hay donde esconderse: muévete en línea recta a través del terreno${coste ? '' : ', gratis'}.`,
     atraviesaNo: 'Vuelve a moverse rodeando el terreno.',
     logAtraviesa: n => `<b>No hay donde esconderse</b> ${n} atraviesa el terreno hasta el final de su activación.`,
     // equipo
@@ -2763,7 +2764,7 @@ export const T = {
   // Las opciones se resumen con nuestras palabras, por su id.
   faccion: {
     titulo: { armaShasvre: 'Elige su arma (2 fundidores por comando)', armaXV: 'Elige su arma (2 fundidores por comando)', armaLiberador: 'Elige su arma (2 fundidores por comando)', veterano: 'Veterano del Capítulo: elige una táctica adicional', dones: 'Elige un Don de Tzeentch', armasTirador: 'Elige su arma', armasVisionario: 'Elige su equipo', armasPesado: 'Elige su arma pesada', armasCombatiente: 'Elige sus armas', armasCampeon: 'Elige su arma', armasTzaangor: 'Elige sus armas',
-      armasSargentoAsalto: 'Elige sus armas', armasSargento: 'Elige sus armas', armasTiradorIntercesor: 'Elige su rifle bólter', armasCombatienteIntercesor: 'Elige su arma', armasTrepatumbas: 'Elige su arma', armasCombatienteCC: 'Elige su arma', armasKazike: 'Elige sus armas', armasNoblez: 'Elige sus armas', armasMachaka: 'Elige sus armas', perzonaliza: 'Perzonalizá: la regla de las rebanadoraz de todos los Jefez Noblez', entrarComunion: 'Entrar en comunión: su ardid gratis' },
+      armasSargentoAsalto: 'Elige sus armas', armasSargento: 'Elige sus armas', armasTiradorIntercesor: 'Elige su rifle bólter', armasCombatienteIntercesor: 'Elige su arma', armasTrepatumbas: 'Elige su arma', armasCombatienteCC: 'Elige su arma', armasKazike: 'Elige sus armas', armasNoblez: 'Elige sus armas', armasMachaka: 'Elige sus armas', perzonaliza: 'Perzonaliza: la regla de las rebanadoraz de todos los Jefez Noblez', entrarComunion: 'Entrar en comunión: su ardid gratis' },
     tituloGenerico: 'Regla de facción: elige',
     sub: (n, i, total, unica, cuantos = 1) => `Para ${cuantos > 1 ? `los ${cuantos} ${n}` : n}${total > 1 ? ` (${i} de ${total})` : ''}.${unica && total > 1 ? ' Cada opción solo puede elegirla un agente.' : ''}`,
     pendiente: '(aún no tiene efecto en la app)',
@@ -2786,9 +2787,9 @@ export const T = {
       escudoTz: 'Escudo: Salvación 4+ y cada bloqueo en combate anula dos éxitos.',
       pistolaEspada: 'Una pistola para disparar y una espada sierra.',
       maestro: '+3″ a los requisitos de distancia de sus acciones psíquicas que tengan uno (en Flujo temporal, al de elegir al agente amigo).',
-      pzLetal: 'Perzonalizá: su rebanadora ezpezial tiene Letal 5+ (los 5 también son críticos).',
-      pzBrutal: 'Perzonalizá: su rebanadora ezpezial tiene Brutal (solo se bloquea con críticos).',
-      pzDesgarra: 'Perzonalizá: su rebanadora ezpezial tiene Desgarradora (con algún crítico, un éxito normal pasa a crítico).',
+      pzLetal: 'Perzonaliza: su rebanadora ezpezial tiene Letal 5+ (los 5 también son críticos).',
+      pzBrutal: 'Perzonaliza: su rebanadora ezpezial tiene Brutal (solo se bloquea con críticos).',
+      pzDesgarra: 'Perzonaliza: su rebanadora ezpezial tiene Desgarradora (con algún crítico, un éxito normal pasa a crítico).',
       agresivos: 'Solo para este agente: sus armas de combate tienen Desgarradora.',
       avDepredadores: 'Cuesta 0 PM mientras el Himenóptero esté en la mesa y sin enemigos en su zona de control: Equilibrada para quien se movió en su activación.',
       avAgilidad: 'Cuesta 0 PM mientras el Himenóptero esté en la mesa y sin enemigos en su zona de control: con 5+ ignoras un golpe de quien dispara tras moverse.',
@@ -2975,7 +2976,7 @@ export const T = {
     astartesPlasmaDesc: `Astartes a la caza: en su activación puede Disparar dos veces o Combatir dos veces. Si dispara dos veces y las dos con un rifle o pistola de plasma, la segunda cuesta 1 ${G.pa.abrev} más; no puede elegir dos armas psíquicas. Puede reaccionar con cualquier orden; si reacciona completamente dentro de su Tormenta, puede cambiar de orden antes de actuar, o hacer solo eso.`,
     ver: 'Ver ficha',
     armas: 'Armas', habilidades: 'Habilidades', enMano: 'En mano', tocaRegla: 'Toca una regla para ver qué hace',
-    lesionado: 'Lesionado', caido: 'Incapacitado', opcion: 'Opción elegida',
+    lesionado: 'Lesionado', caido: 'Incapacitado', opcion: 'Opción elegida', equipo: 'Equipo', equipoNota: 'Lo que le da el equipo de facción',
     noImplementada: '(aún sin efecto en la app)',
     // reglas propias de cada ficha, por "<id del comando>:<clave del agente>": [nombre, texto con nuestras palabras, ¿falta implementarla?]
     reglasAgente: {
@@ -3077,7 +3078,7 @@ export const T = {
         ['Amenaza verde', 'Una vez por batalla, al combatir: tras resolver tu primer dado, resuelves otro antes que el rival (sin gastar la ficha de Cabreado en ninguno). O al disparar con un akribillador: un dado más por cada éxito de la primera tirada, pero ya no puedes repetir ninguno.'],
       ],
       'pena.noblez:jefeNoble': [
-        ['Perzonalizá', 'Al formar el comando eliges Letal 5+, Brutal o Desgarradora: la tienen las rebanadoraz ezpezialez de todos tus Jefez Noblez durante la batalla.'],
+        ['Perzonaliza', 'Al formar el comando eliges Letal 5+, Brutal o Desgarradora: la tienen las rebanadoraz ezpezialez de todos tus Jefez Noblez durante la batalla.'],
       ],
       'pena.noblez:dakka': [
         ['Salva*', 'Dispara contra dos blancos válidos distintos, con una tirada completa para cada uno.'],

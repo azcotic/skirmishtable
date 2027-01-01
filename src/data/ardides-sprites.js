@@ -699,7 +699,7 @@ export const SPRITES = {
   "Kanijo furriel": 11,
   "¡Bazta d'azer el kateto!": 12,
   "Amenaza verde": 13,
-  "Perzonalizá": 14,
+  "Perzonaliza": 14,
   "Akorazado": 15,
   "kortar": 16,
   "Kortar": 16,

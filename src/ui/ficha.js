@@ -21,6 +21,8 @@ import { iconoArmaDe, nombreArma } from './armas.js';
 import { armaAhora } from './agentesel.js';
 import { nombreBase, sprite } from './sprites.js';
 import { cara } from './pantalla-fin.js';
+import { equipoDelAgente } from '../game/equipo.js';
+import { tray } from './panels.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -42,6 +44,10 @@ function habilidades(op, perfil) {
   if (f) fuera.push({ id: f, nombre: Z.formacion[f].nombre, texto: Z.fichaActivos(asterismosActivos(op.team).map(id => Z.asterismo[id].nombre)), nota: Z.ficha });
   return fuera;
 }
+// Lo que le da el equipo de facción del comando, con las reglas ya en uso (las granadas salen en sus armas y acciones)
+export const equipoEnFicha = op => { const p = KINDS[op.kind] || {};
+  return equipoDelAgente((tray.equipoFaccion || [])[op.team], p, p.clave, (op.weapons || []).filter(k => WPN[k]).map(k => WPN[k].name)).filter(id => T.equipo.nombre[id])
+    .map(id => ({ id: T.equipo.nombre[id], nombre: T.equipo.nombre[id], texto: T.equipo.desc[id] || "" })); };
 const tramo = pct => pct <= 33 ? "crit" : pct <= 66 ? "dano" : "";
 
 export function abrirFicha(op) {
@@ -63,7 +69,7 @@ export function abrirFicha(op) {
   };
   const hab = h => `<details class="fi-hab"><summary>${sprite(h.id, perfil.comando)}<span><b>${esc(h.nombre)}</b>${h.nota ? `<em>${esc(h.nota)}</em>` : ""}<i>${esc(h.texto)}</i></span>` +
     `${h.pa !== undefined ? `<u class="ar-coste" title="${h.pa} ${G.pa.abrev}" aria-label="${h.pa} ${G.pa.abrev}">${h.pa}</u>` : ""}</summary></details>`;
-  const armas = (op.weapons || []).filter(k => WPN[k]), habs = habilidades(op, perfil);
+  const armas = (op.weapons || []).filter(k => WPN[k]), habs = habilidades(op, perfil), deEquipo = equipoEnFicha(op);
   const estado = enMesa && !op.alive ? F.caido : enMesa && isInjured(op) ? F.lesionado : "";
   dlg.style.setProperty("--eq", TEAMCOL[op.team]);
   dlg.style.setProperty("--eqlt", TEAMCOL_LT[op.team]);
@@ -79,6 +85,7 @@ export function abrirFicha(op) {
       <div class="fi-stats">${stats.map(([i, k, v]) => `<div>${i}<b>${v}</b><span>${k}</span></div>`).join("")}</div>
       ${armas.length ? `<h3>${F.armas}<small>${F.tocaRegla}</small></h3>${armas.map(arma).join("")}` : ""}
       ${habs.length ? `<h3>${F.habilidades}</h3>${habs.map(hab).join("")}` : ""}
+      ${deEquipo.length ? `<h3>${F.equipo}<small>${F.equipoNota}</small></h3>${deEquipo.map(hab).join("")}` : ""}
       ${perfil.comando ? `<button class="mu-btn fi-faccion" data-reglas="${op.team}">${ICONO.habilidad}<span>${T.reglasComando.ver}</span></button>` : `<p class="fi-nota">${F.provisional}</p>`}
     </div>`;
   tocadaDesdeQueAbrio = false;

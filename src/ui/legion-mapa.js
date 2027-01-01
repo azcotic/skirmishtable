@@ -199,6 +199,6 @@ export function botonesLC(op) {
   if (op.reserva) return L.motivoMaterializar(op) ? [] : [{ id: 'llegar', ico: 'emerger', corto: N().llegarCorto, title: N().llegarTitulo, pa: 1, activo: true, primero: true, hacer: () => empezarLlegada(op) }];
   const out = [];
   if (puedeVexila(op)) out.push({ id: 'vexila', ico: 'habilidad', corto: N().vexilaCorto, title: N().vexilaTitulo(L.nivel(op) + 1), hacer: () => usarVexila(op) });
-  if (formasAhora(op)) out.push({ id: 'formas', ico: 'etereo', corto: N().formasCorto, title: N().formasTitulo, activo: state.atraviesa === op.id, hacer: () => alternarFormas(op) });
+  if (formasAhora(op)) out.push({ id: 'formas', ico: 'etereo', corto: N().formasCorto, sub: T.acciones.ardidPM(1), explica: true, title: N().formasTitulo, activo: state.atraviesa === op.id, hacer: () => alternarFormas(op) });
   return out;
 }

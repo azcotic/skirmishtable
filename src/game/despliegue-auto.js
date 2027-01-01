@@ -71,7 +71,7 @@ export const REGLAS_DESPLIEGUE = {
   // necesitan un muro, así que solo cuenta el camino a los objetivos y no quedar al alcance de una carga
   "xv26.sigilo": { invisible: true, papel: { shasvre: 'lider', telemetrico: 'normal', dronCombate: 'normal', designador: 'normal', infiltrador: 'normal', liberador: 'normal', faro: 'normal', neutralizador: 'normal' },
     nota: 'El Pack de sensores y los Retropropulsores mueven agentes durante la batalla: no cambian el despliegue.' },
-  // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonalizá se elige antes de la batalla, pero no mueve a nadie). El Kema y el
+  // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonaliza se elige antes de la batalla, pero no mueve a nadie). El Kema y el
   // Machaka deciden de cerca, y los Kanijoz van a los objetivos: ninguno es un tirador de los que se quedan atrás
   "pena.noblez": { papel: { kema: 'cuerpo', machaka: 'cuerpo', bombaz: 'normal', piztolaz: 'normal', kuchilloz: 'normal' } },
 };

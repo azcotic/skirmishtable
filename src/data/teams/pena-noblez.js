@@ -34,7 +34,7 @@ export default {
     garraEnergia:       M("Garra d'energía", 4, 3, 5, 7, ["Brutal", "Shock"]),
     pinchapena:         M("Pinchapeña", 4, 3, 4, 5),
     rebanadoraKazike:   M("Rebanadora ezpezial", 5, 3, 4, 5, ["Lethal 5+"]),
-    rebanadora:         M("Rebanadora ezpezial", 5, 3, 4, 5),          // su regla sale de Perzonalizá
+    rebanadora:         M("Rebanadora ezpezial", 5, 3, 4, 5),          // su regla sale de Perzonaliza
     partebokaz:         M("Partebokaz", 5, 3, 4, 5, ["Shock"]),
     // Jefe Dakka
     dakkaConcentrado:   R("Akribilladorez ezpezialez (concentrado)", 5, 4, 3, 4, ["Relentless"]),
@@ -72,7 +72,7 @@ export default {
     kuchilloz:  { nombre: "Kanijo Kuchilloz", ...GROT, armas: ["cuchilloRajar", "cuchilloClavar"], palabras: ["orko", "grot", "kuchilloz"] },
     piztolaz:   { nombre: "Kanijo Piztolaz", ...GROT, armas: ["kanijoAkribillador", "kanijoKobete", "punosKanijo"], palabras: ["orko", "grot", "piztolaz"] },
   },
-  // Opciones de arma (equipo: las que lleva en lugar de las de su ficha) y Perzonalizá, que es una sola para todos los Jefez Noblez
+  // Opciones de arma (equipo: las que lleva en lugar de las de su ficha) y Perzonaliza, que es una sola para todos los Jefez Noblez
   elecciones: [
     { id: "armasKazike", agentes: ["kazike"], opciones: [
       { id: "rebaAkribi", nombre: "Akribillador y rebanadora ezpezialez", equipo: ["akribillador", "rebanadoraKazike"] },

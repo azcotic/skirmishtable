@@ -18,6 +18,7 @@ import { asterismosActivos, formacion } from './saurios-plan.js';
 import { emblemaDe } from './facciones.js';
 import { sprite } from './sprites.js';
 import { ICONO } from './iconos.js';
+import { tray } from './panels.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -35,6 +36,9 @@ function elegido(c, s) {
   const f = c.id === "3272457903" ? formacion(s) : null;
   return f ? [{ id: f, nombre: Z.formacion[f].nombre, desc: Z.fichaActivos(asterismosActivos(s).map(id => Z.asterismo[id].nombre)) }] : [];
 }
+// El equipo que lleva: el de facción y el universal
+const equipoElegido = s => [...((tray.equipoFaccion || [])[s] || []), ...((tray.equipoUniversal || [])[s] || [])].filter(id => T.equipo.nombre[id])
+  .map(id => ({ nombre: T.equipo.nombre[id], desc: T.equipo.desc[id] || "" }));
 const propio = () => control.ia !== null ? 1 - control.ia : online() && (net.seat === 0 || net.seat === 1) ? net.seat : state.sel ? state.sel.team : bandoEnTurno() ?? 0;
 
 export function abrirReglas(s = propio()) {
@@ -52,7 +56,7 @@ export function abrirReglas(s = propio()) {
       <button class="fi-x" data-cerrar="1" aria-label="${T.fichaDatos.cerrar}">${ICONO.cerrar}</button></header>
     <div class="ar-tabs rg-tabs" role="tablist">${[yo, 1 - yo].map(x => `<button role="tab" data-reglas="${x}" aria-selected="${x === s}">${x === yo ? R.mias : R.rival}</button>`).join("")}</div>
     <div class="fi-cuerpo">
-      ${c ? seccion(R.faccion, reglasDeComando(c), true) + seccion(R.elegido, elegido(c, s), true, x => x.id) : ""}
+      ${c ? seccion(R.faccion, reglasDeComando(c), true) + seccion(R.elegido, elegido(c, s), true, x => x.id) + seccion(R.equipo, equipoElegido(s), false) : ""}
       ${seccion(R.estrategia, ard("estrategia"), false)}${seccion(R.tiroteo, ard("tiroteo"), false)}
     </div>`;
   if (!dlg.open) dlg.show();

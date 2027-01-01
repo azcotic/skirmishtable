@@ -79,5 +79,5 @@ export const iconosXV = op => estadosXV(op).map(e => ({ k: 'xv:' + e.id, ico: `<
 /* =========================================== los botones de la barra (accionesHooks.extra) =========================================== */
 export function botonesXV(op) {
   if (!op || !X.esXV(op) || !op.alive || !op.ready || !mayControl(op) || esDeLaIA(op.team) || porQueNoActua(op) || h.enLinea() || !propulsoresAhora(op)) return [];
-  return [{ id: 'propulsores', ico: 'volar', corto: N().propulsoresCorto, title: N().propulsoresTitulo, activo: state.propulsores === op.id, hacer: () => alternarPropulsores(op) }];
+  return [{ id: 'propulsores', ico: 'volar', corto: N().propulsoresCorto, sub: T.acciones.ardidPM(1), explica: true, title: N().propulsoresTitulo, activo: state.propulsores === op.id, hacer: () => alternarPropulsores(op) }];
 }

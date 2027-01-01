@@ -31,6 +31,8 @@ En `facciones.js`: su orden (`FACCIONES`), su `TIPO` para las pestañas y su emb
 `src/assets/ui/logo-<prefijo>.webp`: triángulo negro de trazo grueso con un dibujo original. En la campaña, su saludo (`llegan`) y su llegada (`cine.llegada`, `LLEGADA` en `src/pve/cine.js`).
 Un nombre de ardid puede repetirse entre comandos («Desaparición Sibilina»): no usarlo como clave única.
 
+Cada objeto de facción sale en la ficha de los agentes a los que sirve: si no es a todos, declararlo en AFECTA (src/game/equipo.js).
+
 ## 4. Cómo debe sentirse
 - Lo que se coloca o mueve en el mapa se confirma con **Colocar / Volver** (`src/ui/colocar.js`) y no gasta PM ni PA hasta confirmar.
 - Ninguna regla actúa en silencio: sello, sonido, vibración o aviso. Las repeticiones las decide el jugador viendo sus dados.

@@ -22,6 +22,7 @@ import { tray } from './panels.js';
 import { effSave } from '../engine/dice.js';
 import { esMD } from '../game/mandragoras.js';
 import { esPN } from '../game/noblez.js';
+import { equipoEnFicha } from './ficha.js';
 
 // iconos de estado que ponen otras reglas (Mandrágoras: ensombrecida, Fuegoimpío…): (op) => [{ k, ico, cls, titulo, texto }]
 export const estadosExtra = [];
@@ -73,6 +74,7 @@ function iconos(op, perfil) {
   const yaEsta = new Set(fuera.map(c => nombreBase(c.titulo.split(" · ")[0]).toLowerCase()));   // su acción única ya sale arriba, con su botón
   for (const [i, r] of (T.fichaDatos.reglasAgente[perfil.comando + ":" + perfil.clave] || []).entries())
     if (!yaEsta.has(nombreBase(r[0]).toLowerCase())) fuera.push({ k: "r" + i, dibujo: dibujo(r[0]), ico: tipoIcono(r[0], r[1], "calavera"), cls: "regla", titulo: r[0], texto: r[1] + (r[2] ? " " + T.fichaDatos.noImplementada : "") });
+  for (const e of equipoEnFicha(op)) fuera.push({ k: "eq:" + e.id, dibujo: dibujo(e.id), ico: tipoIcono(e.nombre, e.texto, "habilidad"), cls: "regla", titulo: e.nombre + " · " + T.fichaDatos.equipo, texto: e.texto });
   return [...estadosExtra.flatMap(f => f(op)), ...enUso, ...fuera.sort((a, b) => !!b.dibujo - !!a.dibujo)];   // las que tienen sprite, primero
 }
 // caben MAX iconos (menos de pie); si hay más, los primeros MAX-1 y un «+N» que abre la ficha completa (ahí están todos)

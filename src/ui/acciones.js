@@ -142,10 +142,15 @@ function delAgente(s) {
     lista.push(dePanel(mis.id, "mision", "ok", { corto: mis.textContent.replace(/^◎\s*/, "").split(" · ")[0], sub: mis.textContent.split(" · ")[2] || "", cls: ["mision"] }));
   // volar (Vuelo inmaterial): pulsa el original de input.js
   if (accionesHooks.volar()) lista.push({ id: "volar", ico: "volar", corto: T.mover.volarCorto, cls: accionesHooks.volando() ? ["active"] : [], attrs: 'data-press="volarsel"', title: accionesHooks.volarTitulo() || T.mover.volarTitulo, estado: "ok" });
-  for (const x of accionesHooks.extra.flatMap(f => f(s))) lista[x.primero ? "unshift" : "push"]({ id: x.id, ico: x.ico, corto: x.corto, pa: x.pa, title: x.title, cls: x.activo ? ["active"] : [], attrs: `data-extra="${x.id}"`, estado: "ok" });
+  for (const x of accionesHooks.extra.flatMap(f => f(s))) lista[x.primero ? "unshift" : "push"]({ id: x.id, ico: x.ico, corto: x.corto, pa: x.pa, sub: x.sub, title: x.title, cls: x.activo ? ["active"] : [], attrs: `data-extra="${x.id}"`, estado: "ok" });
   return fin ? [...lista, fin] : lista;
 }
 
+// Con un agente elegido la pista (#hint) no se ve: lo que acaba de explicar un botón que se enciende sale también en un aviso
+function explicarPista(encendido) {
+  const t = document.getElementById("hint").textContent, viejo = document.querySelector('#avisos [data-clave="explica"]');
+  if (!encendido) { if (viejo) viejo.remove(); } else if (t) aviso(attr(t), false, { siempre: true, ms: 8000, clave: "explica" });
+}
 // un borde difuminado avisa de que hay más botones hacia ese lado
 function bordesCarril(c) {
   if (!c) return;
@@ -195,7 +200,7 @@ export function wireAcciones(onQuitar) {
     const b = ev.target.closest("button");
     if (!b || b.disabled) return;
     if (b.dataset.esp && especial) { especial.click(b); return; }
-    if (b.dataset.extra) { const x = state.sel && accionesHooks.extra.flatMap(f => f(state.sel)).find(e => e.id === b.dataset.extra); if (x) x.hacer(); return; }
+    if (b.dataset.extra) { const x = state.sel && accionesHooks.extra.flatMap(f => f(state.sel)).find(e => e.id === b.dataset.extra); if (x) { x.hacer(); if (x.explica) explicarPista(!x.activo); } return; }
     if (b.dataset.bajo) { accionesHooks.elegir(b.dataset.bajo); return; }   // un Mántifex bajo tierra
     if (b.dataset.revertir) { accionesHooks.revertir(); return; }
     if (b.dataset.habilidades) { alternarHabilidades(); return; }

@@ -296,7 +296,7 @@ export function botonesMD(op) {
   if (!mia(op)) return [];
   const out = [];
   if (puedePasoSombrio(op)) out.push({ id: 'pasoSombrio', ico: 'sombra', corto: N().pasoCorto, title: N().pasoTitulo, pa: 1, hacer: () => empezarPaso(op) });
-  if (puedeAtravesar(op) && puedeMoverse(op)) out.push({ id: 'atraviesa', ico: 'etereo', corto: N().atraviesaCorto, title: N().atraviesaTitulo, activo: state.atraviesa === op.id,
+  if (puedeAtravesar(op) && puedeMoverse(op)) out.push({ id: 'atraviesa', ico: 'etereo', corto: N().atraviesaCorto, sub: costeAtravesar(op) ? T.acciones.ardidPM(costeAtravesar(op)) : '', explica: true, title: N().atraviesaTitulo, activo: state.atraviesa === op.id,
     hacer: () => { state.atraviesa = state.atraviesa === op.id ? null : op.id; state.drag = null; h.hint(state.atraviesa ? N().atraviesaPista(costeAtravesar(op)) : N().atraviesaNo); h.redibujar(); } });
   return out;
 }

@@ -41,6 +41,24 @@ const FACCION = {
   'legion.condenados': [{ id: 'proyectilesAparicion' }, { id: 'lectorTarot' }, { id: 'sellosExecracion' }, { id: 'llamasFantasmales' }],   // Legión de los Condenados
 };
 
+// A qué agentes les sirve cada opción de facción, para enseñarla en su ficha (src/ui/ficha.js y formacion.js). Sin entrada: a todos.
+// false: es del comando entero (PM, puntos, iniciativa) y solo sale en sus reglas. (agente del catálogo, su clave, nombres de sus armas)
+const sin = (...claves) => (a, k) => !claves.includes(k), con = (...claves) => (a, k) => claves.includes(k);
+const de = palabra => a => (a.palabras || []).includes(palabra), arma = re => (a, k, armas) => armas.some(n => re.test(n));
+const noOrko = sin('garrapatoBomba', 'kanijo'), noDron = sin('dron'), noFenris = sin('loboFenrisiano'), noKanijo = a => !de('grot')(a);
+const AFECTA = {
+  balas: arma(/^(bólter infierno|pistola bólter infierno|pistola automática)/i), faucesdaemonicas: de('rubrica'), tunicas: de('hechicero'), pergaminos: de('hechicero'),
+  puntas: arma(/^(escupedardos|jabalinas)/i), escudosEstegadon: (a, k) => de('saurio')(a) && k !== 'guardiaSaurio', plumas: a => !!a.lider, idolo: false,
+  municionPlaga: arma(/bólter/i), rebanadoraz: noOrko, dinamita: noOrko, arpon: noOrko, culata: arma(/^piztola/i),
+  armasGelidas: arma(/^filopuñal/i), colgantes: noFenris, collares: noFenris, trofeos: noFenris,
+  adornos: false, donEmperador: false, cambiafases: con('geomante'), nodosDespiertos: false,
+  neuroestimulante: false, acelerador: noDron, agresividad: noDron, gemaAlma: arma(/^rayo impío/i), sentidosAgudizados: false,
+  palozJefe: noKanijo, garrapatoPikon: noKanijo, armaduraPezada: noKanijo, ezpezialMekaniko: (a, k, armas) => armas.some(n => /^piztola/i.test(n) || /akribillador/i.test(n) && !/pezado/i.test(n)),
+  multiapuntadoresXV: arma(/^cañón rotativo/i), proyectilesAparicion: arma(/^(pistola bólter|bólter)$/i), lectorTarot: false,
+};
+// Las opciones de facción elegidas que le sirven a ese agente: [id]
+export const equipoDelAgente = (elegidas, agente, clave, armas) => (elegidas || []).filter(id => AFECTA[id] === undefined || (AFECTA[id] && AFECTA[id](agente, clave, armas)));
+
 export const equipoDeFaccion = comando => (comando && FACCION[comando.id]) || [];
 export const todoElEquipo = comando => [...equipoDeFaccion(comando).map(e => ({ ...e, faccion: true })), ...UNIVERSAL];
 export const esDeFaccion = (comando, id) => equipoDeFaccion(comando).some(e => e.id === id);
