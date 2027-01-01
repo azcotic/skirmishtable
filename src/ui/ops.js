@@ -310,7 +310,7 @@ export function vigilarAsesinato() {
     const g = gradoActual(s), antes = m.notaVista[s] | 0;
     if (g === antes) continue;
     m.notaVista[s] = g; cambio = true;
-    logLine(T.mision.logNota(TEAMNAME[s], g, g - antes), g > antes);
+    if (!tray.pve) logLine(T.mision.logNota(TEAMNAME[s], g, g - antes), g > antes);
   }
   if (cambio) actualizarPV();
 }

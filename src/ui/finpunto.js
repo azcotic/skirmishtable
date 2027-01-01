@@ -13,6 +13,7 @@ import { asentado } from './animar.js';
 import { control } from './control.js';
 import { hint, logLine } from './dom.js';
 import { renderAll } from './board.js';
+import { accionesHooks } from './acciones.js';
 import { enActivacion, alternasObligatorias, todosUsados } from './turno.js';
 import { decisionAbierta, elegirOpcion } from './tirada.js';
 import { cancelMode, endActivation, pasarTurno, snapshot, tray } from './panels.js';
@@ -21,9 +22,27 @@ const inicioAbierto = () => { const e = document.getElementById('inicio'); retur
 const quieto = () => !control.jugando && !(tray.pve && (tray.pve.impacto || (tray.pve.baliza && !tray.pve.baliza.faltan))) && !decisionAbierta() && !inicioAbierto() && !document.body.classList.contains('en-pelea');
 const toca = () => !(tray.pve && tray.pve.fin) && todosUsados() && alternasObligatorias() && !online() && (!state.leccion || state.leccionLibre) && !control.finMostrado();
 
+// Quien cae en su propia activación (un contraataque, un arma que se sobrecalienta, una mina…) ya la gastó: le toca al rival
+function soltarCaidos() {
+  if (online() || enDespliegue(OPS) || (state.leccion && !state.leccionLibre)) return;
+  const caido = OPS.find(o => !o.alive && o.ready && !o.escapo && !o.reserva && o.deployed !== false && o.used && o.used.length);
+  if (!caido) return;
+  caido.ready = false; delete caido.reaccion;
+  pasarTurno(caido.team);
+  if (control.jugando) return;      // la computadora sigue sola al acabar su turno
+  for (const f of accionesHooks.finActivacion) f(caido);
+  (async () => {
+    await asentado();
+    if (control.jugando) return;
+    if (state.sel === caido) state.sel = state.target = null;
+    renderAll(); control.alComprobarFin(); control.alTerminarActivacion();
+  })();
+}
+
 let vigilando = false;
 // Se llama cada vez que se pinta la ficha: si ya activaron todos, cierra el punto de inflexión en cuanto termine de verse lo último.
 export async function vigilarFin() {
+  soltarCaidos();
   if (vigilando || !toca()) return;
   vigilando = true;
   try {

@@ -44,10 +44,10 @@ const FACCIONES = {
   nz: ['#3a2408', '#8a5a10', '#5c9a26', .36],   // Peña de Noblez: ocre de óxido y verde orko
   xv: ['#101c28', '#24506a', '#f0a81c', .22, 'panal'],    // Exoarmaduras XV26 Sigilo: azul noche y ámbar
   ra: ['#4a3a1e', '#8c7038', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
+  ba: ['#1c2c14', '#466424', '#d8901c', .28, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
 };
 // colores reservados para los demás comandos de esas facciones (al añadir uno, pasar su línea a FACCIONES)
 const RESERVADOS = {
-  ba: ['#24381a', '#54762a', '#e0a020', .3, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
   fs: ['#231a3c', '#54408c', '#f0a030', .3, 'quitina'],   // Filosierpe: índigo y naranja
   hp: ['#1e2c22', '#45604a', '#c04a78', .3, 'quitina'],   // Hermanos de Progenie: verde militar y rosa
   ma: ['#0a2a26', '#126a58', '#b8203a', .3, 'espinas'],   // Mano del Arconte: verde oscuro y carmesí
@@ -64,7 +64,7 @@ const HOJAS = {
   'expoliagores-3': ['fg:Portaicono', 'fg:Filos giratorios', null, 'fg:Campeón', 'fg:Cazacabezas', 'fg:A latigazos', 'fg:Cazador sensorial', 'fg:Berserker', 'fg:Salvaje'],
   'kommandos-1': ['ok:¡Dakka! ¡Dakka! ¡Dakka!', 'ok:¡Waaagh!', 'ok:Ezkondidoz', 'ok:¡Sssshhhh!', 'ok:¡Machakazloz!', 'ok:Zolo ez un razguño', 'ok:Aztutoz pero brutoz', 'ok:No te parez', 'ok:Degolladorez'],
   'kommandos-2': ['ok:manozALaObra|¡Manoz a la obra!', 'ok:ezkuchadme|Ezkuchadme', 'ok:dakkaATodaMecha|¡Dakka a toda mecha!', 'ok:abrirBrecha|Abrir brecha', "ok:ganchoPaTrepar|Gancho pa' trepar", 'ok:La hora de laz tortaz', 'ok:¡Bum!', 'ok:Eztúpido', 'ok:Prescindible'],
-  'kommandos-3': ['ok:Kachivachez táktikoz', 'ok:Achicharrador', 'ok:Tengo un plan, chavalez', 'ok:Ezkurridizo', 'ok:Lanzakobetez', 'ok:¿Ez lo mejor ke zabez hazer?', 'ok:Posición oculta', 'ok:Explozivoz: Explosiva', null],
+  'kommandos-3': ['ok:Kachivachez táktikoz', 'ok:Achicharrador', 'ok:Tengo un plan, chavalez', 'ok:Ezkurridizo', 'ok:Lanzakobetez', 'ok:¿Ez lo mejor ke zabez hazer?', 'comunes:Posición oculta', 'ok:Explozivoz: Explosiva', null],
   'nemesis-1': ['gn:Venimos a por vosotros', 'gn:La caza negra', 'gn:Avistar la presa', 'gn:Volver a la oscuridad', 'gn:Vocogrito', 'gn:Muerte al falso emperador', 'gn:Predisposición homicida', 'gn:Luchador rastrero', 'gn:premonicion'],
   'nemesis-2': ['gn:corazonada', 'gn:envenenarObjetivo', 'gn:imitacionDesconcertante', 'gn:Clarividencia', 'gn:Portento', 'gn:Terrotoxinas', 'gn:Veneno de terrotoxinas', null, 'gn:Apetito por la crueldad'],
   mixta: ['gn:Arrancadle la piel', 'gn:Tirano de los pozos de desollado', 'gn:Atormentador cruel', 'fg:Dones tóxicos', 'fg:Bomba de viruelas', 'fg:Golpes demoledores', null, 'gn:Portaicono', 'fg:Furia del guerrero'],
@@ -114,6 +114,11 @@ const HOJAS = {
   'ra-1': ['ra:w/Carabina de inducción', 'ra:w/Carabina de inducción silenciada', 'ra:w/Granada fundidora', 'ra:w/Rifle acelerador de precisión', 'ra:w/Rifle acelerador', 'ra:w/Rifle iónico', 'ra:w/Culata', 'ra:w/Brazo biónico', 'ra:Veterano'],
   'ra-2': ['ra:Barrido de reconocimiento', 'ra:Fuego de supresión', 'ra:¡A cubierto!', 'ra:Una causa valiosa', 'ra:Fuego de apoyo', 'ra:Descarga a bocajarro', 'ra:Mont’ka', 'ra:visorRA', 'ra:orbitalRA'],
   'ra-3': ['ra:senalRA|Señal', 'ra:pilotajeRA|Pilotaje remoto', 'ra:botiquinRA|Botiquín', 'ra:induccionRA|Acelerador de inducción', 'ra:Activación en grupo|Vínculo', 'ra:¡Sanitario!', 'ra:Amortiguador de inercia', 'ra:Visión multidimensional', 'ra:Valor en primera línea'],
+  'ba-1': ['ba:w/Rifle Kroot', 'ba:w/Arma de inducción', 'ba:w/Trabuco Kroot', 'ba:w/Arco acelerador', 'ba:w/Desollador dvorgita', 'ba:w/Triballesta londaxi', 'ba:w/Rifle de caza Kroot', 'ba:w/Pistolas Kroot dobles|Salva', 'ba:w/Filo ritual'],
+  'ba-2': ['ba:w/Arma de filo', 'ba:w/Filos de Cortapieles', 'ba:w/Filo de Acechador', 'ba:w/Colmillos destripadores', 'ba:Degolladores', 'ba:Pícaro', 'ba:Tomar como presa', 'ba:Brincar', 'ba:Emboscada salvaje'],
+  'ba-3': ['ba:Escabullirse', 'ba:Hurtar', 'ba:Vengar la Bandaestirpe', 'ba:Ordenar la muerte', 'ba:perforanteBA', 'ba:toxinasBA', 'ba:carneBA', 'ba:trofeoBA', 'ba:Chillido de victoria'],
+  'ba-4': ['ba:energizarBA', 'ba:furtivoBA', 'ba:traerBA', 'ba:pechraBA', 'ba:ojosBA', 'ba:Robusto', 'ba:Duelista feroz', 'ba:Asalto salvaje', 'ba:largaVistaBA'],
+  'ba-5': ['ba:Bestia', 'ba:Malhumorado', 'ba:Desenfundado rápido', 'ba:Acechador', 'ba:Listo para cualquier cosa', 'ba:acechanteBA', 'ba:Sangre fría', null, null],
   'ra-4': ['ra:Analizar', 'ra:Generador de escudos', 'ra:Inhibidor de gravedad', 'ra:Arte de la guerra', null, null, null, null, null],
   // las armas («w/Nombre», sin el modo que va entre paréntesis): src/ui/armas.js. «armas:», las que llevan varios comandos
   'armas-1': ['armas:w/Pistola bólter', 'armas:w/Bólter|w/Rifle bólter', 'armas:w/Rifle bólter automático', 'armas:w/Pistola de plasma', 'armas:w/Rifle de plasma', 'armas:w/Rifle de fusión', 'armas:w/Lanzallamas', 'armas:w/Lanzallamas pesado', 'armas:w/Bólter pesado'],
