@@ -455,6 +455,7 @@ function planear(x, y, hint, up) {
     d.p1 = plans[0].p1; d.p2 = plans[0].p2;
     d.primAllow = plans[0].p1.allow; d.secondary = null; d.secAllow = 0;
   }
+  if (d.op.pilotoRA && (d.op.pilotoRA.hechas || []).includes(d.p1.type)) { d.valid = false; d.why = "pilotajeRepetida"; }      // Pilotaje remoto: no la misma acción dos veces
   if (volado && !(d.valid && !d.clamped && !d.partial && !(d.p2 && d.total > d.primAllow + 1e-9))) Object.assign(d, volado);
   renderOverlay();
 }

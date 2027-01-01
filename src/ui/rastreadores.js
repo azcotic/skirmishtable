@@ -19,7 +19,7 @@ import { SHOT_KINDS } from '../engine/shots.js';
 import { RULES } from '../rules/index.js';
 import { ajustesCoste, alMover, blancoConArdid, blancoValidoCon, buscadoraAplica, enZonaDeControl, vetoAccion } from '../game/acciones.js';
 import { MOMENTOS, activar, registrarDisparador } from '../game/disparadores.js';
-import { UNICAS, filtrosUnica, objetivosUnica, paUnica, ponerEfecto, puedeUnica, unicasExtra, vetoUnica } from '../game/unicas.js';
+import { UNICAS, filtrosUnica, objetivosUnica, paExtraUnica, paUnica, ponerEfecto, puedeUnica, unicasExtra, vetoUnica } from '../game/unicas.js';
 import { darApoyo } from '../game/kommandos.js';
 import { lpaBloqueado } from '../game/nemesis.js';
 import * as X from '../game/rastreadores.js';
@@ -73,6 +73,7 @@ vetoUnica.push((op, id) => {
   if (id === 'granadaFotonicaRA' && usosPI('fotonicaRA', op.team)) return 'yaEsePI';
   return null;
 });
+paExtraUnica.push((op, id) => op.pilotoRA && UNICAS[id].pa > 1 ? 1 - UNICAS[id].pa : 0);      // la acción libre de un dron pilotado: cabe cualquiera
 unicasExtra.push(op => X.sabeMarcar(op) && !esDronRA(op) && equipoRA(op.team, 'fotonicaRA') ? ['granadaFotonicaRA'] : []);
 
 /* =========================================== Marcador telemétrico =========================================== */
@@ -247,6 +248,7 @@ registrarDisparador({
 let blancos = null;
 export function empezarDisparoRA(a, b, ids) {
   blancos = ids; X.fijarPrincipal(a, b);
+  for (const o of OPS) if (o.protegidoRA) delete o.protegidoRA;      // solo valía para la acción en que se salvó
   if (esRA(a) && !a.pilotoRA) a.disparoA = b.id;
   if (X.suprimido(a, b)) contar(N().logSupresion(a.name), false);
 }
@@ -262,9 +264,9 @@ export const notasRA = (a, b, w) => !esRA(a) || !b || a.team === b.team ? [] : [
 // Generador de escudos (MV4): una vez por punto de inflexión ignora un dado de daño normal. En línea, solo
 const conEscudo = b => claveRA(b) === 'defensa' && b.escudoTP !== (tray && tray.tp);
 registrarDisparador({
-  id: 'escudoRA', ardid: 'Generador de escudos', momento: 'recibirDano', gratis: true,
+  id: 'escudoRA', ardid: 'Generador de escudos', momento: 'recibirDano', gratis: true, deFicha: true,
   quien: ctx => ctx.b.team, condicion: ctx => conEscudo(ctx.b) && ctx.normales > 0 && ctx.w.dmgN > 0 && ctx.r.dmg > 0, ia: () => true,
-  efecto: ctx => { ctx.b.escudoTP = tray.tp; ctx.r.dmg = Math.max(0, ctx.r.dmg - ctx.w.dmgN); ctx.r.notes.push('escudoRA'); },
+  efecto: ctx => { ctx.b.escudoTP = tray.tp; ctx.r.dmg = Math.max(0, ctx.r.dmg - ctx.w.dmgN); ctx.r.notes.push('escudoRA'); h.registro(N().logEscudo(ctx.b.name), true); },
 });
 ignoraDadoNormal.push((b, n, what) => {
   if (!h.enLinea() || (!conEscudo(b) && !what.escudoRA)) return null;

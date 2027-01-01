@@ -26,7 +26,7 @@ import { esperarLlamas } from './legion.js';
 import { esperarXV } from './xv26.js';
 import { conSelectores, esXV } from '../game/xv26.js';
 import { plantadoXVIA, reaccionXVIA, rematarXVIA } from './xv26-ia.js';
-import { antesDeDispararRAIA, excluidosRA, rematarRAIA } from './rastreadores-ia.js';
+import { antesDeActuarRAIA, antesDeDispararRAIA, excluidosRA, rematarRAIA } from './rastreadores-ia.js';
 import { claveLC, esLC } from '../game/legion.js';
 import { reaccionPNIA, rematarPNIA } from './noblez-ia.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
@@ -186,8 +186,8 @@ export async function jugarTurnoIA() {
     }
     hint(T.ia.pensando);
     await esperar(80);                       // deja que la pista se pinte antes de pensar
-    const otros = excluidosRA(bando);      // Activación en grupo (Rastreadores): solo puede activar a otro Shas'la
-    let plan = planPersecucion(bando) || await decidirPoco(bando, otros);   // Persecución obsesiva (Mandrágoras): solo puede activar a la Fauces
+    const otros = excluidosRA(bando);      // Rastreadores: la Activación en grupo solo deja activar a otro Shas'la, y el dron telemétrico marca antes que nadie
+    let plan = planPersecucion(bando) || await decidirPoco(bando, otros) || (otros.length ? await decidirPoco(bando) : null);   // Persecución obsesiva (Mandrágoras): solo puede activar a la Fauces
     if (!sigo()) return;
     // el rival humano puede responder al inicio de su activación (Vocogrito de la Garra Némesis)
     if (plan && !online()) {
@@ -224,7 +224,7 @@ export async function jugarTurnoIA() {
       renderAll();
       await esperar(control.pausa / 2);
     }
-    for (const paso of plan.pasos) {
+    for (const paso of await antesDeActuarRAIA(op, plan.pasos)) {
       if (!op.alive) break;
       if (await pasoMXIA(op, paso) || await pasoLCIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica. Legión de los Condenados: materializarse
         await asentado(); await esperar(control.pausa / 2);

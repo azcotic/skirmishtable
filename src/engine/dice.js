@@ -355,6 +355,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     break;
   }
   if (dfn.cover) notes.push("cover save banked");
+  if (cover && mejoraConCobertura.some(f => f(b) > 0)) notes.push("mejoraCobertura");      // ¡A cubierto! (Rastreadores)
   // desde terreno aventajado contra un blanco oculto tras terreno ligero: su cobertura mejora (otra salvación guardada, o la suya como
   // crítico): la opción que deje pasar menos daño
   if (dfn.cover && what.alto) {

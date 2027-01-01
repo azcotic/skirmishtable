@@ -41,5 +41,5 @@ export const notaDestinoRA = d => d && d.gravedad ? N().gravedad(pulg(d.gravedad
 export function botonesRA(op) {
   if (!op || !X.esRA(op) || !mayControl(op) || esDeLaIA(op.team) || porQueNoActua(op) || !puedeVeterano(op)) return [];
   const otro = arteDelPI(op.team) === 'montka' ? 'kauyon' : 'montka';
-  return [{ id: 'veterano', ico: 'habilidad', corto: N().veteranoCorto, sub: N().arte[otro], explica: true, title: N().veteranoTitulo(N().arte[otro]), activo: X.arteDe(op) === otro, hacer: () => alternarVeterano(op) }];
+  return [{ id: 'veterano', ico: 'habilidad', corto: N().arte[otro], sub: N().veteranoCorto, explica: true, title: N().veteranoTitulo(N().arte[otro]), activo: X.arteDe(op) === otro, hacer: () => alternarVeterano(op) }];
 }

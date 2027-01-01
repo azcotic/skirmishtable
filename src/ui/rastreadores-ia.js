@@ -13,7 +13,7 @@ import { OBJECTIVES, OPS } from '../engine/world.js';
 import { controlDe } from '../engine/objetivos.js';
 import { nearestFree, opLayer, useBase } from '../engine/movement.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
-import { puedeUnica } from '../game/unicas.js';
+import { puedeUnica, unicasDe } from '../game/unicas.js';
 import { ajusteBlanco, ajusteOculto, destinosExtra, frenos, mejorDisparo, tiroExtra } from '../ai/facil.js';
 import * as X from '../game/rastreadores.js';
 import { arteDelPI, ardidLibreRA, dronesDe, elegirArte, h, heridosBotiquin, marcar, objetivosRA, tieneArte, trayRA, usarUnicaRA, valeConRA } from './rastreadores.js';
@@ -25,7 +25,8 @@ import { T } from '../i18n/es.js';
 const A = X.ARDID_RA;
 const SIN_ARMA = ['telemetrico', 'defensa', 'acelerador', 'antigravedad'];
 /* ---------- al pensar ---------- */
-ajusteBlanco.push((op, x, y, z, e) => X.vedadoRA(op, e) ? null : 0);                          // ya marcó a otro en esta activación
+// Ya marcó a otro en esta activación: no puede. Y quedarse quieto vale más si con el PA que sobra marca primero al blanco
+ajusteBlanco.push((op, x, y, z, e) => X.vedadoRA(op, e) ? null : X.sabeMarcar(op) && (op.ap ?? op.apl) >= 2 && (e.marcasRA || 0) < 3 && dist(x, y, op.x, op.y) < 0.05 && X.ve(op, e) ? -2.5 : 0);
 tiroExtra.push((op, w, shot) => esDeLaIA(op.team) && shot.kind === 'engaged' && trayRA().cp[op.team] >= 1 && valeConRA(op, w, shot));   // Fuego de apoyo
 frenos.push((op, x, y, z) => X.extraGravedad(op, x, y, z));
 // Un dron sin armas vale más cerca de los suyos: el MV4 y el acelerador, a 3″ de alguien que dispara
@@ -39,16 +40,41 @@ destinosExtra.push((op, max) => !SIN_ARMA.includes(X.claveRA(op)) ? [] : X.suyos
   return [o.x + Math.cos(a) * d, o.y + Math.sin(a) * d];
 }));
 // Activación en grupo: los que no puede activar ahora, porque le toca a otro Shas'la
-export const excluidosRA = s => { const c = X.cadenaRA(); return c && c.team === s ? OPS.filter(o => o.team === s && X.claveRA(o) !== 'shasla').map(o => o.id) : []; };
+// El dron telemétrico va antes que los demás si ve a quién marcar y aún quedan tiradores por activarse
+export const excluidosRA = s => {
+  if (!X.juegaRA(s)) return [];
+  const c = X.cadenaRA(), otros = vale => OPS.filter(o => o.team === s && !vale(o)).map(o => o.id);
+  if (c && c.team === s) return otros(o => X.claveRA(o) === 'shasla');
+  const d = X.deClave(s, 'telemetrico');
+  return d && d.ready && X.suyos(s).filter(o => o.ready && X.raNoDron(o)).length >= 3 && puedeUnica(d, 'marcadorRA', OPS, trayRA()).ok ? otros(o => o === d) : [];
+};
 
 /* ---------- marcar ---------- */
-const unica = (op, id) => puedeUnica(op, id, OPS, trayRA()).ok;
+const unica = (op, id) => unicasDe(op).includes(id) && puedeUnica(op, id, OPS, trayRA()).ok;      // puedeUnica no mira si está en su ficha
 const pa = op => op.ap ?? op.apl;
 // A quién conviene marcar: el que más se acerca a tener 3 fichas sin pasarse, y mejor si ya hay quien le dispare
 function aMarcar(op) {
   const tiradores = X.suyos(op.team).filter(o => o.id !== op.id && o.ready && o.weapons.some(k => X.deFicha(WPN[k])));
   const nota = e => { const n = e.marcasRA || 0; return (n >= 3 ? -2 : n) + 0.8 * tiradores.filter(o => X.ve(o, e)).length - 0.04 * e.wounds; };
   return objetivosRA(op, 'marcadorRA').map(e => [e, nota(e)]).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || null;
+}
+// Antes de los pasos de su plan: el Técnico de comunicaciones da la Señal a un tirador, el dron telemétrico marca siempre que vea a alguien, y con
+// Kauyon (oculto) marca gratis quien pueda. Devuelve los pasos que aún puede pagar
+const ORDEN_SENAL = ['ojo', 'experto', 'reconocimiento', 'shasui'];
+const aSenal = op => objetivosRA(op, 'senalRA').filter(o => o.ready && ORDEN_SENAL.includes(X.claveRA(o))).sort((a, b) => ORDEN_SENAL.indexOf(X.claveRA(a)) - ORDEN_SENAL.indexOf(X.claveRA(b)))[0];
+const quepan = (op, pasos) => { let queda = pa(op); return pasos.filter(() => (queda -= 1) >= 0); };
+export async function antesDeActuarRAIA(op, pasos) {
+  if (X.claveRA(op) === 'comunicaciones' && !pasos.some(p => p.blanco) && unica(op, 'senalRA') && aSenal(op)) {
+    await esperar(control.pausa / 2);
+    await usarUnicaRA(op, 'senalRA', aSenal(op));
+    return quepan(op, pasos);
+  }
+  if (!X.sabeMarcar(op) || pasos.some(p => p.accion === 'shoot') || !(X.marcaLibre(op) || X.claveRA(op) === 'telemetrico') || !unica(op, 'marcadorRA')) return pasos;
+  const t = aMarcar(op);
+  if (!t || (t.marcasRA || 0) >= 4) return pasos;
+  await esperar(control.pausa / 2);
+  await marcar(op, t);
+  return quepan(op, pasos);
 }
 // Justo antes de disparar: si le sobra un PA (o es gratis), marca al mismo blanco
 export async function antesDeDispararRAIA(op, e) {
@@ -65,10 +91,7 @@ export async function rematarRAIA(op, disparar) {
   const k = X.claveRA(op), una = async (id, t) => { await esperar(control.pausa / 2); await usarUnicaRA(op, id, t); };
   const listos = X.suyos(op.team).filter(o => o.id !== op.id && o.ready);
   if (k === 'sanitario' && unica(op, 'botiquinRA')) { const t = heridosBotiquin(op).filter(o => o.maxW - o.wounds >= 3).sort((a, b) => a.wounds - b.wounds)[0]; if (t) await una('botiquinRA', t); }
-  if (k === 'comunicaciones' && unica(op, 'senalRA')) {
-    const orden = ['ojo', 'experto', 'reconocimiento', 'shasui'], t = objetivosRA(op, 'senalRA').filter(o => o.ready).sort((a, b) => (orden.indexOf(X.claveRA(a)) + 9) % 9 - (orden.indexOf(X.claveRA(b)) + 9) % 9)[0];
-    if (t) await una('senalRA', t);
-  }
+  if (k === 'comunicaciones' && unica(op, 'senalRA') && aSenal(op)) await una('senalRA', aSenal(op));
   if (k === 'interferidor' && unica(op, 'interferirRA')) { const t = objetivosRA(op, 'interferirRA').filter(e => !e.aturdido && e.ready).sort((a, b) => b.apl - a.apl || b.wounds - a.wounds)[0]; if (t) await una('interferirRA', t); }
   if (k === 'acelerador' && unica(op, 'induccionRA') && listos.some(o => opGap(o, op) <= X.ALCANCE_ESCOLTA && o.weapons.some(w => (WPN[w] || {}).induccion))) await una('induccionRA', null);
   // lo que le quede para disparar (llegó sin haber disparado)

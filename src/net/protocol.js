@@ -242,6 +242,10 @@ export function cleanOps(incoming, local) {
       cabreado: o.cabreado ? true : undefined, verdeUsada: o.verdeUsada ? true : undefined,
       machakado: o.machakado && Number.isInteger(o.machakado.act) && (o.machakado.de === 0 || o.machakado.de === 1) ? { act: Math.max(0, Math.min(99, o.machakado.act)), de: o.machakado.de } : undefined,
       garraDe: Array.isArray(o.garraDe) ? o.garraDe.filter(x => opTeam(x) !== null).slice(0, 4) : undefined,
+      // Rastreadores: fichas de marcador telemétrico, escudo del MV4, ¡Sanitario! y Veterano
+      marcasRA: Number.isInteger(o.marcasRA) ? Math.max(0, Math.min(5, o.marcasRA)) : undefined, sinSanitario: o.sinSanitario ? true : undefined,
+      ...Object.fromEntries(["marcaFuera", "escudoTP", "sanitarioTP", "veteranoRA", "fotonesXV"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      ...Object.fromEntries(["marcoA", "disparoA"].map(k => [k, opTeam(o[k]) !== null ? o[k] : undefined])),
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -296,6 +300,11 @@ export function cleanTray(t, d) {
       activos: [0, 1].map(i => Array.isArray(t.saurios.activos) && Array.isArray(t.saurios.activos[i]) ? [...new Set(t.saurios.activos[i].map(ast).filter(Boolean))] : []),
       eternaTP: par(t.saurios.eternaTP, x => Number.isInteger(x) && x >= 0 && x < 100 ? x : null) };
   }
+  // Rastreadores: Arte de la guerra elegido y gastados, usos por punto de inflexión y Activación en grupo
+  if (Array.isArray(t.arteRA)) out.arteRA = [0, 1].map(i => t.arteRA[i] && Number.isInteger(t.arteRA[i].tp) && ["montka", "kauyon"].includes(t.arteRA[i].que) ? { tp: t.arteRA[i].tp, que: t.arteRA[i].que } : null);
+  if (Array.isArray(t.arteUsadaRA)) out.arteUsadaRA = [0, 1].map(i => Array.isArray(t.arteUsadaRA[i]) ? t.arteUsadaRA[i].filter(x => x === "montka" || x === "kauyon").slice(0, 2) : null);
+  for (const k of ["visorRA", "altaRA", "orbitalRA", "fotonicaRA", "sanitarioRA"]) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => t[k][i] && Number.isInteger(t[k][i].tp) && Number.isInteger(t[k][i].n) ? { tp: t[k][i].tp, n: Math.max(0, Math.min(9, t[k][i].n)) } : null);
+  if (t.cadenaRA && Number.isInteger(t.cadenaRA.tp) && (t.cadenaRA.team === 0 || t.cadenaRA.team === 1)) out.cadenaRA = { team: t.cadenaRA.team, tp: t.cadenaRA.tp };
   // equipo de facción elegido por cada bando (ids cortos): los efectos de equipo lo leen (src/ui/ardides.js, kommandos.js...)
   if (Array.isArray(t.equipoFaccion)) out.equipoFaccion = [0, 1].map(i => Array.isArray(t.equipoFaccion[i])
     ? t.equipoFaccion[i].filter(x => typeof x === "string" && /^[a-zA-Z]{1,24}$/.test(x)).slice(0, 8) : []);

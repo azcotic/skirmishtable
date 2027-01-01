@@ -70,7 +70,7 @@ export default {
     combate:        { ...DRON, nombre: "Dron de combate MV1", armas: ["doble", "topetazo"] },
     defensa:        { ...DRON, nombre: "Dron de defensa MV4", armas: ["topetazo"] },
     telemetrico:    { ...DRON, nombre: "Dron telemétrico MV7", armas: ["topetazo"], unicas: ["marcadorRA"] },
-    acelerador:     { ...DRON, nombre: "Dron acelerador de inducción MV31", armas: ["topetazo"], unicas: ["aceleradorRA"] },
+    acelerador:     { ...DRON, nombre: "Dron acelerador de inducción MV31", armas: ["topetazo"], unicas: ["induccionRA"] },
     antigravedad:   { ...DRON, nombre: "Dron antigravedad MV33", armas: ["topetazo"] },
   },
   // composición: el Shas'ui y 11 selecciones más (el MB3 cuenta como dos, así que con él son 11 agentes). Solo se repiten el Shas'la y,

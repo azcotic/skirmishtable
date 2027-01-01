@@ -16,7 +16,7 @@ const variantes = (titulo, lista, comando, bloqueado) => `<div class="ar-var"><h
   lista.map(o => `<button class="ar-var-b${o.activa ? ' activa' : ''}" data-v="${esc(o.v)}" aria-pressed="${!!o.activa}"${bloqueado ? ' disabled' : ''}>${sprite(o.id, comando)}<span>${esc(o.nombre)}</span></button>`).join('') + '</div></div>';
 
 /**
- * d: { titulo, equipo, comando (id), pm, cartas: [{ v, nombre, desc, coste, base, usado, puede, extra: html | variantes }], elegida (v),
+ * d: { titulo, equipo, comando (id), pm, cartas: [{ v, nombre, desc, coste, base, usado, puede, ahoraNo (no es por los PM: el motivo va en extra), extra: html | variantes }], elegida (v),
  *      lado (bando), gambitos (html), pestana: 'ardides' | 'gambitos', aviso (falta algo en los gambitos), pestanas: [[id, texto]] propias, sello (texto de los usados), soloVer (sin botón de usar), bloqueado, nota, botones (html del pie) }
  */
 export function pantallaArdides(d) {
@@ -29,7 +29,7 @@ export function pantallaArdides(d) {
     `<p>${esc(c.desc || E.sinDesc)}</p>${c.coste < c.base ? `<p class="ar-nota">${esc(T.ardidesAM.heroicoCoste)}</p>` : ''}` +
     `${c.variantes ? variantes(c.variantes.titulo, c.variantes.lista, d.comando, d.bloqueado) : ''}${c.extra || ''}</section>` : '';
   const usar = c && !enGambitos && !d.bloqueado && !d.soloVer
-    ? `<button class="ar-usar${c.usado ? ' devolver' : ''}" data-v="${esc(c.v)}"${c.usado || c.puede ? '' : ' disabled'}>${esc(c.usado ? E.devolver : c.puede ? E.usar(c.coste) : E.sinPM)}</button>` : '';
+    ? `<button class="ar-usar${c.usado ? ' devolver' : ''}" data-v="${esc(c.v)}"${c.usado || c.puede ? '' : ' disabled'}>${esc(c.usado ? E.devolver : c.puede ? E.usar(c.coste) : c.ahoraNo ? E.ahoraNo : E.sinPM)}</button>` : '';
   const dos = d.pestanas ? `<div class="ar-tabs" role="tablist">${d.pestanas.map(([k, n]) => `<button role="tab" data-artab="${k}" aria-selected="${d.pestana === k}">${n}</button>`).join('')}</div>` : '';
   const pestanas = dos || (d.gambitos ? `<div class="ar-tabs" role="tablist">` +
     [['ardides', E.tabArdides], ['gambitos', E.tabGambitos]].map(([k, n]) => `<button role="tab" data-artab="${k}" aria-selected="${(enGambitos ? 'gambitos' : 'ardides') === k}">${n}${k === 'gambitos' && d.aviso ? '<i aria-hidden="true">!</i>' : ''}</button>`).join('') + '</div>' : '');

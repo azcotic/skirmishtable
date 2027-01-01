@@ -215,7 +215,7 @@ export function abrirPelea({ est, ops }) {
         fig[r].classList.toggle("blanco", !!g);
         bot.golpe.disabled = !g; bot.bloqueo.disabled = !b;
         bot.golpe.innerHTML = `${P.golpear}<small>${g ? esc(P.dano(dano(con))) : "—"}</small>`;
-        bot.bloqueo.innerHTML = `${P.bloquear}<small>${esc(b ? P.anula(evita(b)) : P.nadaQueBloquear)}</small>`;
+        bot.bloqueo.innerHTML = `${P.bloquear}<small>${esc(b ? P.anula(evita(b)) : w[k].bocajarro ? P.bocaNoBloquea : P.nadaQueBloquear)}</small>`;
         decir(P.tuTurno, P.pista, "mio");
       };
       const fin = o => {

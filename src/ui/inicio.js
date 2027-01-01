@@ -573,7 +573,7 @@ function contenido() {
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
         const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidRA(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
-        return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
+        return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { ahoraNo: true, extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
       return { propio: pantallaArdides({ titulo: ver === "tiroteo" ? E.tiroteoTitulo : E.ardidesTitulo, equipo: `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}`, comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
@@ -603,7 +603,7 @@ function contenido() {
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardides");
         const noRA = usado ? null : motivoEstrategiaRA(lado, n);      // Barrido de reconocimiento (Rastreadores)
-        const carta = { v: "ardid:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !noRA && puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, coste), ...(noRA ? { extra: `<p class="ar-nota">${esc(noRA)}</p>` } : {}) };
+        const carta = { v: "ardid:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !noRA && puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, coste), ...(noRA ? { ahoraNo: true, extra: `<p class="ar-nota">${esc(noRA)}</p>` } : {}) };
         if (usado && n === ARDID.destino) {   // los dos dados: se lanzan con un botón y se ven en pantalla
           const d = dadosGuardados(lado);
           carta.extra = !d.length ? opcion("destino:tirar", T.destino.lanzar, T.destino.lanzarDesc, { deshabilitada: !mio })

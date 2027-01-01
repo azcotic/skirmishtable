@@ -36,7 +36,7 @@ import { esLC, motivoMaterializar } from '../game/legion.js';
 import { esXV } from '../game/xv26.js';
 import { armaConEmboscada, conectarXV, etiquetasXV, finActivacionXV, finDisparoXV, usarEmboscada, usarUnicaXV } from './xv26.js';
 import { colocacionEmboscada } from './xv26-mapa.js';
-import { conectarRA, empezarDisparoRA, encadenarRA, etiquetasRA, finActivacionRA, finCombateRA, finDisparoRA, motivoMarcado, notasRA, trasSanitarioRA, usarAyudaRA, usarUnicaRA, valeConRA } from './rastreadores.js';
+import { cerrarPilotajes, conectarRA, empezarDisparoRA, encadenarRA, etiquetasRA, finActivacionRA, finCombateRA, finDisparoRA, motivoMarcado, notasRA, trasSanitarioRA, usarAyudaRA, usarUnicaRA, valeConRA } from './rastreadores.js';
 import { esRA } from '../game/rastreadores.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { VETOS_PN, anotarFallosPN, ataqueResueltoPN, blancosDePN, boomPN, conectarNoblez, debeBoom, empiezaAtaquePN, etiquetasPN, finActivacionPN, finAtaquePN, finDisparoEnLineaPN, notasPN, reunirDados,
@@ -681,7 +681,7 @@ export async function doShoot() {
   if (agotada(state.sel, state.sel.weapon)) { explicar(T.disparo.agotada(w.name)); return; }
   // ya disparó todas las veces que puede, sin PA, o repite arma psíquica (regla Astartes)
   const pr = puede(state.sel, "shoot", OPS);
-  if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra", "psiquicaRepetida", "dosPsiquicas", "sinBolter", "vueloRaudo", "antorchaCeleste", "dronEvasivo", ...VETOS_PN, ...VETOS_MD].includes(pr.motivo)) {
+  if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra", "psiquicaRepetida", "dosPsiquicas", "sinBolter", "vueloRaudo", "antorchaCeleste", "dronEvasivo", "pilotajeRepetida", ...VETOS_PN, ...VETOS_MD].includes(pr.motivo)) {
     explicar(T.reglas.noPuede(T.reglas.accion.shoot, T.reglas.motivo[pr.motivo])); return;
   }
   // Comunión (Aguijones Alados Véspid): un blanco que no es el más cercano cuesta 1 punto, y se confirma
@@ -770,6 +770,7 @@ export async function doShoot() {
     if (!esDeLaIA(a.team) && mayControl(a)) await acechadora(a);   // Formación Acechadora (Saurios de Lustria)
     finDisparoRA(a);                      // Rastreadores: la acción terminó; el salvado por el sanitario puede correr
     await incapacitadosPlaga([b, a]);     // Final ponzoñoso (Marines de Plaga)
+    await trasSanitarioRA();              // (la revisión de arriba pudo empezar antes de acabar la acción)
     finDisparo(a);                        // Ocelos termina con la acción
     finDisparoMX(a, what.w);              // Saco dorsal distendido (Mántifex): se vacía
     finDisparoLC(a);                      // Proyectiles Aparición (Legión de los Condenados)
@@ -806,7 +807,7 @@ export function doFight(opts = {}) {
   if (motivoOtroMX(A, B)) { explicar(motivoOtroMX(A, B)); return; }   // Emboscada subterránea (Mántifex)
   // ya combatió todas las veces que puede (dos, si es Astartes) o no le quedan PA
   const pr = gratis ? { ok: true } : puede(A, "fight", OPS);
-  if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra", ...VETOS_MD].includes(pr.motivo)) {
+  if (!pr.ok && ["yaHecha", "sinPA", "sinPAExtra", "pilotajeRepetida", ...VETOS_MD].includes(pr.motivo)) {
     explicar(T.reglas.noPuede(T.reglas.accion.fight, T.reglas.motivo[pr.motivo])); return;
   }
   const presa = !gratis && soloContraPresa(A, B);
@@ -1733,6 +1734,7 @@ export const cierreActivacion = () => cierre || Promise.resolve();
 // Terminar la activación. Fuera de línea, antes puede salir la ventana de los ardides "al terminar la
 // activación" (Plan caprichoso): si dan una acción libre de Correr, la activación sigue abierta.
 export function endActivation(op) {
+  if (op && op.pilotoRA) { cerrarPilotajes(op.pilotoRA.de); renderAll(); return; }      // Pilotaje remoto (Rastreadores): el dron lo deja sin gastar nada
   if (!op || !op.alive || !op.ready || !mayControl(op) || !puedeActuar(op)) return;
   if (op.reserva && !motivoMaterializar(op)) { hint(T.legion.finReserva); return; }      // al activarse aparece: no se puede pasar
   if (!cerrando && hayFinLC(op)) {      // Legión de los Condenados: chequeo de desmaterializarse y Mártires eternos
