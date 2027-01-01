@@ -987,12 +987,12 @@ export const T = {
     motivos: { agentes: 'Revisa los agentes', habilidades: 'Faltan habilidades por elegir' },
   },
   aviso: {
-    titulo: 'Vas a entrar a la zona de aniquilación', sub: n => `${n} está lista para la batalla.`,
+    titulo: 'Equipo listo', sub: n => `${n}: todo preparado para la batalla.`,
     pregunta: '¿Quieres guardar este equipo?', guardar: 'Guardar este equipo en mi dispositivo',
     nombreEt: 'Nombre del equipo', nombreHint: 'Por ejemplo: Mi línea de fuego',
-    entrar: 'Entrar', guardado: 'Equipo guardado',
+    entrar: 'Continuar', aLaMesa: '¡A jugar!', guardado: 'Equipo guardado',
     errorNombre: 'Escribe un nombre para guardarlo.', errorLleno: 'Ya tienes 20 equipos guardados. Borra uno (en la pestaña Equipos) para guardar otro.',
-    errorAlmacen: 'No se pudo guardar en este dispositivo. Puedes entrar sin guardarlo.', errorInvalido: 'Este equipo no cumple las reglas y no se puede guardar.',
+    errorAlmacen: 'No se pudo guardar en este dispositivo. Puedes continuar sin guardarlo.', errorInvalido: 'Este equipo no cumple las reglas y no se puede guardar.',
     jugador: n => `Jugador ${n}`,
   },
 

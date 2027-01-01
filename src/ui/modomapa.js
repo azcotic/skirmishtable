@@ -1,5 +1,5 @@
 /**
- * Dos pantallas del flujo de inicio: contra quién se juega (la primera) y la zona de aniquilación (casi la última). El mapa se elige en dos
+ * Dos pantallas del flujo de inicio: contra quién se juega (la primera) y la zona de aniquilación (después del rival). El mapa se elige en dos
  * pasos: la orientación (qué bordes se despliegan) y uno de los mapas que deja ver `mapaVisible` (config.js). Los dos empiezan
  * «al azar»: el sorteo se hace al continuar y no repite el último mapa jugado. La preferencia se recuerda en este navegador.
  */

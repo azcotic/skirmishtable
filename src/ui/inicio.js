@@ -173,11 +173,11 @@ function trasConfig(s) {
   }
   return ir("faccion" + s);
 }
-/* ---------- flujo nuevo (todos los dispositivos): contra quién → tu comando → formación → aviso → rival → despliegue → misión → mapa → resumen ----------
+/* ---------- flujo nuevo (todos los dispositivos): contra quién → tu comando → formación → aviso → rival → zona → misión → despliegue → resumen ----------
  * Con ?inicio=antiguo se usa el flujo de siempre (pantallas de más abajo). */
 const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antiguo/.test(location.search));
 let flujo = false;
-const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "mision", "tmapa", "resumen"];
+const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "tmapa", "mision", "despliegue", "resumen"];
 const PASOS_NUEVOS = /^t(portada|modo|mapa|faccion|formacion|aviso|carga|aprender|campana)\d?$/;
 const tmodo = { modo: "ia", pref: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
 const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
@@ -214,7 +214,7 @@ function contenidoNuevo() {
         <button class="av-sw${u.guardar ? " on" : ""}" data-a="av-sw" role="switch" aria-checked="${u.guardar}"><i></i><span>${A.guardar}</span></button>
         ${u.guardar ? `<label class="av-et" for="avnombre">${A.nombreEt}</label><input class="fm-input" id="avnombre" maxlength="40" placeholder="${A.nombreHint}" value="${esc(u.nombre || nom)}">` : ""}
         ${u.error ? `<p class="fm-error">${esc(u.error)}</p>` : ""}</div>`,
-        pie: `<button class="tel-principal" data-a="entrar">${A.entrar}</button>` };
+        pie: `<button class="tel-principal" data-a="entrar">${eleccion.modo === "pve" ? A.aLaMesa : A.entrar}</button>` };
     }
   }
   return { titulo: "", cuerpo: "", pie: "" };
@@ -252,7 +252,7 @@ function pasarFaccion(t, k) {
   try { if (navigator.vibrate) navigator.vibrate(8); } catch { /* sin vibración */ }
   abrirEstandarte(pantalla(), k); cargarRetrato(facciones()[k]); precargarVecinas(facciones(), k);
 }
-// El mapa según la preferencia. Se sortea al principio, aunque se elija casi al final, para ir calculando la mesa mientras se arma el equipo. Una
+// El mapa según la preferencia. Se sortea al principio, aunque se elija después del rival, para ir calculando la mesa mientras se arma el equipo. Una
 // sola vez: volver atrás y continuar sin cambiar la preferencia no saca otro
 function sortearZona() {
   const clave = JSON.stringify(tmodo.pref);
@@ -289,7 +289,7 @@ function accionNuevo(btn) {
       if (a === "herr:retratos") { const el = pantalla(); if (el) el.hidden = true; volviendoDeHerramienta = true; location.hash = "#/encuadres"; return; }
       if (a === "continuar") {
         recordarPref(tmodo.pref); sortearZona();
-        return ir("resumen");
+        return ir("mision");
       }
       return;
     case "tfaccion0": case "tfaccion1": {
@@ -305,7 +305,7 @@ function accionNuevo(btn) {
         if (s === 1 && eleccion.modo === "ia") {   // la computadora lleva un equipo recomendado al azar
           borrador[1] = FM.recomendadoAlAzar(id);
           FM.aplicarAEleccion(borrador[1], eleccion, 1, borrador[1].nombre);
-          return ir("despliegue");
+          return ir("tmapa");
         }
         if (!borrador[s] || borrador[s].comando !== id) { borrador[s] = FM.borradorInicial(id); uiForm[s] = nuevoEstadoUI(); avisoUI[s] = { guardar: false, nombre: "", error: "" }; }
         ir("tformacion" + s);
@@ -336,7 +336,7 @@ function accionNuevo(btn) {
           hint(A.guardado);
         }
         if (eleccion.modo === "pve") { Object.assign(eleccion, { despliegue: "turnos", mision: null }); eleccion.comando[1] = ID_TERROR; eleccion.plantilla[1] = ["terror"]; return empezar(); }
-        return s === 0 ? ir("tfaccion1") : ir("despliegue");
+        return s === 0 ? ir("tfaccion1") : ir("tmapa");
       }
     }
   }
@@ -701,7 +701,7 @@ function ir(siguiente) {
   if (siguiente === "tmodo" || siguiente === "tcampana") precargarFigura(facciones()[tfac[0].idx]);   // la siguiente parada es el menú de equipos
   // el mapa ya se sabe: se va calculando mientras se elige lo demás
   if (/^tfaccion/.test(siguiente)) adelantarMundo(MAPS[eleccion.mapa]);
-  if (siguiente === "resumen") adelantarMundo(MAPS[eleccion.mapa]);
+  if (siguiente === "mision") adelantarMundo(MAPS[eleccion.mapa]);
   if (siguiente === "taprender") adelantarMundo(MAPS[(siguienteLeccion() || {}).mapa]);
 }
 function atras() {
@@ -784,7 +784,7 @@ function elegir(v) {
       else if (v.startsWith("ver:")) { abrirFicha(agenteDeMuestra(s, c.id, v.slice(4))); return; }
       return render();
     }
-    case "despliegue": eleccion.despliegue = v; return ir("mision");
+    case "despliegue": eleccion.despliegue = v; return ir(flujo ? "resumen" : "mision");
     case "mision": {
       const e = eleccion.mision || (eleccion.mision = { modo: "preliminar", sencillo: false });
       if (v.startsWith("tac:")) {   // la táctica de un bando, en secreto («Pásale el teléfono a…»)
@@ -1384,7 +1384,7 @@ export function wireInicio() {
     }
     if (b.id === "pantgranadas") { const s = +paso.slice(-1); return ir(s === 0 ? "comando1" : "despliegue"); }
     if (b.id === "pantjugar") return empezar();
-    if (b.id === "pantmisionok") return ir(flujo ? "tmapa" : "resumen");
+    if (b.id === "pantmisionok") return ir(flujo ? "despliegue" : "resumen");
     if (b.id === "pantmesa") return cerrar();
     if (b.id === "pantnueva") return abrirInicio();
     if (b.id === "pantrevancha") return reiniciarPartida();
