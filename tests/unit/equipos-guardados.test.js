@@ -1,7 +1,7 @@
 // Equipos guardados (localStorage, sin DOM) y equipos recomendados de cada comando.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { COMANDOS, comandoPorId, recomendadosDe } from '../../src/data/teams/index.js';
-import { todoElEquipo, MAX_EQUIPO } from '../../src/game/equipo.js';
+import { todoElEquipo, topeEquipo } from '../../src/game/equipo.js';
 import { ASTERISMOS, FORMACIONES } from '../../src/ui/saurios-plan.js';
 import {
   CLAVE, MAX_EQUIPOS, validarEquipo, leerEquipos, guardarEquipo, borrarEquipo, renombrarEquipo, equipoPorId, nuevoId,
@@ -45,7 +45,7 @@ describe('recomendados', () => {
 
   it('no usan opciones pendientes ni más equipo del permitido', () => {
     for (const c of COMANDOS) for (const r of recomendadosDe(c.id)) {
-      expect(r.equipo.length, r.id).toBeLessThanOrEqual(MAX_EQUIPO);
+      expect(r.equipo.length, r.id).toBeLessThanOrEqual(topeEquipo(c, r.agentes));
       const cat = todoElEquipo(c);
       for (const id of r.equipo) expect(cat.find(e => e.id === id).pendiente, `${r.id} ${id}`).toBeFalsy();
       for (const [i, el] of Object.entries(r.faccion)) for (const [eid, oid] of Object.entries(el)) {
