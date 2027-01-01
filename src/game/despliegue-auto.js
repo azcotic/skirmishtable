@@ -31,6 +31,7 @@ import { apoyarEscalera, motivoObjeto } from './objetos.js';
 import { claveMX, desplegarBajo, puedeDesplegarBajo } from './mantifex.js';
 import { aReserva, claveLC, puedeReserva } from './legion.js';
 import './xv26.js';      // Campos de sigilo: los tiros se juzgan con ellos
+import './bandaestirpe.js';
 import './rastreadores.js';   // el Movimiento de sus drones
 
 export const REGLAS_DESPLIEGUE = {
@@ -76,6 +77,10 @@ export const REGLAS_DESPLIEGUE = {
   // los suyos, que es donde sirven. El MB3 dispara desde lejos pero es el que más aguanta: va como uno más
   "3466150755": { papel: { telemetrico: 'normal', defensa: 'normal', acelerador: 'normal', antigravedad: 'normal', reconocimiento: 'normal', combate: 'normal', sanitario: 'lider', controlador: 'lider', granadero: 'normal', aguerrido: 'normal' },
     nota: 'Barrido de reconocimiento es un ardid de la fase de estrategia, y no se puede usar en el primer punto de inflexión: no cambia el despliegue.' },
+  // Bandaestirpe Acechante: el PDF oficial no dice nada de desplegar. El trabuco y el desollador (6″) y las pistolas (8″) deciden de cerca: van con
+  // los demás; el Acechador y el Cortapieles, a la cabeza, y los Mastines (8″ de Movimiento), a los objetivos
+  "bandaestirpe.acechante": { papel: { largavista: 'tirador', cazaarquero: 'tirador', sangrefria: 'normal', rastreador: 'normal', combatiente: 'normal', tiradorPesado: 'normal', pistolero: 'normal', acechador: 'cuerpo', cortapieles: 'cuerpo', mastin: 'cuerpo' },
+    nota: 'Acechante cambia órdenes en la Preparación de cada punto de inflexión, ya desplegados: no cambia el despliegue.' },
   // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonaliza se elige antes de la batalla, pero no mueve a nadie). El Kema y el
   // Machaka deciden de cerca, y los Kanijoz van a los objetivos: ninguno es un tirador de los que se quedan atrás
   "pena.noblez": { papel: { kema: 'cuerpo', machaka: 'cuerpo', bombaz: 'normal', piztolaz: 'normal', kuchilloz: 'normal' } },

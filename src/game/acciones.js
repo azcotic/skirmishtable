@@ -236,7 +236,7 @@ export function puedeCambiarOrden(op) {
   // Ecos de la Disformidad: reaccionando con ese don, aún puede cambiar su orden antes de actuar
   if (op.reaccion && op.ecosActivo && !(op.used && op.used.length)) return { ok: true };
   if (op.reaccion && !(op.used && op.used.length) && ordenAlReaccionar.some(f => f(op))) return { ok: true };
-  if ((op.used && op.used.length) || (op.ap ?? op.apl) < op.apl) return { ok: false, motivo: "ordenFijada" };
+  if ((op.used && op.used.some(u => u !== 'carneBA' && u !== 'trofeoBA')) || (op.ap ?? op.apl) < op.apl) return { ok: false, motivo: "ordenFijada" };   // Carne y Trofeo (Bandaestirpe Acechante) no son acciones: la orden aún se elige
   return { ok: true };
 }
 
@@ -253,12 +253,15 @@ export function accionesLegales(op, ops) {
 export const puedeReaccionar = o => o.alive && !o.ready && o.deployed !== false && !o.reserva
   && (o.order === "engage" || esAstartes(o) || reaccionaOculto.some(f => f(o))) && !o.reacciono;
 
+// Reglas que dan algo que hacer en lugar de reaccionar (Acechante: cambiar la orden de un agente): (agente) => true
+export const reaccionAlterna = [];
+
 export function turnoDeActivacion(ops, ini, ultimo = null) {
   const apostados = s => ops.some(o => o.alive && o.team === s && o.ready);
   const quiere = ultimo === null ? (ini === 1 ? 1 : 0) : 1 - ultimo;
   if (apostados(quiere)) return quiere;
   // sin apostados, pero el rival sí: le toca igual si puede reaccionar (o pasar)
-  if (apostados(1 - quiere) && ops.some(o => o.team === quiere && puedeReaccionar(o))) return quiere;
+  if (apostados(1 - quiere) && ops.some(o => o.team === quiere && (puedeReaccionar(o) || reaccionAlterna.some(f => f(o))))) return quiere;
   if (apostados(1 - quiere)) return 1 - quiere;
   return null;
 }

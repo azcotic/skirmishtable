@@ -25,6 +25,7 @@ import { T, pulg } from '../i18n/es.js';
 import { zonaActiva, zonasObjeto } from './despliegue.js';
 import { alcanceColocacion, zonasColocacion } from './colocar.js';
 import { dibujarObjeto, tieneDibujo } from './objetos-dibujo.js';
+import { dibujarPechra } from './bandaestirpe-mapa.js';
 import { blancosSecundarios, reglaArea, refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { sincronizarObjetos } from '../game/objetos.js';
 import { sincronizarBrechas } from '../game/kommandos.js';
@@ -439,6 +440,7 @@ function renderOps() {
       if (!seg) el("path", {d:`M${px(m.x) - 9} ${px(m.y)}h18M${px(m.x)} ${px(m.y) - 9}v18`, ...o}, gOps);
     }
     if (m.tipo === "lluvia") dibujarLluvia({el, g: gOps, px}, m);   // Lluvia de neutrones (Aguijones Alados Véspid)
+    if (m.tipo === "pechra") dibujarPechra({el, g: gOps, px}, m);   // Bandaestirpe Acechante
     if (m.tipo === "emboscadaXV") dibujarEmboscada({el, g: gOps, px}, m);   // Exoarmaduras XV26 Sigilo
     if (m.tipo === "manifestacion") dibujarManifestacion({el, g: gOps, px, derecho}, m);   // Legión de los Condenados
     if (m.tipo === "nodo") {   // Nodo de obeliscos: aro del color del bando y un obelisco verde encima

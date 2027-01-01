@@ -243,10 +243,10 @@ export function elegirOpcion({ titulo, quien, texto, opciones, porDefecto = null
 
 // Sigilosos: elegir cómo guardar la salvación por cobertura. ids: 'extra' | 'critico' | 'ambas'.
 // ataque: {crit, norm} lo que sacó el atacante. Devuelve el id elegido.
-export function elegirSigilosos({ quien, atacante, ids, ataque }) {
+export function elegirSigilosos({ quien, atacante, ids, ataque, regla = null }) {
   const S = T.sigilosos;
   const botones = ids.map(id => `<button class="topc" data-v='"${id}"'>${esc(S.opcion[id])}<small>${esc(S.desc[id])}</small></button>`).join("");
-  return preguntar(`<h2>${esc(S.titulo)}</h2><p class="tquien">${esc(S.quien(quien))}</p>
+  return preguntar(`<h2>${esc(regla ? S.tituloDe(regla) : S.titulo)}</h2><p class="tquien">${esc(S.quien(quien))}</p>
     <div class="tctx"><p>${esc(S.ataque(atacante, ataque.crit, ataque.norm))}</p></div>
     <div class="topciones">${botones}</div><p class="tnota">${esc(S.nota)}</p>`, ids[0], quien);
 }

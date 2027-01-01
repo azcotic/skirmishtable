@@ -116,6 +116,19 @@ MAPEOS['3847578993'] = { nombre: 'XV26 Stealth Battlesuits', agentes: {
   'E {12/12} XV26 LIBERATOR': [['Liberador XV26', 12]],
   'E {7/7} MV15 GUN DRONE': [['Dron de combate MV15', 7]], 'E {7/7} MV75 MARKER DRONE': [['Dron telemétrico MV75', 7]],
 } };
+// Bandaestirpe Acechante (Farstalker Kinband): ningún mod suelto trae a todos con el arma que toca. Los escaneos de «Kill Team Table» (un mismo pintor,
+// con los dos Mastines distintos) son la base; de otros tres mods, el Negociamuertes con arma de inducción, el Desollador dvorgita y más
+// Combatientes, para que los repetidos no salgan iguales
+MAPEOS['3284357948'] = { nombre: 'Farstalker Kinband', agentes: {
+  'E {9/9} Kill-broker (KR)': [['Negociamuertes (Rifle Kroot)', 9]],
+  'E {8/8} Bow-hunter': [['Cazaarquero', 8]], 'E {8/8} Long-sight': [['Largavista', 8]], 'E {9/9} Cold-blood': [['Sangrefría', 9]], 'E {8/8} Pistolier': [['Pistolero', 8]],
+  'E {8/8} Cut-skin': [['Cortapieles', 8]], 'E {8/8} Stalker': [['Acechador', 8]], 'E {7/7} Hound': [['Mastín de guerra', 7]], 'E {8/8} Tracker': [['Rastreador', 8]],
+  'E {8/8} Heavy Gunner (LT)': [['Tirador pesado (Triballesta londaxi)', 8]], 'E {8/8} Warrior (R)': [['Combatiente (Rifle Kroot)', 8]],
+}, mezclar: [
+  { id: '3166087409', agentes: { '{9/9} Kill-broker': [['Negociamuertes (Arma de inducción)', 9]], '{8/8} Heavy Gunner w/ skinner': [['Tirador pesado (Desollador dvorgita)', 8]] } },
+  { id: '2908663466', agentes: { 'E {8/8} Warrior w/ rifle': [['Combatiente (Rifle Kroot)', 8]], 'E {8/8} Warrior w/ scattergun': [['Combatiente (Trabuco Kroot)', 8]] } },
+  { id: '3653990982', agentes: { '1/1 Kroot Carnivores': [['Combatiente (Rifle Kroot)', 8]], '1/1 Kroot Carnivore w/ tanglebomb launcher': [['Combatiente (Trabuco Kroot)', 8]] } },
+] };
 TEAMS.push(...Object.keys(MAPEOS));
 // Retoques a un mod que se lee solo (serie Yellowscribed): nombres con erratas, heridas que ya no son las vigentes y modelos de otro mod.
 // Rastreadores (Pathfinders): el archivo de su MV7 ya no está en Steam; el de «T'au Faction Tools» es del mismo autor y del mismo lote que sus MV31 y MV33
@@ -126,7 +139,7 @@ const RETOQUES = { '3466150755': {
 } };
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
-const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva' };
+const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)

@@ -27,6 +27,8 @@ import { esperarXV } from './xv26.js';
 import { conSelectores, esXV } from '../game/xv26.js';
 import { plantadoXVIA, reaccionXVIA, rematarXVIA } from './xv26-ia.js';
 import { antesDeActuarRAIA, antesDeDispararRAIA, excluidosRA, rematarRAIA } from './rastreadores-ia.js';
+import { acecharBAIA, antesDeActuarBAIA, antesDeDispararBAIA, excluidosBA, pasoBAIA, planBAIA, rematarBAIA } from './bandaestirpe-ia.js';
+import { esperarBA } from './bandaestirpe.js';
 import { claveLC, esLC } from '../game/legion.js';
 import { reaccionPNIA, rematarPNIA } from './noblez-ia.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
@@ -171,7 +173,7 @@ export async function jugarTurnoIA() {
       const atacarMX = async (o, e) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 2); await atacarCon(o, e, doFight); };
       const atacarPN = (o, e) => atacarMX(o, e);
       const misionXV = async o => { const a = accionesDe(o).find(id => id !== "misionDejar" && puedeUnica(o, id, OPS, tray).ok); if (a) { mostrar(o); renderAll(); await hacerAccionMision(o, a); renderAll(); } };
-      if (!mejor) { if (!(await reaccionXVIA(reaccionables(bando), iniciarReaccion, misionXV, endActivation)) && !(await reaccionMXIA(reaccionables(bando), iniciarReaccion, atacarMX)) && !(await reaccionPNIA(reaccionables(bando), iniciarReaccion, atacarPN, endActivation))) pasar(bando); return; }   // Mántifex: salir y combatir
+      if (!mejor) { if (!(await reaccionXVIA(reaccionables(bando), iniciarReaccion, misionXV, endActivation)) && !(await reaccionMXIA(reaccionables(bando), iniciarReaccion, atacarMX)) && !(await reaccionPNIA(reaccionables(bando), iniciarReaccion, atacarPN, endActivation)) && !(await acecharBAIA(bando))) pasar(bando); return; }   // Mántifex: salir y combatir
       iniciarReaccion(mejor.o);
       mejor.o.weapon = mejor.d.arma;
       if (esMX(mejor.o) || claveLC(mejor.o) === "sargento") mejor.o.order = "engage";   // Instintos de depredador: puede cambiarla al reaccionar
@@ -186,7 +188,7 @@ export async function jugarTurnoIA() {
     }
     hint(T.ia.pensando);
     await esperar(80);                       // deja que la pista se pinte antes de pensar
-    const otros = excluidosRA(bando);      // Rastreadores: la Activación en grupo solo deja activar a otro Shas'la, y el dron telemétrico marca antes que nadie
+    const otros = [...excluidosRA(bando), ...excluidosBA(bando)];      // Rastreadores: la Activación en grupo solo deja activar a otro Shas'la, y el dron telemétrico marca antes que nadie
     let plan = planPersecucion(bando) || await decidirPoco(bando, otros) || (otros.length ? await decidirPoco(bando) : null);   // Persecución obsesiva (Mandrágoras): solo puede activar a la Fauces
     if (!sigo()) return;
     // el rival humano puede responder al inicio de su activación (Vocogrito de la Garra Némesis)
@@ -208,6 +210,7 @@ export async function jugarTurnoIA() {
       const s = pasoIA(plan.op);
       if (s) Object.assign(plan, { tipo: "pasoSombrio", orden: "conceal", pasos: [{ accion: "pasoSombrio", ...s }], razon: {} });
     }
+    planBAIA(plan);                          // Ataque furtivo (Acechador de la Bandaestirpe Acechante) en lugar de cargar
     await asentado();                        // lo último que hiciste tú termina de verse
     if (!sigo()) return;
     const op = plan.op, texto = explicar(plan);
@@ -224,9 +227,9 @@ export async function jugarTurnoIA() {
       renderAll();
       await esperar(control.pausa / 2);
     }
-    for (const paso of await antesDeActuarRAIA(op, plan.pasos)) {
+    for (const paso of await antesDeActuarBAIA(op, await antesDeActuarRAIA(op, plan.pasos), plan)) {
       if (!op.alive) break;
-      if (await pasoMXIA(op, paso) || await pasoLCIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica. Legión de los Condenados: materializarse
+      if (await pasoMXIA(op, paso) || await pasoLCIA(op, paso) || await pasoBAIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica. Legión de los Condenados: materializarse
         await asentado(); await esperar(control.pausa / 2);
       } else if (paso.accion === "pasoSombrio") {
         const ficha = mirando();
@@ -239,7 +242,7 @@ export async function jugarTurnoIA() {
         const ok = moverA(op, paso.x, paso.y, paso.accion, paso.capa || 0);
         if (ok && !ficha) seguir(op);           // con zoom, el mapa lo acompaña
         volverA(ficha);
-        await asentado(); await esperarLlamas();      // Llamas fantasmales (Legión de los Condenados)
+        await asentado(); await esperarBA(); await esperarLlamas();      // Llamas fantasmales (Legión de los Condenados)
         const plantado = await esperarXV();           // Retropropulsores vectorizados (XV26 Sigilo): el blanco de la carga se escapó
         if (plantado) {
           const d = await plantadoXVIA(plantado), k0 = op.weapon;
@@ -258,7 +261,7 @@ export async function jugarTurnoIA() {
         if (!paso.blanco.alive) break;
         if (paso.arma) op.weapon = paso.arma;
         mostrar(op, paso.blanco); renderAll();
-        if (paso.accion === "shoot") await antesDeDispararRAIA(op, paso.blanco);      // Rastreadores: marca al blanco si le sobra un PA
+        if (paso.accion === "shoot") { await antesDeDispararRAIA(op, paso.blanco); await antesDeDispararBAIA(op, paso.blanco); }      // Rastreadores: marca al blanco si le sobra un PA
         await esperar(control.pausa / 2);
         await atacarCon(op, paso.blanco, paso.accion === "shoot" ? doShoot : doFight);   // espera a que se resuelva (y a tus decisiones)
         await esperar(control.pausa / 3);
@@ -269,6 +272,7 @@ export async function jugarTurnoIA() {
     await rematarLCIA(op, ataca(doFight), ataca(doShoot));      // Legión de los Condenados: segundo Disparar o Combatir
     await rematarXVIA(op, ataca(doShoot));      // Exoarmaduras XV26 Sigilo: marcar, interferir, fotones, la baliza y Camuflaje fantasmal
     await rematarRAIA(op, ataca(doShoot));      // Rastreadores: señal, botiquín, interferir, acelerador y fichas con lo que le quede
+    await rematarBAIA(op, ataca(doShoot));      // Bandaestirpe Acechante: ojos en las alturas, Pech'ra, Hurtar y lo que le quede
     await rematarPNIA(op, async (o, e, que) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 3); await atacarCon(o, e, que === "shoot" ? doShoot : doFight); });   // Peña de Noblez: lo que le quede
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda
     // mientras le queden PA (heurística sencilla: siempre valen la pena; nunca deja lo que lleva)

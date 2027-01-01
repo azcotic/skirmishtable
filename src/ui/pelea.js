@@ -170,6 +170,7 @@ export function abrirPelea({ est, ops }) {
       }
       return;
     }
+    if (p.tipo === "duelista") { const fin = await actua(k, "feroz", P.pasa.feroz(n, p.dmg), { nombre: P.feroz }); if (!fig[r].dataset.fuera) await herir(r, p.dmg, { semilla: p.semilla }); return fin(); }      // Cortapieles
     if (p.tipo === "cazacabezas") { const fin = await actua(k, "Headhunter", P.pasa.caza(p.d3, p.curadas), { tira: { antes: P.tiraD3, dados: [{ v: p.d3, ok: true }] } }); vida(k); return fin(); }
     const fin = await actua(k, p.tipo, p.tipo === "mordisco" ? P.pasa.remate(n, p.dado, p.dmg) : P.pasa.dano(n, p.dmg), { ok: p.dmg > 0, ms: 1400, tira: { antes: p.tipo === "mordisco" ? P.tira(5) : P.tiraD3, dados: [{ v: p.tipo === "mordisco" ? p.dado : Math.ceil(p.dado / 2), ok: p.dmg > 0 }] } });
     if (p.dmg > 0) await herir(r, p.dmg, { semilla: p.semilla });
