@@ -60,8 +60,10 @@ function ataque(arma, { certera = 0, ofuscado = false, lesionado = false } = {})
     for (let { n, c, f, p } of variantes) {
       if (ofuscado) { n += c; c = 0; if (n > 0 && !arma.filtros) n--; }                  // ofuscado: no se guarda ningún crítico, así que las demás no valen
       else {
+        const ag = Math.min(regla(R, "Grudge") || 0, n);                  // Agravio (Sucesores Recuperadores): antes que las demás
+        n -= ag; c += ag;
         const conCrit = c > 0;
-        if (regla(R, "Rending") && conCrit && n - acc > 0) { n--; c++; }  // Desgarradora (no toca los dados de Certera)
+        if (regla(R, "Rending") && conCrit && n - Math.max(0, acc - ag) > 0) { n--; c++; }  // Desgarradora (no toca los dados de Certera)
         if (regla(R, "Punishing") && conCrit && f > 0) { n++; }           // Castigadora
         if (regla(R, "Severe") && !conCrit && n > 0) { n--; c++; }        // Severa (sí puede cambiar uno de Certera)
       }

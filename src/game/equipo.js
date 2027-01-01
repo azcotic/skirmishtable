@@ -7,7 +7,9 @@
 export const MAX_EQUIPO = 4;
 // Cuántas opciones de equipo se pueden llevar ahora: alguna misión de la campaña deja llevar más (lo pone src/ui/inicio.js)
 let tope = MAX_EQUIPO;
-export const topeEquipo = () => tope;
+// Opciones de más por llevar a un agente (Buenos suministros del Sherpa de los Sucesores Recuperadores): campo equipoExtra de su comando
+export const equipoExtra = (comando, agentes) => Object.entries((comando && comando.equipoExtra) || {}).reduce((n, [k, v]) => n + ((agentes || []).includes(k) ? v : 0), 0);
+export const topeEquipo = (comando = null, agentes = null) => tope + equipoExtra(comando, agentes);
 export const ponerTopeEquipo = n => { tope = n; };
 
 // Universal (todos los comandos). `cant`: cuántos elementos trae la opción.
@@ -44,6 +46,7 @@ const FACCION = {
   'xv26.sigilo': [{ id: 'multiapuntadoresXV' }, { id: 'interferidoresXV' }, { id: 'filtrosXV' }, { id: 'selectoresXV' }],   // Exoarmaduras XV26 Sigilo
   '3466150755': [{ id: 'visorRA' }, { id: 'altaIntensidadRA' }, { id: 'fotonicaRA' }, { id: 'orbitalRA' }],   // Rastreadores
   'bandaestirpe.acechante': [{ id: 'perforanteBA' }, { id: 'toxinasBA' }, { id: 'carneBA' }, { id: 'trofeoBA' }],   // Bandaestirpe Acechante
+  'sucesores.recuperadores': [{ id: 'cuchillosRE' }, { id: 'anclajesRE' }, { id: 'herramientasRE' }, { id: 'mandatoRE' }],   // Sucesores Recuperadores
   'legion.condenados': [{ id: 'proyectilesAparicion' }, { id: 'lectorTarot' }, { id: 'sellosExecracion' }, { id: 'llamasFantasmales' }],   // Legión de los Condenados
 };
 
@@ -66,6 +69,7 @@ const AFECTA = {
   multiapuntadoresXV: arma(/^cañón rotativo/i), proyectilesAparicion: arma(/^(pistola bólter|bólter)$/i), lectorTarot: false,
   visorRA: noDron, altaIntensidadRA: (a, k) => marca(a) && k !== 'telemetrico', fotonicaRA: a => marca(a) && noDron(a), orbitalRA: marca,
   perforanteBA: balaKroot, toxinasBA: balaKroot, carneBA: noMastin, trofeoBA: noMastin,
+  cuchillosRE: sin('medico'), mandatoRE: false,
 };
 // Las opciones de facción elegidas que le sirven a ese agente: [id]
 export const equipoDelAgente = (elegidas, agente, clave, armas) => (elegidas || []).filter(id => AFECTA[id] === undefined || (AFECTA[id] && AFECTA[id](agente, clave, armas)));
@@ -75,16 +79,16 @@ export const todoElEquipo = comando => [...equipoDeFaccion(comando).map(e => ({ 
 export const esDeFaccion = (comando, id) => equipoDeFaccion(comando).some(e => e.id === id);
 
 // ¿Se puede añadir `id` a lo ya elegido? -> { ok: true } o { ok: false, motivo }
-export function puedeElegir(comando, elegidos, id) {
+export function puedeElegir(comando, elegidos, id, agentes = null) {
   if (elegidos.includes(id)) return { ok: false, motivo: 'repetido' };
   if (!todoElEquipo(comando).some(e => e.id === id)) return { ok: false, motivo: 'desconocido' };
-  if (elegidos.length >= tope) return { ok: false, motivo: 'lleno' };
+  if (elegidos.length >= topeEquipo(comando, agentes)) return { ok: false, motivo: 'lleno' };
   return { ok: true };
 }
 // Alterna una opción (la quita si ya estaba). Devuelve la lista nueva.
-export function alternarEquipo(comando, elegidos, id) {
+export function alternarEquipo(comando, elegidos, id, agentes = null) {
   if (elegidos.includes(id)) return elegidos.filter(x => x !== id);
-  return puedeElegir(comando, elegidos, id).ok ? [...elegidos, id] : elegidos;
+  return puedeElegir(comando, elegidos, id, agentes).ok ? [...elegidos, id] : elegidos;
 }
 // Lo que se guarda en tray.equipoFaccion: las opciones de facción elegidas (los efectos de ardides.js las leen)
 // y, aparte, en tray.equipoUniversal, las universales.

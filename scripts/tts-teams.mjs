@@ -129,6 +129,16 @@ MAPEOS['3284357948'] = { nombre: 'Farstalker Kinband', agentes: {
   { id: '2908663466', agentes: { 'E {8/8} Warrior w/ rifle': [['Combatiente (Rifle Kroot)', 8]], 'E {8/8} Warrior w/ scattergun': [['Combatiente (Trabuco Kroot)', 8]] } },
   { id: '3653990982', agentes: { '1/1 Kroot Carnivores': [['Combatiente (Rifle Kroot)', 8]], '1/1 Kroot Carnivore w/ tanglebomb launcher': [['Combatiente (Trabuco Kroot)', 8]] } },
 ] };
+// Sucesores Recuperadores (Hearthkyn Salvagers): la colección de Votann de Seaborne trae los escaneos del comando con el arma de cada Tirador; no trae al
+// Granadero, que sale del mismo lote en «Kill Team Table» (como la Bandaestirpe Acechante). Los Combatientes de más, de los Hearthkyn Warriors del mismo mod
+MAPEOS['3287157623'] = { nombre: 'Hearthkyn Salvagers', agentes: {
+  'Theyn - PP PS': [['Theyn (Pistola de plasma EtaCarn)', 9]], 'Theyn - Rifle PS': [['Theyn (Bólter modelo Autoch)', 9]],
+  'Dozr': [['Bulldôzer', 8]], 'Medic': [['Médico de campo', 8]], 'Jump Pack Warrior': [['Combatiente con propulsor de salto', 8]],
+  'Kinlynk': [['Radiovinculado', 8]], 'Kognitaar': [['Anâlista', 8]], 'Lokatr': [['Locâlizador', 8]], 'Lugger': [['Sherpa', 8]],
+  'Gunner - hylas auto rifle': [['Tirador (Rifle automático LasMAX)', 8]], 'Gunner - Plasma beamer': [['Tirador (Haz de plasma EtaCarn)', 8]],
+  'Gunner - Rotary cannon': [['Tirador (Cañón rotativo LasMAX)', 8]], 'Gunner - Missile launcher': [['Tirador (Lanzamisiles L7)', 8]], 'Gunner - Rail rifle': [['Tirador (Fusil lineal magnético)', 8]],
+  'Warrior 1': [['Combatiente (Bólter modelo Autoch)', 8]], 'Warrior 2': [['Combatiente (Bláster iónico)', 8]], 'Hearthkyn Warriors': [['Combatiente', 8]],
+}, mezclar: [{ id: '3284357948', agentes: { 'E {8/8} Hearthkyn Grenadier': [['Granadero', 8]] } }] };
 TEAMS.push(...Object.keys(MAPEOS));
 // Retoques a un mod que se lee solo (serie Yellowscribed): nombres con erratas, heridas que ya no son las vigentes y modelos de otro mod.
 // Rastreadores (Pathfinders): el archivo de su MV7 ya no está en Steam; el de «T'au Faction Tools» es del mismo autor y del mismo lote que sus MV31 y MV33
@@ -139,7 +149,7 @@ const RETOQUES = { '3466150755': {
 } };
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
-const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
+const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante', '3287157623': 'sucesores.recuperadores' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)

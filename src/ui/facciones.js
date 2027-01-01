@@ -17,13 +17,13 @@ import logoXV from '../assets/ui/logo-xv.webp';
 import { conexionLenta, modeloInsignia, retratoDeFaccion, retratoDeFaccionEnCache } from '../view3d/retratos.js';
 
 // Los comandos que se ofrecen (ids del catálogo de Steam), en este orden
-export const FACCIONES = ['3352828814', '3348897103', '2272196183', '3272457903', '3466172522', '3348911404', '3464059773', '2591533422', '3604255424', '3592724257', '3356062570', '3352896702', '3499872484', 'legion.condenados', 'pena.noblez', 'xv26.sigilo', '3466150755', 'bandaestirpe.acechante'];
+export const FACCIONES = ['3352828814', '3348897103', '2272196183', '3272457903', '3466172522', '3348911404', '3464059773', '2591533422', '3604255424', '3592724257', '3356062570', '3352896702', '3499872484', 'legion.condenados', 'pena.noblez', 'xv26.sigilo', '3466150755', 'bandaestirpe.acechante', 'sucesores.recuperadores'];
 export const facciones = () => FACCIONES.filter(id => comandoPorId(id) && TTS_TEAMS.some(t => t.id === id));
 // MB aproximados de bajar el modelo del retrato (medidos en docs/SELECCION-EQUIPO.md §1 y §3)
 const PESO_MB = { '3352828814': 3.3, '3348897103': 3.5, '2272196183': 2.4, '3272457903': 2.1, '3466172522': 4.5, '3348911404': 1.6, '3464059773': 3.0, '2591533422': 1.5, '3604255424': 2.5, '3592724257': 2.0, '3356062570': 3.0, '3352896702': 3.0, '3499872484': 3.0 };
 export const pesoRetratoMB = id => PESO_MB[id] || 3;
 // el color de cada facción (solo para el respaldo de iniciales)
-const COLOR = { '3352828814': '#6a4fae', '3348897103': '#2f7fb0', '2272196183': '#3c6bb8', '3272457903': '#2f9a73', '3466172522': '#7a8a2d', '3348911404': '#4f8a2d', '3464059773': '#a8452a', '2591533422': '#8a96a3', '3604255424': '#5f8fb5', '3592724257': '#2f9a4a', '3356062570': '#c9822f', '3352896702': '#5b4b9a', '3499872484': '#8a2560', 'legion.condenados': '#b5441a', 'pena.noblez': '#7d6b1f', 'xv26.sigilo': '#3f7f86', '3466150755': '#b0722c', 'bandaestirpe.acechante': '#54762a' };
+const COLOR = { '3352828814': '#6a4fae', '3348897103': '#2f7fb0', '2272196183': '#3c6bb8', '3272457903': '#2f9a73', '3466172522': '#7a8a2d', '3348911404': '#4f8a2d', '3464059773': '#a8452a', '2591533422': '#8a96a3', '3604255424': '#5f8fb5', '3592724257': '#2f9a4a', '3356062570': '#c9822f', '3352896702': '#5b4b9a', '3499872484': '#8a2560', 'legion.condenados': '#b5441a', 'pena.noblez': '#7d6b1f', 'xv26.sigilo': '#3f7f86', '3466150755': '#b0722c', 'bandaestirpe.acechante': '#54762a', 'sucesores.recuperadores': '#a8551f' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
 
@@ -74,7 +74,7 @@ const EMBLEMA = { '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3
 export const emblemaDe = id => EMBLEMA[id] || null;
 // Cómo juega cada comando, para las pestañas
 const TIPO = { '3352828814': ['sigilo'], '3348897103': ['disparo', 'aguante'], '2272196183': ['combate', 'disparo'], '3272457903': ['combate'], '3466172522': ['aguante'], '3348911404': ['combate', 'sigilo'], '3464059773': ['combate'],
-  '2591533422': ['disparo', 'aguante'], '3604255424': ['sigilo'], '3592724257': ['disparo', 'aguante'], '3356062570': ['disparo'], '3352896702': ['sigilo'], '3499872484': ['combate', 'sigilo'], 'legion.condenados': ['disparo', 'aguante'], 'pena.noblez': ['combate', 'aguante'], 'xv26.sigilo': ['disparo', 'sigilo'], '3466150755': ['disparo'], 'bandaestirpe.acechante': ['disparo', 'sigilo'] };
+  '2591533422': ['disparo', 'aguante'], '3604255424': ['sigilo'], '3592724257': ['disparo', 'aguante'], '3356062570': ['disparo'], '3352896702': ['sigilo'], '3499872484': ['combate', 'sigilo'], 'legion.condenados': ['disparo', 'aguante'], 'pena.noblez': ['combate', 'aguante'], 'xv26.sigilo': ['disparo', 'sigilo'], '3466150755': ['disparo'], 'bandaestirpe.acechante': ['disparo', 'sigilo'], 'sucesores.recuperadores': ['disparo', 'aguante'] };
 export const FILTROS = ['todos', 'combate', 'disparo', 'sigilo', 'aguante'];
 let filtro = 'todos';
 const pasaFiltro = id => filtro === 'todos' || (TIPO[id] || []).includes(filtro);

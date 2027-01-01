@@ -157,6 +157,16 @@ export const UNICAS = {
   traerBA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, ba: true },
   pechraBA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, ba: true },
   ojosBA: { pa: 1, objetivo: 'amigo', alcance: 6, apoyo: true, ba: true },
+  // Sucesores Recuperadores (src/game/sucesores.js, src/ui/sucesores.js). Nudillazo brutal: se hace trabado, y después una carga corta; Señal: a
+  // cualquiera de los suyos en la mesa, sin distancia ni vista; VÂYR-3, Evaluación y Escaneo ponen un marcador
+  nudillazoRE: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, libre: true, re: true },
+  botiquinRE: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, re: true },
+  vayrRE: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, re: true },
+  senalRE: { pa: 1, objetivo: 'amigo', alcance: null, sinVista: true, apoyo: true, re: true },
+  interferirRE: { pa: 1, objetivo: 'enemigo', alcance: null, sinVista: true, re: true },
+  evaluacionRE: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, re: true },
+  avistarRE: { pa: 1, objetivo: 'enemigo', alcance: null, re: true },
+  escaneoRE: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, re: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
   // juegue esa operación; sus vetos (PI 1, objetivo que controla, ya hecha) los pone ops.js en vetoUnica
   misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },

@@ -249,6 +249,10 @@ export function cleanOps(incoming, local) {
       // Bandaestirpe Acechante: Chillido de victoria, flechas energizadas, Trofeo y lo que es una vez por activación o punto de inflexión
       victoriaBA: o.victoriaBA ? true : undefined, trofeoBA: o.trofeoBA ? true : undefined,
       ...Object.fromEntries(["energiaBA", "rapidoTP", "brincoBA", "hurtaBA", "asaltoBA"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      // Sucesores Recuperadores: fichas de Agravio e Interferir, Cresta gastada, Los Ancestros nos observan y Anclajes
+      agravioRE: Number.isInteger(o.agravioRE) && o.agravioRE > 0 ? Math.min(9, o.agravioRE) : undefined, interferidoRE: o.interferidoRE ? true : undefined, crestaRE: o.crestaRE ? true : undefined,
+      ancestrosRE: Number.isInteger(o.ancestrosRE) ? Math.max(0, Math.min(99, o.ancestrosRE)) : undefined,
+      anclajeRE: o.anclajeRE && Number.isInteger(o.anclajeRE.act) && ['sube', 'baja'].includes(o.anclajeRE.modo) ? { act: Math.max(0, Math.min(99, o.anclajeRE.act)), modo: o.anclajeRE.modo } : undefined,
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -315,6 +319,12 @@ export function cleanTray(t, d) {
   if (Array.isArray(t.ordenBA)) out.ordenBA = [0, 1].map(i => t.ordenBA[i] && Number.isInteger(t.ordenBA[i].tp) && Array.isArray(t.ordenBA[i].ids) ? { tp: t.ordenBA[i].tp, ids: t.ordenBA[i].ids.filter(x => idBA(x)).slice(0, 3) } : null);
   for (const k of ["perforanteBA", "toxinasBA", "carneBA", "listoBA"]) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => t[k][i] && Number.isInteger(t[k][i].tp) && Number.isInteger(t[k][i].n) ? { tp: t[k][i].tp, n: Math.max(0, Math.min(9, t[k][i].n)) } : null);
   if (Array.isArray(t.trofeoBA)) out.trofeoBA = [0, 1].map(i => !!t.trofeoBA[i]);
+  // Sucesores Recuperadores: marcador de cada ardid, a quién le tiene echado el ojo el Theyn, avistado y usos
+  for (const k of ['necesidadRE', 'obtieneRE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => t[k][i] && Number.isInteger(t[k][i].tp) && typeof t[k][i].id === 'string' && /^(obj|carga):[\w-]{1,24}$/.test(t[k][i].id) ? { tp: t[k][i].tp, id: t[k][i].id } : null);
+  if (Array.isArray(t.ojoRE)) out.ojoRE = [0, 1].map(i => t.ojoRE[i] && Number.isInteger(t.ojoRE[i].tp) && Array.isArray(t.ojoRE[i].ids) ? { tp: t.ojoRE[i].tp, ids: t.ojoRE[i].ids.filter(x => idBA(x)).slice(0, 2) } : null);
+  if (Array.isArray(t.avistadoRE)) out.avistadoRE = [0, 1].map(i => t.avistadoRE[i] && Number.isInteger(t.avistadoRE[i].tp) && idBA(t.avistadoRE[i].de) && idBA(t.avistadoRE[i].id) ? { tp: t.avistadoRE[i].tp, de: t.avistadoRE[i].de, id: t.avistadoRE[i].id } : null);
+  if (Array.isArray(t.tacticoRE)) out.tacticoRE = [0, 1].map(i => Number.isInteger(t.tacticoRE[i]) ? t.tacticoRE[i] : null);
+  for (const k of ['mandatoRE', 'sherpaRE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => !!t[k][i]);
   // equipo de facción elegido por cada bando (ids cortos): los efectos de equipo lo leen (src/ui/ardides.js, kommandos.js...)
   if (Array.isArray(t.equipoFaccion)) out.equipoFaccion = [0, 1].map(i => Array.isArray(t.equipoFaccion[i])
     ? t.equipoFaccion[i].filter(x => typeof x === "string" && /^[a-zA-Z]{1,24}$/.test(x)).slice(0, 8) : []);

@@ -75,6 +75,9 @@ import { estrategiaRAIA } from './rastreadores-ia.js';
 import { ARDID_RA, arteLibre, juegaRA } from '../game/rastreadores.js';
 import { cambiarOrdenPI, elegirPresa, motivoArdidBA, prepararBA, tienePresa } from './bandaestirpe.js';
 import { estrategiaBAIA } from './bandaestirpe-ia.js';
+import { darSherpa, elegirMarcadorRE, elegirOjo, elegirTactico, fijarMarcador, gastarMandato, marcadorElegido, motivoArdidRE, ojoDelPI, pideMarcador, prepararRE, tacticoUsado, tieneOjo, tieneTactico } from './sucesores.js';
+import { estrategiaREIA, mandatoIA } from './sucesores-ia.js';
+import { puedeMandato } from '../game/sucesores.js';
 import { MAX_ORDENES, juegaBA, ordenesDe, presaDe, trabados } from '../game/bandaestirpe.js';
 import { esGranadaArma } from '../game/granadas.js';
 import { misionActual } from './ops.js';
@@ -110,7 +113,7 @@ import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './ap
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez", "xv26.sigilo", "3466150755", "bandaestirpe.acechante"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez", "xv26.sigilo", "3466150755", "bandaestirpe.acechante", "sucesores.recuperadores"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -222,7 +225,8 @@ function contenidoNuevo() {
 function renderNuevo(el) {
   const mas = eleccion.modo === "pve" && eleccion.pve === 9 ? EQUIPO_EXTRA : 0;      // la última defensa: dos opciones de equipo más
   ponerTopeEquipo(MAX_EQUIPO + mas);
-  if (borrador[0] && borrador[0].equipo.length > MAX_EQUIPO + mas) borrador[0].equipo = borrador[0].equipo.slice(0, MAX_EQUIPO + mas);
+  const cabe = borrador[0] ? topeEquipo(comandoPorId(borrador[0].comando), borrador[0].agentes) : 0;
+  if (borrador[0] && borrador[0].equipo.length > cabe) borrador[0].equipo = borrador[0].equipo.slice(0, cabe);
   if (paso === "tportada") {   // pantalla de inicio (src/ui/portada.js): su propia composición, sin cabecera de pasos
     const u = leerUltima(), e = u || eleccionRecomendada();
     el.classList.add("inicio-nuevo");
@@ -352,7 +356,19 @@ function rodarIniciativa() {
   const esta = tirada, reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
   esta.rueda = true; render(); sonar("dados");
   const giro = reducido ? 0 : setInterval(() => document.querySelectorAll("#inicio .ini-dado .mdie").forEach(d => { d.dataset.f = 1 + (+d.dataset.f + Math.floor(Math.random() * 5)) % 6; }), 80);
-  setTimeout(() => { clearInterval(giro); delete esta.rueda; if (tirada === esta && paso === "iniciativa") render(); }, reducido ? 0 : 950);
+  setTimeout(() => {
+    clearInterval(giro); delete esta.rueda;
+    if (tirada !== esta || paso !== "iniciativa") return;
+    render();
+    if (esta.decide === 1 - control.ia && mandatoIA(control.ia)) setTimeout(() => { if (tirada === esta && paso === "iniciativa" && mandatoIA(control.ia)) repetirMandato(control.ia); }, 900);      // Mandato de Reclamación de la computadora
+  }, reducido ? 0 : 950);
+}
+// Mandato de Reclamación (Sucesores Recuperadores), una vez por batalla: repite el D6 de ese bando
+function repetirMandato(s) {
+  const antes = tirada.dados[s];
+  tirada.dados[s] = tirarD6(); tirada.decide = quienDecide(tirada.dados, tray.ini); gastarMandato(s);
+  logLine(T.sucesores.logMandato(TEAMNAME[s], antes, tirada.dados[s]), true, true);
+  return tiraConIA() ? rodarIniciativa() : render();
 }
 // la pantalla de esa tirada: el dado de cada uno y, cuando paran, quién decide. La computadora siempre se queda con la iniciativa
 function iniciativaConIA(astucia) {
@@ -420,6 +436,12 @@ function gambitoBAHTML(lado, mio) {
   const N = T.bandaestirpe, id = (teamOf(lado) || {}).id, p = presaDe(lado), ids = ordenesDe(lado), l = trabados(lado);
   return (tienePresa(lado) ? opcion("ba:presa", sprite(N.presa, id) + esc(N.presa), esc(p ? N.presaEs(p.name) : N.presaDesc), { activa: !!p, deshabilitada: !mio }) : "")
     + (l.length ? `<p class="ar-nota">${esc(N.acechanteTexto(MAX_ORDENES - ids.length))}</p>` + l.map(o => opcion("ba:orden:" + o.id, esc(`${o.id} ${o.name}`), esc(N.ordenAhora(o.order)), { activa: ids.includes(o.id), deshabilitada: !mio || (!ids.includes(o.id) && ids.length >= MAX_ORDENES) })).join("") : "");
+}
+// Sucesores Recuperadores: Ojo de los ancestros (Theyn) y Táctico (Anâlista)
+function gambitoREHTML(lado, mio) {
+  const N = T.sucesores, id = (teamOf(lado) || {}).id, ids = tieneOjo(lado) ? ojoDelPI(lado) : [], quienes = ids.map(x => (OPS.find(o => o.id === x) || {}).name).join(" y ");
+  return (tieneOjo(lado) ? opcion("re:ojo", sprite(N.ojo, id) + esc(N.ojo), esc(quienes ? N.ojoEs(quienes) : N.ojoDesc), { activa: !!quienes, deshabilitada: !mio }) : "")
+    + (tieneTactico(lado) ? opcion("re:tactico", sprite(N.tactico, id) + esc(N.tactico), esc(tacticoUsado(lado) ? N.tacticoHecho : N.tacticoDesc), { activa: tacticoUsado(lado), deshabilitada: !mio }) : "");
 }
 function notaPlan(lado) {
   const f = formacion(lado);
@@ -496,9 +518,9 @@ function contenido() {
         .filter(([, l]) => l.length).map(([t, l]) => `<div class="pant-grupo"><h3>${t}</h3>` + l.map(e => {
           const on = eleccion.equipo[s].includes(e.id);
           return opcion("eq:" + e.id, esc(Q.nombre[e.id]), `${esc(Q.desc[e.id])}${e.pendiente ? ` <em class="pant-pendiente">${Q.pendiente}</em>` : ""}`,
-            { activa: on, deshabilitada: !on && eleccion.equipo[s].length >= topeEquipo() });
+            { activa: on, deshabilitada: !on && eleccion.equipo[s].length >= topeEquipo(c, eleccion.plantilla[s]) });
         }).join("") + "</div>").join("");
-      return { titulo: Q.titulo, sub: Q.sub(esc(c.nombre), eleccion.equipo[s].length, topeEquipo()), html,
+      return { titulo: Q.titulo, sub: Q.sub(esc(c.nombre), eleccion.equipo[s].length, topeEquipo(c, eleccion.plantilla[s])), html,
         principal: `<button class="pant-jugar" id="pantequipo">${eleccion.equipo[s].length ? Q.continuar : Q.sinEquipo}</button>` };
     }
     case "granadas0": case "granadas1": {      // repartir las 2 granadas especiales y las 2 explosivas elegidas
@@ -579,7 +601,9 @@ function contenido() {
       const astucia = !tirada || tirada.rueda ? "" : [0, 1].filter(s => mayControl({ team: s }) && !esDeLaIA(s) && puedeAstucia(OPS, s, (tray.astucia || [])[s]))
         .map(s => opcion("astucia" + s, esc(T.lobos.astuciaNombre), esc(T.lobos.astuciaDesc(bando(s), tirada.dados[s])))).join("")
         // Sentidos agudizados (equipo de los Mántifex): una vez por batalla, lo mismo
-        + [0, 1].filter(s => mayControl({ team: s }) && !esDeLaIA(s) && puedeSentidos(s)).map(s => opcion("sentidos" + s, sprite("sentidosAgudizados", "3499872484") + esc(T.mantifex.sentidosNombre), esc(T.mantifex.sentidosDesc(bando(s), tirada.dados[s])))).join("");
+        + [0, 1].filter(s => mayControl({ team: s }) && !esDeLaIA(s) && puedeSentidos(s)).map(s => opcion("sentidos" + s, sprite("sentidosAgudizados", "3499872484") + esc(T.mantifex.sentidosNombre), esc(T.mantifex.sentidosDesc(bando(s), tirada.dados[s])))).join("")
+        // Mandato de Reclamación (equipo de los Sucesores Recuperadores)
+        + [0, 1].filter(s => mayControl({ team: s }) && !esDeLaIA(s) && puedeMandato(s)).map(s => opcion("mandato" + s, sprite("mandatoRE", "sucesores.recuperadores") + esc(T.equipo.nombre.mandatoRE), esc(T.sucesores.mandatoDesc(bando(s), tirada.dados[s])))).join("");
       if (tiraConIA()) return iniciativaConIA(astucia);
       if (tirada.decide === null) return { titulo: `${E.titulo(tray.tp)} · ${E.iniTitulo}`, sub: E.empate, html: dados + opcion("tirar", E.tirar) + astucia };
       const mio = mayControl({ team: tirada.decide });
@@ -594,7 +618,7 @@ function contenido() {
       const usados = (tray[clave] && tray[clave][lado]) || [];
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
-        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidRA(lado, n) ?? motivoArdidBA(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
+        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidRA(lado, n) ?? motivoArdidBA(lado, n) ?? motivoArdidRE(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
         return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { ahoraNo: true, extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
@@ -637,6 +661,7 @@ function contenido() {
         }
         // Doctrina de combate: una vez usado, se elige la doctrina
         if (usado && n === ARDID.doctrina) carta.variantes = { titulo: T.doctrinas.titulo, lista: DOCTRINAS.map(d => ({ v: "doc:" + d, id: d, nombre: T.doctrinas[d], activa: doctrina(lado) === d })) };
+        if (usado && pideMarcador(lado, n)) carta.extra = `<p class="ar-nota">${esc(T.sucesores.marcadorEs(marcadorElegido(lado, n)))}</p>`;      // Sucesores Recuperadores
         if (usado && n === ARDID_LC.rencor && juegaLC(lado)) carta.extra = `<p class="ar-nota">${esc(T.legion.rencorQuedan(puntosRencor(lado)))}</p>`;
         return carta;
       });
@@ -644,9 +669,9 @@ function contenido() {
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
       const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
-      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio) + gambitoRAHTML(lado, mio) + gambitoBAHTML(lado, mio);
+      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio) + gambitoRAHTML(lado, mio) + gambitoBAHTML(lado, mio) + gambitoREHTML(lado, mio);
       return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
-        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (!usados.length && ((tieneControlador(lado) && !controladorUsado(lado)) || (tieneInterferidores(lado) && !interferido(lado)) || (tienePresa(lado) && !presaDe(lado)) || (tieneArte(lado) && !arteDelPI(lado) && (arteLibre(lado, "montka") || arteLibre(lado, "kauyon"))))) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
+        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (!usados.length && ((tieneControlador(lado) && !controladorUsado(lado)) || (tieneInterferidores(lado) && !interferido(lado)) || (tienePresa(lado) && !presaDe(lado)) || (tieneOjo(lado) && !ojoDelPI(lado).length) || (tieneTactico(lado) && !tacticoUsado(lado)) || (tieneArte(lado) && !arteDelPI(lado) && (arteLibre(lado, "montka") || arteLibre(lado, "kauyon"))))) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
         botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
     case "fin": {
@@ -769,7 +794,7 @@ function elegir(v) {
     }
     case "equipo0": case "equipo1": {
       const s = +paso.slice(-1), c = comandoPorId(eleccion.comando[s]);
-      if (v.startsWith("eq:")) eleccion.equipo[s] = alternarEquipo(c, eleccion.equipo[s], v.slice(3));
+      if (v.startsWith("eq:")) eleccion.equipo[s] = alternarEquipo(c, eleccion.equipo[s], v.slice(3), eleccion.plantilla[s]);
       return render();
     }
     case "granadas0": case "granadas1": {
@@ -813,6 +838,10 @@ function elegir(v) {
         logLine(T.lobos.logAstucia(TEAMNAME[s], antes, tirada.dados[s]));
         return render();
       }
+      if (v.startsWith("mandato") && tirada) {
+        const s = +v.slice(7);
+        return mayControl({ team: s }) && puedeMandato(s) ? repetirMandato(s) : undefined;
+      }
       if (v.startsWith("sentidos") && tirada) {
         const s = +v.slice(8);
         if (!mayControl({ team: s }) || !puedeSentidos(s)) return;
@@ -840,6 +869,12 @@ function elegir(v) {
         if (v !== "ba:presa") { cambiarOrdenPI(lado, v.slice(9)); return render(); }
         cerrar();
         return elegirPresa(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
+      if (v === "re:ojo" || v === "re:tactico") {               // Sucesores Recuperadores: con la mesa a la vista
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        cerrar();
+        return (v === "re:ojo" ? elegirOjo(lado) : elegirTactico(lado)).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
       if (v === "xv:dron" || v === "xv:interf") {   // Exoarmaduras XV26 Sigilo: con la mesa a la vista
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
@@ -951,6 +986,7 @@ function fijarIniciativa(s) {
   const g = pmDelPI(tray.tp, s);
   tray.cp[0] += g[0]; tray.cp[1] += g[1];
   idoloAncestrales(0); idoloAncestrales(1);   // Ídolo de los Ancestrales (Saurios de Lustria)
+  darSherpa(0); darSherpa(1);                 // Buenos suministros (Sherpa de los Sucesores Recuperadores)
   for (const [b, n] of prepararClarividencia()) logLine(T.nemesis.logClarividencia(TEAMNAME[b], n));   // Clarividencia (Visionario de la Garra Némesis)
   ppcAlEmpezarPI(b => TEAMNAME[b], logLine, b => mayControl({ team: b }) && !esDeLaIA(b), () => { renderAll(); render(); });   // Psíquico Colectivo (Caballeros Grises)
   for (const m of faltaTunel0()) tunelSolo(m);   // Mántifex: el marcador 0, si nadie lo colocó (en línea)
@@ -998,6 +1034,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (motivoXV) return;
     if (motivoXV === "") { cerrar(); ardidDesdePantallaXV(); renderAll(); return; }
     if (motivoArdidBA(lado, n)) return;        // Bandaestirpe Acechante: salen en su ventana o en la barra
+    if (motivoArdidRE(lado, n)) return;        // Sucesores Recuperadores: lo mismo
     if (motivoArdidRA(lado, n)) return;        // Rastreadores: los cuatro salen en su ventana
     if (motivoArdidPN(lado, n)) return;        // Peña de Noblez: los cuatro salen en su ventana
   } else if (!usados.includes(n) && motivoEstrategiaRA(lado, n)) return;      // Barrido de reconocimiento: la carta ya dice por qué
@@ -1009,6 +1046,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     usados.splice(usados.indexOf(n), 1); tray.cp[lado] += (tray.costeArdid && tray.costeArdid[lado + n]) ?? COSTE_ARDID;
     devolverHeroico(lado, n);
     if (n === ARDID_XV.emboscada) quitarEmboscada(lado);
+    if (pideMarcador(lado, n)) fijarMarcador(lado, n, null);
     if (n === ARDID_P.nube) quitarNube(lado);
     if (n === ARDID_P.nurgletes) quitarNurgletes(lado);
     if (n === ARDID.doctrina) { guerraDoctrinas(lado, null); elegirDoctrina(lado, null); }
@@ -1044,6 +1082,7 @@ function alternarArdid(lado, n, clave = "ardides") {
         pasarTurno(lado); renderAll(); hint(pistaDeTurno() || T.ayuda.inicio); control.alTerminarActivacion();
       });
     }
+    if (clave === "ardides" && pideMarcador(lado, n)) { cerrar(); elegirMarcadorRE(lado, n).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Sucesores Recuperadores
     if (n === ARDID_XV.emboscada) { cerrar(); pedirEmboscada(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Exoarmaduras XV26 Sigilo
     if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { abre(); render(); }, () => { abre(); devolver(); }); }
     if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, oDevolver); }
@@ -1090,7 +1129,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); await estrategiaXVIA(s); await estrategiaRAIA(s); await estrategiaBAIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); await estrategiaXVIA(s); await estrategiaRAIA(s); await estrategiaBAIA(s); await estrategiaREIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -1156,6 +1195,7 @@ function empezarYa(hecho) {
   prepararXV(esGranadaArma);                      // Exoarmaduras XV26 Sigilo: los drones, sin granadas
   prepararRA(esGranadaArma);                      // Rastreadores: los drones, sin granadas; fichas y usos a cero
   prepararBA(esGranadaArma);                      // Bandaestirpe Acechante: los mastines, sin granadas; presa y usos a cero
+  prepararRE();                                   // Sucesores Recuperadores: cuchillos de plasma; fichas y usos a cero
   prepararPN();                                   // Peña de Noblez: el Jefe Garra, sin granadas; fichas y usos a cero
   for (const s of [0, 1]) {   // el arma de cada agente, si la formación cambió la primera (índice del agente -> clave de arma)
     const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);

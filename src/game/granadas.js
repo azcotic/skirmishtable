@@ -34,6 +34,7 @@ import { alNuevoPI, nuevoMarcador, trasActivacion } from './marcadores.js';
 import { ID_NOBLEZ } from '../data/teams/pena-noblez.js';
 import { XV26_SIGILO } from '../data/teams/xv26-sigilo.js';
 import { RASTREADORES } from '../data/teams/rastreadores.js';
+import { SUCESORES } from '../data/teams/sucesores.js';
 
 export const ARMAS = { frag: 'granada.frag', perf: 'granada.perf' };
 // Granada de plaga (equipo de facción de los Marines de Plaga): 2 usos para todo el comando; el Bombardero no los gasta
@@ -54,7 +55,9 @@ export const esGranadero = op => !!op && (((KINDS[op.kind] || {}).comando === '2
 // Kanijo Bombaz (Peña de Noblez): frag y perforantes propias, pero sin mejorar Impactar (src/ui/unicas.js)
 export const conBombazPalo = op => !!op && (KINDS[op.kind] || {}).comando === ID_NOBLEZ && KINDS[op.kind].clave === 'bombaz';
 // Liberador (Exoarmaduras XV26 Sigilo): frag, perforantes, de humo y aturdidoras propias, sin límite y sin gastar las del comando
-export const esLiberador = op => !!op && (KINDS[op.kind] || {}).comando === XV26_SIGILO && KINDS[op.kind].clave === 'liberador';
+// (y el Granadero de los Sucesores Recuperadores)
+export const esLiberador = op => !!op && (((KINDS[op.kind] || {}).comando === XV26_SIGILO && KINDS[op.kind].clave === 'liberador')
+  || ((KINDS[op.kind] || {}).comando === SUCESORES && KINDS[op.kind].clave === 'granadero'));
 // Granadero de asalto (Rastreadores): frag y perforantes propias, sin límite, impactando 1 mejor
 export const esGranaderoRA = op => !!op && (KINDS[op.kind] || {}).comando === RASTREADORES && KINDS[op.kind].clave === 'granadero';
 export function quedan(ops, team, clave) {

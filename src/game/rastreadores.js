@@ -189,23 +189,26 @@ export function extraGravedad(op, x, y, z = op.z || 0) {
 
 /* ---------- Shas'la ---------- */
 ajustesCoste.push((op, accion, coste) => accion === 'fallBack' && claveRA(op) === 'shasla' ? coste - 1 : undefined);
-export const cadenaRA = () => { const c = tray && tray.cadenaRA; return c && c.tp === tray.tp && OPS.some(o => o.team === c.team && claveRA(o) === 'shasla' && enMesa(o) && o.ready) ? c : null; };
+export const cadenaRA = () => { const c = tray && tray.cadenaRA; return c && c.tp === tray.tp && OPS.some(o => o.team === c.team && claveRA(o) === 'shasla' && enMesa(o) && o.ready && !o.interferidoRE) ? c : null; };
 // Terminó la activación de `op`: true si ahora su bando tiene que activar a otro Shas'la
 export function encadenar(op) {
   const c = tray.cadenaRA;
   delete tray.cadenaRA;
   if (claveRA(op) !== 'shasla' || (c && c.tp === tray.tp && c.team === op.team)) return false;
-  if (!OPS.some(o => o.id !== op.id && o.team === op.team && claveRA(o) === 'shasla' && enMesa(o) && o.ready)) return false;
+  if (!OPS.some(o => o.id !== op.id && o.team === op.team && claveRA(o) === 'shasla' && enMesa(o) && o.ready && !o.interferidoRE)) return false;
   tray.cadenaRA = { team: op.team, tp: tray.tp };
   return true;
 }
 
 /* ---------- ¡Sanitario! ---------- */
-// El Técnico sanitario que puede salvar a `b`, que iba a quedar incapacitado. blancos: ids de los blancos del disparo en marcha
+// Quién lo tiene: { ampara(caído), es(sanitario) }. Otro comando con la misma regla añade su entrada (src/game/sucesores.js)
+export const SANITARIOS = [{ ampara: raNoDron, es: o => claveRA(o) === 'sanitario' }];
+// El sanitario que puede salvar a `b`, que iba a quedar incapacitado. blancos: ids de los blancos del disparo en marcha
 export function sanitarioPara(b, blancos = []) {
-  if (!tray || !raNoDron(b) || usosPI('sanitarioRA', b.team)) return null;
+  const regla = SANITARIOS.find(r => r.ampara(b));
+  if (!tray || !regla || usosPI('sanitarioRA', b.team)) return null;
   const libre = o => !OPS.some(e => enMesa(e) && e.team !== o.team && enControl(o, e));
-  const s = OPS.find(o => o.team === b.team && o.id !== b.id && claveRA(o) === 'sanitario' && enMesa(o) && !blancos.includes(o.id) && opGap(o, b) <= ALCANCE_ESCOLTA + 1e-9);
+  const s = OPS.find(o => o.team === b.team && o.id !== b.id && regla.es(o) && enMesa(o) && !blancos.includes(o.id) && opGap(o, b) <= ALCANCE_ESCOLTA + 1e-9);
   return s && libre(s) && libre(b) && ve(s, b) ? s : null;
 }
 

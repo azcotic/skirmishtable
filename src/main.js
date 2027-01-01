@@ -105,6 +105,8 @@ import { capasPN } from './ui/noblez-mapa.js';
 import { vigilarRA } from './ui/rastreadores.js';
 import { vigilarBA } from './ui/bandaestirpe.js';
 import { botonesBA, iconosBA, marcasBA } from './ui/bandaestirpe-mapa.js';
+import { vigilarRE } from './ui/sucesores.js';
+import { botonesRE, iconosRE, marcasRE } from './ui/sucesores-mapa.js';
 import { botonesRA, capasRA, iconosRA, marcasRA, notaDestinoRA } from './ui/rastreadores-mapa.js';
 import { wirePVE } from './pve/juego.js';
 import { bandoEnTurno } from './ui/turno.js';
@@ -140,6 +142,7 @@ marcasAgente.push(marcasPN); capasMapa.push(capasPN); estadosExtra.push(iconosPN
 antesDePintar.push(vigilarXV); marcasAgente.push(marcasXV); estadosExtra.push(iconosXV); accionesHooks.extra.push(botonesXV);   // Exoarmaduras XV26 Sigilo: la baliza, y lo que se ve en las fichas
 antesDePintar.push(vigilarRA); marcasAgente.push(marcasRA); capasMapa.push(capasRA); estadosExtra.push(iconosRA); accionesHooks.extra.push(botonesRA); notasDestino.push(notaDestinoRA);   // Rastreadores: fichas de marcador, campos de los drones, Pilotaje y Veterano
 antesDePintar.push(vigilarBA); marcasAgente.push(marcasBA); estadosExtra.push(iconosBA); accionesHooks.extra.push(botonesBA);   // Bandaestirpe Acechante: presa marcada, Pech'ra, Carne, Trofeo, Escabullirse y Hurtar
+antesDePintar.push(vigilarRE); marcasAgente.push(marcasRE); estadosExtra.push(iconosRE); accionesHooks.extra.push(botonesRE);   // Sucesores Recuperadores: Agravio, Interferir, Avistar y Los Ancestros nos observan
 wireReglas();                     // reglas de facción y ardides de cada comando
 wireMirar();                      // ver el mapa desde los ardides, y la barra de la regla
 wireColocar();                    // todo lo que se coloca en el mapa se confirma o se deja sin gastar nada

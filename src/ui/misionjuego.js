@@ -11,7 +11,7 @@ import { T } from '../i18n/es.js';
 import { puntoEnControl } from '../engine/control.js';
 import { TEAMNAME } from '../config.js';
 import { OPS, OBJECTIVES, BW, BH, DROPZONES } from '../engine/world.js';
-import { aplExtraObjetivo, totalApl, controlDeTodos, controlForzado, enRangoDe, enRangoMision, controlDe, excluidoDeObjetivos, hurtaControl } from '../engine/objetivos.js';
+import { aplExtraObjetivo, totalApl, controlDeTodos, controlForzado, enRangoDe, enRangoMision, controlDe, excluidoDeObjetivos, hurtaControl, hurtaRecoger } from '../engine/objetivos.js';
 import { opGap, opR } from '../engine/geometry.js';
 import { sightAnalysis } from '../engine/sight.js';
 import { enZonaDeControl } from '../game/acciones.js';
@@ -73,15 +73,15 @@ function controlCargado(obj) {
 /* ---------- contexto de una acción ---------- */
 // los objetivos que `op` tiene en su zona de control y que su bando controla (ids)
 // (o que alguna regla le deja medir desde otro sitio: Control de nodo de obeliscos del Geomante, src/ui/canoptico.js)
-const hurta = op => hurtaControl.some(f => f(op));
-export const objetivosControlados = op => OBJECTIVES.filter(o => (enRangoDe(op, o) || enRangoMision.some(f => f(op, o))) && (hurta(op) || controlDe(o, OPS).controla === op.team)).map(o => o.id);
+const hurta = (op, recoger = false) => hurtaControl.some(f => f(op)) || (recoger && hurtaRecoger.some(f => f(op)));
+export const objetivosControlados = (op, recoger = false) => OBJECTIVES.filter(o => (enRangoDe(op, o) || enRangoMision.some(f => f(op, o))) && (hurta(op, recoger) || controlDe(o, OPS).controla === op.team)).map(o => o.id);
 export function ctxDe(op, accion = null) {
   const m = misionActual(), g = geo(), t = op.team, enRango = objetivosControlados(op);
   const recogibles = [];
-  if (m.op === 'celulas' && tray.tp >= 2) for (const id of enRango) { const c = cargaDeObjetivo(id); if (!c || !c.lleva) recogibles.push('obj:' + id); }
+  if (m.op === 'celulas' && tray.tp >= 2) for (const id of objetivosControlados(op, true)) { const c = cargaDeObjetivo(id); if (!c || !c.lleva) recogibles.push('obj:' + id); }
   for (const c of m.cargas || []) {
     if (c.lleva || c.tipo === 'obj' || (c.tipo !== 'estandarte' && c.tipo !== 'baliza' && c.dueno !== t)) continue;
-    if (puntoEnControl(op, { x: c.x, y: c.y, z: op.z }, R_MARCADOR) && (hurta(op) || controlMarcador(c).controla === t)) recogibles.push(c.id);
+    if (puntoEnControl(op, { x: c.x, y: c.y, z: op.z }, R_MARCADOR) && (hurta(op, true) || controlMarcador(c).controla === t)) recogibles.push(c.id);
   }
   return { tp: tray.tp, team: t, opId: op.id, x: op.x, y: op.y, z: op.z || 0, orden: op.order, enRango, recogibles,
     lleva: MG.cargasDe(m, op.id).map(c => c.id), recogio: (op.used || []).includes('unica:misionRecoger'),
@@ -135,7 +135,8 @@ function vigilarBajas() {
   let cambio = false;
   for (const o of OPS) {
     if (o.deployed === false) continue;
-    if (o.alive) { if (m.bajas.includes(o.id)) { MG.alVolver(m, o.id); cambio = true; } continue; }
+    if (o.alive) { if (o.esfuerzoRE) continue;      // Esfuerzo final (Sucesores Recuperadores): en pie solo mientras hace su última acción
+      if (m.bajas.includes(o.id)) { MG.alVolver(m, o.id); cambio = true; } continue; }
     if (!MG.bajaPendiente(m, o.id)) continue;   // (en línea, lo de una táctica que aquí no se conoce lo cuenta su dueño)
     const k = o.incapacitadoPor ? opPorId(o.incapacitadoPor) : (state.sel && state.sel.team !== o.team ? state.sel : null);
     const ev = { id: o.id, team: o.team, maxW: o.maxW || 0, prescindible: prescindible(o), x: o.x, y: o.y, z: o.z || 0,
