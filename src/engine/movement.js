@@ -901,6 +901,7 @@ export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false)
     const con = p.map(q => [...q]);
     if (modo) con.anclaje = modo; else if (salta) con.brinco = true; else con.propulsores = true;
     const t = pathTotalInches(con);
+    if (modo && t > cap + 1e-9) continue;      // si ni así llega, no gasta la de esta activación
     if (t < total - 1e-9) { total = t; mejor = con; }
   }
   return mejor;

@@ -133,7 +133,7 @@ MAPEOS['3284357948'] = { nombre: 'Farstalker Kinband', agentes: {
 // una sola figura de Tirador: las de las otras cuatro armas, y dos Combatientes más para que los repetidos no salgan iguales, de la colección de Seaborne
 MAPEOS['3837669956'] = { nombre: 'Hearthkyn Salvagers', bolsa: 'Hearthkyn Salvagers', agentes: {
   'E {9/9} Theyn': [['Theyn', 9]], 'E {8/8} Dôzr': [['Bulldôzer', 8]], 'E {8/8} Field Medic': [['Médico de campo', 8]], 'E {8/8} Grenadier': [['Granadero', 8]],
-  'E {8/8} Gunner': [['Tirador (Cañón rotativo LasMAX)', 8]], 'E {8/8} Jump Pack Warrior': [['Combatiente con propulsor de salto', 8]], 'E {8/8} Kinlynk': [['Radiovinculado', 8]],
+  'E {8/8} Gunner': [['Tirador (Cañón rotativo LasMAX)', 8]], 'E {8/8} Jump Pack Warrior': [['Propulsor de salto', 8]], 'E {8/8} Kinlynk': [['Radiovinculado', 8]],
   'E {8/8} Kognitâar': [['Anâlista', 8]], 'E {8/8} Lokâtr': [['Locâlizador', 8]], 'E {8/8} Lugger': [['Sherpa', 8]],
   'E {8/8} Warrior': [['Combatiente (Bláster iónico)', 8, [0]], ['Combatiente (Bólter modelo Autoch)', 8, [1]]],
 }, mezclar: [{ id: '3287157623', agentes: {

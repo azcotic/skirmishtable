@@ -2138,7 +2138,7 @@ export const T = {
     logTactico: (n, t) => `${n} coloca el marcador de ${t === 'ataqueRE' ? 'Ataque' : 'Defensa'}.`,
     // ardides con marcador
     cualMarcador: { 'La necesidad mantiene': '¿Qué marcador? Ahí cuentas 1 LPA más y peleas mejor.', 'El trabajo obtiene': '¿Qué marcador? Los enemigos junto a él cuentan con una ficha de Agravio más.' },
-    cercaDe: (m, r) => `A 3″: ${m} de los tuyos y ${r === 1 ? '1 enemigo' : `${r} enemigos`}`, marcadorEs: n => n ? `Marcador elegido: ${n}.` : 'Falta elegir el marcador.', logMarcador: (a, m) => `${a}: ${m}.`,
+    objetivo: n => `Objetivo ${n}`, cercaDe: (m, r) => `A 3″: ${m} de los tuyos y ${r === 1 ? '1 enemigo' : `${r} enemigos`}`, marcadorEs: n => n ? `Marcador elegido: ${n}.` : 'Falta elegir el marcador.', logMarcador: (a, m) => `${a}: ${m}.`,
     // Mandato de Reclamación y Buenos suministros
     mandatoDesc: (b, v) => `${b}: repite tu dado (sacaste ${v}). Una vez por batalla.`, logMandato: (b, v, w) => `Mandato de Reclamación: ${b} repite su dado de iniciativa (${v} → ${w}).`, logSherpa: b => `Buenos suministros: ${b} empieza con 1 PM más.`,
     // colocar
@@ -2146,7 +2146,7 @@ export const T = {
     logVayr: n => `${n} lanza la granada VÂYR-3: a 3″ o menos, recoger marcadores y las acciones de misión cuestan 1 PA más.`, logEscaneo: (n, e) => `Escaneo panespectral de ${n}: ${e ? `descubre a ${e}` : 'nadie cerca por ahora'}.`, logEscaneoFin: 'El marcador de Escaneo panespectral se retira.',
     // acciones únicas
     logSenal: (a, b) => `Señal: ${a} da 1 LPA a ${b} hasta el final de su siguiente activación.`, logSenalNada: b => `Señal: ${b} no puede ganar LPA ahora.`,
-    logInterferir: (a, b) => `Interferir sistemas: ${a} deja a ${b} para el final. No se activa mientras a los suyos les quede alguien apostado sin interferir.`, logSinInterferir: n => `${n} se activa y pierde la ficha de Interferir sistemas.`, interferidoEspera: n => `${n} está interferido: activa antes a los demás.`,
+    logInterferir: (a, b) => `Interferir sistemas: por ${a}, ${b} se activa el último de los suyos.`, logSinInterferir: n => `${n} se activa y pierde la ficha de Interferir sistemas.`, interferidoEspera: n => `${n} está interferido: activa antes a los demás.`,
     logAvistar: (a, b) => `Avistar: ${a} señala a ${b} para los que estén a 3″ o menos de él.`, logBotiquin: (a, b, t, c) => `Botiquín: ${a} saca ${t} y ${b} recupera ${c} H.`, cura: (c, q, m) => `2D3: recupera ${c}. ${q}/${m} H`,
     nudillazoTexto: 'Le hace 1D3+1 de daño. ¿Lo mueves antes?', empujar: 'Empujarlo', empujarDet: 'Hasta 3″, donde quepa', sinMover: 'Golpear sin moverlo', sinMoverDet: 'Solo el daño', empujaPista: n => `Toca hasta dónde sale despedido ${n} (3″ como mucho), o «No mover» para dejarlo.`,
     logEmpuja: (n, d) => `Nudillazo brutal: ${n} sale despedido ${pulg(+d.toFixed(1))}.`, logNudillazo: (a, b, d, t) => `Nudillazo brutal: ${a} le hace ${d} de daño a ${b}${t ? ' y le quita 1 LPA' : ''}.`, nudillazoDado: (d, t, cae) => `1D3+1: ${d} de daño${cae ? ' y cae' : t ? ' y pierde 1 LPA' : ''}`,

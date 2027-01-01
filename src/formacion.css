@@ -134,6 +134,8 @@ div.fc-cuerpo .fc-marca { align-self: start; padding: 0 7px; height: 26px; }
   .fm2 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 390px) { .fm2-eqlinea .ranura :is(.sprite, svg), .fm2-eqlinea .ranura.vacia svg { width: 30px; height: 30px; } .fm2-pie .fm2-eqlinea em { padding: 9px 6px; } .fm2-pie .fm2-eqlinea { gap: 6px; } }
+/* cinco ranuras o más (Sherpa de los Sucesores Recuperadores, última misión de la campaña): más juntas para que quepa el botón */
+@media (max-width: 480px) { .fm2-pie .fm2-eqlinea .ranuras:has(> :nth-child(5)) { gap: 3px; } .fm2-eqlinea .ranuras:has(> :nth-child(5)) .ranura :is(.sprite, svg), .fm2-eqlinea .ranuras:has(> :nth-child(5)) .ranura.vacia svg { width: 24px; height: 24px; } .fm2-eqlinea .ranuras:has(> :nth-child(7)) .ranura :is(.sprite, svg), .fm2-eqlinea .ranuras:has(> :nth-child(7)) .ranura.vacia svg { width: 17px; height: 17px; } }
 @media (orientation: portrait) and (max-height: 700px) { .fm2-busto { width: 44px; height: 44px; } .inicio-nuevo .fm2-fuera { min-height: 44px; } .fm2-panel { padding: 2px 8px; } }
 /* dos filas de agentes, de pie: la de delante no tapa ni las figuras ni los nombres de la de atrás */
 @media (orientation: portrait) { @container (max-aspect-ratio: 24/10) {

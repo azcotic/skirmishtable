@@ -119,7 +119,7 @@ export const ENCUADRES = {
   "Combatiente (Bláster iónico)#2": { "p": [0.634,1.35,-2.367], "t": [0,0.64,0], "g": 165 },
   "Combatiente (Bólter modelo Autoch)": { "p": [0.341,1.35,-2.426], "t": [0,0.64,0], "g": 172 },
   "Combatiente (Bólter modelo Autoch)#2": { "p": [0.918,1.35,-2.272], "t": [0,0.64,0], "g": 158 },
-  "Combatiente con propulsor de salto": { "p": [0.923,1.55,2.537], "t": [0,0.88,0], "g": 20 },
+  "Propulsor de salto": { "p": [0.923,1.55,2.537], "t": [0,0.88,0], "g": 20 },
   "Granadero": { "p": [-1.035,1.35,-2.22], "t": [0,0.64,0], "g": 205 },
   "Locâlizador": { "p": [-0.205,1.4,-2.341], "t": [0,0.66,0], "g": 185 },
   "Médico de campo": { "p": [0.757,1.35,-2.33], "t": [0,0.64,0], "g": 162 },

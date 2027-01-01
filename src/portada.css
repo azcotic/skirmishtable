@@ -28,6 +28,7 @@
 .pt-emb { display: block; width: 64px; height: 64px; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated !important; filter: drop-shadow(0 3px 0 #000); }
 .pt-bando b { font-family: "Big Shoulders", sans-serif; font-weight: 700; font-size: 19px; line-height: 1.05; color: #f3e3b6; text-shadow: 0 1px 0 #000; overflow-wrap: anywhere; }
 .pt-bando small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--kt-texto2); }
+@media (max-width: 380px) { .pt-bando b { font-size: 17px; } }      /* «Recuperadores» entero en una línea */
 .pt-vs { font-family: "Big Shoulders", sans-serif; font-weight: 800; font-size: 15px; text-transform: uppercase; color: #e0672f; text-shadow: 0 1px 0 #000; }
 .pt-accion { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 4px 12px; border: 2px solid #ffd77a; border-radius: 4px;
   background: linear-gradient(#ffe08a, #b8892a); color: #1a1408; text-shadow: none; box-shadow: var(--hud-orbe);

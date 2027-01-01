@@ -3,7 +3,7 @@
  * Fuente: reglas de equipo de GW en español (abril de 2026), con sus erratas: el propulsor de salto mueve 8″ y el Sherpa da 1 PM y una opción de
  * equipo más. Solo datos; nunca texto de reglas.
  *
- * Los nombres van sin el «Sucesor» que llevan todos en la hoja oficial: en un teléfono no aporta nada.
+ * Los nombres van sin el «Sucesor» (ni el «con») que llevan en la hoja oficial: en un teléfono no aporta nada.
  *
  * Reglas del comando (Agravio, ardides, equipo y acciones): src/game/sucesores.js (sin DOM), src/ui/sucesores.js, src/ui/sucesores-mapa.js y
  * src/ui/sucesores-ia.js.
@@ -47,7 +47,7 @@ export default {
     automatico: R("Rifle automático LasMAX", 4, 4, 4, 5, ["Ceaseless", "Rending"]),
     guantelete: M("Guantelete conmocionador", 4, 4, 5, 7, ["Brutal", "Shock"]),
     armaPlasma: M("Arma de plasma", 4, 3, 4, 6, ["Lethal 5+"]),
-    armaSalto:  M("Arma de plasma", 4, 3, 4, 6, ["Lethal 5+", "Force Impact*"]),                                // Combatiente con propulsor de salto
+    armaSalto:  M("Arma de plasma", 4, 3, 4, 6, ["Lethal 5+", "Force Impact*"]),                                // Propulsor de salto
     nudillos:   M("Nudillos de conmoción", 4, 3, 4, 4, ["Shock", "Ceaseless", "Lethal 5+"]),
     cuchillo4:  M("Cuchillo de plasma", 4, 4, 3, 5, ["Lethal 5+"]),                                             // Médico de campo
     cuchillo:   M("Cuchillo de plasma", 3, 4, 3, 5, ["Lethal 5+"]),                                             // equipo de facción
@@ -87,7 +87,7 @@ export default {
     medico:         { ...KIN, nombre: "Médico de campo", armas: ["revolver", "cuchillo4"], palabras: ["medico"], unicas: ["botiquinRE"] },
     granadero:      { ...KIN, nombre: "Granadero", armas: ["pistola", "carga", "punos"], palabras: ["granadero"], unicas: ["vayrRE"] },
     tirador:        { ...KIN, nombre: "Tirador", armas: ["automatico", "punos"], palabras: ["tirador"] },
-    propulsor:      { ...KIN, nombre: "Combatiente con propulsor de salto", move: 8, armas: ["pistola", "armaSalto"], palabras: ["propulsor"] },
+    propulsor:      { ...KIN, nombre: "Propulsor de salto", move: 8, armas: ["pistola", "armaSalto"], palabras: ["propulsor"] },
     radiovinculado: { ...KIN, nombre: "Radiovinculado", armas: ["bolter", "punos"], palabras: ["radiovinculado"], unicas: ["senalRE", "interferirRE"] },
     analista:       { ...KIN, nombre: "Anâlista", armas: ["bolter", "punos"], palabras: ["analista"], unicas: ["evaluacionRE"] },
     localizador:    { ...KIN, nombre: "Locâlizador", armas: ["bolter", "punos"], palabras: ["localizador"], unicas: ["avistarRE", "escaneoRE"] },

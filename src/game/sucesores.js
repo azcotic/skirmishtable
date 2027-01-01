@@ -28,7 +28,7 @@ import { C_HEAVY, C_WALL, G, gridWalk } from '../engine/grid.js';
 import { anclajes } from '../engine/movement.js';
 import { SHOT_KINDS, firmaBlancos, judgeShot, noOfuscable } from '../engine/shots.js';
 import { sightAnalysis } from '../engine/sight.js';
-import { KINDS, OBJECTIVES, OPS, ajustesAgente } from '../engine/world.js';
+import { KINDS, OBJECTIVES, OPS } from '../engine/world.js';
 import { OBJ_R } from '../config.js';
 import { SUCESORES } from '../data/teams/sucesores.js';
 import { buscadoraExtra } from './acciones.js';
@@ -202,13 +202,7 @@ export function lineasHaz(a, b) {
 }
 
 /* ---------- Cuchillos de plasma ---------- */
-// Se reparten al empezar (también al rehacer la mesa): antes que los Puños, que son peores; a los demás, al final
-let enganchado = false;
-export function engancharCuchillos() {      // después de las opciones de arma, que rehacen la lista (src/data/teams/index.js)
-  if (enganchado) return;
-  enganchado = true;
-  ajustesAgente.push(op => { if (tray) repartirCuchillos([op], tray.equipoFaccion); });
-}
+// Se reparten al empezar: antes que los Puños, que son peores; a los demás, al final
 export function repartirCuchillos(ops, faccion) {
   const k = 're.cuchillo';
   for (const o of ops) {

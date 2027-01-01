@@ -60,7 +60,7 @@ const vivo = o => !!o && o.alive && o.deployed !== false;
 const d3 = () => 1 + Math.floor(Math.random() * 3);
 const enemigosEn = op => OPS.filter(e => vivo(e) && e.team !== op.team && enControl(op, e));
 const act = op => op.activaciones || 0;
-export const esAlado = op => V.esVespid(op) || conPropulsor(op);      // y el Combatiente con propulsor de salto (Sucesores Recuperadores)
+export const esAlado = op => V.esVespid(op) || conPropulsor(op);      // y el Propulsor de salto (Sucesores Recuperadores)
 export const juegaVespid = s => OPS.some(o => o.team === s && V.esVespid(o));
 
 /* =========================================== Comunión =========================================== */

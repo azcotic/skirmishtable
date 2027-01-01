@@ -15,7 +15,7 @@ import { aguantaGolpe, critDesde, d6, ignoraDadoNormal, sinRepetirDefensa, sinRe
 import { aturdir, danarAgente } from '../engine/efectos.js';
 import { enControl } from '../engine/control.js';
 import { C_HEAVY, C_WALL, G, GRES } from '../engine/grid.js';
-import { alMover, buscadoraAplica, puede } from '../game/acciones.js';
+import { ajustesCoste, alMover, buscadoraAplica, puede } from '../game/acciones.js';
 import { sitioPechra as sitioVisible, pisoEn } from '../game/bandaestirpe.js';
 import { MOMENTOS, activar, registrarDisparador } from '../game/disparadores.js';
 import { darApoyo } from '../game/kommandos.js';
@@ -367,6 +367,8 @@ export function usarAncestros(op) {
   contar(N().logAncestros(op.name), false); h.redibujar();
   return true;
 }
+// La acción libre se enseña sin coste en su botón
+ajustesCoste.push((op, accion) => op.ancestrosN !== undefined && ((accion === 'shoot' && op.gratisDisparar) || (accion === 'fight' && op.gratisCombatir)) ? 0 : undefined);
 // Ya hizo la libre: la otra cuesta lo de siempre
 export function cerrarAncestros(op) {
   if (op.ancestrosN === undefined || cuantos(op) <= op.ancestrosN) return;
@@ -421,7 +423,7 @@ export async function elegirTactico(s) {
 // La necesidad mantiene y El trabajo obtiene: qué marcador
 const CLAVE_MARCA = { [A.necesidad]: 'necesidadRE', [A.obtiene]: 'obtieneRE' };
 export const pideMarcador = (s, n) => S.juegaRE(s) && !!CLAVE_MARCA[n];
-export const nombreMarcador = m => m.obj ? h.nombreObjetivo(m.obj.id) : h.nombreCarga(m.carga);
+export const nombreMarcador = m => m.obj ? N().objetivo(h.nombreObjetivo(m.obj.id)) : h.nombreCarga(m.carga);
 export const marcadorElegido = (s, n) => { const m = S.elegidoPor(CLAVE_MARCA[n], s); return m ? nombreMarcador(m) : null; };
 export function fijarMarcador(s, n, id) {
   S.delBando(CLAVE_MARCA[n], s, id ? { tp: tray.tp, id } : null);
@@ -469,7 +471,7 @@ export function vigilarRE() {
 export function prepararRE() {
   for (const k of ['necesidadRE', 'obtieneRE', 'ojoRE', 'avistadoRE', 'tacticoRE']) tray[k] = [null, null];
   tray.mandatoRE = [false, false]; tray.sherpaRE = [false, false]; pide = null;
-  S.engancharCuchillos(); S.repartirCuchillos(OPS, tray.equipoFaccion);
+  S.repartirCuchillos(OPS, tray.equipoFaccion);
 }
 // Lo que se ve de cada agente, suyo o enemigo: [{ id, n?, titulo, texto }] (marcas de la ficha, iconos de la franja y etiquetas)
 export function estadosRE(op) {
