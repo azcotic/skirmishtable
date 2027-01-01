@@ -149,6 +149,14 @@ export const UNICAS = {
   interferirRA: { pa: 1, objetivo: 'enemigo', alcance: null, noOcultarse: true, ra: true },
   induccionRA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, ra: true },
   granadaFotonicaRA: { pa: 1, objetivo: 'enemigo', alcance: null, unaPorPI: true, ra: true },
+  // Bandaestirpe Acechante (src/game/bandaestirpe.js, src/ui/bandaestirpe.js). Ataque furtivo: una carga corta y un combate; Traer: moverse y, por el
+  // camino, recoger o dejar un marcador
+  energizarBA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, ba: true },
+  largaVistaBA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, duradera: true, ba: true },
+  furtivoBA: { pa: 2, objetivo: null, alcance: null, sinObjetivo: true, noReaccion: true, ba: true },
+  traerBA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, ba: true },
+  pechraBA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, ba: true },
+  ojosBA: { pa: 1, objetivo: 'amigo', alcance: 6, apoyo: true, ba: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
   // juegue esa operación; sus vetos (PI 1, objetivo que controla, ya hecha) los pone ops.js en vetoUnica
   misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },

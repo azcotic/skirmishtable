@@ -514,7 +514,8 @@ body.decidiendo .mando > * { visibility: hidden; }
 .mando .acciones.especial .re-botones .accion { flex-direction: column; justify-content: center; gap: 2px; padding: 4px; text-align: center; }
 .mando .acciones.especial .re-ok { flex: 1 1 auto; min-height: 56px; border-image-source: url("./assets/hud/boton-oro.svg"); color: #1a1004; text-shadow: none; }
 .mando .acciones.especial .re-ok:disabled { filter: grayscale(.85) brightness(.6); }
-.mando .acciones.especial .re-pasar { flex: none; height: 44px; }
+.mando .acciones.especial .re-ok:has(+ .re-orden) { min-height: 44px; }
+.mando .acciones.especial .re-pasar, .mando .acciones.especial .re-orden { flex: none; height: 44px; }
 .re-botones .ac-txt { font: 800 13px/1 "Big Shoulders", sans-serif; text-transform: uppercase; }
 @media (orientation: landscape) {
   .rt-vel { flex-direction: column; justify-content: flex-end; } .mando .acciones.especial .rt-vel .accion { flex: none; }

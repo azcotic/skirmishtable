@@ -148,7 +148,10 @@ export function tacticasDe(op) {
 const tiene_ = (op, t) => tacticasDe(op).includes(t);
 // Sigilosos: ¿el defensor tiene que elegir al recibir este disparo? (hay cobertura que guardar)
 // Devuelve los ids de sus opciones ('extra', 'critico' y, si la tiene por dos vías, 'ambas') o [].
+export const mejorCobertura = [];      // otras reglas con el mismo efecto, sin sumarse a la cobertura alta (Pícaro de la Bandaestirpe Acechante): (blanco) => true
+const picaro = (b, what) => !!b && mejorCobertura.some(f => f(b)) && !(what && what.alto);
 export function opcionesSigilosos(b, w, what) {
+  if (picaro(b, what) && w && w.type === 'R' && what && what.cover) return ['extra', 'critico'];
   if (!b || !angeles(b) || !w || w.type !== 'R' || !what || !what.cover || !tiene_(b, 'sigilosos')) return [];
   if (w.rules.some(r => r === 'Saturate') && !ignoraSaturacion.some(f => f(b))) return [];
   const doble = perfil(b).clave === 'francotirador' && tacticasDeBando(b.team).includes('sigilosos');
@@ -175,7 +178,8 @@ ajustesCoste.push((op, accion) => accion === 'fallBack' && tiene_(op, 'moviles')
 cargarTrabado.push(op => tiene_(op, 'moviles'));
 saleCargando.push(op => tiene_(op, 'moviles'));
 ajustesDefensa.push((dfn, b, w, ctx) => {
-  if (!b || !angeles(b) || !w || w.type !== 'R') return null;
+  const pic = picaro(b, ctx && ctx.what);
+  if (!b || (!angeles(b) && !pic) || !w || w.type !== 'R') return null;
   let { crit, norm } = dfn;
   const notas = [];
   if (tiene_(b, 'robustos')) {      // Robustos: 5+ son críticos
@@ -183,7 +187,7 @@ ajustesDefensa.push((dfn, b, w, ctx) => {
     const sube = (dfn.dice || []).filter(v => v === 5).length;
     crit += sube; norm -= cincos; notas.push('robustos');
   }
-  if (dfn.cover && tiene_(b, 'sigilosos')) {   // Sigilosos: la mejor de sus opciones
+  if (dfn.cover && (pic || tiene_(b, 'sigilosos'))) {   // Sigilosos: la mejor de sus opciones
     const ambas = perfil(b).clave === 'francotirador' && tacticasDeBando(b.team).includes('sigilosos');
     const dano = (n, c) => bloquear(ctx.aN, ctx.aC, n, c, w.dmgN, w.dmgC).dmg;
     const todas = { extra: [norm + 1, crit], critico: [norm - 1, crit + 1], ambas: [norm, crit + 1] };
@@ -191,7 +195,7 @@ ajustesDefensa.push((dfn, b, w, ctx) => {
     const elegida = ctx.what && ctx.what.sigilo;
     // la que eligió el jugador (partida fuera de línea); si no, la que menos daño deja pasar
     const id = ids.includes(elegida) ? elegida : ids.sort((x, y) => dano(...todas[x]) - dano(...todas[y]))[0];
-    [norm, crit] = todas[id]; notas.push('sigilosos');
+    [norm, crit] = todas[id]; notas.push(pic ? 'picaro' : 'sigilosos');
   }
   return notas.length ? { norm, crit, nota: notas.join('+') } : null;
 });

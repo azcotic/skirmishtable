@@ -43,11 +43,14 @@ export function habilidadesDuelo(est, k, ops) {
   if (enUso(op, 'Marea de Unidad') && bajaCritico(op, 4)) poner('baja', 'Marea de Unidad', T.ardidDescDe('Marea de Unidad', p.comando));
   else if (bajaNormal(op, 3)) poner('baja', D.estandarte[0], D.estandarte[1], 'Portaicono', 'habDefensa');
   if (est.resguardo && est.resguardo[k]) poner('resguardo', T.unicas.resguardo.nombre, T.unicas.resguardo.desc, 'resguardo');
-  if (r.maestria) poner('maestria', T.unicas.maestriaNemesis.nombre, T.unicas.maestriaNemesis.desc, 'maestriaNemesis');
+  if (op.furtivoBA) poner('maestria', T.unicas.furtivoBA.nombre, T.unicas.furtivoBA.desc, 'furtivoBA');      // Acechador Kroot
+  else if (r.maestria) poner('maestria', T.unicas.maestriaNemesis.nombre, T.unicas.maestriaNemesis.desc, 'maestriaNemesis');
   if (est.hojas && est.hojas[k]) poner('hojas', 'Hojas custodias', T.ardidDescDe('Hojas custodias', p.comando));
   if (r.duelista) { const e = deFicha(p, 'Escudo de escamas'); poner('duelista', e ? 'Escudo de escamas' : D.duelistas, e || T.tacticas.desc.duelistas, e ? 'Escudo de escamas' : 'duelistas'); }
   if (k === 1 && enUso(op, 'Luchadores salvajes')) poner('luchadores', 'Luchadores salvajes', T.ardidDescDe('Luchadores salvajes', p.comando));
   if (k === 0 && deFicha(p, 'Mordisco')) poner('mordisco', 'Mordisco', D.mordisco);
+  if (deFicha(p, 'Duelista feroz')) poner('feroz', 'Duelista feroz', deFicha(p, 'Duelista feroz'), 'Duelista feroz', 'cuerpo');
+  if (deFicha(p, 'Robusto')) poner('robusto', 'Robusto', deFicha(p, 'Robusto'), 'Robusto', 'habDefensa');
   if (deFicha(p, '¿Ez lo mejor ke zabez hazer?')) poner('rajador', '¿Ez lo mejor ke zabez hazer?', deFicha(p, '¿Ez lo mejor ke zabez hazer?'));
   if (r.sinChoque && typeof r.asqueroso !== 'object') poner('sinChoque', D.resueltos, T.tacticas.desc.resueltos, 'resueltos');
   if (op.cabreado) poner('cabreado', T.noblez.cabreado, T.noblez.cabreadoTexto, 'Cabreado');   // Peña de Noblez

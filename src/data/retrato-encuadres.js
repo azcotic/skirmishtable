@@ -92,6 +92,26 @@ export const ENCUADRES = {
   "Técnico de comunicaciones": { "p": [0.56,1.448,-2.091], "t": [0,0.66,0], "g": 165 },
   "Técnico sanitario": { "p": [-1.242,1.448,-1.773], "t": [0,0.66,0], "g": 215 }
  },
+ "bandaestirpe.acechante": {
+  "Acechador": { "p": [-1.392,1.448,1.658], "t": [0,0.66,0], "g": 320 },
+  "Cazaarquero": { "p": [-2.161,1.4,-0.787], "t": [0,0.66,0], "g": 250 },
+  "Combatiente (Rifle Kroot)": { "p": [1.242,1.448,1.773], "t": [0,0.66,0], "g": 35 },
+  "Combatiente (Rifle Kroot)#2": { "p": [-1.962,1.448,-0.915], "t": [0,0.66,0], "g": 245 },
+  "Combatiente (Rifle Kroot)#3": { "p": [0.74,1.448,2.034], "t": [0,0.66,0], "g": 20 },
+  "Combatiente (Trabuco Kroot)": { "p": [2.034,1.448,0.74], "t": [0,0.66,0], "g": 70 },
+  "Combatiente (Trabuco Kroot)#2": { "p": [0.74,1.448,2.034], "t": [0,0.66,0], "g": 20 },
+  "Cortapieles": { "p": [0.74,1.448,2.034], "t": [0,0.66,0], "g": 20 },
+  "Largavista": { "p": [2.266,1.3,-1.057], "t": [0,0.6,0], "g": 115 },
+  "Mastín de guerra": { "p": [1.915,1.35,1.607], "t": [0,0.52,0], "g": 50 },
+  "Mastín de guerra#2": { "p": [2.266,1.35,-1.057], "t": [0,0.52,0], "g": 115 },
+  "Negociamuertes (Arma de inducción)": { "p": [0.376,1.448,-2.132], "t": [0,0.66,0], "g": 170 },
+  "Negociamuertes (Rifle Kroot)": { "p": [-0.74,1.448,-2.034], "t": [0,0.66,0], "g": 200 },
+  "Pistolero": { "p": [-0.376,1.448,-2.132], "t": [0,0.66,0], "g": 190 },
+  "Rastreador": { "p": [0,1.25,-2.5], "t": [0,0.55,0], "g": 180 },
+  "Sangrefría": { "p": [1.082,1.448,1.875], "t": [0,0.66,0], "g": 30 },
+  "Tirador pesado (Desollador dvorgita)": { "p": [0.855,1.3,-2.349], "t": [0,0.6,0], "g": 160 },
+  "Tirador pesado (Triballesta londaxi)": { "p": [2.349,1.3,-0.855], "t": [0,0.6,0], "g": 110 }
+ },
  "xv26.sigilo": {
   "Designador XV26": { "p": [1.531,1.448,1.531], "t": [0,0.66,0], "g": 45 },
   "Dron de combate MV15": { "p": [-0.567,1.349,1.216], "t": [0,0.86,0], "g": 335 },

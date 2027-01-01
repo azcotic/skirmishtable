@@ -43,6 +43,7 @@ const FACCION = {
   '2272196183': [{ id: 'sellos' }, { id: 'relicarios' }, { id: 'escudos' }, { id: 'auspex' }],                              // Ángeles de la Muerte
   'xv26.sigilo': [{ id: 'multiapuntadoresXV' }, { id: 'interferidoresXV' }, { id: 'filtrosXV' }, { id: 'selectoresXV' }],   // Exoarmaduras XV26 Sigilo
   '3466150755': [{ id: 'visorRA' }, { id: 'altaIntensidadRA' }, { id: 'fotonicaRA' }, { id: 'orbitalRA' }],   // Rastreadores
+  'bandaestirpe.acechante': [{ id: 'perforanteBA' }, { id: 'toxinasBA' }, { id: 'carneBA' }, { id: 'trofeoBA' }],   // Bandaestirpe Acechante
   'legion.condenados': [{ id: 'proyectilesAparicion' }, { id: 'lectorTarot' }, { id: 'sellosExecracion' }, { id: 'llamasFantasmales' }],   // Legión de los Condenados
 };
 
@@ -51,6 +52,7 @@ const FACCION = {
 const sin = (...claves) => (a, k) => !claves.includes(k), con = (...claves) => (a, k) => claves.includes(k);
 const de = palabra => a => (a.palabras || []).includes(palabra), arma = re => (a, k, armas) => armas.some(n => re.test(n));
 const noOrko = sin('garrapatoBomba', 'kanijo'), noDron = sin('dron'), noFenris = sin('loboFenrisiano'), noKanijo = a => !de('grot')(a);
+const noMastin = sin('mastin'), balaKroot = arma(/^(rifle kroot|trabuco kroot|pistolas kroot dobles)/i);      // Bandaestirpe Acechante
 // Rastreadores: quién tiene Marcador telemétrico en su ficha
 const marca = a => (a.unicas || []).includes('marcadorRA');
 const AFECTA = {
@@ -63,6 +65,7 @@ const AFECTA = {
   palozJefe: noKanijo, garrapatoPikon: noKanijo, armaduraPezada: noKanijo, ezpezialMekaniko: (a, k, armas) => armas.some(n => /^piztola/i.test(n) || /akribillador/i.test(n) && !/pezado/i.test(n)),
   multiapuntadoresXV: arma(/^cañón rotativo/i), proyectilesAparicion: arma(/^(pistola bólter|bólter)$/i), lectorTarot: false,
   visorRA: noDron, altaIntensidadRA: (a, k) => marca(a) && k !== 'telemetrico', fotonicaRA: a => marca(a) && noDron(a), orbitalRA: marca,
+  perforanteBA: balaKroot, toxinasBA: balaKroot, carneBA: noMastin, trofeoBA: noMastin,
 };
 // Las opciones de facción elegidas que le sirven a ese agente: [id]
 export const equipoDelAgente = (elegidas, agente, clave, armas) => (elegidas || []).filter(id => AFECTA[id] === undefined || (AFECTA[id] && AFECTA[id](agente, clave, armas)));

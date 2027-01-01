@@ -73,6 +73,9 @@ import { ARDID_XV, interferido, juegaXV } from '../game/xv26.js';
 import { arteDelPI, barrido, elegirArte, motivoArdidRA, motivoEstrategiaRA, prepararRA, tieneArte } from './rastreadores.js';
 import { estrategiaRAIA } from './rastreadores-ia.js';
 import { ARDID_RA, arteLibre, juegaRA } from '../game/rastreadores.js';
+import { cambiarOrdenPI, elegirPresa, motivoArdidBA, prepararBA, tienePresa } from './bandaestirpe.js';
+import { estrategiaBAIA } from './bandaestirpe-ia.js';
+import { MAX_ORDENES, juegaBA, ordenesDe, presaDe, trabados } from '../game/bandaestirpe.js';
 import { esGranadaArma } from '../game/granadas.js';
 import { misionActual } from './ops.js';
 import { pasarTurno } from './panels.js';
@@ -107,7 +110,7 @@ import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './ap
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez", "xv26.sigilo", "3466150755"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez", "xv26.sigilo", "3466150755", "bandaestirpe.acechante"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -404,6 +407,13 @@ function gambitoRAHTML(lado, mio) {
   const op = que => { const gastado = ya !== que && !arteLibre(lado, que); return opcion("ra:" + que, sprite(N.arte[que], id) + esc(N.arte[que]), esc(gastado ? N.arteGastado : N.arteDesc[que]), { activa: ya === que, deshabilitada: !mio || gastado }); };
   return op("montka") + op("kauyon");
 }
+// Bandaestirpe Acechante: la presa del Negociamuertes y, si hay alguien trabado, cambiar su orden (hasta tres)
+function gambitoBAHTML(lado, mio) {
+  if (!juegaBA(lado)) return "";
+  const N = T.bandaestirpe, id = (teamOf(lado) || {}).id, p = presaDe(lado), ids = ordenesDe(lado), l = trabados(lado);
+  return (tienePresa(lado) ? opcion("ba:presa", sprite(N.presa, id) + esc(N.presa), esc(p ? N.presaEs(p.name) : N.presaDesc), { activa: !!p, deshabilitada: !mio }) : "")
+    + (l.length ? `<p class="ar-nota">${esc(N.acechanteTexto(MAX_ORDENES - ids.length))}</p>` + l.map(o => opcion("ba:orden:" + o.id, esc(`${o.id} ${o.name}`), esc(N.ordenAhora(o.order)), { activa: ids.includes(o.id), deshabilitada: !mio || (!ids.includes(o.id) && ids.length >= MAX_ORDENES) })).join("") : "");
+}
 function notaPlan(lado) {
   const f = formacion(lado);
   if (!f) return "";
@@ -577,7 +587,7 @@ function contenido() {
       const usados = (tray[clave] && tray[clave][lado]) || [];
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
-        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidRA(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
+        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidRA(lado, n) ?? motivoArdidBA(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
         return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { ahoraNo: true, extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
@@ -627,9 +637,9 @@ function contenido() {
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
       const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
-      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio) + gambitoRAHTML(lado, mio);
+      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio) + gambitoRAHTML(lado, mio) + gambitoBAHTML(lado, mio);
       return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
-        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (!usados.length && ((tieneControlador(lado) && !controladorUsado(lado)) || (tieneInterferidores(lado) && !interferido(lado)) || (tieneArte(lado) && !arteDelPI(lado) && (arteLibre(lado, "montka") || arteLibre(lado, "kauyon"))))) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
+        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (!usados.length && ((tieneControlador(lado) && !controladorUsado(lado)) || (tieneInterferidores(lado) && !interferido(lado)) || (tienePresa(lado) && !presaDe(lado)) || (tieneArte(lado) && !arteDelPI(lado) && (arteLibre(lado, "montka") || arteLibre(lado, "kauyon"))))) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
         botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
     case "fin": {
@@ -816,6 +826,13 @@ function elegir(v) {
         if (mayControl({ team: lado })) elegirArte(lado, v.slice(3));
         return render();
       }
+      if (v === "ba:presa" || v.startsWith("ba:orden:")) {      // Bandaestirpe Acechante: presa marcada y Acechante
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        if (v !== "ba:presa") { cambiarOrdenPI(lado, v.slice(9)); return render(); }
+        cerrar();
+        return elegirPresa(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v === "xv:dron" || v === "xv:interf") {   // Exoarmaduras XV26 Sigilo: con la mesa a la vista
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -972,6 +989,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     const motivoXV = motivoArdidXV(lado, n);   // Exoarmaduras XV26 Sigilo: Propulsores al máximo; los otros tres salen en su ventana
     if (motivoXV) return;
     if (motivoXV === "") { cerrar(); ardidDesdePantallaXV(); renderAll(); return; }
+    if (motivoArdidBA(lado, n)) return;        // Bandaestirpe Acechante: salen en su ventana o en la barra
     if (motivoArdidRA(lado, n)) return;        // Rastreadores: los cuatro salen en su ventana
     if (motivoArdidPN(lado, n)) return;        // Peña de Noblez: los cuatro salen en su ventana
   } else if (!usados.includes(n) && motivoEstrategiaRA(lado, n)) return;      // Barrido de reconocimiento: la carta ya dice por qué
@@ -1064,7 +1082,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); await estrategiaXVIA(s); await estrategiaRAIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); await estrategiaXVIA(s); await estrategiaRAIA(s); await estrategiaBAIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -1129,6 +1147,7 @@ function empezarYa(hecho) {
   repartirGranadas(OPS, tray.equipoUniversal, eleccion.granadas, tray.equipoFaccion);
   prepararXV(esGranadaArma);                      // Exoarmaduras XV26 Sigilo: los drones, sin granadas
   prepararRA(esGranadaArma);                      // Rastreadores: los drones, sin granadas; fichas y usos a cero
+  prepararBA(esGranadaArma);                      // Bandaestirpe Acechante: los mastines, sin granadas; presa y usos a cero
   prepararPN();                                   // Peña de Noblez: el Jefe Garra, sin granadas; fichas y usos a cero
   for (const s of [0, 1]) {   // el arma de cada agente, si la formación cambió la primera (índice del agente -> clave de arma)
     const c = comandoPorId(eleccion.comando[s]), ops = OPS.filter(o => o.team === s);

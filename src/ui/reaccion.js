@@ -30,16 +30,21 @@ import { setModoEspecial } from './acciones.js';
 import { alternasObligatorias, bandoEnTurno, enActivacion } from './turno.js';
 import { control, esDeLaIA } from './control.js';
 import { alReaccionarXV, textoReaccionXV } from './xv26.js';
+import { puedeAcechar } from '../game/bandaestirpe.js';
+import { acechar } from './bandaestirpe.js';
 
 const nombre = op => `${op.id} · ${(KINDS[op.kind] && KINDS[op.kind].nombre) || op.name}`;
 export const reaccionables = s => OPS.filter(o => puedeReaccionar(o) && o.team === s);
+// y los que, en lugar de reaccionar, pueden cambiar su orden (Acechante, de la Bandaestirpe Acechante)
+const conAlgo = o => puedeReaccionar(o) || puedeAcechar(o);
+const ofrecibles = s => OPS.filter(o => conAlgo(o) && o.team === s);
 
 // ¿Está abierta la ventana de reacción? Devuelve el bando que puede reaccionar, o null.
 export function ventanaReaccion() {
   if (!alternasObligatorias() || enDespliegue(OPS) || enActivacion()) return null;
   const s = bandoEnTurno();
   if (s === null || OPS.some(o => o.alive && o.team === s && o.ready)) return null;
-  return reaccionables(s).length ? s : null;
+  return ofrecibles(s).length ? s : null;
 }
 
 export function iniciarReaccion(op) {
@@ -74,7 +79,8 @@ function opciones(op) {
   if (memo.v[op.id]) return memo.v[op.id];
   const cerca = enZonaDeControl(op, OPS);
   let r;
-  if (textoReaccionXV(op)) r = textoReaccionXV(op);
+  if (!puedeReaccionar(op)) r = T.bandaestirpe.soloOrden;
+  else if (textoReaccionXV(op)) r = textoReaccionXV(op);
   else if (op.bajoTierra) r = sitiosSalida(op).length ? T.mantifex.reaccionBajo : T.mantifex.reaccionBajoSin;
   else if (op.order === "conceal" && !ordenAlReaccionar.some(g => g(op))) r = T.reaccion.soloMover;
   else if (cerca.length) r = T.reaccion.combate(cerca.map(o => o.id).join(", "));
@@ -85,7 +91,7 @@ function opciones(op) {
   }
   return (memo.v[op.id] = r);
 }
-const elegido = s => (state.sel && state.sel.team === s && puedeReaccionar(state.sel) ? state.sel : null);
+const elegido = s => (state.sel && state.sel.team === s && conAlgo(state.sel) ? state.sel : null);
 
 function accionesHTML() {
   const s = ventanaReaccion();
@@ -94,20 +100,22 @@ function accionesHTML() {
   if (!mio) return "";
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const op = elegido(s);
-  const tarjetas = reaccionables(s).map(o => {
+  const tarjetas = ofrecibles(s).map(o => {
     const r = retrato(o);
     const cara = r ? `<img class="acc-cara" src="${esc(r)}" alt="" style="border-color:${TEAMCOL[s]}">` : `<span class="acc-cara acc-letra" style="background:${TEAMCOL[s]}">${esc(o.id)}</span>`;
     return `<button class="accion re-tarjeta${o === op ? " active" : ""}" data-esp="r:${o.id}" aria-pressed="${o === op}" title="${esc(nombre(o))}">` +
       `${cara}<span class="acc-txt"><b>${esc(nombre(o))}</b><small>${esc(opciones(o))}</small></span></button>`;
   }).join("");
   return `<div class="re-lista">${tarjetas}</div><div class="re-botones">` +
-    `<button class="accion re-ok" data-esp="ok" title="${esc(T.reaccion.titulo)}"${op ? "" : " disabled"}><span class="ac-ico">${ICONO.habilidad}</span><span class="ac-txt">${esc(T.reaccion.boton)}</span></button>` +
+    `<button class="accion re-ok" data-esp="ok" title="${esc(T.reaccion.titulo)}"${op && puedeReaccionar(op) ? "" : " disabled"}><span class="ac-ico">${ICONO.habilidad}</span><span class="ac-txt">${esc(T.reaccion.boton)}</span></button>` +
+    (op && puedeAcechar(op) ? `<button class="accion re-orden" data-esp="orden" title="${esc(T.bandaestirpe.ordenTitulo)}"><span class="ac-txt">${esc(op.order === "engage" ? T.bandaestirpe.ocultarse : T.bandaestirpe.trabarse)}</span></button>` : "") +
     `<button class="accion re-pasar" data-esp="pasar"><span class="ac-txt">${T.reaccion.pasar}</span></button></div>`;
 }
 function click(b) {
   const s = ventanaReaccion();
   if (s === null) return;
   if (b.dataset.esp === "pasar") return pasar(s);
+  if (b.dataset.esp === "orden") { const op = elegido(s); if (op) acechar(op); return; }
   if (b.dataset.esp === "ok") { const op = elegido(s); if (op) iniciarReaccion(op); return; }
   const op = OPS.find(o => o.id === b.dataset.esp.slice(2));
   if (op) { state.sel = op; state.target = null; state.lastShot = null; renderAll(); seguir(op); }
@@ -121,5 +129,5 @@ export function pistaReaccion() {
 
 export function wireReaccion() {
   setModoEspecial({ html: accionesHTML, click });
-  ofrecidos.es = op => { const s = ventanaReaccion(); return s !== null && op.team === s && !esDeLaIA(s) && puedeReaccionar(op); };
+  ofrecidos.es = op => { const s = ventanaReaccion(); return s !== null && op.team === s && !esDeLaIA(s) && conAlgo(op); };
 }

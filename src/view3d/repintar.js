@@ -5,6 +5,7 @@
  *
  * mantifex: ver su función.
  * cap<color>: la armadura azul de los Ángeles de la Muerte, con el color de su capítulo (src/data/capitulos.js).
+ * kroot: la hierba azul vivo de las peanas de la Bandaestirpe Acechante, de hierba seca. Nada más se toca.
  * eva: las XV26 Sigilo, negras y ámbar en el original, con el morado y el verde del EVA-01. La arena de la peana no se toca.
  * tau: cascos, equipo y armas rojos o amarillos pasan a blanco hueso; el cuerpo naranja no se toca.
  */
@@ -50,6 +51,17 @@ function capitulo(a, { pintura: [s, m, l], gamma }) {
     for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - w) + 255 * w * (A[j] + (B[j] - A[j]) * t);
   }
 }
+// kroot: solo el azul muy saturado (la hierba); las alas del Pech'ra y las capas azules son más apagadas
+function kroot(a) {
+  for (let i = 0; i < a.length; i += 4) {
+    const r = a[i] / 255, v = a[i + 1] / 255, b = a[i + 2] / 255, M = Math.max(r, v, b), k = M - Math.min(r, v, b);
+    if (M !== b || k < 0.08) continue;
+    const h = 240 + (r - v) / k * 60, w = suave(k / M, 0.6, 0.74) * suave(h, 200, 210) * (1 - suave(h, 252, 265));
+    if (!w) continue;
+    const l = Math.min(1, 0.1 + M * 0.72);
+    a[i] = 255 * (r * (1 - w) + 0.78 * l * w); a[i + 1] = 255 * (v * (1 - w) + 0.66 * l * w); a[i + 2] = 255 * (b * (1 - w) + 0.34 * l * w);
+  }
+}
 // eva: lo frío u oscuro (paneles negros, bordes azulados) pasa a morado y el ámbar a verde vivo; lo casi negro queda negro y lo naranja, naranja
 function eva(a) {
   const N = [.03, .02, .05], P = [.36, .15, .68], L = [.78, .62, 1];
@@ -69,7 +81,7 @@ function eva(a) {
     for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - w) + 255 * w * (A[j] + (B[j] - A[j]) * t);
   }
 }
-const PINTURAS = { tau, mantifex, eva };
+const PINTURAS = { tau, mantifex, eva, kroot };
 const pintorDe = marca => { const p = /^cap/.test(marca || '') && pinturaDe(marca.slice(3)); return p ? a => capitulo(a, p) : PINTURAS[marca]; };
 // Los píxeles de una textura sin comprimir (los modelos con la textura dentro), en una copia
 export function repintarPixeles(rgba, marca) {

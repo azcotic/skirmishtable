@@ -426,3 +426,5 @@ dialog.tirada .tfuera { font: 500 14px/1.2 "Big Shoulders", sans-serif; color: #
 @media (orientation: landscape) { dialog.tirada.tarjeta { max-height: calc(100dvh - var(--alto-franja, 0px)); } }
 @media (orientation: landscape) and (max-height: 500px) { #tirada .tcurso ~ .tdados > .tdado { height: 34px; } #tirada .tcurso ~ .tctx { padding: 2px 8px; } }
 @media (orientation: landscape) and (max-height: 500px) { #tirada .tcurso ~ .tctx p:first-child:not(:only-child) { display: none; } #tirada { row-gap: 2px !important; padding-top: 4px !important; padding-bottom: 4px !important; } #tirada > .tno { padding-block: 4px; } }
+/* teléfono apaisado: con seis sellos, el último tapaba «Continuar» */
+@media (orientation: landscape) and (max-height: 430px) { .ec-reglas { gap: 3px; margin: 2px 0; pointer-events: none; } .ec-reglas span { padding: 1px 6px 2px; font-size: 12px; } .ec-seguir { position: relative; z-index: 6; } }

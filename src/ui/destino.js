@@ -31,8 +31,9 @@ function resumen(d) {
   const pa = d.libre || gratis ? 0 : d.p1.type === "fallBack" ? costeAccion(d.op, "fallBack") : doble ? 2 : 1;
   const com = d.comunion && d.comunion.formas.length ? T.vespid.boton[d.comunion.formas[0]] : "";   // Comunión: cargar contra otro
   if (com) return [`${T.mover.nombre[d.p1.type]} · ${com}`, [pulg(d.total), T.vespid.cargaDetalle(d.comunion.cercanos.map(e => e.id).join(", "))].join(" · ")];
-  return [doble ? D.doble(T.mover.nombre[d.p1.type], T.mover.nombre[d.p2.type]) : T.mover.nombre[d.p1.type],
-    [pulg(d.total), esAlado(d.op) && !d.libre ? (d.vuelo ? T.vespid.volando : T.vespid.aPie) : "", pa ? `${pa} ${G.pa.abrev}` : gratis ? D.gratis : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : "", ...notasDestino.map(f => f(d))].filter(Boolean).join(" · ")];
+  const [rotulo, coste] = (d.libre && state.recolocar && state.recolocar.rotulo) || [];
+  return [rotulo || (doble ? D.doble(T.mover.nombre[d.p1.type], T.mover.nombre[d.p2.type]) : T.mover.nombre[d.p1.type]),
+    [pulg(d.total), esAlado(d.op) && !d.libre ? (d.vuelo ? T.vespid.volando : T.vespid.aPie) : "", coste || pa ? coste || `${pa} ${G.pa.abrev}` : gratis ? D.gratis : "", sube ? D.sube(sube) : "", d.clamped || d.partial ? D.tope : "", ...notasDestino.map(f => f(d))].filter(Boolean).join(" · ")];
 }
 
 export function wireDestino() {
