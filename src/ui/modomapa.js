@@ -1,5 +1,5 @@
 /**
- * Pantalla "Modo de juego + zona de aniquilación" del flujo de inicio (docs/SELECCION-EQUIPO.md §2). El mapa se elige en dos
+ * Dos pantallas del flujo de inicio: contra quién se juega (la primera) y la zona de aniquilación (casi la última). El mapa se elige en dos
  * pasos: la orientación (qué bordes se despliegan) y uno de los mapas que deja ver `mapaVisible` (config.js). Los dos empiezan
  * «al azar»: el sorteo se hace al continuar y no repite el último mapa jugado. La preferencia se recuerda en este navegador.
  */
@@ -53,11 +53,16 @@ const mesita = o => {
 
 const MODOS = [['ia', 'contraIA', 'contraIADesc'], ['solo', 'solo', 'soloDesc'], ['linea', 'linea', 'lineaDesc']];
 
-// El cuerpo de la pantalla: { cuerpo, pie }. estado: { modo, pref: { orientacion, mapa } }
-export function pantallaModoMapa(estado) {
+// Contra quién: tocar una opción ya pasa a elegir comando. estado: { modo }
+export function pantallaModo(estado) {
   const I = T.inicio, M = T.modoMapa;
   const modos = MODOS.map(([id, t, d]) =>
     `<button class="tel-card tel-modo${estado.modo === id ? ' activa' : ''}" data-a="modo:${id}" aria-pressed="${estado.modo === id}"><b>${I[t]}</b><span>${I[d]}</span></button>`).join('');
+  return { cuerpo: `<div class="tel-uno" role="group" aria-label="${M.modoTitulo}">${modos}</div>`, pie: '' };
+}
+// La zona de aniquilación: { cuerpo, pie }. estado: { pref: { orientacion, mapa } }
+export function pantallaMapa(estado) {
+  const M = T.modoMapa;
   const p = prefValida(estado.pref);
   const orientaciones = ['azar', 'vertical', 'horizontal'].map(o =>
     `<button class="or-op${p.orientacion === o ? ' activa' : ''}" data-a="orient:${o}" aria-pressed="${p.orientacion === o}">${mesita(o)}<b>${o === 'azar' ? M.azar : M[o]}</b></button>`).join('');
@@ -70,9 +75,8 @@ export function pantallaModoMapa(estado) {
   }
   const mapas = [...grupos].sort(([x], [y]) => y.localeCompare(x)).map(([g, b]) => `<h4 class="mp-grupo">${esc(g)}</h4><div class="mp-rejilla">${b}</div>`).join('');
   return {
-    cuerpo: `<div class="tel-dos"><section class="tel-zona" aria-label="${M.modoTitulo}"><h3 class="tel-sec">${M.modoTitulo}</h3>${modos}</section>` +
-      `<section class="tel-zona" aria-label="${M.mapaTitulo}"><h3 class="tel-sec">${M.mapaTitulo}</h3><div class="or-fila" role="group" aria-label="${M.orientacion}">${orientaciones}</div><p class="tel-nota or-nota">${M.orientacionDesc[p.orientacion]}</p>` +
-      `<div role="group" aria-label="${M.mapaTitulo}">${azar}${mapas}</div><p class="tel-nota">${M.pesoNota}</p></section></div>`,
+    cuerpo: `<div class="tel-dos"><section class="tel-zona" aria-label="${M.orientacion}"><h3 class="tel-sec">${M.orientacion}</h3><div class="or-fila" role="group" aria-label="${M.orientacion}">${orientaciones}</div><p class="tel-nota or-nota">${M.orientacionDesc[p.orientacion]}</p></section>` +
+      `<section class="tel-zona" aria-label="${M.mapas}"><h3 class="tel-sec">${M.mapas}</h3><div role="group" aria-label="${M.mapaTitulo}">${azar}${mapas}</div><p class="tel-nota">${M.pesoNota}</p></section></div>`,
     pie: `<button class="tel-principal" data-a="continuar">${M.continuar}</button>`,
   };
 }

@@ -41,11 +41,15 @@
 .tel-herr { margin: 14px 0 4px; justify-content: center; } .tel-herr-b { font: 600 15px/1 "Big Shoulders", sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 @media (orientation: landscape) and (max-height: 500px) { .inicio :is(.tel-card, .pant-op) { min-height: 52px; padding: 0 6px; } .inicio :is(.tel-card span, .pant-op-d) { font-size: 15px; } .inicio .pant-atras { width: 44px; height: 44px; } }
 /* el título del aviso no cabía junto a los puntos de progreso */
-@media (max-width: 600px) { .tel[data-paso^="taviso"] .pant-puntos { display: none; } } .inicio .av-sw span { font: 700 17px/1.15 "Big Shoulders", sans-serif; }
+@media (max-width: 600px) { .tel:is([data-paso^="taviso"], [data-paso^="tfaccion"]) .pant-puntos { display: none; } } .inicio .av-sw span { font: 700 17px/1.15 "Big Shoulders", sans-serif; }
 .inicio .fm2-op.activa { padding-right: 24px; } .inicio .pant-op.activa[data-v="sencillo"]::after { content: none; }      /* esa ya lleva su casilla */
 .inicio .pant-op.activa:not([data-v="sencillo"]) .pant-op-t { padding-right: 18px; }
 /* seguir siempre a la vista, aunque la pantalla se desplace */
 .inicio .pant-pie { position: sticky; bottom: -16px; z-index: 2; margin-left: -16px; margin-right: -16px; padding: 14px 16px 16px; background: linear-gradient(transparent, #0a1416 14px); }
 .inicio .pant-grupo h3 { font: 800 18px/1 "Big Shoulders", sans-serif; letter-spacing: .04em; color: var(--kt-oro); } .inicio .pant-nota { margin: 0; font: 500 16px/1.2 "Big Shoulders", sans-serif; letter-spacing: 0; text-transform: none; color: #cdbd9c; }
-@media (max-width: 380px) { .tel[data-paso="tmodo"] .pant-puntos { display: none; } .inicio-nuevo .or-op { gap: 5px; padding: 4px 2px; } .inicio-nuevo .or-op b { font-size: 15.5px; } .or-mesa { width: 22px; height: 32px; } }
+@media (max-width: 380px) { .tel:is([data-paso="tmodo"], [data-paso="tmapa"]) .pant-puntos { display: none; } .inicio-nuevo .or-op { gap: 5px; padding: 4px 2px; } .inicio-nuevo .or-op b { font-size: 15.5px; } .or-mesa { width: 22px; height: 32px; } }
 @media (orientation: landscape) and (max-height: 500px) { .inicio-nuevo .tel-cab { min-height: 46px; } }
+
+/* contra quién se juega: tres opciones grandes, una debajo de otra; tocarla ya avanza */
+.tel-uno { display: grid; align-content: start; gap: 12px; max-width: 620px; margin: 6px auto 0; } .inicio .tel-uno .tel-card { margin: 0; min-height: 104px; justify-content: center; } .inicio .tel-uno .tel-card b { font-size: 25px; } .inicio .tel-uno .tel-card span { font-size: 18px; }
+@media (orientation: landscape) and (max-height: 500px) { .tel-uno { gap: 6px; } .inicio .tel-uno .tel-card { min-height: 72px; } }

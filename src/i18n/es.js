@@ -816,7 +816,7 @@ export const T = {
   },
   // flujo de inicio (src/ui/inicio.js, modomapa.js, facciones.js, formacion.js): modo + mapa, facción, formación, aviso
   modoMapa: {
-    titulo: 'Prepara la partida', modoTitulo: 'Modo de juego', mapaTitulo: 'Zona de aniquilación', pronto: 'Pronto',
+    titulo: '¿Contra quién juegas?', modoTitulo: 'Modo de juego', mapaTitulo: 'Zona de aniquilación', mapas: 'Mapa', pronto: 'Pronto',
     orientacion: 'Orientación', azar: 'Al azar', vertical: 'Vertical', horizontal: 'Horizontal',
     orientacionDesc: { azar: 'Cualquiera de los dieciocho mapas.', vertical: 'Bordes cortos: empiezan lejos, uno en cada punta de la mesa.', horizontal: 'Bordes largos: empiezan más cerca y con todo el ancho de la mesa.' },
     azarMapa: 'Mapa al azar', nombre: (n, ed) => `Volkus ${n} (${ed})`, azarDetalle: o => `Volkus al azar${o ? `, ${o.toLowerCase()}` : ''}`,

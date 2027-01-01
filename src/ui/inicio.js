@@ -96,7 +96,7 @@ import { bandoEnTurno, enActivacion, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, ponerTopeEquipo, topeEquipo, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
-import { nombreMapa, orientacionDe, pantallaModoMapa, prefRecordada, prefValida, recordarMapa, recordarPref, sortearMapa, textoPref } from './modomapa.js';
+import { nombreMapa, orientacionDe, pantallaMapa, pantallaModo, prefRecordada, prefValida, recordarMapa, recordarPref, sortearMapa, textoPref } from './modomapa.js';
 import { abrirEstandarte, cargarRetrato, facciones, figurasGuardadas, filtrar, pantallaFaccion, precargarVecinas, verTodos } from './facciones.js';
 import { accionFormacion, alTerminarRetratos, atrasFormacion, cargaCuerpos, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
 import * as FM from '../game/formacion.js';
@@ -173,12 +173,12 @@ function trasConfig(s) {
   }
   return ir("faccion" + s);
 }
-/* ---------- flujo nuevo (todos los dispositivos): modo + mapa → facción → formación → aviso (docs/SELECCION-EQUIPO.md §2) ----------
+/* ---------- flujo nuevo (todos los dispositivos): contra quién → tu comando → formación → aviso → rival → despliegue → misión → mapa → resumen ----------
  * Con ?inicio=antiguo se usa el flujo de siempre (pantallas de más abajo). */
 const nuevoFlujo = () => !(typeof location !== "undefined" && /[?&]inicio=antiguo/.test(location.search));
 let flujo = false;
-const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "mision", "resumen"];
-const PASOS_NUEVOS = /^t(portada|modo|faccion|formacion|aviso|carga|aprender|campana)\d?$/;
+const ORDEN_NUEVO = ["tmodo", "tfaccion0", "tformacion0", "tfaccion1", "despliegue", "mision", "tmapa", "resumen"];
+const PASOS_NUEVOS = /^t(portada|modo|mapa|faccion|formacion|aviso|carga|aprender|campana)\d?$/;
 const tmodo = { modo: "ia", pref: null }, tfac = [{ idx: 0, lado: 0 }, { idx: 1, lado: 1 }];
 const borrador = [null, null], uiForm = [nuevoEstadoUI(), nuevoEstadoUI()];
 const avisoUI = [{ guardar: false, nombre: "", error: "" }, { guardar: false, nombre: "", error: "" }];
@@ -190,10 +190,11 @@ function contenidoNuevo() {
   switch (paso) {
     case "taprender": return pantallaAprender();
     case "tcampana": return pantallaCampana();
-    case "tmodo": {
-      const r = pantallaModoMapa(tmodo), H = T.herramientas;
+    case "tmodo": return { titulo: T.modoMapa.titulo, ...pantallaModo(tmodo) };
+    case "tmapa": {
+      const r = pantallaMapa(tmodo), H = T.herramientas;
       const herr = `<div class="tel-herr"><button class="tel-herr-b" data-a="herr:retratos" title="${H.retratosTitulo}"><span aria-hidden="true">▣</span> ${H.retratos}</button><button class="tel-herr-b" data-a="herr:puertas" title="${H.puertasTitulo}"><span aria-hidden="true">⌗</span> ${H.puertas}</button></div>`;
-      return { titulo: T.modoMapa.titulo, cuerpo: r.cuerpo + herr, pie: r.pie };
+      return { titulo: T.modoMapa.mapaTitulo, cuerpo: r.cuerpo + herr, pie: r.pie };
     }
     case "tfaccion0": case "tfaccion1": {
       const rg = tfac[s].reglas;   // Reglas del comando abiertas desde la tarjeta (solo consulta)
@@ -251,6 +252,12 @@ function pasarFaccion(t, k) {
   try { if (navigator.vibrate) navigator.vibrate(8); } catch { /* sin vibración */ }
   abrirEstandarte(pantalla(), k); cargarRetrato(facciones()[k]); precargarVecinas(facciones(), k);
 }
+// El mapa según la preferencia. Se sortea al principio, aunque se elija casi al final, para ir calculando la mesa mientras se arma el equipo. Una
+// sola vez: volver atrás y continuar sin cambiar la preferencia no saca otro
+function sortearZona() {
+  const clave = JSON.stringify(tmodo.pref);
+  if (tmodo.sorteo !== clave) { eleccion.mapa = sortearMapa(tmodo.pref); tmodo.sorteo = clave; }
+}
 function aMision(n) { verTodos(); eleccion.modo = "pve"; eleccion.pve = n; eleccion.mapa = MISION[n].mapa; prepararCine(n); return ir("tfaccion0"); }
 function accionNuevo(btn) {
   const a = btn.dataset.a || "", s = +paso.slice(-1);
@@ -273,16 +280,16 @@ function accionNuevo(btn) {
       if (a.startsWith("leccion:")) lecciones.empezar(a.slice(8));
       return;
     case "tmodo":
-      if (a.startsWith("modo:")) { tmodo.modo = a.slice(5); return render(); }
+      if (a.startsWith("modo:")) { eleccion.modo = tmodo.modo = a.slice(5); sortearZona(); return ir("tfaccion0"); }
+      return;
+    case "tmapa":
       if (a.startsWith("orient:")) { tmodo.pref = prefValida({ ...tmodo.pref, orientacion: a.slice(7) }); return render(); }
       if (a.startsWith("mapa:")) { tmodo.pref = prefValida({ ...tmodo.pref, mapa: a.slice(5) }); return render(); }
       if (a === "herr:puertas") { location.href = location.pathname + "?editor=puertas"; return; }
       if (a === "herr:retratos") { const el = pantalla(); if (el) el.hidden = true; volviendoDeHerramienta = true; location.hash = "#/encuadres"; return; }
       if (a === "continuar") {
-        eleccion.modo = tmodo.modo; recordarPref(tmodo.pref);
-        // el sorteo se hace una vez: volver atrás y continuar sin cambiar la preferencia no saca otro mapa
-        if (tmodo.sorteo !== JSON.stringify(tmodo.pref)) { eleccion.mapa = sortearMapa(tmodo.pref); tmodo.sorteo = JSON.stringify(tmodo.pref); }
-        return ir("tfaccion0");
+        recordarPref(tmodo.pref); sortearZona();
+        return ir("resumen");
       }
       return;
     case "tfaccion0": case "tfaccion1": {
@@ -694,6 +701,7 @@ function ir(siguiente) {
   if (siguiente === "tmodo" || siguiente === "tcampana") precargarFigura(facciones()[tfac[0].idx]);   // la siguiente parada es el menú de equipos
   // el mapa ya se sabe: se va calculando mientras se elige lo demás
   if (/^tfaccion/.test(siguiente)) adelantarMundo(MAPS[eleccion.mapa]);
+  if (siguiente === "resumen") adelantarMundo(MAPS[eleccion.mapa]);
   if (siguiente === "taprender") adelantarMundo(MAPS[(siguienteLeccion() || {}).mapa]);
 }
 function atras() {
@@ -1376,7 +1384,7 @@ export function wireInicio() {
     }
     if (b.id === "pantgranadas") { const s = +paso.slice(-1); return ir(s === 0 ? "comando1" : "despliegue"); }
     if (b.id === "pantjugar") return empezar();
-    if (b.id === "pantmisionok") return ir("resumen");
+    if (b.id === "pantmisionok") return ir(flujo ? "tmapa" : "resumen");
     if (b.id === "pantmesa") return cerrar();
     if (b.id === "pantnueva") return abrirInicio();
     if (b.id === "pantrevancha") return reiniciarPartida();
