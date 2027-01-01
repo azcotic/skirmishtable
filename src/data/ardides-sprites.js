@@ -82,6 +82,10 @@ export const HOJAS = {
  "ba": {
   "url": "./iconos/ba.webp?v=a7eb7da894",
   "filas": 8
+ },
+ "ex": {
+  "url": "./iconos/ex.webp?v=fa343994f3",
+  "filas": 8
  }
 };
 export const FONDOS = {
@@ -102,7 +106,8 @@ export const FONDOS = {
  "nz": "./iconos/fondo-nz.webp?v=28ed597801",
  "xv": "./iconos/fondo-xv.webp?v=92965ef0ba",
  "ra": "./iconos/fondo-ra.webp?v=c7cc881d34",
- "ba": "./iconos/fondo-ba.webp?v=e3d9db864e"
+ "ba": "./iconos/fondo-ba.webp?v=e3d9db864e",
+ "ex": "./iconos/fondo-ex.webp?v=68b257d5a7"
 };
 export const SPRITES = {
  "am": {
@@ -906,5 +911,61 @@ export const SPRITES = {
   "Listo para cualquier cosa": 40,
   "acechanteBA": 41,
   "Sangre fría": 42
+ },
+ "ex": {
+  "w/Carabina solar": 0,
+  "w/Escupitajo de draco de cresta venenosa": 1,
+  "w/Ira de la roca": 2,
+  "Ira de la roca": 2,
+  "iraRoca": 2,
+  "w/Filos lunares": 3,
+  "w/Filo de caza": 4,
+  "w/Báculo pétreo": 5,
+  "w/Colmillos y espolones de dracocorcel": 6,
+  "w/Colmillos y espolones": 7,
+  "w/Rifle largo": 8,
+  "Precisión veloz": 9,
+  "Furia de draco": 10,
+  "Evasión sinuosa": 11,
+  "Chocar y derribar": 12,
+  "Espíritu de supervivencia": 13,
+  "Salto": 14,
+  "Hambre feral": 15,
+  "Jinetes expertos": 16,
+  "talismanesEX": 17,
+  "matricesEX": 18,
+  "joyasEX": 19,
+  "cancionEX": 20,
+  "purificacionEX": 21,
+  "Purificación de la Luna Pálida": 21,
+  "vientoEX": 22,
+  "Viento protector": 22,
+  "agilidadEX": 23,
+  "tacticasEX": 24,
+  "velocesEX": 25,
+  "Escudo de escamas": 26,
+  "Mejoras de Filo del Clan": 27,
+  "Mejoras de Leyacechador": 28,
+  "Apuntada": 29,
+  "Evasión sobrenatural": 30,
+  "armaduraEX": 31,
+  "Bestia": 32,
+  "Canto letal": 33,
+  "Nimbo espectral": 34,
+  "Ataque reflejado": 35,
+  "puntaLanza": 36,
+  "Punta de lanza del clan": 36,
+  "Esgrimista experto": 37,
+  "Verdugo nómada": 38,
+  "Fantasma esquivo": 39,
+  "Disparo predestinado": 40,
+  "Centinela del Nexo": 41,
+  "guardiaEX": 41,
+  "Manto crepuscular": 42,
+  "Sembrar las semillas": 43,
+  "Escama oscura Implacable": 44,
+  "lamentosEX": 45,
+  "Lamentos del mundo": 45,
+  "Mejoras de Cantarroca": 46
  }
 };

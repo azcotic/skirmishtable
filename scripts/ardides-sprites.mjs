@@ -45,6 +45,7 @@ const FACCIONES = {
   xv: ['#101c28', '#24506a', '#f0a81c', .22, 'panal'],    // Exoarmaduras XV26 Sigilo: azul noche y ámbar
   ra: ['#4a3a1e', '#8c7038', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
   ba: ['#1c2c14', '#466424', '#d8901c', .28, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
+  ex: ['#0c3438', '#1f7468', '#c8482c', .28, 'quitina'],   // Señores Dragoneros Exoditas: verde azulado de escama y rojo de cresta
 };
 // colores reservados para los demás comandos de esas facciones (al añadir uno, pasar su línea a FACCIONES)
 const RESERVADOS = {
@@ -119,6 +120,12 @@ const HOJAS = {
   'ba-3': ['ba:Escabullirse', 'ba:Hurtar', 'ba:Vengar la Bandaestirpe', 'ba:Ordenar la muerte', 'ba:perforanteBA', 'ba:toxinasBA', 'ba:carneBA', 'ba:trofeoBA', 'ba:Chillido de victoria'],
   'ba-4': ['ba:energizarBA', 'ba:furtivoBA', 'ba:traerBA', 'ba:pechraBA', 'ba:ojosBA', 'ba:Robusto', 'ba:Duelista feroz', 'ba:Asalto salvaje', 'ba:largaVistaBA'],
   'ba-5': ['ba:Bestia', 'ba:Malhumorado', 'ba:Desenfundado rápido', 'ba:Acechador', 'ba:Listo para cualquier cosa', 'ba:acechanteBA', 'ba:Sangre fría', null, null],
+  'ex-1': ['ex:w/Carabina solar', null, 'ex:w/Escupitajo de draco de cresta venenosa', 'ex:w/Ira de la roca|Ira de la roca|iraRoca', 'ex:w/Filos lunares', 'ex:w/Filo de caza', 'ex:w/Báculo pétreo', 'ex:w/Colmillos y espolones de dracocorcel', 'ex:w/Colmillos y espolones'],
+  'ex-2': ['ex:w/Rifle largo', 'ex:Precisión veloz', 'ex:Furia de draco', 'ex:Evasión sinuosa', 'ex:Chocar y derribar', 'ex:Espíritu de supervivencia', 'ex:Salto', 'ex:Hambre feral', 'ex:Jinetes expertos'],
+  'ex-3': ['ex:talismanesEX', 'ex:matricesEX', 'ex:joyasEX', 'ex:cancionEX', null, 'ex:purificacionEX|Purificación de la Luna Pálida', 'ex:vientoEX|Viento protector', null, 'ex:agilidadEX'],
+  'ex-4': ['ex:tacticasEX', 'ex:velocesEX', 'ex:Escudo de escamas', 'ex:Mejoras de Filo del Clan', 'ex:Mejoras de Leyacechador', null, 'ex:Apuntada', 'ex:Evasión sobrenatural', 'ex:armaduraEX'],
+  'ex-5': ['ex:Bestia', 'ex:Canto letal', 'ex:Nimbo espectral', 'ex:Ataque reflejado', 'ex:puntaLanza|Punta de lanza del clan', 'ex:Esgrimista experto', 'ex:Verdugo nómada', 'ex:Fantasma esquivo', 'ex:Disparo predestinado'],
+  'ex-6': ['ex:Centinela del Nexo|guardiaEX', 'ex:Manto crepuscular', 'ex:Sembrar las semillas', null, 'ex:Escama oscura Implacable', null, null, 'ex:lamentosEX|Lamentos del mundo', 'ex:Mejoras de Cantarroca'],
   'ra-4': ['ra:Analizar', 'ra:Generador de escudos', 'ra:Inhibidor de gravedad', 'ra:Arte de la guerra', null, null, null, null, null],
   // las armas («w/Nombre», sin el modo que va entre paréntesis): src/ui/armas.js. «armas:», las que llevan varios comandos
   'armas-1': ['armas:w/Pistola bólter', 'armas:w/Bólter|w/Rifle bólter', 'armas:w/Rifle bólter automático', 'armas:w/Pistola de plasma', 'armas:w/Rifle de plasma', 'armas:w/Rifle de fusión', 'armas:w/Lanzallamas', 'armas:w/Lanzallamas pesado', 'armas:w/Bólter pesado'],

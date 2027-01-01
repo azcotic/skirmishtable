@@ -2,10 +2,13 @@
  * Logos y retratos de equipo de battlekit.killteam.ru (proyecto de fans), autorizado por el usuario el 30-nov-2026 como
  * origen de imágenes, igual que el CDN de Steam: aquí solo hay ENLACES; el navegador del jugador baja las imágenes de su
  * origen y no se guarda nada de terceros en el repo ni en el sitio publicado. Si no cargan (sin red, nombre cambiado,
- * bloqueo del enlace externo), la interfaz usa los emblemas de pixel art propios (src/assets/ui/emb-*.png).
+ * bloqueo del enlace externo), la interfaz usa emblemas de pixel art propios (src/assets/ui/emb-*.png).
  * { [id del comando en el catálogo de Steam]: nombre del equipo en battlekit }
  */
 const BASE = 'https://battlekit.killteam.ru/img';
+// Fotos de miniaturas por comando, recortadas y sin fondo (unos 230 px, 80 KB): ${BASE}/facciones/<nombre>.png. Ahí están también los que no
+// tienen logo: exodite-dragon-master, nobz-mob, legion-of-the-damned, xv26-stealth-battlesuit, wolf-scout, hearthkyn-salvager. Idea del usuario
+// (1-ene-2027): usarlas, enlazadas, en la elección de comando en vez de la miniatura 3D, con el emblema detrás
 export const BATTLEKIT = {
   '3352828814': 'nemesis-claw',       // Garra Némesis
   '3348897103': 'warpcoven',          // Aquelarre Disforme
