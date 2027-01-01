@@ -16,6 +16,11 @@ const PLACA = {
   puerta: { fondo: "#3a2406", borde: "#e0a43a", texto: "#ffe6ae" },
   mover:  { fondo: "#10261a", borde: "#7fe0a0", texto: "#e2ffe9" },
   no:     { fondo: "#3a120c", borde: "#ff8a70", texto: "#ffd9d0" },
+  // las señales de la campaña (src/pve): por hacer, peligro o meta, ya tuyo, sin nada
+  hacer:  { fondo: "#ffd15c", borde: "#1a1004", texto: "#1a1004" },
+  meta:   { fondo: "#a81e10", borde: "#ffd0c0", texto: "#ffffff" },
+  tuyo:   { fondo: "#12672f", borde: "#a8ffc2", texto: "#ffffff" },
+  nada:   { fondo: "#3a4444", borde: "#8b9898", texto: "#d5dede" },
   altura: { fondo: "#15130f", borde: "#8d7a52", texto: "#e9dfc6" },
 };
 // de pie el mapa se ve a poco más de la mitad de su tamaño: las letras van más grandes para leerse igual

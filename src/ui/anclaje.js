@@ -11,7 +11,8 @@ import { OPS } from '../engine/world.js';
 import { opR } from '../engine/geometry.js';
 import { boardToScreen, three, view3D } from '../view3d/table3d.js';
 import { lienzo, svg } from './dom.js';
-import { tiradaHooks } from './tirada.js';
+import { decisionMirable, tiradaHooks } from './tirada.js';
+import { botonMirar } from './mirar.js';
 
 const NS = "http://www.w3.org/2000/svg";
 let raf = 0, capa = null;
@@ -51,9 +52,11 @@ function aPantalla(op) {
 // (apaisado.js). Aquí solo se mide la tarjeta y se dibujan los aros y la línea hacia el que decide.
 let medida = "";
 function colocar(d, imp) {
+  if (state.mirando) { botonMirar(null); if (capa) capa.style.display = "none"; medida = ""; return; }      // con el mapa a la vista no se marca a nadie
   const r = d.getBoundingClientRect();
   const m = Math.round(r.height) + "px";
   if (m !== medida) { medida = m; document.documentElement.style.setProperty("--alto-decision", m); }
+  botonMirar(decisionMirable() ? r : null);
   const ancla = imp.decide && aPantalla(imp.decide);
   const otros = imp.otros.map(aPantalla).filter(Boolean);
   d.dataset.lado = "acoplada";
@@ -91,6 +94,7 @@ function seguir(d, quien) {
 function soltar() {
   cancelAnimationFrame(raf); raf = 0; medida = "";
   document.documentElement.style.removeProperty("--alto-decision");
+  botonMirar(null);
   if (capa) { capa.innerHTML = ""; capa.style.display = "none"; }
 }
 

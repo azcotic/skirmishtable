@@ -369,6 +369,20 @@ export const pintadoHooks = { antes: () => {}, ficha: () => {} };
 export const marcasAgente = [];
 // zonas que otras reglas sombrean bajo los movimientos: () => [{ d (trazo en px del mapa), fill, opacidad, borde?, nombre }]
 export const capasMapa = [];
+// señales de la misión: listas de { circulo: [x, y, r] o rect: [x, y, w, h], tono, texto } en pulgadas; las pintan el mapa 2D y la mesa 3D
+export const senalesMapa = [];
+export const senales = () => senalesMapa.flatMap(f => f());
+export const TONO_SENAL = { hacer: ["#ffb02e", 0.3], meta: ["#ff4a2e", 0.45], tuyo: ["#2fd06a", 0.4], nada: ["#6d7a7a", 0.45] };
+function pintarSenales() {
+  const libres = [];
+  for (const s of senales()) {
+    const [col, op] = TONO_SENAL[s.tono], c = s.circulo, r = s.rect;
+    const a = { fill: col, "fill-opacity": r ? op * 0.45 : op, stroke: col, "stroke-width": 3, "stroke-dasharray": s.tono === "nada" ? "4 5" : "none", "pointer-events": "none", "data-senal": s.tono };
+    if (c) el("circle", { cx: px(c[0]), cy: px(c[1]), r: px(c[2]), ...a }, gOverlay); else el("rect", { x: px(r[0]), y: px(r[1]), width: px(r[2]), height: px(r[3]), ...a }, gOverlay);
+    // el letrero, encima de las fichas
+    if (s.texto) placa(gTags, px(c ? c[0] : r[0] + r[2] / 2), px(c ? c[1] : r[1] + r[3] / 2), s.texto, s.tono, { dy: c ? px(c[2]) + 12 : 0, escala: 0.95, evita: libres, attrs: { "data-letrero-senal": s.tono } });
+  }
+}
 function pintarMarcas(op, g) {
   const lista = marcasAgente.flatMap(f => f(op)), R = px(opR(op)), n = { izq: 0, der: 0 }, total = lista.filter(m => m.lado === 'der').length;
   if (!lista.length) return;
@@ -676,6 +690,7 @@ export function renderOverlay(cursor) {
     "fill-opacity":0.14, stroke:TEAMCOL[dzA.team], "stroke-width":3, "stroke-dasharray":"10 6", "data-despliegue":dzA.team}, gOverlay);
   // colocar algo: dónde vale (objetos del equipo) y hasta dónde llega quien lo coloca
   for (const f of capasMapa) for (const c of f()) if (c.d) el("path", {d:c.d, fill:c.fill, "fill-opacity":c.opacidad, stroke:c.borde || "none", "stroke-width":2, "stroke-dasharray":"7 5", "shape-rendering":c.borde ? "auto" : "crispEdges", "pointer-events":"none", "data-capa":c.nombre}, gOverlay);
+  pintarSenales();
   const vale = zonasObjeto() || zonasColocacion(), al = alcanceColocacion();
   if (vale) el("path", {d: vale.map(([x, y, w, h]) => `M${px(x)} ${px(y)}h${px(w)}v${px(h)}h${-px(w)}z`).join(""), fill:"#3fe07a", "fill-opacity":0.3, "pointer-events":"none", "shape-rendering":"crispEdges", "data-vale":vale.length}, gOverlay);
   if (al) el("circle", {cx:px(al.x), cy:px(al.y), r:px(al.r), fill:"#3fe07a", "fill-opacity":0.12, stroke:"#7dff9a", "stroke-width":2.5, "stroke-dasharray":"9 6", "pointer-events":"none"}, gOverlay);

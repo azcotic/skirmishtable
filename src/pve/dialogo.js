@@ -7,13 +7,12 @@ import { control } from '../ui/control.js';
 import { aviso, logLine } from '../ui/dom.js';
 import { esperar } from '../ui/ritmo.js';
 import { sonar } from '../ui/sonido.js';
+import oriel from '../assets/ui/cara-oriel.webp';
+import morn from '../assets/ui/cara-morn.webp';
+import terror from '../assets/ui/cara-terror.webp';
 
-const CARA = {
-  oriel: '<path d="M14 30a18 18 0 0 1 36 0v12h-6V30a12 12 0 0 0-24 0v12h-6z"/><path d="M22 28h20v14c0 8-5 12-10 12s-10-4-10-12z" opacity=".55"/><path d="M8 32h8v14H8zM48 32h8v14h-8zM50 46v6c0 3-3 5-6 5h-8v-4h8c1 0 2-1 2-2v-5z"/><path d="M26 35h4v3h-4zM34 35h4v3h-4z" fill="#0b1618"/>',
-  morn: '<path d="M18 14h28l4 16-6 24H20l-6-24z" opacity=".5"/><circle cx="24" cy="30" r="9"/><circle cx="42" cy="30" r="7"/><circle cx="24" cy="30" r="4.5" fill="#0b1618"/><circle cx="42" cy="30" r="3" fill="#0b1618"/><path d="M22 44h20v3H22zM26 50h12v3H26zM44 8h4v10h-4z"/>',
-  terror: '<path d="M8 12c10 2 16 8 18 18l-6-2 4 10-8-4 2 12C10 38 6 26 8 12zM56 12c-10 2-16 8-18 18l6-2-4 10 8-4-2 12c8-8 12-20 10-34z"/><path d="M32 22l8 18-8 18-8-18z"/><path d="M29 38h6l-3 12z" fill="#0b1618"/>',
-};
-const cara = q => `<span class="vx-cara vx-${q}"><svg viewBox="0 0 64 64" aria-hidden="true">${(CARA[q] || CARA.oriel)}</svg></span>`;
+const CARA = { oriel, morn, terror };
+const cara = q => `<span class="vx-cara vx-${q}"><img src="${CARA[q] || CARA.oriel}" alt="" draggable="false"></span>`;
 const quien = q => T.campana.personajes[q];
 
 let cola = Promise.resolve();

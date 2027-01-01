@@ -760,7 +760,7 @@ export const T = {
   reglasComando: { titulo: 'Reglas del comando', ver: 'Reglas de facción', mias: 'Las mías', rival: 'Las del rival', faccion: 'Reglas de facción', elegido: 'Elegido antes de jugar', equipo: 'Equipo que lleva', estrategia: 'Ardides de estrategia', tiroteo: 'Ardides de tiroteo' },
 
   // mirar el mapa desde los ardides, y la regla (src/ui/mirar.js)
-  mirar: { titulo: 'Mirando el mapa', pista: 'Toca un agente para ver sus datos.', registro: 'Registro', regla: 'Medir', volver: 'Ardides', listo: 'Listo',
+  mirar: { titulo: 'Mirando el mapa', pista: 'Toca un agente para ver sus datos.', registro: 'Registro', regla: 'Medir', volver: 'Ardides', listo: 'Listo', ver: 'Ver mapa', verTitulo: 'Mirar el mapa antes de decidir', corto: 'Mapa', volverDecision: 'Decidir',
     primero: 'Toca el primer punto.', segundo: 'Toca el segundo punto.', otra: 'Toca otra vez para medir de nuevo.' },
 
   // fin de la batalla (src/ui/inicio.js)
@@ -3562,12 +3562,12 @@ export const T = {
       ahora: 'Ahora',
       3: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', avanza: 'El Red Terror sigue abajo. Cruza la mesa <b>a cubierto</b> hacia la franja verde.', acerca: 'Ha salido: acerca a alguien <b>a 8″</b> o menos, donde lo vea, para <b>Escanear</b>.',
         escanea: '¡Lo tiene a tiro! Toca <b>Escanear</b>.', saca: (n, f) => `<b>${n}</b> lleva el escaneo: sácalo por la <b>franja verde</b>${f > 0 ? `, y a ${f} más` : ''}.`, escapa: 'Está en la salida: toca <b>Escapar</b>.', salgan: f => `Los datos están fuera. Saca a <b>${f} más</b> por la franja verde.` },
-      4: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>. Lo mejor: cerca de las bocas de túnel.', ve: n => `Lleva a alguien junto a una <b>boca de túnel</b> (aro ámbar) para buscar. ${n === 1 ? 'Falta <b>1 guarida</b>' : `Faltan <b>${n} guaridas</b>`}.`,
-        busca: 'Está junto a un túnel: toca <b>Buscar</b>.', controla: c => `Ya tienes las tres. Ahora ocupa las <b>guaridas</b> (aro rojo): controlas <b>${c} de 2</b>.`,
-        aguanta: tp => `Aguanta en tus dos guaridas hasta el final del <b>4.º punto de inflexión</b> (van ${tp}).`, ultimo: '¡No se muevan de las guaridas! Al acabar este punto de inflexión, <b>ganas</b>.' },
-      5: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', revisa: n => `Está en una de las ${n === 1 ? 'zonas ámbar: <b>solo queda una</b>' : `<b>${n} zonas ámbar</b>`}. Acerca a alguien a 2″.`,
-        derriba: f => `Dispárale y pégale hasta que <b>se hunda</b>. Fichas: <b>${f} de 3</b>.`, huye: 'Busca dónde hundirse. Si lo derribas <b>antes</b>, gana otra ficha.', espera: f => `Está abajo. Saldrá por su <b>madriguera</b>: rodéala. Fichas: <b>${f} de 3</b>.`, remata: 'Tiene las tres fichas: que <b>se hunda</b> una vez más y se acaba.' },
-      7: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', baja: 'Está en el <b>foso</b> de la fortaleza central (borde rojo). Acerca a alguien <b>a 2″</b> para que salga.',
+      4: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>. Lo mejor: cerca de las bocas de túnel.', ve: n => `Lleva a alguien junto a un letrero <b>BUSCAR</b>. ${n === 1 ? 'Falta <b>1 guarida</b>' : `Faltan <b>${n} guaridas</b>`}.`,
+        busca: 'Está junto a un túnel: toca <b>Buscar</b>.', controla: c => `Ocupa <b>2 guaridas</b> (letrero rojo): al controlarlas salen en verde. Tienes <b>${c} de 2</b>.`,
+        aguanta: tp => `Aguanta en tus guaridas (letrero verde) hasta el final del <b>4.º punto de inflexión</b> (van ${tp}).`, ultimo: '¡No se muevan de las guaridas! Al acabar este punto de inflexión, <b>ganas</b>.' },
+      5: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', revisa: n => `El Red Terror está ${n === 1 ? 'en la última zona' : `en una de las <b>${n} zonas</b>`} <b>POR REVISAR</b>. Acerca a alguien a 2″.`,
+        derriba: f => `Atácalo hasta que <b>se hunda</b>: así gana una ficha. Con <b>3</b>, ganas. Van <b>${f}</b>.`, huye: 'Busca dónde hundirse. Si lo derribas <b>antes</b>, gana otra ficha.', espera: f => `Está abajo. Saldrá por su <b>madriguera</b>: rodéala. Fichas: <b>${f} de 3</b>.`, remata: 'Tiene las tres fichas: que <b>se hunda</b> una vez más y se acaba.' },
+      7: { despliega: 'Coloca a tus agentes en tu zona, o toca <b>Auto</b>.', baja: 'Está en el <b>foso</b> de la fortaleza central (letrero rojo). Acerca a alguien <b>a 2″</b> para que salga.',
         derriba: n => `Derríbalo. Aguanta <b>${n}</b> heridas, y <b>menos</b> cada vez que se hunde.`, huye: n => `Huye a esconderse. Si lo derribas <b>antes</b>, pierde vida dos veces. Le quedan <b>${n}</b>.`, espera: n => `Está abajo y le quedan <b>${n}</b>. Rodea su <b>madriguera</b>: saldrá por ahí.` },
     },
     // lo que dicen al empezar cada punto de inflexión, desde el segundo
@@ -3592,7 +3592,7 @@ export const T = {
       primerTunel: [['oriel', 'Están en una boca de túnel. Desde aquí parece un agujero. ¿Desde ahí?'], ['morn', 'Desde ahí es un <b>pasillo</b>. Si no hay enemigos encima, toquen <b>Buscar</b>. Cuesta 1 PA.']],
       vacio: [['oriel', 'Vacío. Ese ya no se vuelve a buscar. Al siguiente.']],
       despierta: [['oriel', 'Doctor, el suelo acaba de moverse.'], ['morn', 'Los ha oído. Cada búsqueda mete <b>una carta suya</b> en el mazo. Cuando se baraje de nuevo, vendrá a ver quién llama.']],
-      tresGuaridas: [['oriel', 'Tres de tres. Se las marqué en <b>rojo</b>. Ahora viene lo difícil: quedarse.']],
+      tresGuaridas: [['oriel', 'Tres de tres. Se las marqué con un letrero <b>rojo</b>. Métanse en dos y se pondrán <b>verdes</b>. Lo difícil es quedarse.']],
       perdida: [['oriel', '¡Se están quedando sin una guarida! Hace falta alguien <b>encima</b>, con más PA que ellos alrededor.']],
       mitad: [['oriel', 'Quedan la mitad. Escúchenme: nadie más se queda solo. ¿Entendido?'], ['terror', '«…solo… entendido…»']],
       casi: [['morn', 'Le quedan unas heridas de nada. ¡No se cura, no le da tiempo! ¡Ahora!'], ['oriel', 'Por la cuadrilla de la pista dos. Terminen.']],
@@ -3732,13 +3732,20 @@ export const T = {
     herida: { titulo: 'Bestia herida', quedan: n => `Para siempre. Le quedan ${n}`, nada: 'Ya no le queda ninguna' },
     quitar: { titulo: 'Más torpe', texto: 'El Red Terror pierde fuerzas. Elige qué carta, de las que ya salieron, se quita del mazo para siempre.', van: n => pl(n, 'ya salió', 'ya salieron'), terror: 'Se activa el Red Terror', dos: 'Se activan dos termagantes', llega: 'Llega un termagante', termagante: 'Se activa un termagante' },
     hud: { restan: 'Su vida', quitadas: 'Cartas fuera', guaridas: 'Guaridas', control: 'Tuyas', zonas: 'Zonas', fichas: 'Fichas', titulo: 'Ver la misión', escaneo: 'Escaneo', no: 'Falta', mesa: 'Sácalo', fuera: 'Hecho', salvo: 'A salvo' }, salida: 'SALIDA',
+    // los letreros sobre el mapa
+    letrero: { buscar: 'BUSCAR', vacio: 'VACÍO', guarida: n => `GUARIDA ${n}`, guaridaTuya: n => `GUARIDA ${n} ✓`, revisar: 'POR REVISAR', foso: 'FOSO', madriguera: 'MADRIGUERA', salida: 'SALIDA' },
     hoja: {
+      mapa: 'En el mapa', senas: {
+        3: [['tuyo', 'SALIDA', 'La franja por donde escapan los tuyos.'], ['meta', 'MADRIGUERA', 'Por aquí volverá a salir el Red Terror.']],
+        4: [['hacer', 'BUSCAR', 'Una boca de túnel sin registrar.'], ['meta', 'GUARIDA', 'Descubierta, pero sin controlar. Lleva a alguien encima.'], ['tuyo', 'GUARIDA ✓', 'La controlas: cuenta para ganar.'], ['nada', 'VACÍO', 'Ya no sirve: no vuelvas.'], ['meta', 'MADRIGUERA', 'Por aquí volverá a salir el Red Terror. No es una guarida.']],
+        5: [['hacer', 'POR REVISAR', 'Aquí puede estar escondido. Acerca a alguien a 2″.'], ['meta', 'MADRIGUERA', 'Por aquí volverá a salir el Red Terror: rodéala.']],
+        7: [['meta', 'FOSO', 'Aquí espera el Red Terror. Sale si te acercas a 2″.'], ['meta', 'MADRIGUERA', 'Por aquí volverá a salir: rodéala.']] },
       cerrar: 'Cerrar', mision: 'La misión', dificultad: n => `Dificultad: <b>${n}</b>.`, objetivo: { 3: (f, t) => `Escanea al Red Terror y saca a <b>${f} de tus ${t}</b> agentes por la franja verde. Al menos uno de los que salgan tiene que llevar un escaneo. No hay límite de puntos de inflexión.`,
         4: () => 'Descubre las <b>3 guaridas</b> con Buscar y controla al menos <b>2</b> al acabar un punto de inflexión, desde el <b>cuarto</b>. Pierdes si caen todos los tuyos.',
         7: () => 'Acaba con el <b>Red Terror</b>: deja sus heridas máximas en <b>0</b>. Pierdes si caen todos los tuyos.',
         5: () => 'Haz que el Red Terror gane <b>3 fichas de Regeneración</b>. Cuando las tenga y esté bajo tierra, ganas. Pierdes si caen todos los tuyos.' },
       propias: { 3: [['Se retira', 'Cuando hace caer a uno de los tuyos, se pone al acecho (salvo en Pesadilla).']],
-        4: [['Buscar', '1 PA, junto a un túnel que controles y sin enemigos en tu zona de control. Cada túnel, una vez.'], ['Hacen ruido', 'Cada búsqueda añade una carta del Red Terror al mazo cuando se vuelve a barajar.'], ['En el mapa', 'Aro rojo: guarida. Aro gris: túnel vacío.']],
+        4: [['Buscar', '1 PA, junto a un túnel que controles y sin enemigos en tu zona de control. Cada túnel, una vez.'], ['Hacen ruido', 'Cada búsqueda añade una carta del Red Terror al mazo cuando se vuelve a barajar.']],
         5: [['Zonas', 'La primera vez que uno de los tuyos queda a 2″ de una zona sale lo que esconde. Si es la última, es él.'], ['Vigías', 'Los termagantes no dejan su zona hasta que la revisas.'], ['Fichas', 'Gana una al hundirse y otra si lo derribas mientras está al acecho.'], ['Acorralado', 'Al salir tira 2D6: si está a esa distancia o menos de uno de los tuyos, tiene 1 PA menos.']],
         7: [['El foso', 'No aparece hasta que uno de los tuyos queda a 2″ de la fortaleza central. Mientras, sus cartas no hacen nada.'], ['Bestia herida', 'Con cada ficha de Regeneración pierde 1D6+4 heridas para siempre. Gana una al hundirse y otra si lo derribas al acecho.'], ['Más torpe', 'Por cada ficha quitas del mazo una carta que ya salió (nunca el 1 ni el 13).'], ['Refuerzos', 'En cada fase de estrategia llegan 1D3+1 termagantes, más en las dificultades altas.'], ['Carta 13', 'El Red Terror tiene 1 PA más y puede Combatir dos veces.']] },
       terror: 'El Red Terror', mazo: 'Quedan en el mazo',
