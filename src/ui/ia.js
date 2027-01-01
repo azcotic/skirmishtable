@@ -102,7 +102,7 @@ const decidirPoco = async (bando, excluir = []) => {
 
 export function sugerir() {
   const bando = bandoEnTurno();
-  const plan = bando === null ? null : decidir(bando);
+  const plan = bando === null ? null : decidir(bando, Math.random, interferidosIA(bando));
   if (!plan) { hint(T.ia.sinPlan); return null; }
   state.sel = plan.op;
   const ataque = plan.pasos.find(p => p.blanco);

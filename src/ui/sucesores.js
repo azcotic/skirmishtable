@@ -214,7 +214,7 @@ async function repetirRecompensa({ a, w, dados, hit, rival, fijos = null, ya = [
   const comando = S.COMANDO;
   let is = dados.map((v, i) => i).filter(i => puedeEste[i]);
   if (!esDeLaIA(a.team)) {
-    is = await elegirRelanzo({ regla: 'Relentless', nombre: N().trabarseTitulo, quien: a.name, comando, arma: w.name, dados, exito: dados.map(exito), critico, puede: puedeEste, vista: { rival: { nombre: rival.name, dados: [], exito: () => false, critico: () => false } } });
+    is = await elegirRelanzo({ regla: 'Relentless', nombre: N().trabarseTitulo, quien: a.name, comando, arma: w.name, dados, exito: dados.map(exito), critico, puede: puedeEste, vista: { etiqueta: T.repeticion.etiqueta, texto: N().trabarseTexto(rival.name) } });
     if (!Array.isArray(is) || !is.length || !pagarPM(a.team, A.trabarse)) return null;
   }
   const antes = [...dados];
