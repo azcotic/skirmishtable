@@ -45,6 +45,7 @@ import { moverA, wireInput, wireVuelo } from './ui/input.js';
 import { wireOpMenu } from './ui/opmenu.js';
 import { wireThreatPicker } from './ui/threat.js';
 import { wireOptions } from './ui/options.js';
+import { wireJalar } from './ui/jalar.js';
 import { wirePwa } from './ui/pwa.js';
 import { wireSidePanel } from './ui/sidepanel.js';
 import { wireAcciones } from './ui/acciones.js';
@@ -211,7 +212,7 @@ setAlCambiar(programarGuardado);
 restaurarPartida();
 wireMenuPartida(); wireGuardado();
 lecciones.empezar = empezarLeccion;
-wireInicio();                   // pantallas de inicio: modo, mapa, comandos, despliegue (si no hay partida en la dirección)
+wireJalar(); wireInicio();                   // pantallas de inicio: modo, mapa, comandos, despliegue (si no hay partida en la dirección)
 // la mesa 3D es la vista por defecto, salvo durante el despliegue (se despliega en el mapa 2D)
 // al abrir la app con las pantallas de inicio: mapa 2D y nada que bajar; la partida carga la mesa 3D desde la caché
 // En un teléfono (táctil y angosto) la partida abre en el mapa 2D: la mesa 3D se puede elegir y se prepara de fondo.

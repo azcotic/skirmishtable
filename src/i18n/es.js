@@ -807,7 +807,7 @@ export const T = {
     contra: (a, b) => `${a} contra ${b}`,
     masOpciones: 'Más opciones',
     reanudar: 'Reanudar partida', vaPor: n => `${PI[0].toUpperCase() + PI.slice(1)} ${n}`, marcador: (a, b) => `${a} a ${b} ${PV}`,
-    nueva: 'Nueva partida', nuevaDesc: 'Elige rival, mapa, comando y agentes.', nuevaReemplaza: 'La que tienes a medias se reemplaza al empezar.',
+    nueva: 'Nueva partida', nuevaDesc: 'Elige tu comando, el rival y el mapa.', nuevaReemplaza: 'La que tienes a medias se reemplaza al empezar.',
     rapida: 'Partida rápida', rapidaUltima: 'Repite la última', rapidaRecomendada: 'Sin elegir nada',
     seguirTutorial: 'Seguir aprendiendo', tutorialVa: (n, t) => `Llevas ${n} de ${t} lecciones.`, repasar: 'Repasa cualquier lección cuando quieras.',
     preguntaTitulo: '¿Quieres aprender a jugar?', preguntaTexto: 'Son lecciones de un minuto, tocando la mesa. Puedes salir cuando quieras.', ensename: 'Sí, enséñame', yaSe: 'Ya sé jugar',
@@ -2686,6 +2686,7 @@ export const T = {
   },
   // la partida guardada, Reiniciar y Salir (src/ui/guardado.js, menú ⚙)
   montaje: { titulo: 'Montando la mesa…', cancelar: 'Cancelar' },
+  jalar: { jala: 'Jala para recargar', suelta: 'Suelta para recargar', recargando: 'Recargando…' },
   // la pantalla de carga (src/ui/carga.js). Consejos cortos, para quien está aprendiendo
   carga: {
     minis: (n, t) => `Preparando miniaturas ${n}/${t}`, entrar: 'Entrar ya', listo: 'Todo listo', seguir: 'Seguir', otro: 'Toca para ver otro',
