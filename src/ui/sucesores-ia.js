@@ -13,10 +13,10 @@ import { C_HEAVY, C_WALL, G, GRES } from '../engine/grid.js';
 import { OBJECTIVES, OPS } from '../engine/world.js';
 import { controlDe } from '../engine/objetivos.js';
 import { SHOT_KINDS, judgeShot } from '../engine/shots.js';
-import { enZonaDeControl, puede } from '../game/acciones.js';
+import { agotada, enZonaDeControl, puede } from '../game/acciones.js';
 import { pisoEn, sitioPechra as sitioVisible } from '../game/bandaestirpe.js';
 import { puedeUnica, unicasDe } from '../game/unicas.js';
-import { mejorDisparo } from '../ai/facil.js';
+import { armaVetada, mejorDisparo } from '../ai/facil.js';
 import * as S from '../game/sucesores.js';
 import { ardidLibreRE, cuantosOjo, escanear, evaluar, fijarMarcador, h, heridosRE, lanzarVayr, objetivosRE, ojoDelPI, pideMarcador, ponerOjo, ponerTactico, puedeAncestros, tacticoUsado,
   tieneOjo, tieneTactico, trayRE, usarAncestros, usarUnicaRE } from './sucesores.js';
@@ -28,6 +28,8 @@ const A = S.ARDID_RE;
 const unica = (op, id) => unicasDe(op).includes(id) && puedeUnica(op, id, OPS, trayRE()).ok;
 const pa = op => op.ap ?? op.apl;
 const respiro = () => esperar(control.pausa / 2);
+// La Carga C8 HX, una vez gastada, no la tiene en cuenta
+armaVetada.push((op, k) => S.esRE(op) && agotada(op, k));
 const tirador = o => o.weapons.some(k => WPN[k] && WPN[k].type === 'R');
 
 /* ---------- a quién activar ---------- */
@@ -46,7 +48,13 @@ const quepan = (op, pasos) => { let queda = pa(op); return pasos.filter(() => (q
 /* ---------- antes de sus pasos ---------- */
 export async function antesDeActuarREIA(op, pasos) {
   if (!S.esRE(op) || !op.alive) return pasos;
-  if (unica(op, 'senalRE') && aSenal(op)) { await respiro(); await usarUnicaRE(op, 'senalRE', aSenal(op)); return quepan(op, pasos); }
+  if (unica(op, 'senalRE') && aSenal(op)) {
+    await respiro(); await usarUnicaRE(op, 'senalRE', aSenal(op));
+    // y mejor que su disparo, dejar para el final a uno de los fuertes del rival
+    const e = unica(op, 'interferirRE') ? interfiereA(op) : null;
+    if (e && (e.apl >= 3 || e.maxW >= 12 || e.agravioRE >= 2)) { await respiro(); await usarUnicaRE(op, 'interferirRE', e); }
+    return quepan(op, pasos);
+  }
   const mal = unica(op, 'botiquinRE') ? heridosRE(op).filter(o => o.maxW - o.wounds >= 3).sort((a, b) => a.wounds - b.wounds)[0] : null;
   if (mal) { await respiro(); await usarUnicaRE(op, 'botiquinRE', mal); return quepan(op, pasos); }
   // trabado: el Nudillazo hace 1D3+1 seguro antes de combatir, y puede tumbarlo
@@ -74,7 +82,7 @@ export async function rematarREIA(op, disparar, combatir) {
   await atacarMas(op, disparar, combatir);
   if (!puedeAncestros(op)) return;
   const d = op.order === 'engage' && !(op.used || []).includes('shoot') && !enZonaDeControl(op, OPS).length ? mejorDisparo(op, op.x, op.y) : null, e = !(op.used || []).includes('fight') ? S.enemigosEn(op)[0] : null;
-  if (!(d && d.puntos > 3) && !e) return;
+  if (!(d && d.puntos > 5) && !e) return;
   await respiro();
   if (usarAncestros(op)) await atacarMas(op, disparar, combatir);
 }
@@ -144,7 +152,7 @@ export async function estrategiaREIA(s) {
   // guarda 1 PM para el tiroteo (Los Ancestros nos observan, Robusto, Trabarse por la recompensa)
   for (const n of quiere) {
     if (tray.cp[s] < 2) break;
-    if (n === A.obtiene) { if (conEnemigos && junto(r, conEnemigos) >= 2) comprar(n, conEnemigos); }
+    if (n === A.obtiene) { if (conEnemigos && junto(r, conEnemigos) >= (tray.cp[s] >= 3 ? 1 : 2)) comprar(n, conEnemigos); }
     else if (n === A.necesidad) { if (disputado && junto(mios, disputado) && junto(r, disputado)) comprar(n, disputado); }
     else if (n !== A.templada || r.some(tirador)) comprar(n);
   }
