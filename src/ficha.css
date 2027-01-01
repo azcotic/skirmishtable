@@ -265,6 +265,12 @@ body.decidiendo.duelo-activo .agentesel { visibility: hidden; }   /* la vista pr
 .pelea { position: fixed; inset: 0; z-index: 90; box-shadow: 0 0 0 40px #070d0e; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto; overflow: hidden; padding: env(safe-area-inset-top) 0 0; background: #070d0e; color: #efe6d2; font-family: "Big Shoulders", sans-serif;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 body.en-pelea dialog.tirada.tarjeta { z-index: 96; }
+/* mirar el mapa con una decisión abierta (mirar.js): la tarjeta y el duelo se apartan sin cerrarse */
+.ver-mapa { position: fixed; z-index: 111; height: 44px; margin: 0; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 7px; color: #f0d9a4; background: #0b1a1e; border: 2px solid #a87f35; border-radius: 6px 6px 0 0; cursor: pointer; font: 800 17px/1 "Big Shoulders", sans-serif; text-transform: uppercase; }
+.ver-mapa b { font: inherit; } .ver-mapa[hidden] { display: none; } .ver-mapa svg, .pl-mapa svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; } .ver-mapa:active { background: #17303a; }
+@media (orientation: landscape) { .ver-mapa { border-radius: 6px 0 0 6px; } }
+body.mirando-decision :is(#tirada, #pelea, #escenacombate, .duelo, .tjcapa) { visibility: hidden !important; pointer-events: none !important; } body.mirando-decision #pelea * { visibility: hidden !important; }
+.pl-b.pl-mapa { flex: 0 0 64px; } .pl-b.pl-mapa[hidden] { display: none; }
 .pl-mitad { position: relative; min-height: 0; min-width: 0; }
 .pl-mitad.ene { background: linear-gradient(200deg, #7a1d17, #2a0d0c 58%, #120708); } .pl-mitad.ali { background: linear-gradient(20deg, #1c6236, #0d2a1a 58%, #06120c); }
 .pl-mitad::before { content: ""; position: absolute; inset: 0; background: url("./assets/ui/suelo.png") 0 0 / 96px 48px; image-rendering: pixelated; opacity: .18; }

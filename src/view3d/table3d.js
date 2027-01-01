@@ -13,7 +13,7 @@ import { LEVELS, floorAt, layerZ, onLayer, ptFree } from '../engine/grid.js';
 import { alReiniciarGestos } from '../ui/gestos.js';
 import { RULES, fmtIn } from '../rules/index.js';
 import { sombraDesde } from '../ui/sombra.js';
-import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, marcasAgente, marcasObjetivo, rangeRings, shotEye, shotHit } from '../ui/board.js';
+import { CHARGE_SPEED, MARKER_R, SHOT_COL, dragLabelText, marcasAgente, marcasObjetivo, rangeRings, senales, shotEye, shotHit, TONO_SENAL } from '../ui/board.js';
 import { controlDe } from '../engine/objetivos.js';
 import { engagements } from '../engine/engage.js';
 import { placeMarkerAt } from '../ui/ops.js';
@@ -982,6 +982,16 @@ function rangeMat(hex, opacity) {
 // sueltos y la guía de territorio de tu táctica. Todo con geometrías y materiales compartidos: nada que liberar.
 const teamHex = s => parseInt(TEAMCOL[s].slice(1), 16);
 const colMarca = f => f === "bando0" ? TEAMCOL[0] : f === "bando1" ? TEAMCOL[1] : f;
+function senales3D(g) {      // lo que señala la campaña, igual que en el mapa 2D
+  for (const s of senales()) {
+    const hex = parseInt(TONO_SENAL[s.tono][0].slice(1), 16), op = s.tono === "nada" ? 0.5 : 0.95, c = s.circulo, r = s.rect;
+    if (c) { const a = new THREE.Mesh(torus(c[2], 0.11, 40), flatMat(hex, op)); a.rotation.x = Math.PI / 2; a.position.set(c[0], 0.14, c[1]); g.add(a); }
+    else { const [x, y, w, h] = r, q = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; q.forEach((p, i) => { const n = q[(i + 1) % 4]; ribbon(g, p[0], p[1], 0.1, n[0], n[1], 0.1, 0.16, hex, op); }); }
+    if (!s.texto) continue;
+    const t = cachedText(s.texto, s.tono === "hacer" ? "#1a1004" : "#ffffff", { hacer: "#ffd15c", meta: "#a81e10", tuyo: "#12672f", nada: "#3a4444" }[s.tono], 1);
+    t.position.set(c ? c[0] : r[0] + r[2] / 2, 2.4, c ? c[1] : r[1] + r[3] / 2); g.add(t);
+  }
+}
 function marcasMision3D(g) {
   const base = (MAP && MAP.objectives) || [], propios = !hasModels(MAP);
   for (const o of OBJECTIVES) {
@@ -1052,6 +1062,7 @@ export function sync3DOps() {
     engageRing(g, a.x, a.y, opR(a), a.z); engageRing(g, b.x, b.y, opR(b), b.z);
   }
   marcasMision3D(g);
+  senales3D(g);
   const lleva = cargadosPorAgente();
   const animOn = animacionMiniaturas(), elegidoOp = op => !!(state.sel && state.sel.id === op.id);
   let anim = false, idle = false, clave = "";   // clave: where everything that casts a shadow stands

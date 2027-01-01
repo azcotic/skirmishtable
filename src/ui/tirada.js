@@ -18,7 +18,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 // anclaje.js los pone: seguir(d, quien) coloca la tarjeta junto al agente `quien` y resalta a los implicados
 // mientras está abierta; soltar() lo deshace.
-export const tiradaHooks = { seguir: () => {}, soltar: () => {} };
+// volver: si se está mirando el mapa con la decisión abierta (mirar.js), vuelve a ella y devuelve true.
+export const tiradaHooks = { seguir: () => {}, soltar: () => {}, volver: () => false };
 // La tirada que se está resolviendo (panels.js la pone y la quita): toda decisión a mitad de un disparo la enseña arriba, con los dados
 // de los dos, para no decidir a ciegas. { a: {nombre, arma, dados, exito, critico}, d?: {nombre, dados, exito, cobertura, quitados}, dano?, vida? }
 export const enCurso = { tirada: null };
@@ -67,14 +68,16 @@ const filaRival = r => ({ nombre: r.nombre, sub: r.sub, vida: r.vida, nota: r.no
 let abierta = null;   // { alEsc } mientras hay una decisión pendiente
 // ¿hay una decisión a la espera? (input.js no deja elegir ni mover agentes en la mesa mientras tanto)
 export const decisionAbierta = () => !!abierta;
+export const decisionMirable = () => !!abierta && abierta.mirable;
 let escuchaEsc = false;
-function abrirTarjeta(d, quien, alEsc) {
-  abierta = { alEsc };
+// mirable: hay algo que decidir, así que se ofrece mirar el mapa antes (las que solo enseñan un dado, no)
+function abrirTarjeta(d, quien, alEsc, mirable = true) {
+  abierta = { alEsc, mirable };
   if (!escuchaEsc) {   // una tarjeta no modal no recibe «cancel» con Esc: se escucha aquí, antes que el resto de la página
     escuchaEsc = true;
     window.addEventListener("keydown", ev => {
       if (ev.key !== "Escape" || !abierta) return;
-      ev.preventDefault(); ev.stopPropagation(); abierta.alEsc();
+      ev.preventDefault(); ev.stopPropagation(); if (!tiradaHooks.volver()) abierta.alEsc();
     }, true);
   }
   d.classList.add("tarjeta");
@@ -84,6 +87,7 @@ function abrirTarjeta(d, quien, alEsc) {
   try { tiradaHooks.seguir(d, quien); } catch (e) { /* sin ancla: la tarjeta queda abajo, por CSS */ }
 }
 function cerrarTarjeta(d) {
+  tiradaHooks.volver();
   abierta = null;
   d.onclick = null; d.oncancel = null;
   document.body.classList.remove("decidiendo");
@@ -147,7 +151,7 @@ export function celebrarRelanzo({ titulo, quien, antes, dados, cuales, exito, cr
     const fin = () => { clearTimeout(t1); clearTimeout(t2); cerrarTarjeta(d); resolve(); };
     const cara = (v, i, cls) => `<span class="tdado${exito(v) ? " exito" : ""}${critico(v) ? " critico" : ""}${cls}" style="--n:${cuales.indexOf(i)}">${v}</span>`;
     d.innerHTML = `<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p><div class="tdados">${antes.map((v, i) => cara(v, i, cuales.includes(i) ? " rueda" : "")).join("")}${dadosFuera(fuera)}</div><p class="tpremio" aria-live="polite">&nbsp;</p>`;
-    abrirTarjeta(d, quien, fin);
+    abrirTarjeta(d, quien, fin, false);
     d.onclick = fin;
     sonar("dados");
     t1 = setTimeout(() => {
@@ -169,7 +173,7 @@ export function ensenarDado({ titulo, quien, dados, exito = () => true, ok = tru
     let t1 = 0, t2 = 0;
     const fin = () => { clearTimeout(t1); clearTimeout(t2); cerrarTarjeta(d); resolve(); };
     d.innerHTML = `<h2>${esc(titulo)}</h2><p class="tquien">${esc(quien)}</p><div class="tdados">${dados.map((v, i) => `<span class="tdado rueda" style="--n:${i}">${1 + (v + i + 2) % 6}</span>`).join("")}</div><p class="tpremio" aria-live="polite">&nbsp;</p>`;
-    abrirTarjeta(d, quien, fin);
+    abrirTarjeta(d, quien, fin, false);
     d.onclick = fin;
     sonar("dados");
     t1 = setTimeout(() => {

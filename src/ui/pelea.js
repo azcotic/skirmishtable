@@ -13,7 +13,10 @@ import { KINDS } from '../engine/world.js';
 import { cuerpoDe as figuraEntera, retrato } from '../view3d/units.js';
 import { emblemaDe } from './facciones.js';
 import { iconoArmaDe, nombreArma } from './armas.js';
+import { state } from '../state.js';
 import { escenaAbierta } from './animar.js';
+import { ICONO } from './iconos.js';
+import { mirarDecision } from './mirar.js';
 import { cargarFx, crearFx, cuerpoDe, efectoDeArma } from './fx-canvas.js';
 import { habilidadesDuelo } from './duelo-habilidades.js';
 import { sonar } from './sonido.js';
@@ -50,7 +53,7 @@ export function abrirPelea({ est, ops }) {
       `<div class="pl-mano"><small>${iconoArmaDe(o, w[k])}<span>${nombreArma(w[k])}${w[k].asiste ? ` <b class="pl-asiste">${esc(P.asiste(w[k].asiste))}</b>` : ""}</span></small><div class="pl-dados"></div>${iconos(k)}</div></section>`;
   };
   raiz.innerHTML = `${mitad(1 - abajo)}<div class="pl-banda" aria-live="polite"><b></b><span></span></div>${mitad(abajo)}` +
-    `<footer class="pl-pie oculto"><button class="pl-b oro" data-b="golpe"></button><button class="pl-b" data-b="bloqueo"></button></footer><div class="pl-tip" role="tooltip" hidden></div>`;
+    `<footer class="pl-pie oculto"><button class="pl-b oro" data-b="golpe"></button><button class="pl-b" data-b="bloqueo"></button><button class="pl-b pl-mapa" data-b="mapa" aria-label="${esc(T.mirar.verTitulo)}">${ICONO.mapa}<small>${esc(T.mirar.corto)}</small></button></footer><div class="pl-tip" role="tooltip" hidden></div>`;
   document.body.appendChild(raiz); document.body.classList.add("en-pelea"); escenaAbierta(true);
   const q = s => raiz.querySelector(s), M = [0, 1].map(k => q(`.pl-mitad[data-k="${k}"]`)), fig = M.map(m => m.querySelector(".pl-fig")), img = M.map(m => m.querySelector("img"));
   // la figura entera, si ya se tiene, en lugar del busto (que sale cortado por los bordes)
@@ -59,6 +62,7 @@ export function abrirPelea({ est, ops }) {
     if (!img[k]) { fig[k].querySelector("em")?.remove(); img[k] = document.createElement("img"); img[k].alt = ""; img[k].draggable = false; fig[k].appendChild(img[k]); }
     img[k].src = u; img[k].classList.add("entera");
   }));
+  const verMapa = q('[data-b="mapa"]'); verMapa.hidden = !!state.leccion; verMapa.onclick = ev => { ev.stopPropagation(); mirarDecision(); };
   const caja = M.map(m => m.querySelector(".pl-dados")), pie = q(".pl-pie"), bot = { golpe: q('[data-b="golpe"]'), bloqueo: q('[data-b="bloqueo"]') };
   const fx = crearFx(raiz), soltarTip = ponerTips();
   cargarFx([...arma.map(a => a.fx), ...cuerpo.map(c => c.sangre), ...cuerpo.map(c => c.extra).filter(Boolean), "chispas", "humo", "rayos", ...(H.flat().some(h => h.id === "acida") ? ["icor"] : [])]);

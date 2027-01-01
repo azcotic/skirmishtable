@@ -6,17 +6,19 @@
 import { T } from '../i18n/es.js';
 import { OBJ_R, WPN } from '../config.js';
 import { BH, KINDS, MAP, OBJECTIVES, OPS } from '../engine/world.js';
-import { px } from '../engine/geometry.js';
+
 import { judgeShot } from '../engine/shots.js';
 import { d6 } from '../engine/dice.js';
 import { aturdir, danarAgente, finAturdido } from '../engine/efectos.js';
 import { enDespliegue } from '../engine/deploy.js';
+import { controlDe } from '../engine/objetivos.js';
 import { blancoValidoCon, combatirDoble, enZonaDeControl, puedeReaccionar } from '../game/acciones.js';
 import { modelosPara } from '../data/teams/index.js';
 import { ajusteBlanco, mejorDisparo, planesDe } from '../ai/facil.js';
 import { state } from '../state.js';
 import { doFight, doShoot, endActivation, pasarTurno, snapshot, tray } from '../ui/panels.js';
-import { antesDePintar, capasMapa, renderAll } from '../ui/board.js';
+import { antesDePintar, renderAll, senalesMapa } from '../ui/board.js';
+import { three, view3D } from '../view3d/table3d.js';
 import { accionesHooks } from '../ui/acciones.js';
 import { asentado } from '../ui/animar.js';
 import { esperar } from '../ui/ritmo.js';
@@ -648,6 +650,7 @@ export function verMision() {
   const estado = !t ? '' : pve.falta ? (pve.mision === 7 ? M.estado.foso : M.estado.falta) : t.bajoTierra ? (t.acecho ? M.estado.regenera(t.regenera || 0) : M.estado.abajo) : t.acecho ? M.estado.acecha : M.estado.caza(t.wounds, t.maxW);
   d.innerHTML = `<header><h2>${C().misiones[pve.mision].nombre}</h2><button type="button" class="pve-x" aria-label="${M.cerrar}">✕</button></header><div class="pve-cuerpo">` +
     `<p>${M.objetivo[pve.mision](A.hacenFalta(pve), pve.total)}</p><p>${M.dificultad(C().dificultad.niveles[pve.dif || 0].nombre)}</p>${(M.propias[pve.mision] || []).length ? `<h3>${M.mision}</h3><ul>${M.propias[pve.mision].map(([a, b]) => linea(a, b)).join('')}</ul>` : ''}` +
+    `<h3>${M.mapa}</h3><ul class="pve-senas">${M.senas[pve.mision].map(([t, a, b]) => `<li class="${t}"><b>${a}</b><span>${b}</span></li>`).join('')}</ul>` +
     `<h3>${M.terror}</h3><p>${estado}</p><ul>${[...(pve.mision === 7 ? [M.muere] : [M.noMuere]), ...M.reglas].map(([a, b]) => linea(a, b)).join('')}</ul>` +
     `<h3>${M.mazo}</h3><ul class="pve-mazo">${['termagante', 'dos', 'llega', 'terror'].filter(k => MISION[pve.mision].cartas.some(c => c.hace === k)).map(k => [k, M.cartas[k]]).map(([k, n]) => linea(A.quedanCartas(pve, k), n)).join('')}</ul></div>`;
   d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('.pve-x')) d.close(); });
@@ -655,23 +658,26 @@ export function verMision() {
   document.body.appendChild(d); d.showModal();
 }
 
-/* ---------- el mapa: la salida y la madriguera ---------- */
-function capas() {
+/* ---------- el mapa: cada cosa de la misión, con su color y su letrero ---------- */
+function senalesMision() {
   const pve = P();
   if (!pve || !MAP) return [];
-  const x = MAP.bordeSalida, out = [], aro = (a, b, r) => `M${px(a) - r} ${px(b)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
-  // misión 4: ámbar, por buscar; rojo, guarida; gris, túnel ya buscado · misión 5: borde ámbar en las zonas sin revisar
-  if (pve.mision === 4) for (const o of OBJECTIVES) if (!pve.buscados[o.id]) out.push({ d: aro(o.x, o.y, px(OBJ_R) + 6), fill: '#ffb02e', opacidad: 0.28, borde: '#ffd15c', nombre: 'porbuscar' }); else { const g = pve.guaridas.includes(o.id); out.push({ d: aro(o.x, o.y, px(OBJ_R) + 7), fill: g ? '#ff4a2e' : '#6d7a7a', opacidad: g ? 0.6 : 0.45, borde: g ? '#ffb199' : '#b9c4c4', nombre: g ? 'guarida' : 'vacio' }); }
-  if (pve.mision === 5) MAP.zonas.anj.forEach((z, i) => { if (!pve.revisadas.includes(i + 1)) out.push({ d: `M${px(z.x)} ${px(z.y)}h${px(z.w)}v${px(z.h)}h${-px(z.w)}z`, fill: '#ffb02e', opacidad: 0.12, borde: '#ffb02e', nombre: 'sinrevisar' }); });
-  if (pve.mision === 7 && pve.falta) { const z = MAP.zonas.anj[FOSO - 1]; out.push({ d: `M${px(z.x)} ${px(z.y)}h${px(z.w)}v${px(z.h)}h${-px(z.w)}z`, fill: '#ff4a2e', opacidad: 0.16, borde: '#ff7a5c', nombre: 'sinrevisar' }); }
-  if (x) out.push({ d: `M${px(x - 0.9)} 0h${px(0.9)}v${px(BH)}h${-px(0.9)}z`, fill: '#3fe07a', opacidad: 0.55, nombre: 'salida' });
-  if (pve.madriguera) { const { x: a, y: b } = pve.madriguera, r = px(1.1); out.push({ d: aro(a, b, r), fill: '#5a1220', opacidad: 0.75, borde: '#ff7a5c', nombre: 'madriguera' }); }
+  const L = C().letrero, out = [], x = MAP.bordeSalida, zona = i => { const z = MAP.zonas.anj[i]; return [z.x, z.y, z.w, z.h]; };
+  if (x) out.push({ rect: [x - 0.9, 0, 0.9, BH], tono: 'tuyo', texto: view3D && three ? L.salida : '' });      // en el mapa 2D la franja ya lo lleva escrito
+  // misión 4: por buscar, guarida (suelta o tuya) o túnel vacío
+  if (pve.mision === 4) for (const o of OBJECTIVES) {
+    const g = pve.guaridas.indexOf(o.id), visto = !!pve.buscados[o.id], mia = g >= 0 && controlDe(o, OPS).controla === 0;
+    out.push({ circulo: [o.x, o.y, OBJ_R + 0.35], tono: !visto ? 'hacer' : g < 0 ? 'nada' : mia ? 'tuyo' : 'meta', texto: !visto ? L.buscar : g < 0 ? L.vacio : mia ? L.guaridaTuya(g + 1) : L.guarida(g + 1) });
+  }
+  if (pve.mision === 5) MAP.zonas.anj.forEach((z, i) => { if (!pve.revisadas.includes(i + 1)) out.push({ rect: zona(i), tono: 'hacer', texto: L.revisar }); });
+  if (pve.mision === 7 && pve.falta) out.push({ rect: zona(FOSO - 1), tono: 'meta', texto: L.foso });
+  if (pve.madriguera) out.push({ circulo: [pve.madriguera.x, pve.madriguera.y, 1.1], tono: 'meta', texto: L.madriguera });
   return out;
 }
 
 const motivoGuia = op => P().mision === 3 ? porQueNoEscanea(op) : porQueNoBusca(op, P());
 export function wirePVE() {
-  antesDePintar.push(vigilar, () => pintarGuia(P(), tray.tp, motivoGuia, verMision)); capasMapa.push(capas); accionesHooks.extra.push(botones);
+  antesDePintar.push(vigilar, () => pintarGuia(P(), tray.tp, motivoGuia, verMision)); senalesMapa.push(senalesMision); accionesHooks.extra.push(botones);
   // «Misión» del menú: en la campaña enseña la suya
   document.addEventListener('click', ev => {
     if (!P() || state.leccion || !ev.target.closest || !ev.target.closest('[data-tab="mision"], #misionhud, #hudbug')) return;

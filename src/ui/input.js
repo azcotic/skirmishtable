@@ -651,7 +651,7 @@ function landDrag(d) {
 
 // a click (or tap) on a token: targeting, or selection. La orden solo se cambia con su botón (toggleOrder).
 export function clickOp(oid) {
-  if (decisionAbierta()) return;
+  if (decisionAbierta() && !state.mirando) return;      // mirando el mapa se puede tocar a cualquiera para ver sus datos
   const o = OPS.find(z => z.id === oid);
   if (!o || !o.alive) return;
   if (state.drag && state.drag.toque) { state.drag = null; renderAll(); }   // la vista previa del movimiento por toque se descarta
@@ -746,7 +746,7 @@ export function wireInput() {
     if (wasActive) { hint(T.mover.cancelado); renderAll(); }
   });
   svg.addEventListener("click", ev => {
-    if (state.suppressClick || decisionAbierta()) return;
+    if (state.suppressClick || (decisionAbierta() && !state.mirando)) return;
     const [x, y] = svgPoint(ev);
     if (state.mode === "marker" && placeMarkerAt(x, y)) return;
     if (tocarColocacion(x, y)) return;   // humo, nube, minas, nodos, tormenta…: se propone el sitio y se confirma en la barra (colocar.js)
