@@ -1815,6 +1815,7 @@ function iniciarActivacion(op) {
 function comprobarInicio() {
   const op = state.sel;
   if (horrorEnCurso()) return;       // Horror reptante (Mandrágoras): ese Correr libre no es su activación
+  if (state.recolocar) return;       // un movimiento libre de una regla (Nudillazo brutal empuja a un enemigo): tampoco
   iniciarActivacion(op);
   if (preguntandoInicio || online() || !op || !op.alive || !op.ready || op.reaccion || op.inicioTP === tray.tp
     || esDeLaIA(op.team) || !mayControl(op) || !puedeActuar(op) || (op.used && op.used.length) || op.ap < op.apl) return;
