@@ -129,6 +129,11 @@ MAPEOS['3284357948'] = { nombre: 'Farstalker Kinband', agentes: {
   { id: '2908663466', agentes: { 'E {8/8} Warrior w/ rifle': [['Combatiente (Rifle Kroot)', 8]], 'E {8/8} Warrior w/ scattergun': [['Combatiente (Trabuco Kroot)', 8]] } },
   { id: '3653990982', agentes: { '1/1 Kroot Carnivores': [['Combatiente (Rifle Kroot)', 8]], '1/1 Kroot Carnivore w/ tanglebomb launcher': [['Combatiente (Trabuco Kroot)', 8]] } },
 ] };
+// Señores Dragoneros Exoditas («Dragon master Exodites - Killteam»): los tres jinetes y cuatro Dracolitas distintas, todos en la misma escala
+MAPEOS['3791306284'] = { nombre: 'Exodite Dragon Masters', agentes: {
+  'E {24/24} Dragon Master Clanblade': [['Filo del Clan', 24]], 'E {24/24} Dragon Master Leystalker': [['Leyacechador', 24]],
+  'E {24/24} Dragon Master Stonesinger': [['Cantarroca', 24]], 'E {7/7} Drakolithe': [['Dracolita', 7]],
+} };
 TEAMS.push(...Object.keys(MAPEOS));
 // Retoques a un mod que se lee solo (serie Yellowscribed): nombres con erratas, heridas que ya no son las vigentes y modelos de otro mod.
 // Rastreadores (Pathfinders): el archivo de su MV7 ya no está en Steam; el de «T'au Faction Tools» es del mismo autor y del mismo lote que sus MV31 y MV33
@@ -139,7 +144,7 @@ const RETOQUES = { '3466150755': {
 } };
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
-const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
+const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante', '3791306284': 'exoditas.dragoneros' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)
@@ -197,8 +202,10 @@ async function live(url) {
     .then(r => r.ok, () => true));   // a timeout isn't proof it's gone
   return alive.get(url);
 }
-const teams = [];
-for (const d of await details(TEAMS)) {
+// --solo <id del mod>: rehace solo ese equipo y deja los demás como están en el catálogo
+const solo = process.argv.includes('--solo') ? process.argv[process.argv.indexOf('--solo') + 1] : null;
+const teams = solo ? (await import('../src/data/tts-teams.js')).TTS_TEAMS.filter(t => t.id !== (ID_CATALOGO[solo] || solo)) : [];
+for (const d of await details(solo ? [solo] : TEAMS)) {
   if (d.result !== 1 || !d.file_url) { console.log(`skip ${d.publishedfileid} (result ${d.result})`); continue; }
   const root = await save(d);
   const mapeo = MAPEOS[d.publishedfileid], retoque = RETOQUES[d.publishedfileid] || {};

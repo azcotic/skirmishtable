@@ -26,6 +26,8 @@ import { zonaActiva, zonasObjeto } from './despliegue.js';
 import { alcanceColocacion, zonasColocacion } from './colocar.js';
 import { dibujarObjeto, tieneDibujo } from './objetos-dibujo.js';
 import { dibujarPechra } from './bandaestirpe-mapa.js';
+import { dibujarPropuesta, dibujarRumbo } from './exoditas-mapa.js';
+import { paInicial } from '../game/acciones.js';
 import { blancosSecundarios, reglaArea, refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { sincronizarObjetos } from '../game/objetos.js';
 import { sincronizarBrechas } from '../game/kommandos.js';
@@ -438,6 +440,7 @@ function renderOps() {
       el("circle", {cx:px(m.x), cy:px(m.y), r:px(seg ? m.largo / 2 + 0.25 : Math.max(m.r, 0.5)) + 5, ...o}, gOps);
       if (m.alcance) el("circle", {cx:px(m.x), cy:px(m.y), r:px(m.alcance), ...o, "stroke-dasharray":"7 5", "stroke-width":2}, gOps);
       if (!seg) el("path", {d:`M${px(m.x) - 9} ${px(m.y)}h18M${px(m.x)} ${px(m.y) - 9}v18`, ...o}, gOps);
+      dibujarPropuesta({el, g: gOps, px}, m);      // la carrera de un jinete exodita y hacia dónde queda mirando
     }
     if (m.tipo === "lluvia") dibujarLluvia({el, g: gOps, px}, m);   // Lluvia de neutrones (Aguijones Alados Véspid)
     if (m.tipo === "pechra") dibujarPechra({el, g: gOps, px}, m);   // Bandaestirpe Acechante
@@ -541,12 +544,13 @@ function renderOps() {
     el("rect", {x:(cx - bw / 2).toFixed(1), y:(cy + rp + 3).toFixed(1), width:(bw * pct).toFixed(1), height:4,
       fill: op.wounds <= op.maxW / 4 ? "#e0573f" : isInjured(op) ? "#d3a04a" : "#7fd08e"}, hp);
     if (op.ready && op.apl > 0) {
-      const n = Math.max(op.apl, op.ap), paso = 7.5, x0 = cx - (n - 1) * paso / 2, y0 = cy + rp + 12.5;
+      const n = Math.max(paInicial(op), op.ap), paso = 7.5, x0 = cx - (n - 1) * paso / 2, y0 = cy + rp + 12.5;
       for (let i = 0; i < n; i++) {
         const x = x0 + i * paso;
         el("path", {d:`M ${x.toFixed(1)} ${(y0 - 3.2).toFixed(1)} l 3.2 3.2 l -3.2 3.2 l -3.2 -3.2 z`, fill: i < op.ap ? "#f0c060" : "#2a1d0c", stroke:"#14110e", "stroke-width":1}, hp);
       }
     }
+    dibujarRumbo({el, g, px}, op);      // el frente de los jinetes exoditas
     pintarMarcas(op, g);
     pintadoHooks.ficha(op, g);
   }

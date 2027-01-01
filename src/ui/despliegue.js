@@ -37,6 +37,7 @@ import { abrirFicha } from './ficha.js';
 import { control, esDeLaIA } from './control.js';
 import { desplegarBajo, puedeDesplegarBajo } from '../game/mantifex.js';
 import { aReserva, esLC, motivoDespliegue, puedeReserva } from '../game/legion.js';
+import { esEX, esMontado, puedeReservaEX } from '../game/exoditas.js';
 import { dejarAbajo, olvidarDespliegue, adelantarSitios, siguienteAuto, sitioObjeto } from '../game/despliegue-auto.js';
 
 // qué es el agente: su perfil de la ficha del comando (p. ej. "Hechicero del Destino"); si no
@@ -163,7 +164,7 @@ function siguiente() {
   const t = turno();
   if (t === null) return null;
   const lista = porDesplegar(OPS, t);
-  return lista.find(o => o.id === elegido) || lista[0];
+  return lista.find(o => o.id === elegido) || lista.find(o => !esMontado(o)) || lista[0];
 }
 
 // el agente que toca colocar, si lo coloca quien mira (la placa de arriba lo muestra)
@@ -229,13 +230,14 @@ export function pista() {
   if (t === null) return T.despliegue.terminaPista;
   if (!mayControl({ team: t }) || esDeLaIA(t)) return T.despliegue.esperando(nombreEquipo(t));
   const op = siguiente();
-  return T.despliegue.toca(nombreEquipo(t), queEs(op), op.id) + (puedeDesplegarBajo(op) ? T.mantifex.puedeBajo : esLC(op) ? T.legion.desplegarPista : "");
+  return T.despliegue.toca(nombreEquipo(t), queEs(op), op.id) + (puedeDesplegarBajo(op) ? T.mantifex.puedeBajo : esLC(op) ? T.legion.desplegarPista : esEX(op) ? T.exoditas.desplegarPista : "");
 }
 
 // Un toque en el mapa 2D durante el despliegue: coloca al siguiente agente ahí (o lo más
 // cerca donde quepa su peana). Devuelve true si el toque era para el despliegue.
 const cabe = (op, x, y, dz) => {   // el sitio más cercano donde cabe, o el motivo por el que no
   if (motivoDespliegue(op)) return { no: T.legion.faltaSargento };
+  if (esMontado(op)) return { no: T.exoditas.vaEnReserva(op.name) };
   useBase(opR(op));
   const spot = nearestFree(x, y, op.id, 0, 1);
   if (!spot) return { no: T.despliegue.noCabe };
@@ -266,9 +268,9 @@ export function colocarEn(x, y) {
 
 // Legión de los Condenados: con el Sargento y otro en la mesa, los demás se quedan en reserva
 function reservar(t) {
-  const l = porDesplegar(OPS, t).filter(puedeReserva);
+  const l = porDesplegar(OPS, t).filter(o => puedeReserva(o) || puedeReservaEX(o)), ex = l.length > 0 && esEX(l[0]);      // y los jinetes exoditas, con sus dos Dracolitas en la mesa
   for (const o of l) aReserva(o);
-  if (l.length) logLine(T.legion.logReserva(nombreEquipo(t), l.length), true, true);
+  if (l.length) logLine((ex ? T.exoditas : T.legion).logReserva(nombreEquipo(t), l.length), true, true);
 }
 // Mántifex: a partir del tercero, el agente elegido puede quedarse bajo tierra
 function dejarBajoTierra() {
@@ -285,7 +287,7 @@ function colocarSolo(t) {
   sincronizarObjetos(tray.marcadores);
   const s = siguienteAuto(porDesplegar(OPS, t));
   if (!s) return false;
-  if (s.bajo && esLC(s.op)) { reservar(t); return true; }
+  if (s.bajo && (esLC(s.op) || esEX(s.op))) { reservar(t); return true; }
   if (s.bajo) { dejarAbajo(s.op); logLine(T.mantifex.logDesplegarBajo(s.op.name)); return true; }
   // no cabe en ningún sitio bueno: el primer hueco de su zona, para no parar la partida
   const p = s.sitio || huecoEnZona(s.op);

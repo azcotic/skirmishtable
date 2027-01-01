@@ -16,6 +16,7 @@ import { renderAll } from './board.js';
 import { accionesHooks } from './acciones.js';
 import { enActivacion, alternasObligatorias, todosUsados } from './turno.js';
 import { decisionAbierta, elegirOpcion } from './tirada.js';
+import { ultimaEX } from './exoditas.js';
 import { cancelMode, endActivation, pasarTurno, snapshot, tray } from './panels.js';
 
 const inicioAbierto = () => { const e = document.getElementById('inicio'); return !!e && !e.hidden; };
@@ -70,6 +71,7 @@ export async function pedirFin() {
 function saltar(yo) {
   const mio = enActivacion(), activo = mio && mio.team === yo ? mio : null, n = listos(yo);
   snapshot();
+  ultimaEX(yo);      // los jinetes exoditas tampoco tienen ya su segunda activación
   logLine(T.finPunto.log(n));
   control.saltando = true;      // la computadora, a x2 como poco (ritmo.js)
   for (const o of OPS) if (o.team === yo && o.alive) {

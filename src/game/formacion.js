@@ -121,7 +121,9 @@ export function completarArmas(b) {
 }
 // Las armas que lleva el agente i del borrador: las de la opción de arma elegida (o la de su ficha) o, si no, las de su ficha
 export function armasDe(b, i) {
-  const c = comandoDe(b), k = b.agentes[i], a = c.agentes[k];
+  const c = comandoDe(b), k = b.agentes[i], a = c.agentes[k], f = b.faccion[i] || {};
+  const mas = eleccionesDe(c.id).flatMap(e => e.agentes.includes(k) ? (e.opciones.find(o => o.id === f[e.id]) || {}).masArmas || [] : []);      // Ira de la roca
+  if (mas.length) return [...a.armas, ...mas];
   for (const e of eleccionesDe(c.id)) {
     if (!e.agentes.includes(k) || !esDeArma(e)) continue;
     const id = (b.faccion[i] || {})[e.id] || opcionPorDefecto(e, a), o = e.opciones.find(x => x.id === id);
@@ -135,7 +137,9 @@ export const tomadas = (b, x) => porElegir(b).filter(y => y.e === x.e && y.i !==
 // o con un tope para todo el comando (campo `topes`: los blásteres fundidores de las XV26, repartidos en varias elecciones)
 const enTope = (b, x, o) => { const t = (comandoDe(b).topes || []).find(q => q.opcion === o.id);
   return !!t && porElegir(b).filter(y => !(y.e === x.e && y.i === x.i) && elegidoDe(b, y) === o.id).length >= t.max; };
-export const agotada = (b, x, o) => enTope(b, x, o) || (!!o.max && tomadas(b, x).filter(id => id === o.id).length >= o.max);
+// Dos elecciones del mismo agente que salen de una misma lista (campo `distinta`: las mejoras de los Señores Dragoneros): sin repetir opción
+const enOtra = (b, x, id) => !!x.e.distinta && eleccionesDe(b.comando).some(e => e.id !== x.e.id && e.distinta === x.e.distinta && (b.faccion[x.i] || {})[e.id] === id);
+export const agotada = (b, x, o) => enOtra(b, x, o.id) || enTope(b, x, o) || (!!o.max && tomadas(b, x).filter(id => id === o.id).length >= o.max);
 // los que eligen junto con x: él solo si la elección es "única" o de arma; si no, todos los del mismo tipo
 export const mismos = (b, x) => x.e.unica || esDeArma(x.e) ? [x] : porElegir(b).filter(y => y.e === x.e && b.agentes[y.i] === b.agentes[x.i]);
 // Los grupos que se muestran, una tarjeta por grupo: { e, miembros: [{e, i}...] }
@@ -153,7 +157,7 @@ export function gruposDeElecciones(b) {
 export const elegidoGrupo = (b, g) => elegidoDe(b, g.miembros[0]);
 // opciones que ya no se pueden elegir para x: las de una elección "única" ya tomadas y las que llegaron a su `max` por comando
 export const agotadas = (b, x) => { const ya = tomadas(b, x);
-  return x.e.opciones.filter(o => (x.e.unica && ya.includes(o.id)) || enTope(b, x, o) || (o.max && ya.filter(id => id === o.id).length >= o.max)).map(o => o.id); };
+  return x.e.opciones.filter(o => (x.e.unica && ya.includes(o.id)) || enOtra(b, x, o.id) || enTope(b, x, o) || (o.max && ya.filter(id => id === o.id).length >= o.max)).map(o => o.id); };
 export function elegirOpcion(b, grupo, id) {
   if (!grupo.e.opciones.some(o => o.id === id)) return false;
   if (grupo.e.unica && grupo.miembros.some(x => tomadas(b, x).includes(id))) return false;

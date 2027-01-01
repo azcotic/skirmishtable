@@ -249,6 +249,13 @@ export function cleanOps(incoming, local) {
       // Bandaestirpe Acechante: Chillido de victoria, flechas energizadas, Trofeo y lo que es una vez por activación o punto de inflexión
       victoriaBA: o.victoriaBA ? true : undefined, trofeoBA: o.trofeoBA ? true : undefined,
       ...Object.fromEntries(["energiaBA", "rapidoTP", "brincoBA", "hurtaBA", "asaltoBA"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      // Señores Dragoneros Exoditas: frente, Velocidad, las dos activaciones, lo que lleva corrido y lo que es una vez
+      rumboEX: Number.isFinite(o.rumboEX) ? Math.max(0, Math.min(6.3, o.rumboEX)) : undefined, velEX: [3, 4, 7].includes(o.velEX) ? o.velEX : undefined, joyaEX: o.joyaEX ? true : undefined,
+      ...Object.fromEntries(["actPIEX", "gastoEX", "topeEX", "movPIEX", "giroEX", "choqueEX", "nimboEX", "esquivoEX", "predPIEX", "velActEX", "matricesEX"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      carreraEX: o.carreraEX && Number.isInteger(o.carreraEX.act) ? { act: o.carreraEX.act, dir: o.carreraEX.dir < 0 ? -1 : 1, hecho: Math.max(0, Math.min(12, o.carreraEX.hecho | 0)), dist: Math.max(0, Math.min(12, num(o.carreraEX.dist, 0))), piv: !!o.carreraEX.piv, fin: !!o.carreraEX.fin, canto: !!o.carreraEX.canto,
+        salto: !!o.carreraEX.salto, parada: !!o.carreraEX.parada, n0: o.carreraEX.n0 | 0, pausa: ["disparo", "mision"].includes(o.carreraEX.pausa) ? o.carreraEX.pausa : null } : undefined,
+      vientoEX: o.vientoEX && opTeam(o.vientoEX.de) !== null && Number.isInteger(o.vientoEX.tp) ? { de: o.vientoEX.de, tp: o.vientoEX.tp } : undefined, lamentoEX: o.lamentoEX && Number.isInteger(o.lamentoEX.act) ? { act: o.lamentoEX.act } : undefined,
+      guardiaEX: o.guardiaEX && Number.isInteger(o.guardiaEX.tp) && Number.isInteger(o.guardiaEX.act) ? { tp: o.guardiaEX.tp, act: o.guardiaEX.act } : undefined, predEX: o.predEX && Number.isInteger(o.predEX.act) && ["ofuscado", "amigos"].includes(o.predEX.que) ? { act: o.predEX.act, que: o.predEX.que } : undefined,
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -315,6 +322,9 @@ export function cleanTray(t, d) {
   if (Array.isArray(t.ordenBA)) out.ordenBA = [0, 1].map(i => t.ordenBA[i] && Number.isInteger(t.ordenBA[i].tp) && Array.isArray(t.ordenBA[i].ids) ? { tp: t.ordenBA[i].tp, ids: t.ordenBA[i].ids.filter(x => idBA(x)).slice(0, 3) } : null);
   for (const k of ["perforanteBA", "toxinasBA", "carneBA", "listoBA"]) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => t[k][i] && Number.isInteger(t[k][i].tp) && Number.isInteger(t[k][i].n) ? { tp: t[k][i].tp, n: Math.max(0, Math.min(9, t[k][i].n)) } : null);
   if (Array.isArray(t.trofeoBA)) out.trofeoBA = [0, 1].map(i => !!t.trofeoBA[i]);
+  // Señores Dragoneros Exoditas: lo que el comando hace una vez por punto de inflexión y el objetivo sembrado
+  for (const k of ["armaduraPIEX", "talismanPIEX", "matricesPIEX", "sembroEX", "cancionEX", "lamentosEX", "vientoUsadoEX", "guardiaUsadaEX"]) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => Number.isInteger(t[k][i]) && t[k][i] >= 0 && t[k][i] < 100 ? t[k][i] : null);
+  if (Array.isArray(t.semillaEX)) out.semillaEX = [0, 1].map(i => { const v = t.semillaEX[i]; return v && idBA(v.op) && typeof v.obj === "string" ? { op: v.op, obj: v.obj.slice(0, 12) } : null; });
   // equipo de facción elegido por cada bando (ids cortos): los efectos de equipo lo leen (src/ui/ardides.js, kommandos.js...)
   if (Array.isArray(t.equipoFaccion)) out.equipoFaccion = [0, 1].map(i => Array.isArray(t.equipoFaccion[i])
     ? t.equipoFaccion[i].filter(x => typeof x === "string" && /^[a-zA-Z]{1,24}$/.test(x)).slice(0, 8) : []);

@@ -22,7 +22,8 @@ import { porQueNoActua } from './turno.js';
 
 // input.js pone aquí sus planes de movimiento (la misma cuenta de pulgadas y escalada que usa al arrastrar)
 // vuelo(op, tipo): { max, muro(x1, y1, x2, y2) } si vuela (Aguijones Alados Véspid): el alcance es un círculo, sin rutas; o null
-export const alcanceHooks = { planes: null, vuelo: () => null };
+// propio(op): su zona, si no se mueve por rutas (los jinetes exoditas): los mismos trazos, null si ahora no, o undefined si no es de esos
+export const alcanceHooks = { planes: null, vuelo: () => null, propio: () => undefined };
 // lo que tardó el último cálculo (para el banco de rendimiento: window.skirmishtable.rendimiento.alcance)
 export const alcanceStats = { ms: 0, celdas: 0, calculos: 0 };
 
@@ -50,6 +51,8 @@ export function alcanceActual() {
   if (state.drag && state.drag.active) return null;
   if ((state.mode && state.mode !== "move") || state.atraviesa === op.id) return null;   // atraviesa (Mandrágoras): su alcance es un círculo
   if (!mayControl(op) || esDeLaIA(op.team) || porQueNoActua(op)) return null;
+  const suya = alcanceHooks.propio(op);
+  if (suya !== undefined) return suya;
   const tipo = tipoMovimiento(op);
   if (!tipo) return null;
   const vuelo = alcanceHooks.vuelo(op, tipo), k = clave(op, tipo) + (vuelo ? "|v" + vuelo.max : "");

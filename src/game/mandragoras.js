@@ -29,6 +29,8 @@ import { dist, opR } from '../engine/geometry.js';
 import { armaPara, d6, effSave } from '../engine/dice.js';
 import { RASTREADORES } from '../data/teams/rastreadores.js';
 import { BANDAESTIRPE } from '../data/teams/bandaestirpe.js';
+import { EXODITAS } from '../data/teams/exoditas.js';
+import { nivelVel } from './exoditas.js';
 import { LEGION_CONDENADOS } from '../data/teams/legion-condenados.js';
 import { esXV } from './xv26.js';
 
@@ -76,9 +78,9 @@ export const ensombrecido = op => !!op && (bajoPiso(op) || cercaDePesado(op) || 
 export const firmaSombra = () => [...portales(), ...marcadores('barricadaPesada')].map(m => `${m.x},${m.y},${m.z || 0},${m.rot || 0}`).join(';');
 
 // Las sombras y los perfiles de un ataque, tal como se tirarían (vista previa y computadora). Fuera de este comando, los de la ficha.
-const conRA = (a, b) => [a, b].some(o => [RASTREADORES, BANDAESTIRPE].includes((KINDS[o.kind] || {}).comando));      // fichas de marcador, drones, Inhibidor de gravedad…; presa marcada, Robusto…
+const conRA = (a, b) => [a, b].some(o => [RASTREADORES, BANDAESTIRPE, EXODITAS].includes((KINDS[o.kind] || {}).comando));      // fichas de marcador, drones, Inhibidor de gravedad…; presa marcada, Robusto…
 export function previstoDisparo(w, a, b) {
-  if (!esMD(a) && !esMD(b) && (esXV(a) || esXV(b) || conRA(a, b))) return { w: conCompacta(armaPara(w, a, b, 'disparo'), b), blanco: { save: effSave(b), heridas: b.wounds } };   // Kauyon, marcadores telemétricos, oleada holográfica…
+  if (!esMD(a) && !esMD(b) && (esXV(a) || esXV(b) || conRA(a, b))) return { w: conCompacta(armaPara(w, a, b, 'disparo'), b), blanco: { save: effSave(b), heridas: b.wounds, ...(nivelVel(b) > 3 ? { guardados: 1 } : {}) } };   // Kauyon, marcadores telemétricos, oleada holográfica…
   if (!esMD(a) && !esMD(b)) return { w: (KINDS[a.kind] || {}).comando === LEGION_CONDENADOS ? armaPara(w, a, b, 'disparo') : conCompacta(w, b), blanco: { save: b.save, heridas: b.wounds } };
   return { w: armaPara(w, a, b, 'disparo'), blanco: { save: effSave(b), heridas: b.wounds, lpa: b.apl,
     guardados: esMD(b) && activoMD(b.team, 'Mortaja de crepúsculo') && ensombrecido(b) ? 1 : 0 } };

@@ -29,6 +29,8 @@ import { plantadoXVIA, reaccionXVIA, rematarXVIA } from './xv26-ia.js';
 import { antesDeActuarRAIA, antesDeDispararRAIA, excluidosRA, rematarRAIA } from './rastreadores-ia.js';
 import { acecharBAIA, antesDeActuarBAIA, antesDeDispararBAIA, excluidosBA, pasoBAIA, planBAIA, rematarBAIA } from './bandaestirpe-ia.js';
 import { esperarBA } from './bandaestirpe.js';
+import { esperarEX } from './exoditas.js';
+import { TEXTOS_EX, pasoEXIA, rematarEXIA } from './exoditas-ia.js';
 import { claveLC, esLC } from '../game/legion.js';
 import { reaccionPNIA, rematarPNIA } from './noblez-ia.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
@@ -64,7 +66,7 @@ export function explicar(plan) {
     case "cubrirse": t = P.cubrirse(op) + (r.meta && !r.meta.motivo ? P.hacia : ""); break;
     case "avanzar": t = P.avanzar(op); break;
     case "pasoSombrio": t = P.pasoSombrio(op); break;
-    default: t = TEXTOS_PLAN.includes(plan.tipo) || TEXTOS_LC.includes(plan.tipo) ? P[plan.tipo](op, b) : P.esperar(op);   // Mántifex bajo tierra
+    default: t = TEXTOS_PLAN.includes(plan.tipo) || TEXTOS_LC.includes(plan.tipo) || TEXTOS_EX.includes(plan.tipo) ? P[plan.tipo](op, b) : P.esperar(op);   // Mántifex bajo tierra
   }
   const fin = plan.pasos.filter(p => p.x !== undefined).pop(), z0 = plan.op.z || 0;
   if (fin && (fin.z || 0) > z0) t += P.sube(fin.z);
@@ -229,7 +231,7 @@ export async function jugarTurnoIA() {
     }
     for (const paso of await antesDeActuarBAIA(op, await antesDeActuarRAIA(op, plan.pasos), plan)) {
       if (!op.alive) break;
-      if (await pasoMXIA(op, paso) || await pasoLCIA(op, paso) || await pasoBAIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica. Legión de los Condenados: materializarse
+      if (await pasoMXIA(op, paso) || await pasoLCIA(op, paso) || await pasoBAIA(op, paso) || await pasoEXIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica. Legión de los Condenados: materializarse
         await asentado(); await esperar(control.pausa / 2);
       } else if (paso.accion === "pasoSombrio") {
         const ficha = mirando();
@@ -242,7 +244,7 @@ export async function jugarTurnoIA() {
         const ok = moverA(op, paso.x, paso.y, paso.accion, paso.capa || 0);
         if (ok && !ficha) seguir(op);           // con zoom, el mapa lo acompaña
         volverA(ficha);
-        await asentado(); await esperarBA(); await esperarLlamas();      // Llamas fantasmales (Legión de los Condenados)
+        await asentado(); await esperarBA(); await esperarEX(); await esperarLlamas();      // Llamas fantasmales (Legión de los Condenados)
         const plantado = await esperarXV();           // Retropropulsores vectorizados (XV26 Sigilo): el blanco de la carga se escapó
         if (plantado) {
           const d = await plantadoXVIA(plantado), k0 = op.weapon;
@@ -272,6 +274,7 @@ export async function jugarTurnoIA() {
     await rematarLCIA(op, ataca(doFight), ataca(doShoot));      // Legión de los Condenados: segundo Disparar o Combatir
     await rematarXVIA(op, ataca(doShoot));      // Exoarmaduras XV26 Sigilo: marcar, interferir, fotones, la baliza y Camuflaje fantasmal
     await rematarRAIA(op, ataca(doShoot));      // Rastreadores: señal, botiquín, interferir, acelerador y fichas con lo que le quede
+    await rematarEXIA(op, ataca(doFight), ataca(doShoot));      // Señores Dragoneros: atacar, curar, proteger, sembrar y vigilar con lo que le quede
     await rematarBAIA(op, ataca(doShoot));      // Bandaestirpe Acechante: ojos en las alturas, Pech'ra, Hurtar y lo que le quede
     await rematarPNIA(op, async (o, e, que) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 3); await atacarCon(o, e, que === "shoot" ? doShoot : doFight); });   // Peña de Noblez: lo que le quede
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda

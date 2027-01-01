@@ -44,6 +44,7 @@ const FACCION = {
   'xv26.sigilo': [{ id: 'multiapuntadoresXV' }, { id: 'interferidoresXV' }, { id: 'filtrosXV' }, { id: 'selectoresXV' }],   // Exoarmaduras XV26 Sigilo
   '3466150755': [{ id: 'visorRA' }, { id: 'altaIntensidadRA' }, { id: 'fotonicaRA' }, { id: 'orbitalRA' }],   // Rastreadores
   'bandaestirpe.acechante': [{ id: 'perforanteBA' }, { id: 'toxinasBA' }, { id: 'carneBA' }, { id: 'trofeoBA' }],   // Bandaestirpe Acechante
+  'exoditas.dragoneros': [{ id: 'armaduraEX' }, { id: 'talismanesEX' }, { id: 'matricesEX' }, { id: 'joyasEX' }],   // Señores Dragoneros Exoditas
   'legion.condenados': [{ id: 'proyectilesAparicion' }, { id: 'lectorTarot' }, { id: 'sellosExecracion' }, { id: 'llamasFantasmales' }],   // Legión de los Condenados
 };
 
@@ -66,6 +67,7 @@ const AFECTA = {
   multiapuntadoresXV: arma(/^cañón rotativo/i), proyectilesAparicion: arma(/^(pistola bólter|bólter)$/i), lectorTarot: false,
   visorRA: noDron, altaIntensidadRA: (a, k) => marca(a) && k !== 'telemetrico', fotonicaRA: a => marca(a) && noDron(a), orbitalRA: marca,
   perforanteBA: balaKroot, toxinasBA: balaKroot, carneBA: noMastin, trofeoBA: noMastin,
+  armaduraEX: de('montado'), talismanesEX: de('montado'), matricesEX: arma(/^(carabina solar|rifle largo)/i), joyasEX: de('montado'),
 };
 // Las opciones de facción elegidas que le sirven a ese agente: [id]
 export const equipoDelAgente = (elegidas, agente, clave, armas) => (elegidas || []).filter(id => AFECTA[id] === undefined || (AFECTA[id] && AFECTA[id](agente, clave, armas)));

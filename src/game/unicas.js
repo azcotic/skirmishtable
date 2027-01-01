@@ -22,7 +22,7 @@
 import { opGap } from '../engine/geometry.js';
 import { opcionesDe } from '../data/teams/index.js';
 import { KINDS } from '../engine/world.js';
-import { combatirDoble, enZonaDeControl, puede } from './acciones.js';
+import { combatirDoble, empezo, enZonaDeControl, puede } from './acciones.js';
 import { asterismoActivo } from '../ui/saurios-plan.js';
 import { ESPECIALES, esLiberador, quedan } from './granadas.js';
 import { bombaViruelas, unicaConFuria } from './fellgor.js';
@@ -157,6 +157,12 @@ export const UNICAS = {
   traerBA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, ba: true },
   pechraBA: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, ba: true },
   ojosBA: { pa: 1, objetivo: 'amigo', alcance: 6, apoyo: true, ba: true },
+  // Señores Dragoneros Exoditas (src/game/exoditas.js, src/ui/exoditas.js). La Canción la tiene el Cantarroca; las demás las dan las mejoras
+  cancionEX: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, ex: true },
+  lamentosEX: { pa: 1, objetivo: 'enemigo', alcance: null, ex: true },
+  purificacionEX: { pa: 1, objetivo: 'amigo', propio: true, alcance: null, repite: true, ex: true },
+  vientoEX: { pa: 1, objetivo: 'amigo', propio: true, alcance: null, ex: true },
+  guardiaEX: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, noOcultarse: true, noReaccion: true, ex: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
   // juegue esa operación; sus vetos (PI 1, objetivo que controla, ya hecha) los pone ops.js en vetoUnica
   misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },
@@ -282,7 +288,7 @@ export function puedeUnica(op, id, ops, tray) {
 export function vigente(fx, ops) {
   const s = ops.find(o => o.id === fx.de);
   if (!s || !s.alive) return false;
-  const act = s.activaciones || 0, iniciada = s.ready && ((s.used && s.used.length) || s.ap < s.apl);
+  const act = s.activaciones || 0, iniciada = s.ready && empezo(s);
   return act === fx.act || (act === fx.act + 1 && !iniciada);
 }
 export const efectoEn = (op, id, ops) => (op && op.fx || []).find(f => f.id === id && vigente(f, ops)) || null;

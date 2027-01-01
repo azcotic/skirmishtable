@@ -140,10 +140,10 @@ export function sightAnalysis(a, b) {
   const rank = r => (r.obsc ? 4 : 0) + (r.cover ? 2 : 0) + (r.hard ? 1 : 0);
   const lost = (r, q) => q && rank(r) >= rank(q);
   const linesFrom = (ax, ay, visit, rival) => {
-    const r = {ax, ay, clear: 0, cover: false, hard: false, obsc: false, clearTo: null};
+    const r = {ax, ay, clear: 0, cover: false, hard: false, obsc: false, clearTo: null, duras: 0};
     for (const [bx, by] of bPts) {
       if (rival && (r.obsc || r.cover) && lost(r, rival)) return null;
-      let blocked = alto && !algunaParte(ax, ay, za + CABEZA, bx, by, zb);
+      let blocked = alto && !algunaParte(ax, ay, za + CABEZA, bx, by, zb), dura = false;
       gridWalk(ax, ay, bx, by, (k, t) => {
         let c = G.cls[k];
         if (alto) {     // ¿la línea de peana a peana pasa por dentro del terreno, o por encima?
@@ -154,6 +154,7 @@ export function sightAnalysis(a, b) {
           if (L || c === C_OVER || (ruinaDe >= 0 && (FEATS[G.fid[k]] || {}).pi === ruinaDe)) c = C_LIGHT;
         } else if (c < C_WALL || c > C_LIGHT) return false;
         if (c !== C_LIGHT && !alto) blocked = true;
+        if (c !== C_LIGHT && G.zq[k] >= 4) dura = true;
         const cx = (k % nx + 0.5) * GRES, cy = ((k / nx | 0) + 0.5) * GRES;
         const dB = dist(cx, cy, b.x, b.y) - rB - half;
         if (far && dB <= cover.range + 1e-9) {
@@ -175,6 +176,7 @@ export function sightAnalysis(a, b) {
         r.cover = true; if (s.hard) r.hard = true;
         if (visit) visit("cov", s.id, p[0], p[1], Math.max(0, dB), bx, by);
       }
+      if (dura) r.duras++;
       if (!blocked) { r.clear++; if (!r.clearTo) r.clearTo = [bx, by]; }
     }
     return r;
@@ -216,7 +218,8 @@ export function sightAnalysis(a, b) {
   // hardCover: some of the cover is heavy terrain or a wall, not just light terrain
   // mismo: lo único que le da cobertura es también lo único que lo ofusca (judgeShot: el defensor se queda con una de las dos)
   const mismo = cov.size === 1 && obs.size === 1 && cov.has([...obs.keys()][0]);
-  return {visible: true, gap, mismo, coverBy: pick(cov), obscBy: pick(obs), hardCover: best.hard, from: za ? [best.ax, best.ay, za] : [best.ax, best.ay], clearLine};
+  // entero: todas las líneas cruzan terreno pesado de 2″ o más (los jinetes exoditas: src/engine/shots.js, coberturaEntera)
+  return {visible: true, gap, mismo, entero: best.duras >= bPts.length, coverBy: pick(cov), obscBy: pick(obs), hardCover: best.hard, from: za ? [best.ax, best.ay, za] : [best.ax, best.ay], clearLine};
 }
 // The sight cone from one attacker point (ax, ay) to the whole of b's base, for drawing:
 // n + 1 rays fanned between the two tangents to b's base. Each ray has its direction

@@ -86,6 +86,8 @@ export const blancoEnorme = [];
 export const noOfuscable = [];
 // Reglas por las que los amigos trabados con el blanco no impiden dispararle (Fuego de apoyo): (tirador, blanco) => true
 export const ignoraAmigos = [];
+// Blancos a los que solo cubre u ofusca un terreno pesado de 2″ o más que esté por completo en medio (los jinetes exoditas): (blanco) => true
+export const coberturaEntera = [];
 const BAJOS = /rubble|fire step/i;
 export function judgeShot(eye, target) {
   const shooter = eye.op || eye;
@@ -94,6 +96,7 @@ export function judgeShot(eye, target) {
     if (s.coverBy && BAJOS.test(s.coverBy.id)) { s.coverBy = null; s.hardCover = false; }
     if (s.obscBy && BAJOS.test(s.obscBy.id)) s.obscBy = null;
   }
+  if (s.visible && coberturaEntera.length && coberturaEntera.some(f => f(target)) && !(s.entero && (s.hardCover || s.obscBy))) { s.coverBy = null; s.hardCover = false; s.obscBy = null; }
   const sinOfuscar = noOfuscable.some(f => f(shooter, target));
   // Un mismo elemento de terreno no da cobertura y ofusca a la vez: el defensor elige. La app elige por él lo que más lo protege: oculto,
   // la cobertura (así no es blanco válido); trabado, la ofuscación, salvo contra un arma que la ignora.

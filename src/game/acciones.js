@@ -41,6 +41,15 @@ export const agotada = (op, k) => {
   if (esGranadaArma(k)) return !esGranadero(op) && quedan(OPS, op.team, k) <= 0;   // el límite de las granadas es del comando
   const v = regla(WPN[k] && WPN[k].rules, "Limited"); return typeof v === "number" && ((op.usos || {})[k] || 0) >= v; };
 
+// Con cuántos PA empieza la activación que le toca, si no es con su LPA (los jinetes exoditas: dos activaciones, 3 PA como mucho en cada una):
+// (op) => PA | undefined
+export const paDeInicio = [];
+export const paInicial = op => { for (const f of paDeInicio) { const n = f(op); if (n !== undefined) return n; } return op.apl; };
+// ¿Ya hizo algo en la activación en curso?
+export const empezo = op => !!(op.used && op.used.length) || (op.ap ?? op.apl) < paInicial(op);
+// Enemigos contra los que puede combatir aunque no estén en su zona de control (un jinete, a 4″ en vertical): (op, ops) => [enemigos]
+export const combateExtra = [];
+export const alcanzaExtra = (op, ops) => combateExtra.flatMap(f => f(op, ops));
 export const COSTE = { reposition: 1, dash: 1, fallBack: 2, charge: 1, shoot: 1, fight: 1 };
 export const ACCIONES = Object.keys(COSTE);
 
@@ -211,7 +220,7 @@ export function puede(op, accion, ops) {
     }
     case "fight":
       // sin enemigo en zona de control, vale Combatir en puerta (mapa de Volkus; src/game/puertas.js)
-      if (!trabado && !peleaEnPuerta(op, ops).ok) return no("sinEnemigoEnZona");
+      if (!trabado && !peleaEnPuerta(op, ops).ok && !alcanzaExtra(op, ops).length) return no("sinEnemigoEnZona");
       if (!armas(op).some(w => w.type === "M")) return no("sinArmaCombate");
       return { ok: true };
   }
@@ -236,7 +245,7 @@ export function puedeCambiarOrden(op) {
   // Ecos de la Disformidad: reaccionando con ese don, aún puede cambiar su orden antes de actuar
   if (op.reaccion && op.ecosActivo && !(op.used && op.used.length)) return { ok: true };
   if (op.reaccion && !(op.used && op.used.length) && ordenAlReaccionar.some(f => f(op))) return { ok: true };
-  if ((op.used && op.used.some(u => u !== 'carneBA' && u !== 'trofeoBA')) || (op.ap ?? op.apl) < op.apl) return { ok: false, motivo: "ordenFijada" };   // Carne y Trofeo (Bandaestirpe Acechante) no son acciones: la orden aún se elige
+  if ((op.used && op.used.some(u => u !== 'carneBA' && u !== 'trofeoBA')) || (op.ap ?? op.apl) < paInicial(op)) return { ok: false, motivo: "ordenFijada" };   // Carne y Trofeo (Bandaestirpe Acechante) no son acciones: la orden aún se elige
   return { ok: true };
 }
 

@@ -63,7 +63,7 @@ export const PESOS = {
 export const ajusteBlanco = [];
 export const ajusteCarga = [];
 export const vuelanSiempre = [];
-// Agentes que se piensan aparte (los Mántifex bajo tierra: src/ui/mantifex-ia.js): (op, ctx) => [planes] | null
+// Agentes que se piensan aparte (los Mántifex bajo tierra: src/ui/mantifex-ia.js): (op, ctx) => [planes] | generador que los devuelve | null
 export const planesPropios = [];
 // un arma Pesada no dispara tras Reposicionarse (salvo «solo Reposicionarse»)
 const pesadaMovida = (op, w, x, y) => dist(op.x, op.y, x, y) > 0.05 && (w.rules || []).some(r => r.startsWith("Heavy") && r !== "Heavy (Reposition only)");
@@ -502,7 +502,8 @@ function* decidirPasos(team, rng, excluir, mis) {
   let mejor = null;
   const corredores = corredoresDe(team), memo = nuevaMemo();
   for (const op of OPS.filter(o => o.alive && o.team === team && o.ready && !excluir.includes(o.id))) {
-    const propios = planesPropios.map(f => f(op, { mis, rng })).find(Boolean);
+    let propios = planesPropios.map(f => f(op, { mis, rng })).find(Boolean);
+    if (propios && propios.next) propios = yield* propios;      // pensados por trozos (los jinetes exoditas)
     for (const p of propios || (yield* planesPasos(op, rng, { corredor: corredores.has(op.id), mis, memo }))) if (!mejor || p.puntos > mejor.puntos) mejor = p;
   }
   return mejor;

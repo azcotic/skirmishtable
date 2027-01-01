@@ -106,7 +106,8 @@ export function chequeoAturdimiento(blanco, ops, die, valido = () => false) {
 /* ---------- humo ---------- */
 // Los humos son marcadores de tipo 'humo' (src/game/marcadores.js, tray.marcadores); estos alias se conservan.
 // ¿Está el agente entero dentro de alguno de los humos (o nubes)? Usa el radio del marcador (1″ por defecto).
-export const dentroDeHumo = (op, humos) => (humos || []).some(h => dist(op.x, op.y, h.x, h.y) + opR(op) <= (h.r ?? RADIO_HUMO) + 1e-9);
+// (una peana de 50 mm o más no queda entera dentro: los jinetes exoditas, según sus preguntas y respuestas)
+export const dentroDeHumo = (op, humos) => !((op.base || 0) >= 50) && (humos || []).some(h => dist(op.x, op.y, h.x, h.y) + opR(op) <= (h.r ?? RADIO_HUMO) + 1e-9);
 // ¿Se puede colocar un marcador en (x, y)? Solo a 6″ o menos (desde la peana) del agente
 export const alcanzaHumo = (op, x, y) => dist(op.x, op.y, x, y) - opR(op) <= ALCANCE_HUMO + 1e-9;
 // Crea el marcador de humo (sin añadirlo a la lista): equipo del agente, `tp` en datos

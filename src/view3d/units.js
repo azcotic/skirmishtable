@@ -319,7 +319,8 @@ export function unitObject(op, r) {
   const k = t.userData.diameter ? 2 * opR(op) / t.userData.diameter : 1;
   // hacia dónde mira: el blanco, si es el agente seleccionado y tiene uno; si no, el centro de la mesa. El frente
   // de cada modelo (su `g`, fijado en #/encuadres) se hace coincidir con esa dirección: los escaneos no miran todos a +z
-  const mira = state.sel === op && state.target && state.target.alive ? state.target : { x: BW / 2, y: BH / 2 };
+  // (un jinete exodita mira hacia su frente, que es por donde corre: rumboEX)
+  const mira = op.rumboEX !== undefined ? { x: op.x + Math.cos(op.rumboEX), y: op.y + Math.sin(op.rumboEX) } : state.sel === op && state.target && state.target.alive ? state.target : { x: BW / 2, y: BH / 2 };
   const yaw = Math.atan2(mira.x - op.x, mira.y - op.y) - frenteDe(minis.sides[op.team].team, claveFigura(teamOf(op.team), model)) * Math.PI / 180;
   obj.matrixAutoUpdate = false;
   obj.matrix.makeTranslation(op.x, 0, op.y)

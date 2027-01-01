@@ -32,6 +32,7 @@ import { claveMX, desplegarBajo, puedeDesplegarBajo } from './mantifex.js';
 import { aReserva, claveLC, puedeReserva } from './legion.js';
 import './xv26.js';      // Campos de sigilo: los tiros se juzgan con ellos
 import './bandaestirpe.js';
+import { esMontado, puedeReservaEX } from './exoditas.js';
 import './rastreadores.js';   // el Movimiento de sus drones
 
 export const REGLAS_DESPLIEGUE = {
@@ -81,6 +82,9 @@ export const REGLAS_DESPLIEGUE = {
   // los demás; el Acechador y el Cortapieles, a la cabeza, y los Mastines (8″ de Movimiento), a los objetivos
   "bandaestirpe.acechante": { papel: { largavista: 'tirador', cazaarquero: 'tirador', sangrefria: 'normal', rastreador: 'normal', combatiente: 'normal', tiradorPesado: 'normal', pistolero: 'normal', acechador: 'cuerpo', cortapieles: 'cuerpo', mastin: 'cuerpo' },
     nota: 'Acechante cambia órdenes en la Preparación de cada punto de inflexión, ya desplegados: no cambia el despliegue.' },
+  // Señores Dragoneros Exoditas: a la mesa, solo las dos Dracolitas; los tres jinetes, en reserva. Las Dracolitas corren 8″ y pelean de cerca
+  "exoditas.dragoneros": { bajo: lista => lista.filter(esMontado).map(o => o.id), papel: { dracolita: 'cuerpo' },
+    nota: 'Tácticas de dracocaballería (PDF oficial): las dos Dracolitas se despliegan de forma normal; los jinetes, en reserva, y entran por su borde de la mesa al activarse en la primera fase de tiroteo.' },
   // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonaliza se elige antes de la batalla, pero no mueve a nadie). El Kema y el
   // Machaka deciden de cerca, y los Kanijoz van a los objetivos: ninguno es un tirador de los que se quedan atrás
   "pena.noblez": { papel: { kema: 'cuerpo', machaka: 'cuerpo', bombaz: 'normal', piztolaz: 'normal', kuchilloz: 'normal' } },
@@ -297,7 +301,7 @@ export function vanBajo(lista) {
   return f ? f(lista) : [];
 }
 // Lo deja fuera de la mesa como dicen las reglas de su comando: bajo tierra (Mántifex) o en reserva (Legión de los Condenados)
-export const dejarAbajo = op => (claveLC(op) ? aReserva(op) : desplegarBajo(op));
+export const dejarAbajo = op => (claveLC(op) || esMontado(op) ? aReserva(op) : desplegarBajo(op));
 // A quién colocar ahora de los que faltan de un bando: primero los tiradores (necesitan el sitio), después quien va adelante y el líder; los
 // que irán bajo tierra, al final. -> { op, bajo: true } | { op, sitio } | { op, sitio: null }
 const TURNO = { tirador: 0, cuerpo: 1, normal: 2, lider: 3 };
@@ -305,7 +309,7 @@ export function siguienteAuto(lista, rng = Math.random) {
   const abajo = new Set(vanBajo(lista));
   const op = [...lista].sort((a, b) => (abajo.has(a.id) - abajo.has(b.id)) || TURNO[papelDe(a)] - TURNO[papelDe(b)])[0];
   if (!op) return null;
-  if (abajo.has(op.id) && (puedeDesplegarBajo(op) || puedeReserva(op))) return { op, bajo: true };
+  if (abajo.has(op.id) && (puedeDesplegarBajo(op) || puedeReserva(op) || puedeReservaEX(op))) return { op, bajo: true };
   return { op, sitio: sitioPara(op, rng) };
 }
 

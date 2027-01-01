@@ -20,12 +20,15 @@ import { RULES } from '../rules/index.js';
 
 // The allowances an enemy threatens with under the current rules (0 = that zone is off).
 // `moves` = how many move actions fit before the Shoot: one per action point but the last.
+// Agentes que se mueven a su manera (los jinetes exoditas, en línea recta): (op) => { charge, close } en pulgadas | null
+export const amenazaPropia = [];
 export function threatAllow(op) {
   const M = RULES.moves, voidIn = RULES.cover ? RULES.cover.voidWithin || 0 : 0;
   const moves = Math.max(0, (op.apl || 2) - 1);
-  const close = (moves >= 1 ? M.primary.allow(op) : 0) + (moves >= 2 && M.secondary ? M.secondary.allow(op) : 0);
+  const suya = amenazaPropia.map(f => f(op)).find(Boolean) || null;
+  const close = suya ? suya.close : (moves >= 1 ? M.primary.allow(op) : 0) + (moves >= 2 && M.secondary ? M.secondary.allow(op) : 0);
   return {
-    charge: M.charge ? M.charge.allow(op) : 0,
+    charge: suya ? suya.charge : M.charge ? M.charge.allow(op) : 0,
     close: voidIn > 0 ? close : 0, closeOn: voidIn > 0,
     chargeReach: CTRL, closeReach: voidIn,
   };

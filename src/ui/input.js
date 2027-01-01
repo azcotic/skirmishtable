@@ -46,6 +46,8 @@ import { maxFormas, pagarFormas, puedeFormas } from './legion.js';
 import { trasMoverEnemigo } from './mantifex.js';
 import { pagarPropulsores } from './xv26.js';
 import { usarBrinco } from './bandaestirpe.js';
+import { tocarJinete } from './exoditas-mapa.js';
+import { esMontado } from '../game/exoditas.js';
 import { extraGravedad } from '../game/rastreadores.js';
 import { esMX } from '../game/mantifex.js';
 import { alcanceVuelo, anotarCarga, cobrar, conectarMuros, esAlado, formasDePago, pagoCarga, trasMover } from './vespid.js';
@@ -315,7 +317,7 @@ const measuring = () => T.mover.medida(RULES.increment);
 // pointerdown on a token: arm a drag (it activates once the pointer moves a little)
 export function armDrag(op, ev, from3d = false) {
   if (decisionAbierta() || state.mirando) return false;
-  if (!op || !op.alive || op.bajoTierra || state.mode === "ruler" || state.mode === "target" || state.mode === "canoptico" || despliegueActivo()) return false;   // canoptico: tocar la mesa (nodos), aunque sea sobre un agente
+  if (!op || !op.alive || op.bajoTierra || esMontado(op) || state.mode === "ruler" || state.mode === "target" || state.mode === "canoptico" || despliegueActivo()) return false;   // canoptico: tocar la mesa (nodos), aunque sea sobre un agente
   if (ev.pointerType === "touch") return false;   // con el dedo no se arrastra: se toca la ficha y luego el destino (tocarDestino)
   if (state.recolocar && state.recolocar.id !== op.id) cancelarRecolocar();
   state.drag = {op, sx: op.x, sy: op.y, cx0: ev.clientX, cy0: ev.clientY, pid: ev.pointerId, from3d,
@@ -497,6 +499,7 @@ export function tocarDestino(x, y, capa) {
   if (state.recolocar && !state.mode && !despliegueActivo()) return tocarRecolocar(x, y, capa);
   const op = state.sel;
   if (!op || !op.alive || state.mode || despliegueActivo() || state.recolocar) return false;
+  if (esMontado(op)) return tocarJinete(op, x, y);       // Señores Dragoneros: su carrera, o por dónde entra
   if (op.reserva) return tocarReserva(op, x, y);         // Legión de los Condenados: dónde aparece
   if (op.bajoTierra) return tocarBajoTierra(op, x, y);   // Mántifex bajo tierra: por dónde sale
   const prev = state.drag && state.drag.toque ? state.drag : null;
@@ -650,10 +653,22 @@ function landDrag(d) {
   }
   renderAll();
   pisarMina(d.op, d.vuelo && esAlado(d.op) ? d.path.slice(-1) : d.path);   // Minas del equipo universal (volando, solo donde cae)
-  for (const f of alMover) f(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type], primera);   // Venimos a por vosotros
+  for (const f of alMover) f(d.op, chained ? [d.p1.type, d.p2.type] : [d.p1.type], primera, d);   // Venimos a por vosotros
   if (!d.vuelo && !d.brecha) trasMoverEnemigo(d.op, chained ? d.total - d.primAllow : d.total);   // Emboscada subterránea de la Guadaña trémula (Mántifex)
   if (charged) guardianTrasCarga(d.op);      // Guardián inquebrantable (Saurios de Lustria): reacción de un amigo cercano
 }
+
+// Lo que pasa al acabar un movimiento que no planea este archivo (las carreras de los jinetes exoditas, src/ui/exoditas.js): lo mismo que en landDrag
+ganchos.trasCarrera = (op, pts, largo, tipo, primera) => {
+  op.movido = (op.movido || 0) + largo;
+  pasarPorMatriz(op, pts); trasMover(op, false, pts, tipo);
+  const enemies = OPS.filter(o => o.alive && o.team !== op.team && enControl(op, o));
+  if (enemies.length) logLine(T.mover.enZona(op.name, enemies.map(e => e.name)));
+  pisarMina(op, pts); revisarMina(op);
+  for (const f of alMover) f(op, [tipo], primera);
+  trasMoverEnemigo(op, largo);
+  if (tipo === "charge") guardianTrasCarga(op);
+};
 
 // a click (or tap) on a token: targeting, or selection. La orden solo se cambia con su botón (toggleOrder).
 export function clickOp(oid) {
@@ -764,7 +779,7 @@ export function wireInput() {
     }
     const oid = ev.target.closest && ev.target.closest("[data-oid]") ? ev.target.closest("[data-oid]").getAttribute("data-oid") : null;
     if (!oid && despliegueActivo() && colocarEn(x, y)) return;   // despliegue: tocar la zona coloca un agente
-    if (!oid && ev.pointerType === "touch" && tocarDestino(x, y)) return;   // táctil: tocar el destino del movimiento
+    if (!oid && (ev.pointerType === "touch" || (esMontado(state.sel) && !state.mode && !esDeLaIA(state.sel.team))) && tocarDestino(x, y)) return;   // táctil: tocar el destino del movimiento
     if (oid && ev.pointerType === "touch") omitirRecolocar(oid);   // táctil: tocar otro agente omite el movimiento libre
     if (oid) clickOp(oid);
     else if (!state.sel && !state.mode && !despliegueActivo()) {   // sin agente elegido, tocar un objeto dice qué es

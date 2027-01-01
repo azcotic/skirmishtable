@@ -154,11 +154,11 @@ export function bloquear(aN, aC, dN, dC, dmgN, dmgC) {
 export const empeoraImpactar = [];
 // Reglas que no dejan que Impactar sea peor que un número (Paloz de jefe): (op) => ese número o null
 export const topeImpactar = [];
-// Reglas que hacen ignorar solo el cambio de Impactar por estar lesionado (Vínculos de unidad): (op) => true
+// Reglas que hacen ignorar solo el cambio de Impactar por estar lesionado (Vínculos de unidad): (op, arma) => true
 export const ignoraLesionImpactar = [];
 export function effHit(op, w) {
   if (w.inercia) return Math.max(2, Math.min(6, w.hit));      // Amortiguador de inercia (Ojo preciso): nada se lo empeora
-  const v = Math.max(2, Math.min(6, w.hit + ((penalizaLesion(op) && !ignoraLesionImpactar.some(f => f(op))) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0)));
+  const v = Math.max(2, Math.min(6, w.hit + ((penalizaLesion(op) && !ignoraLesionImpactar.some(f => f(op, w))) || op.quemarMente || empeoraImpactar.some(f => f(op)) ? 1 : 0)));
   return topeImpactar.reduce((m, f) => Math.min(m, f(op) || 6), v);
 }
 // Furia asesina (Expoliagores Impíos): con ficha está lesionado (rasgos().lesionFuria); el Combatiente no puede estarlo (sinLesion)
@@ -214,6 +214,8 @@ export const reglasOp = [];
 export const rasgos = op => reglasOp.reduce((r, f) => Object.assign(r, f(op) || {}), {});
 // Reglas que hacen ignorar Saturación al disparar contra un agente: (blanco) => true
 export const ignoraSaturacion = [];
+// Reglas que empeoran la Penetración x contra un agente (Escudo de escamas del Filo del Clan): (blanco, críticos guardados) => cuánto
+export const mermaPenetracion = [];
 // Reglas que dan una segunda oportunidad al ir a quedar incapacitado (Semilla de renacimiento, una vez por batalla):
 // (agente) => true si la tiene. op.semillaUsada marca que ya se gastó. Se tira 1D6 con el mismo `die` de la tirada
 // (así los dos navegadores de una partida en línea llegan al mismo resultado): 4+ y se queda con 1 herida.
@@ -331,7 +333,9 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
   const saturacion = !!regla(R, "Saturate") && !ignoraSaturacion.some(f => f(b));
   const cover = !!what.cover && !saturacion;
   if (saturacion && what.cover) notes.push("saturate");
-  const pen = numero(R, "Piercing") + (aCrit > 0 ? numero(R, "Piercing Crits") : 0);
+  const merma = numero(R, "Piercing") ? Math.min(numero(R, "Piercing"), mermaPenetracion.reduce((n, f) => n + (f(b, aCrit) || 0), 0)) : 0;
+  if (merma) notes.push("merma");
+  const pen = numero(R, "Piercing") - merma + (aCrit > 0 ? numero(R, "Piercing Crits") : 0);
   if (pen) notes.push("piercing:" + pen);
   const salva = salvaCon(w, b, cover), save = salva.save;
   // Rompealmas: `eq` pasa cada dado a su equivalente en una defensa normal (crítico 6, éxito justo, fallo 1): así se clasifica con la

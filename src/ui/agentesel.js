@@ -20,6 +20,7 @@ import { iconoArmaDe, partesArma } from './armas.js';
 import { haySprite, nombreBase, sprite } from './sprites.js';
 import { tray } from './panels.js';
 import { effSave } from '../engine/dice.js';
+import { paInicial } from '../game/acciones.js';
 import { esMD } from '../game/mandragoras.js';
 import { esPN } from '../game/noblez.js';
 import { equipoEnFicha } from './ficha.js';
@@ -95,7 +96,7 @@ export function renderAgenteSel() {
   const perfil = KINDS[op.kind] || {}, r = retrato(op), wb = WPN[op.weapon], { w, ganadas } = wb && !porPoner ? armaAhora(op, wb) : { w: wb, ganadas: [] };
   const pct = Math.max(0, Math.min(100, Math.round(100 * op.wounds / op.maxW)));
   box.classList.toggle("poniendo", !!porPoner);
-  const libres = Math.max(0, op.ap), total = Math.max(op.apl, op.ap);
+  const libres = Math.max(0, op.ap), total = Math.max(paInicial(op), op.ap);
   // debajo siempre el emblema del comando (o la inicial): si el retrato aún no está o sale vacío, nunca queda un escudo hueco
   const t = teamOf(op.team), emb = t && emblemaDe(t.id);
   const cara = `<span class="as-letra${emb ? ` emb-${emb}` : ""}">${emb ? "" : esc((op.name || op.id).charAt(0))}</span>` + (r ? `<img src="${esc(r)}" alt="" draggable="false">` : "");

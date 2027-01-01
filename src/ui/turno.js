@@ -15,7 +15,7 @@ import { persecActiva, susurroBloquea } from '../game/mandragoras.js';
 import { interrumpeMX } from '../game/mantifex.js';
 import { esperaReserva } from '../game/legion.js';
 import { enDespliegue } from '../engine/deploy.js';
-import { turnoDeActivacion } from '../game/acciones.js';
+import { empezo, turnoDeActivacion } from '../game/acciones.js';
 import { cadenaRA, claveRA } from '../game/rastreadores.js';
 import { options } from './options.js';
 import { control, esDeLaIA } from './control.js';
@@ -31,7 +31,7 @@ export const alternasObligatorias = () => options.activaciones !== "libres";
 
 // el agente que está en plena activación (ya actuó y aún no terminó), o null
 // (la Guadaña trémula de los Mántifex que interrumpe a otro manda mientras dure su emboscada)
-export const enActivacion = () => interrumpeMX() || OPS.find(o => o.alive && o.ready && ((o.used && o.used.length) || o.ap < o.apl)) || null;
+export const enActivacion = () => interrumpeMX() || OPS.find(o => o.alive && o.ready && empezo(o)) || null;
 
 // Otra manera de repartir los turnos (la campaña: src/pve/juego.js): (iniciativa, último bando) => bando, null o undefined si no aplica
 export const turnoPropio = { f: null };

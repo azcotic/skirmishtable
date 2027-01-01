@@ -31,7 +31,8 @@ import { mayControl, mayPlay, maySetUp, pump, requestUndo } from '../net/sync.js
 import { restartRecording } from '../net/replayer.js';
 import { equipoNuevoPI, finUltimoDeber } from './ardides.js';
 import { finBatallaMX } from './mantifex.js';
-import { reservarSobrantes } from '../game/legion.js';
+import { aReserva, reservarSobrantes } from '../game/legion.js';
+import { esMontado, nuevoPuntoEX } from '../game/exoditas.js';
 import { pedirFin } from './finpunto.js';
 import { misionNuevoPI, puntuarFinDePI } from './ops.js';
 import { avisoFinPI, revelarSiFalta } from './misiones.js';
@@ -51,7 +52,7 @@ export function loadMap(keyOrMap, { desplegar = true, hecho = null } = {}) {
   syncBases();                    // the new roster stands on its miniatures' bases
   // cómo empieza la partida (opción "Despliegue" en ⚙; ?deploy=zones|auto|scatter en la dirección)
   const modo = modoDespliegue();
-  if (modo === "azar") { scatterRoster(); reservarSobrantes(); }      // Legión de los Condenados: solo dos empiezan en la mesa
+  if (modo === "azar") { scatterRoster(); reservarSobrantes(); for (const o of OPS) if (esMontado(o)) aReserva(o); }      // Legión de los Condenados: solo dos empiezan en la mesa
   else if (modo === "turnos" || modo === "auto") prepararDespliegue();
   aplazarPintado(() => reiniciarVista(), true);   // mapa completo, en vertical u horizontal según la pantalla (vista2d.js)
   state.sel = null; state.target = null; state.lastShot = null; state.drag = null;
@@ -174,6 +175,7 @@ export function wireControls() {
     finUltimoDeber();             // Solo en la muerte termina el deber (Caballeros Grises)
     tray.tp += 1; delete tray.impulso; tray.ardides = [[], []]; tray.ardidesT = [[], []]; limpiarSilencio(tray); tray.destino = [null, null]; reiniciarActivaciones();
     OPS.forEach(o => { o.ready = true; o.ap = o.apl; o.used = []; o.disparadas = []; delete o.reacciono; delete o.reaccion; delete o.volo; delete o.psiPI; delete o.vetadas; delete o.grupo; delete o.gratisCorrer; delete o.gratisDisparar; delete o.gratisCargar; delete o.gratisCombatir; delete o.contundente; delete o.tunicaTP; if (o.aplBase) { o.apl = o.aplBase; o.ap = o.apl; delete o.aplBase; } if (o.cuerno) { o.move -= 1; delete o.cuerno; } });
+    nuevoPuntoEX();              // Señores Dragoneros: otras dos activaciones y 12″ para cada jinete
     OPS.forEach(o => { delete o.movido; delete o.drenado; });
     OPS.forEach(o => { delete o.raudo; delete o.ocelos; });   // Aguijones Alados Véspid
     OPS.forEach(o => { delete o.excavo; delete o.evasion; delete o.golpeCav; }); tray.emboscada = null; tray.emboscadaDebe = null;   // Mántifex

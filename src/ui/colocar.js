@@ -7,6 +7,7 @@
  *   valida(x, y): null, o el motivo por el que ahí no se puede
  *   alcance(): círculo { x, y, r } donde se puede (opcional); zonas(): cuadros [x, y, ancho, alto] donde vale (opcional)
  *   ajusta(x, y): el punto exacto donde quedaría (opcional); forma(): { r… } si no mide lo de su tipo (opcional)
+ *   puedeGirar(), girar() y repite(x, y): el botón que cambia hacia dónde mira sin mover el punto (opcional); detalle(): qué va a pasar (opcional)
  *   hacer(x, y): colocarlo de verdad; volver(): dejarlo sin gastar nada; coste(): «1 PA», «1 PM»… (opcional)
  */
 import { state } from '../state.js';
@@ -66,10 +67,10 @@ export function wireColocar() {
       const m = actual(), C = T.colocar;
       if (!m) { state.propuesta = null; return null; }
       const p = state.propuesta && MODOS[state.propuesta.modo] === m ? state.propuesta : null, coste = m.coste ? m.coste() : "";
-      const detalle = !p ? C.toca : p.no || (coste ? C.cuesta(coste) : C.mueve);
+      const detalle = !p ? C.toca : p.no || (m.detalle && m.detalle()) || (coste ? C.cuesta(coste) : C.mueve), orienta = !!p && !!m.puedeGirar && m.puedeGirar();
       return `<div class="de-fila"><div class="de-info${p && p.no ? " mal" : ""}" aria-live="polite"><b>${esc(val(m.nombre))}</b><small>${esc(detalle)}</small></div>` +
         `<button class="accion de-no" data-esp="col:no" aria-label="${esc(C.volver)}">${ICONO.volver}<small>${esc(C.volver)}</small></button>` +
-        (p && m.girar && p.largo && p.tipo !== "escalera" ? `<button class="accion de-no" data-esp="col:giro" aria-label="${esc(C.girar)}">${ICONO.girar}<small>${esc(C.girar)}</small></button>` : "") +
+        (orienta || (p && m.girar && p.largo && p.tipo !== "escalera") ? `<button class="accion de-no" data-esp="col:giro" aria-label="${esc(orienta ? T.exoditas.orientar : C.girar)}">${ICONO.girar}<small>${esc(orienta ? T.exoditas.orientar : C.girar)}</small></button>` : "") +
         (p ? `<button class="accion de-si" data-esp="col:si"${p.no ? " disabled" : ""}>${ICONO.ok}<b>${esc(C.colocar)}</b></button>` : "") + `</div>`;
     },
     click(b) {

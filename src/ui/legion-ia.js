@@ -27,7 +27,7 @@ function fuera(op, x, y) {
   return f;
 }
 planesPropios.push((op, { mis = null, rng = Math.random } = {}) => {
-  if (!op.reserva || !trayLC()) return null;
+  if (!op.reserva || !L.esLC(op) || !trayLC()) return null;
   const no = L.motivoMaterializar(op);
   if (no === 'espera') return [];
   if (no) return [{ op, tipo: 'esperar', orden: op.order, pasos: [], puntos: -50, razon: {} }];

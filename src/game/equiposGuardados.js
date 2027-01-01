@@ -48,6 +48,7 @@ export function validarEquipo(eq, ctx = {}) {
       if (id === undefined) return errores.push(['falta', e.id, i]);
       if (!e.opciones.some(o => o.id === id)) return errores.push(['opcion', e.id, i]);
       if (e.unica && usadas.includes(id)) errores.push(['opcionRepetida', e.id, id]);
+      if (e.distinta && eleccionesDe(c.id).some(q => q.id < e.id && q.distinta === e.distinta && (faccion[i] || {})[q.id] === id)) errores.push(['opcionRepetida', e.id, id]);      // mejoras de los Señores Dragoneros
       const o = e.opciones.find(x => x.id === id);
       if (o && o.max && usadas.filter(x => x === id).length >= o.max) errores.push(['opcionRepetida', e.id, id]);
       usadas.push(id);

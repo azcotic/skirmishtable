@@ -23,6 +23,7 @@ export const FACCION_INSIGNIA = {
   "xv26.sigilo": "Shas'vre XV26",            // Exoarmaduras XV26 Sigilo
   "3466150755": "Shas'ui Pathfinder",     // Rastreadores
   "bandaestirpe.acechante": "Negociamuertes (Rifle Kroot)",   // Bandaestirpe Acechante
+  "exoditas.dragoneros": "Filo del Clan",   // Señores Dragoneros Exoditas
   "pena.noblez": "Jefe Kazike (Akribillador pezado ezpezial)",   // Peña de Noblez
 };
 /**

@@ -91,7 +91,7 @@ export function reservarSobrantes() {
 }
 export const llegadas = s => tray ? OPS.filter(o => o.team === s && o.llegoTP === tray.tp).length : 0;
 // Los de reserva solo se activan cuando no queda otro amigo apostado en la mesa
-export const esperaReserva = op => !!op && !!op.reserva && OPS.some(o => o !== op && o.team === op.team && enMesa(o) && o.ready);
+export const esperaReserva = op => esLC(op) && !!op.reserva && OPS.some(o => o !== op && o.team === op.team && enMesa(o) && o.ready);
 
 /* ---------- marcadores de Manifestación ---------- */
 export const marcasManif = s => ((tray && tray.marcadores) || []).filter(m => m.tipo === 'manifestacion' && m.equipo === s);
