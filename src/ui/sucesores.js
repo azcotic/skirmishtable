@@ -17,7 +17,7 @@ import { enControl } from '../engine/control.js';
 import { C_HEAVY, C_WALL, G, GRES } from '../engine/grid.js';
 import { alMover, buscadoraAplica, puede } from '../game/acciones.js';
 import { sitioPechra as sitioVisible, pisoEn } from '../game/bandaestirpe.js';
-import { activar, registrarDisparador } from '../game/disparadores.js';
+import { MOMENTOS, activar, registrarDisparador } from '../game/disparadores.js';
 import { darApoyo } from '../game/kommandos.js';
 import { TIPOS, nuevoMarcador, quitar } from '../game/marcadores.js';
 import { lpaBloqueado } from '../game/nemesis.js';
@@ -206,6 +206,7 @@ async function cargaCorta(op) {
 }
 
 /* =========================================== al disparar =========================================== */
+MOMENTOS.push('dadosTirados', 'dadosDefensa');
 const exitoDe = (hit, w) => v => v !== 1 && (v >= critDesde(w.rules) || v >= hit);
 // Trabarse por la recompensa: ve sus dados y, por 1 PM, repite los que fallaron. Devuelve los índices repetidos, o null
 async function repetirRecompensa({ a, w, dados, hit, rival, fijos = null, ya = [] }) {
