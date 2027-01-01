@@ -5,6 +5,10 @@
  * pantalla avisa de que aún no hacen nada). Los textos están en src/i18n/es.js (T.equipo).
  */
 export const MAX_EQUIPO = 4;
+// Cuántas opciones de equipo se pueden llevar ahora: alguna misión de la campaña deja llevar más (lo pone src/ui/inicio.js)
+let tope = MAX_EQUIPO;
+export const topeEquipo = () => tope;
+export const ponerTopeEquipo = n => { tope = n; };
 
 // Universal (todos los comandos). `cant`: cuántos elementos trae la opción.
 export const UNIVERSAL = [
@@ -71,7 +75,7 @@ export const esDeFaccion = (comando, id) => equipoDeFaccion(comando).some(e => e
 export function puedeElegir(comando, elegidos, id) {
   if (elegidos.includes(id)) return { ok: false, motivo: 'repetido' };
   if (!todoElEquipo(comando).some(e => e.id === id)) return { ok: false, motivo: 'desconocido' };
-  if (elegidos.length >= MAX_EQUIPO) return { ok: false, motivo: 'lleno' };
+  if (elegidos.length >= tope) return { ok: false, motivo: 'lleno' };
   return { ok: true };
 }
 // Alterna una opción (la quita si ya estaba). Devuelve la lista nueva.

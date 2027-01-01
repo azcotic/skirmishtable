@@ -5,13 +5,12 @@
  * Las reglas de selección de agentes (src/data/teams/index.js: puedeAnadir, validarComando) se cumplen siempre.
  */
 import { comandoPorId, eleccionesDe, puedeAnadir, recomendadosDe, selecciones, validarComando } from '../data/teams/index.js';
-import { MAX_EQUIPO, alternarEquipo } from './equipo.js';
+import { topeEquipo, alternarEquipo } from './equipo.js';
 import { validarEquipo } from './equiposGuardados.js';
 
 const copia = o => JSON.parse(JSON.stringify(o));
 export const REPARTO_BASE = { esp: 1, exp: 1 };
 export const COMANDO_SAURIOS = '3272457903';
-export { MAX_EQUIPO };
 
 // Un borrador vacío para un comando
 export const borradorVacio = comandoId => ({ comando: comandoId, origen: 'propio', nombre: '', agentes: [], armas: {}, faccion: {}, equipo: [],

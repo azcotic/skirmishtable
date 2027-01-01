@@ -110,17 +110,21 @@ export function prepararOp(m, papel) {
 
 /* ---------- geometría de la mesa: territorios, flancos y papel de los objetivos ---------- */
 // geo = { w, h, eje: 'x' | 'y' (el eje que va de una zona de despliegue a la otra), bajo0: el bando 0 está del lado bajo,
-// zonas: [rect0, rect1] }
+// zonas: [rect0, rect1], territorio: el rectángulo del bando 0 si no es media mesa (última misión de la campaña); el resto es del rival }
 export function geometria(w, h, zonas) {
   const z0 = zonas[0], z1 = zonas[1];
   const eje = z0.w >= w - 1e-6 && z1.w >= w - 1e-6 ? 'y' : 'x';
   const c = z => eje === 'x' ? z.x + z.w / 2 : z.y + z.h / 2;
-  return { w, h, eje, bajo0: c(z0) <= c(z1), zonas: [z0, z1] };
+  return { w, h, eje, bajo0: c(z0) <= c(z1), zonas: [z0, z1], territorio: z0.territorio || null };
 }
 const largo = g => g.eje === 'x' ? g.w : g.h, ancho = g => g.eje === 'x' ? g.h : g.w;
 const aLo = (g, x, y) => g.eje === 'x' ? x : y, aLoAncho = (g, x, y) => g.eje === 'x' ? y : x;
 // ¿(x, y) con radio r está del todo en el territorio de `team` (su mitad de la mesa)?
 export function enTerritorio(g, team, x, y, r = 0) {
+  if (g.territorio) {
+    const q = g.territorio, k = team === 0 ? r : -r, dentro = x - k >= q.x - 1e-9 && x + k <= q.x + q.w + 1e-9 && y - k >= q.y - 1e-9 && y + k <= q.y + q.h + 1e-9;
+    return team === 0 ? dentro : !dentro;
+  }
   const v = aLo(g, x, y), mid = largo(g) / 2, bajo = (team === 0) === g.bajo0;
   return bajo ? v + r <= mid + 1e-9 : v - r >= mid - 1e-9;
 }

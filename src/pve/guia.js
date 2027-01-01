@@ -7,7 +7,7 @@ import { OPS } from '../engine/world.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { state } from '../state.js';
 import { control } from '../ui/control.js';
-import { DANO_BOMBAS } from './datos.js';
+import { AGUANTAR, DANO_BOMBAS } from './datos.js';
 import * as A from './anj.js';
 
 // El paso: [texto, urgente]
@@ -42,6 +42,7 @@ export function pasoActual(pve, tp, motivo) {
     if (t && t.bajoTierra && pve.madriguera) return [M.espera];
     return sel && !motivo(sel) ? [M.pon(DANO_BOMBAS - pve.golpes), true] : [M.acerca(DANO_BOMBAS - pve.golpes)];
   }
+  if (pve.mision === 9) return pve.aguanto ? [M.sigue(tp)] : t && t.acecho && !t.bajoTierra ? [M.huye(tp), true] : [M.aguanta(tp), tp >= AGUANTAR];
   if (pve.falta) return [M.revisa(3 - pve.revisadas.length)];
   if (pve.fichas >= A.FICHAS_FIN) return [M.remata, true];
   if (t && t.bajoTierra) return [M.espera(pve.fichas)];

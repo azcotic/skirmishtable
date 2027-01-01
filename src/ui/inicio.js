@@ -19,7 +19,7 @@ import { elegirPersecucion, estrategiaMDIA, persecElegida, tienePersecucion } fr
 import { repartirDardos } from '../game/mandragoras.js';
 import { MAP, MAPS } from '../engine/world.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
-import { ID_TERROR, MISION } from '../pve/datos.js';
+import { EQUIPO_EXTRA, ID_TERROR, MISION } from '../pve/datos.js';
 import { elegirDificultad, pantallaCampana } from '../pve/campana.js';
 import { prepararCine } from '../pve/cine.js';
 import { abrirMision, prepararPVE, repetirSinCine } from '../pve/juego.js';
@@ -92,7 +92,7 @@ import { conexionLenta, modeloDeAgente, urlsDeModelo } from '../view3d/retratos.
 import { bandoEnTurno, enActivacion, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
-import { MAX_EQUIPO, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
+import { MAX_EQUIPO, ponerTopeEquipo, topeEquipo, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
 import { nombreMapa, orientacionDe, pantallaModoMapa, prefRecordada, prefValida, recordarMapa, recordarPref, sortearMapa, textoPref } from './modomapa.js';
 import { abrirEstandarte, cargarRetrato, facciones, figurasGuardadas, filtrar, pantallaFaccion, precargarVecinas, verTodos } from './facciones.js';
 import { accionFormacion, alTerminarRetratos, atrasFormacion, cargaCuerpos, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
@@ -216,6 +216,9 @@ function contenidoNuevo() {
   return { titulo: "", cuerpo: "", pie: "" };
 }
 function renderNuevo(el) {
+  const mas = eleccion.modo === "pve" && eleccion.pve === 9 ? EQUIPO_EXTRA : 0;      // la última defensa: dos opciones de equipo más
+  ponerTopeEquipo(MAX_EQUIPO + mas);
+  if (borrador[0] && borrador[0].equipo.length > MAX_EQUIPO + mas) borrador[0].equipo = borrador[0].equipo.slice(0, MAX_EQUIPO + mas);
   if (paso === "tportada") {   // pantalla de inicio (src/ui/portada.js): su propia composición, sin cabecera de pasos
     const u = leerUltima(), e = u || eleccionRecomendada();
     el.classList.add("inicio-nuevo");
@@ -476,9 +479,9 @@ function contenido() {
         .filter(([, l]) => l.length).map(([t, l]) => `<div class="pant-grupo"><h3>${t}</h3>` + l.map(e => {
           const on = eleccion.equipo[s].includes(e.id);
           return opcion("eq:" + e.id, esc(Q.nombre[e.id]), `${esc(Q.desc[e.id])}${e.pendiente ? ` <em class="pant-pendiente">${Q.pendiente}</em>` : ""}`,
-            { activa: on, deshabilitada: !on && eleccion.equipo[s].length >= MAX_EQUIPO });
+            { activa: on, deshabilitada: !on && eleccion.equipo[s].length >= topeEquipo() });
         }).join("") + "</div>").join("");
-      return { titulo: Q.titulo, sub: Q.sub(esc(c.nombre), eleccion.equipo[s].length, MAX_EQUIPO), html,
+      return { titulo: Q.titulo, sub: Q.sub(esc(c.nombre), eleccion.equipo[s].length, topeEquipo()), html,
         principal: `<button class="pant-jugar" id="pantequipo">${eleccion.equipo[s].length ? Q.continuar : Q.sinEquipo}</button>` };
     }
     case "granadas0": case "granadas1": {      // repartir las 2 granadas especiales y las 2 explosivas elegidas

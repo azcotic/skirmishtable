@@ -151,6 +151,8 @@ export function controlNodos(obj, apl, lista) {
 export function enTerritorio(x, y, equipo, dropzones, distanciaAZona) {
   const propia = dropzones[equipo], rival = dropzones[1 - equipo];
   if (!propia || !rival) return true;
+  const q = dropzones[0].territorio;      // la última misión de la campaña: tu territorio es un rectángulo en el centro
+  if (q) return (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) === (equipo === 0);
   return distanciaAZona(x, y, propia) <= distanciaAZona(x, y, rival) + 1e-9;
 }
 // Tres puntos para colocar los nodos de la computadora (o si nadie los colocó): en línea, de lado a lado, a mitad de

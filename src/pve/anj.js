@@ -11,6 +11,7 @@
  *   misión 7: falta, restan (las heridas que le quedan como máximo), quitadas [cartas fuera para siempre], porQuitar [[cartas entre las que eliges]],
  *   perdio (lo último que perdió, hasta que se enseña). op.muere: se quedó sin heridas y cae de verdad
  *   misión 8: baliza {x, y, faltan (activaciones), dado} | null, golpes (daño de bombardeo que lleva el Red Terror), impacto {x, y, r} | null (mientras cae)
+ *   misión 9: aguanto (pasó del cuarto punto de inflexión), esquina (ya salió por una), desafio [agentes que lo derribaron y aún no cobran], blanco (a quien ataca un ANJ)
  * En el Red Terror: op.acecho (comportamiento) y op.regenera (fichas de Regeneración).
  */
 import { BH, BW, KINDS, MAP, OBJECTIVES, OPS, addOp } from '../engine/world.js';
@@ -255,6 +256,10 @@ export const aCubiertoDeBombas = op => LEVELS.some(L => (op.z || 0) < L.z - 0.1 
 // Los agentes de la mesa a `r` pulgadas o menos en horizontal (da igual la altura)
 export const bajoBombas = (x, y, r) => OPS.filter(o => enMesa(o) && dist(o.x, o.y, x, y) - opR(o) <= r + 1e-9 && !aCubiertoDeBombas(o));
 
+/* ---------- misión 9: la última defensa ---------- */
+// La primera vez, el Red Terror sale por una esquina de la mesa
+export const esquinas = () => [[0, 0], [BW - 4, 0], [0, BH - 4], [BW - 4, BH - 4]].map(([x, y]) => ({ x, y, w: 4, h: 4 }));
+
 /* ---------- la misión ---------- */
 export const hacenFalta = pve => Math.ceil(pve.total / 3);
 // null mientras quede alguien; al salir o caer el último: 'gana' o 'pierde'
@@ -265,6 +270,7 @@ export function resultado(pve) {
   if (pve.mision === 7 && pve.restan <= 0) return 'gana';
   if (pve.mision === 8 && pve.golpes >= DANO_BOMBAS) return pve.impacto ? null : 'gana';
   if (OPS.some(o => o.team === 0 && (o.alive || o.deployed === false))) return null;
+  if (pve.mision === 9) return pve.aguanto ? 'gana' : 'pierde';
   return pve.mision === 3 && pve.salvos.length >= hacenFalta(pve) && pve.salvos.some(id => pve.escaneos.includes(id)) ? 'gana' : 'pierde';
 }
 export const juntoASalida = op => !!MAP.bordeSalida && op.x + opR(op) >= MAP.bordeSalida - 0.3;

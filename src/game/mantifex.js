@@ -63,7 +63,9 @@ export const enTunel = (op, s = op.team) => !op.bajoTierra && !(op.z || 0) && ga
 
 /* ---------- colocar los marcadores ---------- */
 // (en la campaña tu zona puede ir a lo largo del borde de abajo)
-export const bordeTunel = s => s === 0 && MAP && MAP.zonas && MAP.zonas.tuya.w > MAP.zonas.tuya.h ? { eje: 'y', v: BH - R_TUNEL } : MAP && MAP.dropEdge === 'long' ? { eje: 'y', v: s === 0 ? R_TUNEL : BH - R_TUNEL } : { eje: 'x', v: s === 0 ? R_TUNEL : BW - R_TUNEL };
+// Si tu zona está en mitad de la mesa (la última defensa), el marcador 0 va por el centro de ella
+const enMedio = () => { const z = MAP && MAP.zonas && MAP.zonas.tuya; return !!z && z.x > 0 && z.y > 0 && z.x + z.w < BW && z.y + z.h < BH; };
+export const bordeTunel = s => s === 0 && enMedio() ? { eje: 'y', v: MAP.zonas.tuya.y + MAP.zonas.tuya.h / 2, dentro: true } : s === 0 && MAP && MAP.zonas && MAP.zonas.tuya.w > MAP.zonas.tuya.h ? { eje: 'y', v: BH - R_TUNEL } : MAP && MAP.dropEdge === 'long' ? { eje: 'y', v: s === 0 ? R_TUNEL : BH - R_TUNEL } : { eje: 'x', v: s === 0 ? R_TUNEL : BW - R_TUNEL };
 const cabeMarca = (x, y) => x >= R_TUNEL - 1e-6 && y >= R_TUNEL - 1e-6 && x <= BW - R_TUNEL + 1e-6 && y <= BH - R_TUNEL + 1e-6
   && onLayer(0, () => clearAt(x, y)) >= R_TUNEL - 0.05;
 // El siguiente número que le toca a ese bando, o null si ya tiene los cinco

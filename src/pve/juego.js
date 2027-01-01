@@ -26,6 +26,7 @@ import { ven } from '../ui/ardides.js';
 import { asentado } from '../ui/animar.js';
 import { esperar } from '../ui/ritmo.js';
 import { moverA } from '../ui/input.js';
+import { ganchos } from '../ui/saurios-plan.js';
 import { esperarXV } from '../ui/xv26.js';
 import { esDronXV } from '../game/xv26.js';
 import { control } from '../ui/control.js';
@@ -42,7 +43,7 @@ import { decir, enseñarCarta, mostrarFinal, silencio, voz } from './dialogo.js'
 import { apuntarMision, dificultadElegida, quedoMision } from './campana.js';
 import { prepararCine, verCine } from './cine.js';
 import { pintarGuia } from './guia.js';
-import { ALCANCE_BALIZA, CARTAS_FIJAS, DANO_BOMBAS, GOLPE_FUERTE, CARTAS_GUARIDA, FOSO, MISION, PIERDE_MAS, cartaDe, misionAnterior, siguienteMision } from './datos.js';
+import { AGUANTAR, ALCANCE_BALIZA, CARTAS_FIJAS, DANO_BOMBAS, GOLPE_FUERTE, CARTAS_GUARIDA, FOSO, MISION, PIERDE_MAS, cartaDe, misionAnterior, siguienteMision } from './datos.js';
 
 const C = () => T.campana;
 const P = () => tray.pve || null;
@@ -57,7 +58,7 @@ combatirDoble.push(op => !!op.dosCombates);      // la carta 13 de la última mi
 export function prepararPVE(mision) {
   const aparte = A.barajar(Math.random, [], MISION[mision].aparte), dif = dificultadElegida();
   const pve = tray.pve = { mision, dif, tp: 1, mazo: A.barajar(Math.random, aparte), aparte, fuera: [], total: OPS.filter(o => o.team === 0 && !esDronXV(o)).length, escaneos: [], salvos: [], madriguera: null, vistos: {}, fin: null,
-    fichas: 0, buscados: {}, guaridas: [], salta: 0, revisadas: [], falta: mision === 5 || mision === 7, quitadas: [], porQuitar: [], perdio: 0, baliza: null, golpes: 0, impacto: null };
+    fichas: 0, buscados: {}, guaridas: [], salta: 0, revisadas: [], falta: mision === 5 || mision === 7, quitadas: [], porQuitar: [], perdio: 0, baliza: null, golpes: 0, impacto: null, desafio: [] };
   const t = A.terror(), { mas, heridas } = A.dificultad(pve);
   Object.assign(t, { maxW: heridas, wounds: heridas, alive: true, ready: true, ap: t.apl, used: [], order: 'conceal', base: 100, regenera: 0 });
   delete t.deployed; delete t.muere; delete t.dosCombates;
@@ -70,9 +71,13 @@ export function prepararPVE(mision) {
   if (mision >= 7) refuerzos(pve);
   vestir();
 }
-// En cada fase de estrategia. Misión 7: 1D3+1 termagantes. Misión 8: 1D3 en cada zona
+// En cada fase de estrategia. Misión 7: 1D3+1 termagantes. Misión 8: 1D3 en cada zona. Misión 9: 1D3+2
 function refuerzos(pve) {
   let n = 0;
+  if (pve.mision === 9) {
+    for (let k = d3() + 2 + A.dificultad(pve).mas; k > 0; k--) if (A.llegaTermagante(pve)) n++;
+    return n;
+  }
   if (pve.mision === 8) {
     MAP.zonas.anj.forEach((z, i) => { for (let k = d3(); k > 0; k--) if (A.llegaTermagante(pve, { zona: i + 1 })) n++; });
     for (let k = A.dificultad(pve).mas; k > 0; k--) if (A.llegaTermagante(pve)) n++;
@@ -121,6 +126,7 @@ export async function jugarPVE(h) {
   snapshot();
   imitar(pve);
   await bombas();
+  await desafios(pve);
   await quitarCartas(pve);
   if (!h.sigo() || pve.fin || P() !== pve || A.resultado(pve)) return;
   let c = A.sacar(pve);
@@ -274,7 +280,8 @@ async function atacar(op, blanco, accion, h) {
   op.order = 'engage';
   h.mostrar(op, blanco); renderAll();
   await esperar(control.pausa / 2);
-  await h.atacarCon(op, blanco, accion);
+  pve.blanco = blanco.id;
+  try { await h.atacarCon(op, blanco, accion); } finally { pve.blanco = null; }
   await esperar(control.pausa / 3);
   const caidos = OPS.filter(o => o.team === 0 && !o.alive && antes.has(o.id));
   if (caidos.length && !A.resultado(pve) && A.tuyos().length * 2 <= pve.total && pve.vistos.baja && primera(pve, 'mitad')) await decir(C().momento.mitad);
@@ -310,8 +317,9 @@ async function cazar(pve, h, carta, op) {
       continue;
     }
     if (op.bajoTierra) {
-      const p = A.sitioEmerger(op, pve.madriguera);
+      const p = pve.mision === 9 && !pve.esquina ? A.sitioEmerger(op, null, Math.random, A.esquinas()) || A.sitioEmerger(op, null) : A.sitioEmerger(op, pve.madriguera);
       if (!p) break;
+      pve.esquina = true;
       await excavar(op, 'emerger', p, 1); pve.madriguera = null; lento = 2;
       logLine(C().log.emerge, true); sonar('rugido'); vibrar([80, 40, 120]);
       if (primera(pve, 'terror')) await decir(escena('terror')); else voz(azar(C().radio.emerge));
@@ -415,6 +423,7 @@ async function quitarCartas(pve) {
 A.avisoAguanta.push(op => {
   const pve = P();
   if (!pve) return null;
+  if (pve.mision === 9) { const quien = control.jugando ? OPS.find(o => o.id === pve.blanco) : state.sel; if (quien && quien.team === 0) pve.desafio.push(quien.id); }
   setTimeout(async () => { await asentado(); sonar('rugido'); await enseñarPerdida(pve); if (primera(pve, 'aguanta')) decir(escena('aguanta')); else voz(azar(C().radio.aguanta)); }, 500);
   return ' ' + (op.regenera ? C().log.aguantaMas : C().log.aguanta);
 });
@@ -470,6 +479,42 @@ function botonBuscar(op, pve) {
   if (!t || pve.buscados[t.id] || !pve.aparte.length) return [];
   const no = porQueNoBusca(op, pve);
   return [{ id: 'pvebuscar', ico: 'mision', corto: C().buscar, pa: 1, activo: !no, primero: !no, title: no || C().buscarTitulo, hacer: () => buscar(op) }];
+}
+/* ---------- misión 9: desafío heroico ---------- */
+// Quien derriba al Red Terror tira 1D6, elige un premio de ese valor o menos y recupera tantas heridas como el dado
+let cobrando = null;
+const desafios = pve => cobrando ||= pve.desafio && pve.desafio.length && !pve.fin ? cobrar(pve).catch(e => console.error('Desafío heroico:', e)).finally(() => { cobrando = null; }) : null;
+const ocupado = () => decisionAbierta() || state.recolocar || document.querySelector('.en-pelea, .en-combate, #voxdlg') || ['en-pelea', 'en-combate'].some(c => document.body.classList.contains(c));
+async function cobrar(pve) {
+  const D = C().desafio;
+  while (pve.desafio.length && P() === pve && !pve.fin) {
+    const op = OPS.find(o => o.id === pve.desafio.shift());
+    await new Promise(r => setTimeout(r, 700)); await asentado();
+    while (ocupado()) await new Promise(r => setTimeout(r, 200));
+    if (!op || !op.alive || P() !== pve) continue;
+    const v = d6(), cura = Math.min(v, op.maxW - op.wounds);
+    sonar('dados'); await enseñarCarta(v, D.carta(op.name), false, D.titulo);
+    const ops = [{ id: 'mirar', etiqueta: D.mirar, detalle: D.mirarD }, ...(v >= 3 && ganchos.recolocar ? [{ id: 'mover', etiqueta: D.mover, detalle: D.moverD }] : []), ...(v >= 5 && !op.heroico ? [{ id: 'lpa', etiqueta: D.lpa, detalle: D.lpaD }] : [])];
+    const que = await elegirOpcion({ titulo: D.titulo, quien: op.name, texto: D.texto(v, cura), opciones: ops, porDefecto: ops[ops.length - 1].id });
+    op.wounds += cura; logLine(C().log.desafio(op.name, v, cura, D[que]), true);
+    if (que === 'lpa') { op.apl += 1; op.heroico = true; if (op.ready) op.ap += 1; sonar('ardid'); }
+    if (que === 'mirar') {
+      if (!pve.mazo.length) { pve.mazo = A.barajar(Math.random, A.fueraDelMazo(pve)); pve.fuera = []; }
+      const c = pve.mazo[0], t = cartaDe(pve.mision, c);
+      const va = await elegirOpcion({ titulo: D.mirar, quien: '', texto: D.carta2(c, C().carta[t.hace]), opciones: [{ id: 'fuera', etiqueta: D.fuera }, { id: 'encima', etiqueta: C().busca.encima }, { id: 'fondo', etiqueta: C().busca.fondo }], porDefecto: 'encima' });
+      if (va !== 'encima') pve.mazo.shift();
+      if (va === 'fuera') pve.fuera.push(c);
+      if (va === 'fondo') pve.mazo.push(c);
+    }
+    renderAll();
+    if (que === 'mover') {      // lo mueves tú, también en el turno de los ANJ
+      const jugaba = control.jugando; control.jugando = false;
+      await new Promise(fin => ganchos.recolocar({ op, max: 3, lejos: null, cargar: false, atraviesa: true, alTerminar: fin, texto: D.pista(op.name), log: (n, d) => D.logMueve(n, d) }));
+      control.jugando = jugaba;
+    }
+    if (primera(pve, 'heroe')) await decir(C().momento.heroe);
+    renderAll();
+  }
 }
 /* ---------- misión 8: la baliza y el bombardeo ---------- */
 function porQueNoBaliza(op, pve) {
@@ -597,9 +642,18 @@ async function devoradores(op, pve) {
   if (P() === pve) renderAll();
 }
 // La computadora no la puntúa: se mira al acabar cada punto de inflexión (controls.js). true: la batalla termina aquí
-control.pveCierra = () => {
+control.pveCierra = async () => {
   const pve = P();
   if (!pve || pve.fin) return !!pve;
+  if (pve.mision === 9 && tray.tp >= AGUANTAR && A.tuyos().length) {      // despegó la última nave: se puede terminar aquí o seguir
+    await desafios(pve);
+    const D = C().despega, antes = pve.aguanto;
+    pve.aguanto = true; renderAll();
+    if (!antes) { sonar('victoria'); await decir(C().momento.despega); }
+    if (await elegirOpcion({ titulo: D.titulo, quien: '', texto: D.texto(tray.tp, A.tuyos().length), opciones: [{ id: 'fin', etiqueta: D.fin, detalle: D.finD }, { id: 'no', etiqueta: D.sigue, detalle: D.sigueD }], porDefecto: 'fin' }) === 'no') return false;
+    pve.gana = true; renderAll();
+    return true;
+  }
   if (pve.mision !== 4 || !A.cumpleGuaridas(pve, tray.tp)) return false;
   pve.gana = true; renderAll();
   return true;
@@ -696,6 +750,7 @@ function vigilar() {
   if (pve.mision === 5 && !pve.fin && !state.drag) revisarZonas(pve);
   if (pve.mision === 7 && !pve.fin && !state.drag) revisarFoso(pve);
   momentos(pve);
+  if (pve.desafio && pve.desafio.length && !control.jugando && !pve.fin) setTimeout(() => { if (P() === pve && !control.jugando) desafios(pve); });
   if (!pve.fin && !acabando && A.resultado(pve)) { acabando = true; acabar(pve); }
 }
 async function acabar(pve) {
@@ -717,6 +772,7 @@ function filasFinal(pve, datos) {
   const F = C().final, vivos = A.tuyos().length, f = A.hacenFalta(pve);
   if (pve.mision === 4) return [[pve.guaridas.length >= 3, F.guaridas(pve.guaridas.length)], [A.guaridasTuyas(pve) >= 2, F.control(A.guaridasTuyas(pve))], [vivos > 0, F.enPie(vivos, pve.total)]];
   if (pve.mision === 5) return [[pve.fichas >= A.FICHAS_FIN, F.fichas(Math.min(pve.fichas, A.FICHAS_FIN))], [vivos > 0, F.enPie(vivos, pve.total)]];
+  if (pve.mision === 9) return [[!!pve.aguanto, F.puntos(pve.aguanto ? tray.tp : tray.tp - 1, AGUANTAR)], [vivos > 0, F.enPie(vivos, pve.total)]];
   if (pve.mision === 8) return [[pve.golpes >= DANO_BOMBAS, F.bombas(Math.min(pve.golpes, DANO_BOMBAS), DANO_BOMBAS)], [vivos > 0, F.enPie(vivos, pve.total)]];
   if (pve.mision === 7) return [[pve.restan <= 0, pve.restan <= 0 ? F.muerto : F.vivo(pve.restan)], [vivos > 0, F.enPie(vivos, pve.total)]];
   return [[pve.salvos.length >= f, F.salvos(pve.salvos.length, pve.total, f)], [datos, datos ? F.datos : F.sinDatos]];
@@ -730,6 +786,7 @@ marcadorPropio.f = () => {
   if (pve.mision === 4) { const g = pve.guaridas.length, c = A.guaridasTuyas(pve); return { titulo: h.titulo, html: dato(h.guaridas, `${g}/3`, g >= 3, g) + dato(h.control, `${c}/2`, c >= 2, c) }; }
   if (pve.mision === 5) { const n = Math.min(3, pve.fichas); return { titulo: h.titulo, html: dato(h.zonas, `${pve.revisadas.length}/3`, !pve.falta, pve.revisadas.length) + dato(h.fichas, `${n}/3`, n >= 3, n) }; }
   if (pve.mision === 7) return { titulo: h.titulo, html: dato(h.restan, pve.restan, pve.restan <= 10, pve.fichas) + dato(h.quitadas, pve.quitadas.length, false, pve.quitadas.length) };
+  if (pve.mision === 9) { const v = A.tuyos().length; return { titulo: h.titulo, html: dato(h.aguanta, `${Math.min(tray.tp, AGUANTAR)}/${AGUANTAR}`, pve.aguanto, tray.tp > 1) + dato(h.pie, v, false, v <= 2) }; }
   if (pve.mision === 8) return { titulo: h.titulo, html: dato(h.bombas, `${Math.min(pve.golpes, DANO_BOMBAS)}/${DANO_BOMBAS}`, pve.golpes >= DANO_BOMBAS, pve.golpes) + dato(h.baliza, pve.baliza ? pve.baliza.faltan : '—', false, pve.baliza) };
   const fuera = pve.salvos.some(id => pve.escaneos.includes(id)), lleva = pve.escaneos.some(id => OPS.some(o => o.id === id && o.alive)), f = A.hacenFalta(pve), n = pve.salvos.length;
   return { titulo: h.titulo, html: `<span class="mp-dato ${fuera ? 'ok' : lleva ? 'va' : ''}"><small>${h.escaneo}</small><b>${fuera ? h.fuera : lleva ? h.mesa : h.no}</b></span><span class="mp-dato ${n >= f ? 'ok' : ''}"><small>${h.salvo}</small><b>${n}/${f}</b></span>` };

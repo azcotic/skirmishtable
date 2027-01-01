@@ -33,6 +33,9 @@ const IMAGEN = {
   despegue: { cam: [16, 32, 16, 0], vida: 'polvo' },
   cohetes: { cam: [0, 24, 32, 8], vida: 'brasas', tiembla: 1, son: 'explosion' },
   baliza: { cam: [16, 0, 16, 30], vida: 'polvo' },
+  flota: { cam: [32, 16, 0, 16], vida: 'estrellas' },
+  multitud: { cam: [0, 24, 32, 8], vida: 'polvo' },
+  cerco: { cam: [16, 0, 16, 32], vida: 'brasas' },
   radio: { cam: [16, 32, 16, 6], vida: 'polvo' },
   partida: { cam: [16, 32, 16, 0], vida: 'brasas' },
 };
@@ -44,6 +47,7 @@ export const PLANOS = {
   5: { abre: ['huida', 'niebla', 'ojos'], gana: ['vencida'], pierde: ['apagon'] },
   7: { abre: ['foso', 'herida', 'tuneles', 'sala'], gana: ['silencio', 'despegue', 'partida', 'radio', 'radio'], pierde: ['apagon'] },
   8: { abre: ['radio', 'ojos', 'cohetes', 'baliza'], gana: ['cohetes', 'foso', 'torre'], pierde: ['apagon'] },
+  9: { abre: ['flota', 'multitud', 'ojos', 'cerco'], gana: ['cerco', 'partida', 'radio'], pierde: ['multitud'] },
 };
 const imagenes = new Map();
 function cargar(n) {

@@ -9,7 +9,7 @@
  *     tacticas: [primaria, secundaria] | [], saurios: [Asterismo, Formación] | [null, null] }
  */
 import { comandoPorId, eleccionesDe, validarComando } from '../data/teams/index.js';
-import { MAX_EQUIPO, todoElEquipo } from './equipo.js';
+import { topeEquipo, todoElEquipo } from './equipo.js';
 
 export const CLAVE = 'skirmishtable.equipos';
 export const VERSION = 1;
@@ -64,12 +64,12 @@ export function validarEquipo(eq, ctx = {}) {
   for (const [i, w] of Object.entries(eq.armas || {}))
     if (!ag[i] || !c.agentes[ag[i]] || !c.agentes[ag[i]].armas.includes(w)) errores.push(['arma', i]);
 
-  // equipo del comando: hasta MAX_EQUIPO, sin repetir, del catálogo
+  // equipo del comando: hasta topeEquipo(), sin repetir, del catálogo
   const equipo = Array.isArray(eq.equipo) ? eq.equipo : [];
   if (!Array.isArray(eq.equipo) && eq.equipo !== undefined) errores.push(['equipo', '']);
   const catalogo = todoElEquipo(c).map(e => e.id);
   for (const id of equipo) if (!catalogo.includes(id) || equipo.indexOf(id) !== equipo.lastIndexOf(id)) errores.push(['equipo', String(id)]);
-  if (equipo.length > MAX_EQUIPO) errores.push(['equipoLleno']);
+  if (equipo.length > topeEquipo()) errores.push(['equipoLleno']);
   const g = eq.granadas;
   if (g !== undefined && !(g && entero(g.esp, 0, 2) && entero(g.exp, 0, 2))) errores.push(['granadas']);
 

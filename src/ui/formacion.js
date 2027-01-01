@@ -15,7 +15,7 @@ import { iconoArma, nombreArma } from './armas.js';
 import { reglasDeComando } from './reglascomando.js';
 import { T, pulg, traducirRegla } from '../i18n/es.js';
 import { pesoAgente, puedeAnadir, recomendadosDe } from '../data/teams/index.js';
-import { equipoDeFaccion, equipoDelAgente, esDeFaccion, todoElEquipo, MAX_EQUIPO } from '../game/equipo.js';
+import { equipoDeFaccion, equipoDelAgente, esDeFaccion, todoElEquipo, topeEquipo } from '../game/equipo.js';
 import { COSTE_ARDID } from '../game/fases.js';
 import { borrarEquipo, leerEquipos, renombrarEquipo, validarEquipo } from '../game/equiposGuardados.js';
 import * as F from '../game/formacion.js';
@@ -263,7 +263,7 @@ function pieFormacion(b, ctx) {
   const nombres = b.equipo.map(id => T.equipo.nombre[id] || id);
   const motivo = st.ok ? '' : !st.agentes.ok ? M.motivoAgentes : (F.porElegir(b).some(x => !F.elegidoDe(b, x)) ? M.motivoElecciones : M.motivoTacticas);
   return `<div class="fm2-pie marco">
-    <button class="fm2-eqlinea" data-a="vista:equipo" aria-label="${esc(M.elegirEquipo + ': ' + (nombres.join(', ') || M.sinEquipo))}"><b>${M.equipoLinea(b.equipo.length, MAX_EQUIPO)}</b>${ranuras(b, c, false)}<em>${M.elegirEquipo}</em></button>
+    <button class="fm2-eqlinea" data-a="vista:equipo" aria-label="${esc(M.elegirEquipo + ': ' + (nombres.join(', ') || M.sinEquipo))}"><b>${M.equipoLinea(b.equipo.length, topeEquipo())}</b>${ranuras(b, c, false)}<em>${M.elegirEquipo}</em></button>
     <span class="fm2-cuenta${st.agentes.ok ? ' ok' : ''}">${T.inicio.cuenta(st.agentes.usadas, st.agentes.max)}${st.agentes.ok ? ' ✓' : ''}${motivo ? `<small>${motivo}</small>` : ''}</span>
     <button class="tel-principal fm2-confirmar" data-a="listo"${st.ok ? '' : ' disabled'}>${M.confirmar}</button></div>`;
 }
@@ -304,7 +304,7 @@ const filaCarta = ({ accion, dibujo, nombre, desc, nota = '', marca = '', cls = 
 // Las ranuras del equipo: las llenas se tocan para vaciarlas (o, en la formación, para ir a elegir)
 function ranuras(b, c, quitar) {
   const M = Q().equipo, E = T.equipo;
-  return `<div class="ranuras">${Array.from({ length: MAX_EQUIPO }, (_, i) => {
+  return `<div class="ranuras">${Array.from({ length: topeEquipo() }, (_, i) => {
     const id = b.equipo[i];
     if (!id) return `<span class="ranura vacia">${ICONO.calavera}${quitar ? `<small>${M.libre}</small>` : ''}</span>`;
     const n = E.nombre[id] || id;
@@ -315,7 +315,7 @@ function vistaEquipo(b, ui) {
   const c = F.comandoDe(b), M = Q().equipo, E = T.equipo, n = b.equipo.length;
   const fac = equipoDeFaccion(c), uni = todoElEquipo(c).filter(e => !e.faccion);
   if (!fac.length && ui.eqTab === 'faccion') ui.eqTab = 'universal';
-  const lista = ui.eqTab === 'faccion' ? fac : uni, lleno = n >= MAX_EQUIPO;
+  const lista = ui.eqTab === 'faccion' ? fac : uni, lleno = n >= topeEquipo();
   const fila = e => {
     const on = b.equipo.includes(e.id);
     const fam = e.id === 'granadasEspeciales' ? ['esp', E.granadas.especiales] : e.id === 'granadasExplosivas' ? ['exp', E.granadas.explosivas] : null;
@@ -329,7 +329,7 @@ function vistaEquipo(b, ui) {
   const cuantos = l => l.filter(e => b.equipo.includes(e.id)).length;
   const pest = [['faccion', M.faccion, fac], ['universal', M.universal, uni]].filter(x => x[2].length)
     .map(([t, nom, l]) => `<button role="tab" class="fm2-tab${ui.eqTab === t ? ' activa' : ''}" data-a="eqtab:${t}" aria-selected="${ui.eqTab === t}">${nom}${cuantos(l) ? ` <i class="fc-num">${cuantos(l)}</i>` : ''}</button>`).join('');
-  return { cuerpo: `<div class="fcv eq"><section class="fcv-arriba marco"><p class="fcv-cuenta${lleno ? ' lleno' : ''}"><b>${M.llevas(n, MAX_EQUIPO)}</b><span>${lleno ? M.tope : M.toca}</span></p>${ranuras(b, c, true)}</section>
+  return { cuerpo: `<div class="fcv eq"><section class="fcv-arriba marco"><p class="fcv-cuenta${lleno ? ' lleno' : ''}"><b>${M.llevas(n, topeEquipo())}</b><span>${lleno ? M.tope : M.toca}</span></p>${ranuras(b, c, true)}</section>
       <section class="fcv-lista marco"><div class="fm2-tabs" role="tablist">${pest}</div><div class="fc-lista">${filas || `<p class="fm2-nota">${M.nada}</p>`}</div></section></div>`,
     pie: `<div class="fm2-pie marco"><button class="tel-principal" data-a="vista:formacion">${M.listo}</button></div>` };
 }

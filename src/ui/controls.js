@@ -164,7 +164,7 @@ export function wireControls() {
     control.saltando = false;
     for (const bando of [0, 1]) await ventanaArdides('finTiroteo', { bando });   // al final de la fase de tiroteo (¡Machakazloz!)
     snapshot();
-    if (tray.pve && control.pveCierra && control.pveCierra()) return;      // la campaña: la misión puede acabar al cerrar el punto
+    if (tray.pve && control.pveCierra && await control.pveCierra()) return;      // la campaña: la misión puede acabar al cerrar el punto
     const ganados = tray.pve ? [0, 0] : puntuarFinDePI(tray.tp);   // la operación crítica (y el modo sencillo) al terminar el PI
     const ultimo = tray.pve ? Infinity : state.leccionLibre ? 2 : 4;      // la batalla final del tutorial dura dos puntos de inflexión
     if (tray.tp >= ultimo || (!tray.pve && control.sinAgentes())) {
