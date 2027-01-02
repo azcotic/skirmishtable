@@ -155,5 +155,22 @@ export const ENCUADRES = {
  },
  "stormvault-seraphon": {
   "Eslizón Camaleón": { "p": [-0.462,0.533,1.376], "t": [0,0.555,0], "g": 0 }
+ },
+ "delirio.caballeros": {
+  "Archirregente Abominable": { "p": [-1.025,1.225,2.198], "t": [0,0.62,0], "g": 335 },
+  "Rey Necrófago Abominable": { "p": [-0.32,1.2,1.816], "t": [0,0.74,0], "g": 350 },
+  "Guardián Sangriento Abominable": { "p": [0,1.068,2.038], "t": [0,0.56,0], "g": 0 },
+  "Carnicero de la Cripta": { "p": [0.527,0.958,1.968], "t": [0,0.45,0], "g": 15 },
+  "Cortesano Acechador": { "p": [0,1.225,2.426], "t": [0,0.62,0], "g": 0 },
+  "Cortesano Infernal": { "p": [0,0.84,1.844], "t": [0,0.38,0], "g": 0 },
+  "Portador del Relicario": { "p": [-1.623,1.185,1.803], "t": [0,0.58,0], "g": 318 },
+  "Horror de la Cripta": { "p": [0,1.185,2.426], "t": [0,0.58,0], "g": 0 },
+  "Horror de la Cripta#2": { "p": [0,1.205,2.426], "t": [0,0.6,0], "g": 0 },
+  "Horror de la Cripta#3": { "p": [0,1.185,2.426], "t": [0,0.58,0], "g": 0 },
+  "Horror de la Cripta#4": { "p": [0,1.185,2.426], "t": [0,0.58,0], "g": 0 },
+  "Desollador de la Cripta": { "p": [0,1.056,2.232], "t": [0,0.5,0], "g": 0 },
+  "Desollador de la Cripta#2": { "p": [0,1.056,2.232], "t": [0,0.5,0], "g": 0 },
+  "Desollador de la Cripta#3": { "p": [0,1.036,2.232], "t": [0,0.48,0], "g": 0 },
+  "Desollador de la Cripta#4": { "p": [0,1.179,2.523], "t": [0,0.55,0], "g": 0 }
  }
 };

@@ -146,6 +146,16 @@ MAPEOS['3837669956'] = { nombre: 'Hearthkyn Salvagers', bolsa: 'Hearthkyn Salvag
   'Hearthkyn Warrior with Missile Launcher': [['Tirador (Lanzamisiles L7)', 8]], 'Hearthkyn Warrior with Railgun': [['Tirador (Fusil lineal magnético)', 8]],
   'Hearthkyn Warrior with Bolter': [['Combatiente (Bólter modelo Autoch)', 8]], 'Hearthkyn Warrior with Ion Rifle': [['Combatiente (Bláster iónico)', 8]],
 } }] };
+// Los Caballeros del Delirio (comando casero, a partir de los Cortes Comecarne de Age of Sigmar). `chica`: las texturas, reducidas por el servidor de Steam;
+// `escala`: figuras de otra talla que aquí van en peana de 50 mm; `peana`: los modelos de otro mod toman la peana negra de ese agente
+MAPEOS['3453955637'] = { nombre: 'Knights of Delusion', chica: true, agentes: {
+  'Abhorrant Archregent': [['Archirregente Abominable', 14]], 'Abhorrant Ghoul King': [['Rey Necrófago Abominable', 14]], 'Abhorrant Gorewarden': [['Guardián Sangriento Abominable', 13]],
+  'Crypt Horror': [['Horror de la Cripta', 15]], 'Crypt Horror Champion': [['Horror de la Cripta', 15]], 'Crypt Flayer': [['Desollador de la Cripta', 13]], 'Crypt Flayer Champion': [['Desollador de la Cripta', 13]],
+  'Crypt Haunter Courtier': [['Cortesano Acechador', 15]], 'Crypt Infernal Courtier': [['Cortesano Infernal', 13]], 'Royal Decapitator': [['Carnicero de la Cripta', 14]],
+}, escala: { 'Carnicero de la Cripta': 1.55 }, mezclar: [{ id: '1662954211', peana: 'Horror de la Cripta', agentes: {
+  // variantes por orden de aparición: cinco Horrores (sobran los dos que ya trae el otro mod) y nueve Desolladores
+  '4/4 Crypt horror': [['Horror de la Cripta', 15, [3, 4]]], 'Crypt flayer 4/4': [['Desollador de la Cripta', 13, [3, 5]]], 'Crypt haunter coutier 6/6': [['Portador del Relicario', 15, [1]]],
+} }] };
 TEAMS.push(...Object.keys(MAPEOS));
 // Retoques a un mod que se lee solo (serie Yellowscribed): nombres con erratas, heridas que ya no son las vigentes y modelos de otro mod.
 // Rastreadores (Pathfinders): el archivo de su MV7 ya no está en Steam; el de «T'au Faction Tools» es del mismo autor y del mismo lote que sus MV31 y MV33
@@ -156,7 +166,7 @@ const RETOQUES = { '3466150755': {
 } };
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
-const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante', '3791306284': 'exoditas.dragoneros', '3837669956': 'sucesores.recuperadores' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
+const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante', '3791306284': 'exoditas.dragoneros', '3837669956': 'sucesores.recuperadores', '3453955637': 'delirio.caballeros' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)
@@ -183,10 +193,11 @@ const col = c => c && [c.r, c.g, c.b].some(v => Math.abs(v - 1) > 1e-3) ? [r4(c.
 // one drawable: an OBJ (with texture) or a Unity bundle, plus its local transform and tint
 // Una textura de varios MB, reducida por el propio servidor de imágenes de Steam (como en src/pve/modelos.js)
 const chica = u => u ? cdn(u).replace(`//${CDN}/`, '//images.steamusercontent.com/') + '?imw=1024&imh=1024&ima=fit&impolicy=Letterbox' : undefined;
+let reducir = false;      // el equipo que se está leyendo pide sus texturas reducidas (mapeo.chica)
 function part(o, local) {
   const cm = o.CustomMesh, ca = o.CustomAssetbundle, md = o.Model && o.Model.Source ? o.Model : null;      // Custom_Object: el formato nuevo de Tabletop Simulator 2
   const e = md ? { obj: cdn(md.Source), tex: chica((md.Materials || []).map(m => m.Texture).find(Boolean)), material: 1 }
-    : cm ? { obj: cdn(cm.MeshURL), tex: cdn(cm.DiffuseURL) || undefined, material: cm.MaterialIndex || 0 }
+    : cm ? { obj: cdn(cm.MeshURL), tex: (reducir ? chica : cdn)(cm.DiffuseURL) || undefined, material: cm.MaterialIndex || 0 }
     : ca ? { bundle: cdn(ca.AssetbundleURL), material: ca.MaterialIndex || 0 } : null;
   if (!e || !(e.obj || e.bundle)) return null;
   const c = col(o.ColorDiffuse);
@@ -232,6 +243,7 @@ for (const d of await details(solo ? [solo] : TEAMS)) {
   const root = await save(d);
   const mapeo = MAPEOS[d.publishedfileid], retoque = RETOQUES[d.publishedfileid] || {};
   const name = mapeo ? mapeo.nombre : clean(d.title).replace(/\s*\(Yellowscribed\)\s*/i, '').replace(/\s*(Kill Team\b|KT26$)/i, '').trim();
+  reducir = !!(mapeo && mapeo.chica);
   const models = [], seen = new Set(), variante = {};   // variante: cuántos modelos con ese nombre se han visto
   // el nombre de la miniatura: "14/14 Nombre", "{14/14} Nombre", "E {14/14} Nombre" o, con
   // mapeo, el nombre del mod; devuelve [[nombre, heridas], …] (varios si el modelo hace de varios)
@@ -266,8 +278,10 @@ for (const d of await details(solo ? [solo] : TEAMS)) {
     const antes = models.length;
     if (dx.result === 1 && dx.file_url) recorrer(await save(dx), nick => x.agentes[nick] || null);
     else console.log(`  mezclar: ${x.id || x.url} no disponible`);
+    if (x.peana) for (const m of models.slice(antes)) if (m.parts.length) m.base = models.find(q => q.name === x.peana).base;
     if (x.pinta) for (const m of models.slice(antes)) for (const e of [m.base, ...m.parts]) if (e.tex) { e.tex += x.pinta; delete e.color; }   // src/view3d/repintar.js
   }
+  for (const m of models) { const k = ((mapeo && mapeo.escala) || {})[m.name]; if (k) m.s = m.s.map(v => r4(v * k)); }
   const ok = [];
   for (const m of models) {
     const urls = [m.base, ...m.parts].flatMap(e => [e.obj || e.bundle, e.tex]).filter(Boolean);
