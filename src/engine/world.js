@@ -29,7 +29,7 @@ export const MAPS = {
   v1: null, v2: null, v3: null, v4: null, v5: null, v6: null,   // Approved Ops 2024, built from VOLKUS_LAYOUTS at start-up
   y1: null, y2: null, y3: null, y4: null, y5: null, y6: null,   // Approved Ops 2025
   z1: null, z2: null, z3: null, z4: null, z5: null, z6: null,   // Approved Ops 2026
-  a1: null, a2: null, a3: null, a4: null, a5: null, a6: null,   // Armageddon 2026 (ARMAGEDDON_LAYOUTS), ocultos por ahora
+  a1: null, a2: null, a3: null, a4: null, a5: null, a6: null,   // Armageddon 2026 (ARMAGEDDON_LAYOUTS)
   gd1: Object.assign(GDMAPS.gd1, {group: "Gallowdark", short: "1"}),
   gd2: Object.assign(GDMAPS.gd2, {group: "Gallowdark", short: "2"}),
 };

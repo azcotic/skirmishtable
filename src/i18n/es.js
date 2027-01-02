@@ -827,9 +827,10 @@ export const T = {
   modoMapa: {
     titulo: '¿Contra quién juegas?', modoTitulo: 'Modo de juego', mapaTitulo: 'Zona de aniquilación', mapas: 'Mapa', pronto: 'Pronto',
     orientacion: 'Orientación', azar: 'Al azar', vertical: 'Vertical', horizontal: 'Horizontal',
-    orientacionDesc: { azar: 'Cualquiera de los dieciocho mapas.', vertical: 'Bordes cortos: empiezan lejos, uno en cada punta de la mesa.', horizontal: 'Bordes largos: empiezan más cerca y con todo el ancho de la mesa.' },
-    azarMapa: 'Mapa al azar', nombre: (n, ed, zona = 'Volkus') => `${zona} ${n} (${ed})`, azarDetalle: o => `Volkus al azar${o ? `, ${o.toLowerCase()}` : ''}`,
+    orientacionDesc: { azar: 'Cualquiera de los mapas.', vertical: 'Bordes cortos: empiezan lejos, uno en cada punta de la mesa.', horizontal: 'Bordes largos: empiezan más cerca y con todo el ancho de la mesa.' },
+    azarMapa: 'Mapa al azar', nombre: (n, ed, zona = 'Volkus') => `${zona} ${n} (${ed})`, azarDetalle: o => `Mapa al azar${o ? `, ${o.toLowerCase()}` : ''}`,
     pesoNota: 'Los mapas comparten las mismas piezas: se descargan una sola vez (≈62 MB) y quedan en tu dispositivo.',
+    avisoBunker: 'Todavía no se puede entrar al búnker; a su techo sí se sube.',
     pesoArmageddon: 'Los mapas de Armageddon comparten sus propias piezas: se descargan una sola vez (≈72 MB) y quedan en tu dispositivo.',
     continuar: 'Continuar',
   },
