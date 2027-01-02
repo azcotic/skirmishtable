@@ -339,3 +339,18 @@ Modelos: mod de Steam `3592724257` ("Canoptek Circle KT 25"; sus Combatientes ga
 - [ ] La computadora no lleva equipo ni esquiva minas a propósito. En línea: la Salvación de la portátil y el depósito no se han probado.
 - SUPUESTOS: medidas de las piezas; junto a una escalera se escala por 1″ (sin el mínimo de 2″); la portátil solo la mueve su bando; la mina también explota a mitad del recorrido.
 - Ponerse en guardia es solo de zonas de pasillos cerrados (Tumba necrona, Gallowdark) y del búnker del complejo Volkus: no hace falta en las mesas de Volkus.
+
+## Zona de aniquilación Armageddon (`scripts/tts-armageddon.mjs`, `src/data/armageddon-*.js`; 01/01/2027)
+
+Etapa A hecha: los seis mapas de 2026 (`a1` a `a6`) se ven y se juegan, **ocultos** (solo con `?mapas=todos`; no están en `MAPAS_OFRECIDOS`).
+El búnker está cerrado: bloquea el paso y la vista, y a su techo se sube como a un piso (terreno aventajado, 2,5″). Falta:
+
+- **Guarnecer el búnker**: entrar y salir, una ventana por agente (cuatro como mucho), medir y ver desde la ventana, la salvación por
+  cobertura extra, contraatacar primero a través de la ventana y la acción Combatir en búnker.
+- **Enrejado** (la ventana sobre el ventilador de la ruina grande): hoy es muro. Debería dejar ver a través a quien esté a 1″ o menos.
+- **Foco** (la almena reforzada del búnker): hoy la almena solo es terreno pesado que sobresale del techo.
+- Objetos del equipo y marcadores de despliegue: la prohibición de ponerlos a 2″ o menos de la entrada y las ventanas del búnker.
+- Piezas pesadas de poca altura (bordes de los restos, tramos bajos de las ruinas pequeñas): son pesadas enteras, como dicen las reglas, así que
+  desde el suelo tapan la vista aunque una miniatura asomaría por encima.
+- Comparar los seis mapas con las cartas oficiales: no se encontró ninguna imagen de ellas, así que las posiciones son las del mod.
+- Para ofrecerlos: sumarlos a `MAPAS_OFRECIDOS` y revisar los textos de «Mapa» que solo hablan de Volkus (`modoMapa` en `src/i18n/es.js`).

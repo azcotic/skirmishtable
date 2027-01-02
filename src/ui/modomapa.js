@@ -13,7 +13,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // vertical: cada comando en un borde corto; horizontal: en un borde largo (así se ve con el teléfono de pie)
 export const orientacionDe = m => (m.dropEdge === 'long' ? 'horizontal' : 'vertical');
-export const nombreMapa = k => { const m = MAPS[k]; return !m ? k : /^Volkus 20/.test(m.group || '') ? T.modoMapa.nombre(m.short, m.group.slice(-4)) : m.name; };
+export const nombreMapa = k => { const m = MAPS[k]; const z = m && /^(Volkus|Armageddon) (20\d\d)$/.exec(m.group || ''); return !m ? k : z ? T.modoMapa.nombre(m.short, z[2], z[1]) : m.name; };
+// lo que todavía no se puede hacer en esa zona, por su grupo
+export const avisoMapa = grupo => /^Armageddon/.test(grupo || '') ? T.modoMapa.avisoBunker : null;
 // los mapas que se ofrecen con esa orientación: [[clave, mapa], ...]
 export const mapasOfrecidos = (orientacion = 'azar') => Object.entries(MAPS)
   .filter(([k, m]) => m && !/^imp/.test(k) && mapaVisible(k, m) && (orientacion === 'azar' || orientacionDe(m) === orientacion));
@@ -41,7 +43,7 @@ export function sortearMapa(p, recordar = true) {
   if (recordar) recordarMapa(k);
   return k;
 }
-// «Volkus al azar», «Volkus al azar, vertical» o «Volkus 4»
+// «Mapa al azar», «Mapa al azar, vertical» o «Volkus 4»
 export const textoPref = p => { const q = prefValida(p); return q.mapa !== 'azar' ? nombreMapa(q.mapa) : T.modoMapa.azarDetalle(q.orientacion === 'azar' ? '' : T.modoMapa[q.orientacion]); };
 
 // Dibujo de cada orientación: la mesa de pie, tu zona en verde y la del rival en rojo
@@ -73,10 +75,10 @@ export function pantallaMapa(estado) {
     grupos.set(g, (grupos.get(g) || '') +
       `<button class="mp-op${p.mapa === k ? ' activa' : ''}" data-a="mapa:${esc(k)}" aria-pressed="${p.mapa === k}" aria-label="${esc(nombreMapa(k))}, ${M[orientacionDe(m)]}">${miniaturaDe(k, m)}<b>${esc(m.short || m.name)}</b></button>`);
   }
-  const mapas = [...grupos].sort(([x], [y]) => y.localeCompare(x)).map(([g, b]) => `<h4 class="mp-grupo">${esc(g)}</h4><div class="mp-rejilla">${b}</div>`).join('');
+  const mapas = [...grupos].sort(([x], [y]) => y.slice(-4).localeCompare(x.slice(-4)) || x.localeCompare(y)).map(([g, b]) => `<h4 class="mp-grupo">${esc(g)}</h4>${avisoMapa(g) ? `<p class="tel-nota mp-aviso">${avisoMapa(g)}</p>` : ''}<div class="mp-rejilla">${b}</div>`).join('');
   return {
     cuerpo: `<div class="tel-dos"><section class="tel-zona" aria-label="${M.orientacion}"><h3 class="tel-sec">${M.orientacion}</h3><div class="or-fila" role="group" aria-label="${M.orientacion}">${orientaciones}</div><p class="tel-nota or-nota">${M.orientacionDesc[p.orientacion]}</p></section>` +
-      `<section class="tel-zona" aria-label="${M.mapas}"><h3 class="tel-sec">${M.mapas}</h3><div role="group" aria-label="${M.mapaTitulo}">${azar}${mapas}</div><p class="tel-nota">${M.pesoNota}</p></section></div>`,
+      `<section class="tel-zona" aria-label="${M.mapas}"><h3 class="tel-sec">${M.mapas}</h3><div role="group" aria-label="${M.mapaTitulo}">${azar}${mapas}</div><p class="tel-nota">${/^Armageddon/.test((MAPS[p.mapa] || {}).group || '') ? M.pesoArmageddon : M.pesoNota}</p></section></div>`,
     pie: `<button class="tel-principal" data-a="continuar">${M.continuar}</button>`,
   };
 }

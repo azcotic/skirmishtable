@@ -1,10 +1,11 @@
 /**
- * The 0.1" terrain grid: rasterizing maps, composing scanned Volkus pieces, the
+ * The 0.1" terrain grid: rasterizing maps, composing scanned pieces (Volkus, Armageddon), the
  * clearance (distance) map, and grid walks used by sight and climbing.
  */
 import { BASE_R } from '../config.js';
 import { FINE_PIECES } from '../data/fine-pieces.js';
 import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
+import { ARMAGEDDON_PIECES } from '../data/armageddon-pieces.js';
 import { puertasDePieza } from '../data/puertas-usuario.js';
 import { wallSegments } from './geometry.js';
 import { BH, BW, TERRAIN } from './world.js';
@@ -74,11 +75,15 @@ function levelFree(L) {
 // Find the levels: overhead patches (8-connected, biggest first) at their usual height,
 // flooded out over overhead cells within 1" of it and solid cells whose top is within ½"
 // of it. A patch mostly inside a bigger one's floor joins it.
+// También es un piso el techo de una pieza maciza (el búnker de Armageddon, `techo` en FEATS): sus celdas bloquean abajo, así que
+// nadie camina por dentro, y arriba el piso es justo el techo, sin la almena ni los contrafuertes.
 export function buildLevels() {
   LEVELS = [];
   const {nx, ny, n, cls, zq} = G, seen = new Uint8Array(n), claim = new Int32Array(n), comps = [];
-  for (let k = 0; k < n; k++) if (cls[k] === C_OVER && !seen[k]) {
-    const cells = [k], hist = new Map(); seen[k] = 1;
+  const esTecho = k => cls[k] >= C_WALL && cls[k] <= C_LIGHT && FEATS[G.fid[k]].techo === zq[k];
+  for (let k = 0; k < n; k++) if (!seen[k] && (cls[k] === C_OVER || esTecho(k))) {
+    const cells = [k], hist = new Map(), fid = cls[k] === C_OVER ? 0 : G.fid[k]; seen[k] = 1;
+    const sigue = fid ? v => G.fid[v] === fid && esTecho(v) : v => cls[v] === C_OVER;
     for (let q = 0; q < cells.length; q++) {
       const u = cells[q], i = u % nx, j = u / nx | 0;
       hist.set(zq[u], (hist.get(zq[u]) || 0) + 1);
@@ -86,20 +91,20 @@ export function buildLevels() {
         const ii = i + di, jj = j + dj;
         if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
         const v = jj * nx + ii;
-        if (!seen[v] && cls[v] === C_OVER) { seen[v] = 1; cells.push(v); }
+        if (!seen[v] && sigue(v)) { seen[v] = 1; cells.push(v); }
       }
     }
     if (cells.length < 80) continue;                         // under a base's area: a beam or a ledge
     let zf = 0, best = -1;
     for (const [z, c] of hist) if (c > best) { best = c; zf = z; }
-    comps.push({cells, zf});
+    comps.push({cells, zf, techo: !!fid});
   }
   comps.sort((a, b) => b.cells.length - a.cells.length);
-  for (const {cells, zf} of comps) {
+  for (const {cells, zf, techo} of comps) {
     if (cells.filter(k => claim[k]).length > cells.length / 2) continue;
-    const id = LEVELS.length + 1, isFloor = v => !claim[v] &&
+    const id = LEVELS.length + 1, isFloor = techo ? () => false : v => !claim[v] && !esTecho(v) &&
       (cls[v] === C_OVER ? Math.abs(zq[v] - zf) <= 2 : cls[v] >= C_WALL && cls[v] <= C_LIGHT && Math.abs(zq[v] - zf) <= 1);
-    const fl = cells.filter(isFloor);
+    const fl = techo ? cells : cells.filter(isFloor);
     for (const k of fl) claim[k] = id;
     for (let q = 0; q < fl.length; q++) {
       const u = fl[q], i = u % nx, j = u / nx | 0;
@@ -245,10 +250,11 @@ export function composeFine(place) {
   for (const [pi, p] of place.entries()) {
     const fine = FINE_PIECES[p.k], tpl = VOLKUS_PIECES.templates[p.k];
     if (!fine && !tpl) continue;
-    const base = VOLKUS_PIECES.names[p.k] || (tpl[4] === "heavy" ? "Heavy rubble" : tpl[4] === "light" ? "Light rubble" : "Fire step");
+    const base = VOLKUS_PIECES.names[p.k] || ARMAGEDDON_PIECES.names[p.k] || (tpl[4] === "heavy" ? "Heavy rubble" : tpl[4] === "light" ? "Light rubble" : "Fire step");
     count[base] = (count[base] || 0) + 1;
     const fid = FEATS.length;
-    FEATS.push({id: `${base} ${count[base]}`, kind: tpl ? tpl[4] : "wall", piece: p.k, pi});
+    FEATS.push({id: `${base} ${count[base]}`, kind: tpl ? tpl[4] : ARMAGEDDON_PIECES.kinds[p.k] || "wall", piece: p.k, pi});
+    if (ARMAGEDDON_PIECES.techos[p.k]) FEATS[fid].techo = ARMAGEDDON_PIECES.techos[p.k];
     const r = p.a * Math.PI / 180, ca = Math.cos(r), sa = Math.sin(r);
     let eff = 1, efz = 1, lx0, lz0, lx1, lz1;
     if (fine) {

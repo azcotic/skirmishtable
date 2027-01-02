@@ -21,7 +21,8 @@ export const num = v => {
 };
 // Nombre en español de un elemento de terreno: «Large ruin 2» → «Ruina grande 2» (los identificadores del mapa están en inglés)
 const TERRENO = { Stronghold: 'Fortaleza', 'Large ruin': 'Ruina grande', 'Small ruin': 'Ruina pequeña', 'Light rubble': 'Escombros ligeros',
-  'Heavy rubble': 'Escombros pesados', 'Fire step': 'Escalón de tiro', 'Upper floor': 'Piso superior' };
+  'Heavy rubble': 'Escombros pesados', 'Fire step': 'Escalón de tiro', 'Upper floor': 'Piso superior',
+  Bunker: 'Búnker', 'Heavy wreck': 'Restos pesados', 'Light wreck': 'Restos ligeros', 'Light debris': 'Escombros ligeros' };   // Armageddon
 export const nombreTerreno = id => (id ? String(id).replace(/^[A-Z][a-z]+(?: [a-z]+)?/, x => TERRENO[x] || x) : id);
 export const pulg = v => `${num(v)}″`;
 export const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -828,9 +829,11 @@ export const T = {
   modoMapa: {
     titulo: '¿Contra quién juegas?', modoTitulo: 'Modo de juego', mapaTitulo: 'Zona de aniquilación', mapas: 'Mapa', pronto: 'Pronto',
     orientacion: 'Orientación', azar: 'Al azar', vertical: 'Vertical', horizontal: 'Horizontal',
-    orientacionDesc: { azar: 'Cualquiera de los dieciocho mapas.', vertical: 'Bordes cortos: empiezan lejos, uno en cada punta de la mesa.', horizontal: 'Bordes largos: empiezan más cerca y con todo el ancho de la mesa.' },
-    azarMapa: 'Mapa al azar', nombre: (n, ed) => `Volkus ${n} (${ed})`, azarDetalle: o => `Volkus al azar${o ? `, ${o.toLowerCase()}` : ''}`,
+    orientacionDesc: { azar: 'Cualquiera de los mapas.', vertical: 'Bordes cortos: empiezan lejos, uno en cada punta de la mesa.', horizontal: 'Bordes largos: empiezan más cerca y con todo el ancho de la mesa.' },
+    azarMapa: 'Mapa al azar', nombre: (n, ed, zona = 'Volkus') => `${zona} ${n} (${ed})`, azarDetalle: o => `Mapa al azar${o ? `, ${o.toLowerCase()}` : ''}`,
     pesoNota: 'Los mapas comparten las mismas piezas: se descargan una sola vez (≈62 MB) y quedan en tu dispositivo.',
+    avisoBunker: 'Todavía no se puede entrar al búnker; a su techo sí se sube.',
+    pesoArmageddon: 'Los mapas de Armageddon comparten sus propias piezas: se descargan una sola vez (≈72 MB) y quedan en tu dispositivo.',
     continuar: 'Continuar',
   },
   // formación de equipo, diseño de pedestales (src/ui/formacion.js, docs/FICHAS-PANTALLAS.md §2-4)

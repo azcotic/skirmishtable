@@ -105,7 +105,7 @@ import { bandoEnTurno, enActivacion, pistaDeTurno } from './turno.js';
 import { mayControl } from '../net/sync.js';
 import { ASTERISMOS, FORMACIONES, asterismosActivos, formacion, iniciarPlan, planAlAzar } from './saurios-plan.js';
 import { MAX_EQUIPO, ponerTopeEquipo, topeEquipo, alternarEquipo, equipoDeFaccion, separar, todoElEquipo } from '../game/equipo.js';
-import { nombreMapa, orientacionDe, pantallaMapa, pantallaModo, prefRecordada, prefValida, recordarMapa, recordarPref, sortearMapa, textoPref } from './modomapa.js';
+import { avisoMapa, nombreMapa, orientacionDe, pantallaMapa, pantallaModo, prefRecordada, prefValida, recordarMapa, recordarPref, sortearMapa, textoPref } from './modomapa.js';
 import { abrirEstandarte, cargarRetrato, facciones, figurasGuardadas, filtrar, pantallaFaccion, precargarVecinas, verTodos } from './facciones.js';
 import { accionFormacion, alTerminarRetratos, atrasFormacion, cargaCuerpos, nuevoEstadoUI, pantallaFormacion, pantallaReglas } from './formacion.js';
 import * as FM from '../game/formacion.js';
@@ -590,7 +590,7 @@ function contenido() {
     case "resumen": return { titulo: I.resumenTitulo, sub: "", html:
       `<dl class="pant-resumen">` +
       `<dt>${I.rModo}</dt><dd>${eleccion.modo === "linea" ? I.linea : eleccion.modo === "ia" ? I.contraIA : I.solo}</dd>` +
-      `<dt>${I.rMapa}</dt><dd>${esc(nombreMapa(eleccion.mapa))}${MAPS[eleccion.mapa] ? ` · ${T.modoMapa[orientacionDe(MAPS[eleccion.mapa])]}` : ""}</dd>` +
+      `<dt>${I.rMapa}</dt><dd>${esc(nombreMapa(eleccion.mapa))}${MAPS[eleccion.mapa] ? ` · ${T.modoMapa[orientacionDe(MAPS[eleccion.mapa])]}` : ""}${avisoMapa((MAPS[eleccion.mapa] || {}).group) ? `<br><small>${avisoMapa(MAPS[eleccion.mapa].group)}</small>` : ""}</dd>` +
       `<dt>${I.rComando}</dt><dd>${esc(nombreComando(eleccion.comando[0]))}${eleccion.config[0] ? ` · ${esc(eleccion.config[0])}` : ""}</dd>` +
       `<dt>${I.rRival}</dt><dd>${esc(nombreComando(eleccion.comando[1]))}${eleccion.config[1] ? ` · ${esc(eleccion.config[1])}` : ""}</dd>` +
       [0, 1].map(s => { const z = (eleccion.saurios || [])[s];

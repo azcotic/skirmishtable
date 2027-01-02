@@ -5,6 +5,7 @@
 import { BASE_R } from '../config.js';
 import { GDMAPS } from '../data/gallowdark.js';
 import { VOLKUS_LAYOUTS } from '../data/volkus-layouts.js';
+import { ARMAGEDDON_LAYOUTS } from '../data/armageddon-layouts.js';
 import { GALLOWDARK_LAYOUTS } from '../data/gallowdark-layouts.js';
 import { VOLKUS_TERRAIN } from '../data/volkus-ruins.js';
 import { MAPAS_PVE } from '../pve/mapas.js';
@@ -28,6 +29,7 @@ export const MAPS = {
   v1: null, v2: null, v3: null, v4: null, v5: null, v6: null,   // Approved Ops 2024, built from VOLKUS_LAYOUTS at start-up
   y1: null, y2: null, y3: null, y4: null, y5: null, y6: null,   // Approved Ops 2025
   z1: null, z2: null, z3: null, z4: null, z5: null, z6: null,   // Approved Ops 2026
+  a1: null, a2: null, a3: null, a4: null, a5: null, a6: null,   // Armageddon 2026 (ARMAGEDDON_LAYOUTS)
   gd1: Object.assign(GDMAPS.gd1, {group: "Gallowdark", short: "1"}),
   gd2: Object.assign(GDMAPS.gd2, {group: "Gallowdark", short: "2"}),
 };
@@ -232,7 +234,6 @@ function calcularSuelo() {
   buildClearance();
   buildLevels();                                        // upper floors an operative can climb onto
 }
-// Register the built-in Volkus layouts (Approved Ops 2024, 2025 and 2026) as fine maps.
 // Vuelve a marcar las puertas (tras cambiarlas en el editor) sin rehacer la mesa ni los agentes: las del
 // repositorio y las del usuario por pieza, y las de MAP.puertas; rehace las listas de dibujo y las rutas.
 export function refrescarPuertas() {
@@ -242,10 +243,14 @@ export function refrescarPuertas() {
   ({terrain: TERRAIN, decor: DECOR, overhead: OVERHEAD} = deriveFineLists());
   buildNav();
 }
+// Los mapas de serie hechos con piezas trazadas, por zona de aniquilación: [trazados, origen, grupo]
+const ZONAS_TRAZADAS = [
+  [VOLKUS_LAYOUTS, "Steam Workshop 3573927734 (KT24 Killzone Mod)", L => "Volkus 20" + L.nick.slice(7, 9)],
+  [ARMAGEDDON_LAYOUTS, "Steam Workshop 3862790759", () => "Armageddon 2026"],
+];
 export function initMaps() {
-  for (const [key, L] of Object.entries(VOLKUS_LAYOUTS))
-    MAPS[key] = Object.assign(convertVolkusBag({Nickname: L.nick, items: L.items}, L.name, "Steam Workshop 3573927734 (KT24 Killzone Mod)"),
-      {group: "Volkus 20" + L.nick.slice(7, 9), short: L.name.replace(/^.*AO /, "")});
+  for (const [trazados, origen, grupo] of ZONAS_TRAZADAS) for (const [key, L] of Object.entries(trazados))
+    MAPS[key] = Object.assign(convertVolkusBag({Nickname: L.nick, items: L.items}, L.name, origen), {group: grupo(L), short: L.name.replace(/^.*AO /, "")});
   for (const [key, L] of Object.entries(MAPAS_PVE))
     MAPS[key] = Object.assign(convertVolkusBag({ Nickname: L.nick, items: L.items }, L.name, "Steam Workshop 3573927734 (KT24 Killzone Mod)"),
       { group: 'Devlan', short: L.name.replace(/^.*· /, ''), objectives: (L.objetivos || []).map(([x, y], i) => ({ id: `OBJ-${i + 1}`, x, y })), zonas: L.zonas, bordeSalida: L.bordeSalida, pve: true });

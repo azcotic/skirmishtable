@@ -5,11 +5,14 @@
  * pero la peana no cabe en ellas. Un agente cuya peana toca una puerta, sin enemigos en su zona de control, puede Combatir contra un
  * enemigo que esté en el suelo, al otro lado y a 2″ o menos de esa puerta (no hace falta que se haya movido antes).
  *
+ * Es una acción de Volkus: la puerta de la ruina grande de Armageddon también es accesible, pero en esa zona no existe.
+ *
  * Aquí solo está la lógica; la barra de acciones la consulta (ver `puede(op, "fight")` en acciones.js y relevancia.js).
  */
 import { enControl } from '../engine/control.js';
 import { opR } from '../engine/geometry.js';
-import { C_LIGHT, C_WALL, G, GRES, gridWalk } from '../engine/grid.js';
+import { C_LIGHT, C_WALL, FEATS, G, GRES, gridWalk } from '../engine/grid.js';
+import { ARMAGEDDON_PIECES } from '../data/armageddon-pieces.js';
 
 export const ALCANCE_PUERTA = 2;       // ″ al otro lado de la puerta
 const CONTACTO = 0.12;                 // ″ de holgura para contar "en contacto de peana" con la puerta
@@ -21,7 +24,7 @@ export function puertaEnContacto(op) {
   let best = null, bd = Infinity;
   for (let j = Math.max(0, cj - ri); j <= Math.min(G.ny - 1, cj + ri); j++)
     for (let i = Math.max(0, ci - ri); i <= Math.min(G.nx - 1, ci + ri); i++) {
-      if (!G.acc[j * G.nx + i]) continue;
+      if (!G.acc[j * G.nx + i] || ARMAGEDDON_PIECES.names[(FEATS[G.fid[j * G.nx + i]] || {}).piece]) continue;
       const x = (i + 0.5) * GRES, y = (j + 0.5) * GRES, d = Math.hypot(x - op.x, y - op.y) - GRES / 2;
       if (d <= R + CONTACTO && d < bd) { bd = d; best = [x, y]; }
     }
