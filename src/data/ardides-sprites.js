@@ -94,6 +94,10 @@ export const HOJAS = {
  "de": {
   "url": "./iconos/de.webp?v=56817bf1dc",
   "filas": 7
+ },
+ "sk": {
+  "url": "./iconos/sk.webp?v=7b8f8a2438",
+  "filas": 9
  }
 };
 export const FONDOS = {
@@ -116,8 +120,9 @@ export const FONDOS = {
  "ra": "./iconos/fondo-ra.webp?v=c7cc881d34",
  "ba": "./iconos/fondo-ba.webp?v=e3d9db864e",
  "re": "./iconos/fondo-re.webp?v=84c64571df",
- "de": "./iconos/fondo-de.webp?v=33eb50a009",
- "ex": "./iconos/fondo-ex.webp?v=6826463179"
+ "sk": "./iconos/fondo-sk.webp?v=583b047df8",
+ "de": "./iconos/fondo-de.webp?v=bb3431a58e",
+ "ex": "./iconos/fondo-ex.webp?v=541d58c3dc"
 };
 export const SPRITES = {
  "am": {
@@ -1075,5 +1080,62 @@ export const SPRITES = {
   "Olor a Sangre": 36,
   "Golpe de Gracia": 37,
   "reliquiaDE": 38
+ },
+ "sk": {
+  "w/Ametralladora Ratling": 0,
+  "w/Cañón de Fuego Disforme": 1,
+  "w/Estrellas arrojadizas": 2,
+  "w/Globo de Viento Envenenado": 3,
+  "w/Guantelete Lanzallamas": 4,
+  "w/Lanzallamas de Disformidad": 5,
+  "Arma Pesada": 5,
+  "w/Pistola maestra robada": 6,
+  "w/Pistola robada": 7,
+  "w/Rayo de Disformidad": 8,
+  "w/Viento de Plaga": 9,
+  "w/Alabarda": 10,
+  "w/Alabarda Jaula de Tormenta": 11,
+  "w/Arma tosca y escudo": 12,
+  "w/Báculo con punta de piedra bruja": 13,
+  "w/Bastón de Piedra Bruja": 14,
+  "w/Cuchillo oxidado": 15,
+  "w/Espada forjada en disformidad": 16,
+  "w/Espadas Lloronas": 17,
+  "w/Garras": 18,
+  "w/Garras y Colmillos": 19,
+  "w/Garrote": 20,
+  "muerteSK": 21,
+  "numeroSK": 22,
+  "¡Corred-Escabullíos!": 23,
+  "Liderar desde Atrás": 24,
+  "Marea Incesante": 25,
+  "Frenesí de la Manada": 26,
+  "¡Demasiado Rápido para Pegar-Pegar!": 27,
+  "Voluntad de la Rata Cornuda": 28,
+  "¡Más-Más Poder!": 29,
+  "Puñalada por la Espalda": 30,
+  "estofadoSK": 31,
+  "venenoSK": 32,
+  "enjambreSK": 33,
+  "talismanesSK": 34,
+  "Rata Acorralada": 35,
+  "roedSK": 36,
+  "consumirSK": 37,
+  "marchitarSK": 38,
+  "sobrecargaSK": 39,
+  "Ciencia-Brujería": 40,
+  "Avalancha de Músculo": 41,
+  "Monstruo": 42,
+  "salveseSK": 43,
+  "Asesino de las Sombras": 44,
+  "Acrobacia": 45,
+  "Aura Pestilente": 46,
+  "libroSK": 47,
+  "Guardaespaldas de Élite": 48,
+  "Granadero": 49,
+  "Muerte Explosiva": 50,
+  "ruinaSK": 51,
+  "Estandarte de la Rata Cornuda": 52,
+  "Activación en Grupo": 53
  }
 };

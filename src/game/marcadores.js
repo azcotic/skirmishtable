@@ -48,6 +48,7 @@ export const TIPOS = {
   defensaRE:         { forma: 'circulo',  r: 0.394, temporal: false, hastaPI: true, max: 1, color: '#4a90d8', i18n: 'marcadores.defensaRE' },    // … o Defensa
   escaneoRE:         { forma: 'circulo',  r: 0.394, temporal: false, max: 1, color: '#58d0c0', i18n: 'marcadores.escaneoRE' },   // Escaneo panespectral (Locâlizador); datos.act = la activación en que se puso
   tronoDE:           { forma: 'circulo',  r: 0.55,  temporal: false, hastaPI: true, max: 1, color: '#e8b83a', i18n: 'marcadores.tronoDE' },      // El Trono: El Decreto del Rey sobre un objetivo (Caballeros del Delirio, src/game/delirio.js)
+  guerreroSK:        { forma: 'circulo',  r: 0.492, temporal: false, max: null, color: '#58c040', i18n: 'marcadores.guerreroSK' },   // dónde entra un Guerrero de la Marea Skaven (25 mm); solo mientras se elige
   manifestacion:     { forma: 'circulo',  r: 0.394, temporal: false, max: null, color: '#ff7a2a', i18n: 'marcadores.manifestacion' },   // Manifestación (Legión de los Condenados, src/game/legion.js): 20 mm
 };
 export const NOMBRES_TIPO = Object.keys(TIPOS);   // whitelist (red, guardado)

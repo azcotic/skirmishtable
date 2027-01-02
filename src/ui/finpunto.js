@@ -26,7 +26,7 @@ const toca = () => !(tray.pve && tray.pve.fin) && todosUsados() && alternasOblig
 // Quien cae en su propia activación (un contraataque, un arma que se sobrecalienta, una mina…) ya la gastó: le toca al rival
 function soltarCaidos() {
   if (online() || enDespliegue(OPS) || (state.leccion && !state.leccionLibre)) return;
-  const caido = OPS.find(o => !o.alive && o.ready && !o.escapo && !o.reserva && o.deployed !== false && o.used && o.used.length);
+  const caido = OPS.find(o => !o.alive && o.ready && !o.escapo && !o.huidoSK && !o.reserva && o.deployed !== false && o.used && o.used.length);
   if (!caido) return;
   caido.ready = false; delete caido.reaccion;
   pasarTurno(caido.team);

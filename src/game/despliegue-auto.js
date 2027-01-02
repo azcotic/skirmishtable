@@ -35,6 +35,7 @@ import './bandaestirpe.js';
 import { esMontado, puedeReservaEX } from './exoditas.js';
 import './sucesores.js';
 import './delirio.js';
+import './skaven.js';
 import './rastreadores.js';   // el Movimiento de sus drones
 
 export const REGLAS_DESPLIEGUE = {
@@ -95,6 +96,10 @@ export const REGLAS_DESPLIEGUE = {
   // queda atrás. Archirregente, Cortesano Acechador y Portador sirven cerca de los suyos
   "delirio.caballeros": { papel: { archirregente: 'lider', rey: 'cuerpo', guardian: 'cuerpo', acechador: 'lider', portador: 'lider', infernal: 'normal', carnicero: 'cuerpo', horror: 'cuerpo', desollador: 'cuerpo' },
     nota: 'El Decreto del Rey y la Marcha del Festín son de la fase de estrategia, ya desplegados; volar no cambia el despliegue. Regla del comando casero.' },
+  // Marea Skaven (comando casero): su documento dice que se despliega como siempre. El Maestro de la Muerte carga oculto y la Rata Ogro pega de cerca: a
+  // la cabeza. La pieza de disparo busca una línea de tiro; los de apoyo, cerca de los suyos; las Alimañas, con quien protegen
+  "skaven.marea": { papel: { maestroMuerte: 'cuerpo', rataOgro: 'cuerpo', equipoPesado: 'tirador', senorGarras: 'lider', videnteGris: 'lider', archibrujo: 'lider', musico: 'lider', portaestandarte: 'normal', alimana: 'lider', acolito: 'normal', sacerdotePlaga: 'normal', guerrero: 'normal' },
+    nota: 'Marea Incesante y ¡Corred-Escabullíos! se usan en la fase de estrategia, ya desplegados: no cambian el despliegue.' },
   // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonaliza se elige antes de la batalla, pero no mueve a nadie). El Kema y el
   // Machaka deciden de cerca, y los Kanijoz van a los objetivos: ninguno es un tirador de los que se quedan atrás
   "pena.noblez": { papel: { kema: 'cuerpo', machaka: 'cuerpo', bombaz: 'normal', piztolaz: 'normal', kuchilloz: 'normal' } },

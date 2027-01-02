@@ -35,6 +35,7 @@ import { ID_NOBLEZ } from '../data/teams/pena-noblez.js';
 import { XV26_SIGILO } from '../data/teams/xv26-sigilo.js';
 import { RASTREADORES } from '../data/teams/rastreadores.js';
 import { SUCESORES } from '../data/teams/sucesores.js';
+import { SKAVEN } from '../data/teams/skaven.js';
 
 export const ARMAS = { frag: 'granada.frag', perf: 'granada.perf' };
 // Granada de plaga (equipo de facción de los Marines de Plaga): 2 usos para todo el comando; el Bombardero no los gasta
@@ -51,7 +52,7 @@ WPN[ARMAS.perf] = { name: 'Granada perforante', granada: true, type: 'R', atk: 4
 
 // usos que le quedan al comando de ese tipo (clave: 'granadaHumo', 'granadaAturdidora', 'granada.frag', 'granada.perf')
 export const esGranadero = op => !!op && (((KINDS[op.kind] || {}).comando === '2272196183' && (KINDS[op.kind] || {}).clave === 'granaderoAsalto')
-  || ((KINDS[op.kind] || {}).comando === '3466172522' && (KINDS[op.kind] || {}).clave === 'bombardero') || conBombazPalo(op) || esLiberador(op) || esGranaderoRA(op));   // Granadero de asalto de los Rastreadores, Granadero Intercesor de Asalto, Bombardero y Kanijo Bombaz
+  || ((KINDS[op.kind] || {}).comando === '3466172522' && (KINDS[op.kind] || {}).clave === 'bombardero') || conBombazPalo(op) || esLiberador(op) || esGranaderoRA(op) || esAcolitoSK(op));   // Granadero de asalto de los Rastreadores, Granadero Intercesor de Asalto, Bombardero y Kanijo Bombaz
 // Kanijo Bombaz (Peña de Noblez): frag y perforantes propias, pero sin mejorar Impactar (src/ui/unicas.js)
 export const conBombazPalo = op => !!op && (KINDS[op.kind] || {}).comando === ID_NOBLEZ && KINDS[op.kind].clave === 'bombaz';
 // Liberador (Exoarmaduras XV26 Sigilo): frag, perforantes, de humo y aturdidoras propias, sin límite y sin gastar las del comando
@@ -60,6 +61,8 @@ export const esLiberador = op => !!op && (((KINDS[op.kind] || {}).comando === XV
   || ((KINDS[op.kind] || {}).comando === SUCESORES && KINDS[op.kind].clave === 'granadero'));
 // Granadero de asalto (Rastreadores): frag y perforantes propias, sin límite, impactando 1 mejor
 export const esGranaderoRA = op => !!op && (KINDS[op.kind] || {}).comando === RASTREADORES && KINDS[op.kind].clave === 'granadero';
+// Acólito del Viento Envenenado (Marea Skaven): frag y perforantes propias, sin gastar las del comando. No mejora Impactar
+export const esAcolitoSK = op => !!op && (KINDS[op.kind] || {}).comando === SKAVEN && KINDS[op.kind].clave === 'acolito';
 export function quedan(ops, team, clave) {
   const del = ops.filter(o => o.team === team && !esGranadero(o));   // el Granadero no gasta los usos del comando
   const max = del.reduce((m, o) => Math.max(m, (o.granadas || {})[clave] || 0), 0);

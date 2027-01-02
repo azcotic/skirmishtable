@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as world from '../../src/engine/world.js';
 import * as grid from '../../src/engine/grid.js';
 import * as mv from '../../src/engine/movement.js';
+import { BASE_R } from '../../src/config.js';
 
 beforeAll(() => world.initMaps());
 const total = p => mv.pathTotalInches(p);
@@ -57,7 +58,7 @@ describe('hand-made Volkus Ruins', () => {
 });
 
 describe('Volkus AO 1 (scanned terrain)', () => {
-  beforeAll(() => world.buildWorld(world.MAPS.v1));
+  beforeAll(() => { world.buildWorld(world.MAPS.v1); mv.useBase(BASE_R); });      // otro archivo pudo dejar puesta otra peana (isolate: false)
 
   it('walks into the stronghold corner nook', () => {
     const p = mv.findPath(10.71, 7.48, 12.05, 4.25, 0, 6, 9);

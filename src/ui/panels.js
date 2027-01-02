@@ -48,6 +48,8 @@ import { equilibradaRE, esRE } from '../game/sucesores.js';
 import { conectarDE, etiquetasDE, finActivacionDE, regenerarDE, trasCombateDE, usarUnicaDE } from './delirio.js';
 import { colocacionDecreto } from './delirio-mapa.js';
 import { equilibradaDE, esDE } from '../game/delirio.js';
+import { colocacionSK, conectarSK, encadenarSK, etiquetasSK, finActivacionSK, finCombateSK, finDisparoSK, notasSK, trasDisparoSK, usarUnicaSK } from './skaven.js';
+import { esSK } from '../game/skaven.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { VETOS_PN, anotarFallosPN, ataqueResueltoPN, blancosDePN, boomPN, conectarNoblez, debeBoom, empiezaAtaquePN, etiquetasPN, finActivacionPN, finAtaquePN, finDisparoEnLineaPN, notasPN, reunirDados,
   sinRepetir, trasCombatePN, trasDadoPN, usarUnicaPN, variosBlancos } from './noblez.js';
@@ -264,6 +266,9 @@ conectarRE(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapsh
   accionesMision: o => accionesDe(o), hacerMision: (o, id) => esDeLaIA(o.team) ? hacerAccionMision(o, id) : ordenarMision(o, id), cargas: () => misionActual().cargas || [], nombreObjetivo: id => nombreObjetivo(id), nombreCarga: c => T.mision.carga[c.tipo] });
 conectarDE(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapshot(), redibujar: () => { refreshSight(); renderAll(); }, enLinea: () => online(), controla: o => mayControl(o), asentado: () => asentado(), luchar: o => doFight(o),   // Los Caballeros del Delirio
   nombreObjetivo: id => nombreObjetivo(id), rollFor: (...a) => rollFor(...a), rolled: (n, done) => rolled(n, done), fairNote: n => fairNote(n) });
+conectarSK(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapshot(), redibujar: () => { refreshSight(); renderAll(); }, enLinea: () => online(), controla: o => mayControl(o), asentado: () => asentado(),   // Marea Skaven
+  ventana: (m, c) => ventanaArdides(m, c), revisar: () => revisarFinal(), pasarTurno: t => pasarTurno(t), rolled: (n, done) => rolled(n, done),
+  seguirTurno: o => { for (const f of accionesHooks.finActivacion) f(o); hint(pistaDeTurno() || ""); control.alComprobarFin(); control.alTerminarActivacion(); } });
 conectarNoblez(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapshot(), redibujar: () => renderAll(), enLinea: () => online(), controla: o => mayControl(o), ventana: (m, c) => ventanaArdides(m, c),   // Peña de Noblez
   asentado: () => asentado(), revisar: () => { revisarFinal(); control.alComprobarFin(); }, luchar: o => doFight(o), rollFor, rolled: (n, done) => rolled(n, done), fairNote,
   secuencias: (a, what, lista, caido, regla) => disparosSecundarios(a, what, lista, caido, regla), secundarios: (a, b, w, shot) => blancosSecundarios(a, b, w, shot) });
@@ -344,7 +349,7 @@ function revisarFinal() {
     for (let sq = OPS.find(debeBum); sq; sq = OPS.find(debeBum)) await bum(sq);   // ¡Bum! (Garrapato Bomba)
     for (let k = debeBoom(); k; k = debeBoom()) await boomPN(k);   // ¡Boom! (Jefe Kema y Kanijo Bombaz)
     for (const op of aturdidosNoParez()) await ventanaArdides('cambioLPA', { op });   // No te parez (Orkomandos)
-    for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor || esCG(op) || esMX(op) || esRE(op)) && !op.finalOfrecido) {
+    for (const op of OPS) if (!op.alive && op.deployed !== false && (esPlaga(op) || op.incapacitadoPor || esCG(op) || esMX(op) || esRE(op) || (esSK(op) && !op.huidoSK)) && !op.finalOfrecido) {
       op.finalOfrecido = true;
       await ventanaArdides('incapacitado', { op });
     }
@@ -439,7 +444,7 @@ async function secuenciaDisparo(what, a, b, die) {
   // las repeticiones van después: el dado del destino se pone «antes de repetir» (reglas del Aquelarre)
   // Amenaza verde y Kanijo zuertudo (Peña de Noblez): viendo la tirada, antes de repetir; después esos dados ya no cambian
   // y Trabarse por la recompensa (Sucesores Recuperadores): esos dados tampoco se vuelven a repetir
-  const ctxTirados = { a, b, w, what, dados: atk.dice, exito: exitoAtk, die, hit, fijos, ya: atk.rerolled };
+  const ctxTirados = { a, b, w, what, atk, dados: atk.dice, exito: exitoAtk, die, hit, fijos, ya: atk.rerolled };
   await ventanaArdides('dadosTirados', ctxTirados);
   if (ctxTirados.relanzados) { fijos = new Set([...(fijos || []), ...ctxTirados.relanzados]); recontar(atk, hit, w.rules); }
   if (evade(a, b)) what.sinRepetir = true;      // Evasión sinuosa (Señores Dragoneros)
@@ -744,6 +749,7 @@ export async function doShoot() {
   const hecho = new Promise(r => { terminar = r; }), quienDispara = state.sel;
   hecho.then(() => finAguzados(quienDispara));   // Sentidos aguzados: solo esta acción de Disparar
   hecho.then(() => { acabarDisparoBA(); finDisparoBA(quienDispara); });      // las balas especiales: solo esta acción de Disparar
+  hecho.then(() => finDisparoSK(quienDispara));   // ¡Más-Más Poder! (Marea Skaven): solo esta acción de Disparar
   hecho.then(() => finDisparoRA(quienDispara));   // Visor de análisis y Fuego de apoyo (Rastreadores)
   hecho.then(() => { if (!esXV(quienDispara) && !tray.bengalaXV) return; finDisparoXV(quienDispara); renderAll(); });   // XV26 Sigilo: bengalas, telemetría y marcador de Emboscada
   const why = rollFor(what, async (die, done, n, cancel) => {
@@ -763,7 +769,7 @@ export async function doShoot() {
     else {
       r = await secuenciaDisparo(what, a, b, die);
     }
-    r.notes.push(...notasPN(b, WPN[what.w]), ...notasRA(a, b, WPN[what.w]), ...notasEX(a, b, WPN[what.w]), ...notasBA(a, b, WPN[what.w], what.sec ? null : state.lastShot), ...notasRE(a, b, WPN[what.w], state.lastShot)); finDisparoEnLineaPN(b, r);
+    r.notes.push(...notasPN(b, WPN[what.w]), ...notasRA(a, b, WPN[what.w]), ...notasEX(a, b, WPN[what.w]), ...notasBA(a, b, WPN[what.w], what.sec ? null : state.lastShot), ...notasRE(a, b, WPN[what.w], state.lastShot), ...notasSK(a, b)); finDisparoEnLineaPN(b, r);
     const vidaAntes = [a.wounds, b.wounds];   // para la escena de combate
     showRoll(r.atk.dice, r.hit, a.team, T.disparo.tiradaAtq(a.name));
     showRoll(r.dfn.dice, r.salva.save, b.team, T.disparo.tiradaDef(b.name, r.dfn.cover) + (r.salva.lpa === null ? "" : T.mandragoras.salvaNota(r.salva.lpa)));
@@ -791,6 +797,7 @@ export async function doShoot() {
     }
     line += textoSemilla(b, r.semilla) + efectosDisparo(a, b, r, die);     // Devastadora con distancia, Aturdidora
     if (reanimador) line += T.canoptico.logReanimar(reanimador.name, b.name);
+    line += trasDisparoSK(a, b, r);       // Marea Skaven: lo que le cuestan los 1
     line += trasDisparoVespid(a, b, r);   // Aguijones Alados Véspid: Fragmento de neutrones
     line += trasDisparoMX(a, b, r); anotarAtaqueMX(a, b);   // Mántifex: Veneno; Emboscada subterránea
     line += trasDisparoCC(a, b, r, die);  // Círculo Canóptico: Destierro dimensional, Defensa agresiva, Cambiafases
@@ -868,12 +875,17 @@ export function doFight(opts = {}) {
     else {
       // fuera de línea: Repetición de mando y, en cada turno, golpear o bloquear (la IA decide sola)
       await ventanaArdides('contraatacar', { a, b, what });      // Descarga a bocajarro (Rastreadores)
+      if (!b.alive) {      // Puñalada por la Espalda (Marea Skaven): cayó antes de tirar los dados
+        if (!gratis && a.gratisCombatir) delete a.gratisCombatir; else if (!gratis) a.ap -= 1;
+        if (!gratis) a.used.push("fight");
+        finCombateSK(a); cancel(); rolled(null, done); await incapacitadosPlaga([b, a]); renderAll(); terminar(); return;
+      }
       for (const o of [a, b]) await ofrecerMaestria(o, s => mayControl({ team: s }) && !esDeLaIA(s));   // Maestría némesis (Caballeros Grises)
       const est = empezarCombate({ ...what, manual: [!esDeLaIA(a.team) || hayDestino(), !esDeLaIA(b.team) || hayDestino()] }, a, b, die);
       const lados = [[0, a, est.ra, est.hitA, est.wa], [1, b, est.rb, est.hitB, est.wb]];
       for (const [k, op, , , w] of lados) if (w.asiste) logLine(T.combate.asisten(asistentes(op, k ? a : b).map(o => o.name).join(' y '), op.name, w.asiste), true);
       if (est.primero && !b.bocaRA && !b.primeroBA) logLine(T.combate.guarnecida(b.name), true);   // Fortaleza guarnecida
-      finCombateRA(b); finCombateBA(b);
+      finCombateRA(b); finCombateBA(b); finCombateSK(a);
       const reclasificar = (k, roll, hit, w) => {
         recontar(roll, hit, w.rules);
         est.pools[k].crit = roll.crit; est.pools[k].norm = roll.norm + (est.acc[k] || 0);
@@ -1165,7 +1177,7 @@ export function renderCard() {
   c.innerHTML = `
     <div class="opcabeza">${retratoHtml(state.sel)}
     <div class="opname" style="color:${TEAMCOL_LT[state.sel.team]}">${state.sel.id} · ${state.sel.name} ${KINDS[state.sel.kind] && KINDS[state.sel.kind].comando ? (KINDS[state.sel.kind].lider ? `<span class="tag">${T.fichaDatos.lider}</span>` : "") : `<span class="tag">${T.tipos[state.sel.kind] || state.sel.kind}</span>`}
-      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasRE(state.sel)}${etiquetasDE(state.sel)}${etiquetasVespid(state.sel)}${etiquetasMD(state.sel)}${etiquetasMX(state.sel)}${etiquetasLC(state.sel)}${etiquetasXV(state.sel)}${etiquetasRA(state.sel)}${etiquetasBA(state.sel)}${etiquetasEX(state.sel)}${etiquetasPN(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
+      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasRE(state.sel)}${etiquetasDE(state.sel)}${etiquetasSK(state.sel)}${etiquetasVespid(state.sel)}${etiquetasMD(state.sel)}${etiquetasMX(state.sel)}${etiquetasLC(state.sel)}${etiquetasXV(state.sel)}${etiquetasRA(state.sel)}${etiquetasBA(state.sel)}${etiquetasEX(state.sel)}${etiquetasPN(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
     <div class="stats">
       <div><div class="v">${state.sel.apl}</div><div class="k">${T.ficha.stat.lpa}</div></div>
       <div><div class="v">${pulg(RULES.moves.primary.allow(state.sel))}</div><div class="k">${T.ficha.stat.mov}</div></div>
@@ -1446,6 +1458,7 @@ export function registrarColocaciones() {
   registrarColocacionesEX();      // Señores Dragoneros: Esprintar, Girar, Salto y entrar en la mesa
   registrarColocacion("pechraBA", colocacionPechra);   // Marcado para la caza (Bandaestirpe Acechante)
   registrarColocacion("decretoDE", colocacionDecreto);     // El Decreto del Rey (Caballeros del Delirio)
+  registrarColocacion("guerreroSK", colocacionSK);     // ¡Sálvese quien pueda! y Marea Incesante (Marea Skaven)
   registrarColocacion("marcadorRE", colocacionRE);     // VÂYR-3, Ataque, Defensa y Escaneo (Sucesores Recuperadores)
   registrarColocacion("lluvia", colocacionLluvia);   // Bombardeo de neutrones (Aguijones Alados Véspid)
   registrarColocacion("quemarPN", colocacionQuemar);   // Quemar (Jefe Kema, Peña de Noblez)
@@ -1643,6 +1656,11 @@ async function usarUnica(op, id) {
   if (UNICAS[id].de) {               // Los Caballeros del Delirio: Frenesí Real y Canto de Guerra
     usandoUnica = true;
     try { await usarUnicaDE(op, id); } finally { usandoUnica = false; }
+    return;
+  }
+  if (UNICAS[id].sk) {               // Marea Skaven: las de sus líderes y especialistas, ¡Sálvese quien pueda! y Enjambre de Ratas
+    usandoUnica = true;
+    try { await usarUnicaSK(op, id); } finally { usandoUnica = false; }
     return;
   }
   if (UNICAS[id].noblez) {           // Peña de Noblez: Kortar y Machakar
@@ -1871,7 +1889,7 @@ function terminarActivacion(op) {
   const activacion = !op.reaccion;
   if (activacion) { comprobarVenenoPlaga(op); comprobarAtaud(op); }   // si no hizo ninguna acción, lo de «al activarse» ocurre ahora
   delete op.movido; delete op.drenado;   // Lentos y mortíferos, Drenaalmas
-  finActivacionMX(op); finActivacionLC(op); finActivacionXV(op); finActivacionRA(op); finActivacionBA(op); finActivacionEX(op); finActivacionRE(op); finActivacionDE(op);
+  finActivacionMX(op); finActivacionLC(op); finActivacionXV(op); finActivacionRA(op); finActivacionBA(op); finActivacionEX(op); finActivacionRE(op); finActivacionDE(op); finActivacionSK(op);
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion) finUltimoDeber(op.team);   // Solo en la muerte termina el deber: al terminar la siguiente activación de su bando
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones
@@ -1903,6 +1921,7 @@ function terminarActivacion(op) {
     if (sig && sig.alive && sig.ready) { ultimoBando = 1 - op.team; imp.activo = true; logLine(T.fellgor.impulsoTurno(sig.name)); }
     else delete tray.impulso;
   } else if (imp && (imp.sig === op.id || imp.tp !== tray.tp)) delete tray.impulso;
+  if (activacion && encadenarSK(op)) ultimoBando = 1 - op.team;      // Activación en Grupo (Guerreros del Clan de la Marea Skaven)
   if (activacion && encadenarRA(op)) ultimoBando = 1 - op.team;      // Activación en grupo (Shas'la de los Rastreadores)
   delete op.susurro; state.atraviesa = null;   // Mandrágoras
   cancelMode(); renderAll();
@@ -1989,7 +2008,7 @@ export function toggleOrder(oid) {
   if (!puedeCambiarOrden(o).ok) { hint(T.orden.fijada); return; }   // solo al empezar la activación
   const nueva = o.order === "conceal" ? "engage" : "conceal";
   if (o.furia && o.order === "engage") { hint(T.fellgor.furiaSinOcultarse); return; }   // Furia asesina: no puede ocultarse
-  if (ordenesVetadas.some(f => f(o, nueva))) { hint(T.kommandos.ordenVetada(o.name, nueva)); return; }   // Eztúpido, Ezkurridizo
+  if (ordenesVetadas.some(f => f(o, nueva))) { hint(esSK(o) ? T.skaven.ordenPesada(o.name) : T.kommandos.ordenVetada(o.name, nueva)); return; }   // Eztúpido, Ezkurridizo
   snapshot();
   const antesOrden = o.order, previa = ordenElegida.get(o.id), act = o.activaciones || 0;
   o.order = nueva;

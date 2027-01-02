@@ -81,7 +81,7 @@ export const firmaSombra = () => [...portales(), ...marcadores('barricadaPesada'
 const conRA = (a, b) => [a, b].some(o => [RASTREADORES, BANDAESTIRPE, EXODITAS].includes((KINDS[o.kind] || {}).comando));      // fichas de marcador, drones, Inhibidor de gravedad…; presa marcada, Robusto…
 export function previstoDisparo(w, a, b) {
   if (!esMD(a) && !esMD(b) && (esXV(a) || esXV(b) || conRA(a, b))) return { w: conCompacta(armaPara(w, a, b, 'disparo'), b), blanco: { save: effSave(b), heridas: b.wounds, ...(nivelVel(b) > 3 ? { guardados: 1 } : {}) } };   // Kauyon, marcadores telemétricos, oleada holográfica…
-  if (!esMD(a) && !esMD(b)) return { w: (KINDS[a.kind] || {}).comando === LEGION_CONDENADOS ? armaPara(w, a, b, 'disparo') : conCompacta(w, b), blanco: { save: b.save, heridas: b.wounds } };
+  if (!esMD(a) && !esMD(b)) return { w: [LEGION_CONDENADOS, 'skaven.marea'].includes((KINDS[a.kind] || {}).comando) ? armaPara(w, a, b, 'disparo') : conCompacta(w, b), blanco: { save: effSave(b), heridas: b.wounds } };
   return { w: armaPara(w, a, b, 'disparo'), blanco: { save: effSave(b), heridas: b.wounds, lpa: b.apl,
     guardados: esMD(b) && activoMD(b.team, 'Mortaja de crepúsculo') && ensombrecido(b) ? 1 : 0 } };
 }

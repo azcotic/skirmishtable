@@ -107,8 +107,11 @@ export function rollAttack(n, hit, rules, die = d6, op = null, rival = null, man
     const i = dice.findIndex(repetible);
     if (i >= 0) { dice[i] = die(); rerolled.push(i); notes.push("balanced"); }
   }
+  // Fuerza en el Número (Marea Skaven): un dado que sacó 1, si ninguna otra regla lo repitió
+  const uno = !manual && regla(rules, "Numbers*") ? dice.findIndex((v, i) => v === 1 && repetible(v) && !rerolled.includes(i)) : -1;
+  if (uno >= 0) { dice[uno] = die(); rerolled.push(uno); notes.push("numeroSK"); }
   const c = clasificarAtaque(dice, hit, rules, acc);
-  return { dice, crit: c.crit, norm: c.norm, acc, rerolled, notes: [...notes, ...c.notes], ...(repite && dice.some(repetible) ? { porRepetir: { regla: repite, puede: dice.map(repetible) } } : {}) };
+  return { dice, crit: c.crit, norm: c.norm, acc, rerolled, notes: [...notes, ...c.notes], ...(uno >= 0 ? { numero: true } : {}), ...(repite && dice.some(repetible) ? { porRepetir: { regla: repite, puede: dice.map(repetible) } } : {}) };
 }
 
 // Vuelve a contar una tirada de ataque (rollAttack) cuyos dados han cambiado: repeticiones, dados del destino…
@@ -240,7 +243,10 @@ export const umbralRenace = op => renaceUmbral.reduce((m, f) => Math.min(m, f(op
 export const renaceCon = (v, op = null) => v >= (op ? umbralRenace(op) : 4);
 // Salvación efectiva (p. ej. Cohortes ordenadas): la mejor entre la base y la que den las reglas: (agente) => número o null
 export const ajustesSalvacion = [];
-export const effSave = op => ajustesSalvacion.reduce((m, f) => { const v = f(op); return typeof v === "number" ? Math.min(m, v) : m; }, op.save);
+// Reglas que empeoran la Salvación de un agente (Marchitar de la Marea Skaven): (agente) => cuánto
+export const empeoraSalvacion = [];
+export const effSave = op => { const v = ajustesSalvacion.reduce((m, f) => { const v = f(op); return typeof v === "number" ? Math.min(m, v) : m; }, op.save), mal = empeoraSalvacion.reduce((n, f) => n + (f(op) || 0), 0);
+  return mal ? Math.min(6, v + mal) : v; };
 // Reglas que mejoran la Salvación solo si guarda una salvación por cobertura: (defensor) => cuánto
 export const mejoraConCobertura = [];
 // Lo mismo para quien solo tiene el arma y el blanco: ¿guardará su cobertura contra esta arma?
@@ -519,7 +525,8 @@ export function opcionesCombate(est) {
     if (p.crit > 0 && q.norm >= 2) out.push({ tipo: "bloqueo", con: "crit", contra: ["norm", "norm"], hojas: true });
     if (p.norm > 0 && q.crit > 0 && !soloCriticos && !(est.rasgos && est.rasgos[est.turno].duelista)) out.push({ tipo: "bloqueo", con: "norm", contra: "crit", hojas: true });
   }
-  if (regla(p.w.rules, "Shield*")) {
+  // Escudo tosco* (Marea Skaven): lo mismo, pero solo con su primer bloqueo del combate
+  if (regla(p.w.rules, "Shield*") || (regla(p.w.rules, "Crude Shield*") && !est.pasos.some(x => x.quien === est.turno && x.tipo === "bloqueo"))) {
     if (p.crit > 0 && q.crit >= 2) out.push({ tipo: "bloqueo", con: "crit", contra: ["crit", "crit"] });
     if (p.crit > 0 && q.crit >= 1 && q.norm >= 1) out.push({ tipo: "bloqueo", con: "crit", contra: ["crit", "norm"] });
     if (p.crit > 0 && q.norm >= 2) out.push({ tipo: "bloqueo", con: "crit", contra: ["norm", "norm"] });

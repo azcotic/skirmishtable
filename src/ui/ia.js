@@ -34,6 +34,8 @@ import { esperarEX } from './exoditas.js';
 import { TEXTOS_EX, pasoEXIA, rematarEXIA } from './exoditas-ia.js';
 import { antesDeActuarDEIA, rematarDEIA } from './delirio-ia.js';
 import { antesDeActuarREIA, excluidosRE, interferidosIA, rematarREIA } from './sucesores-ia.js';
+import { antesDeActuarSKIA, excluidosSK, rematarSKIA } from './skaven-ia.js';
+import { esperarSK } from './skaven.js';
 import { claveLC, esLC } from '../game/legion.js';
 import { reaccionPNIA, rematarPNIA } from './noblez-ia.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
@@ -204,18 +206,20 @@ export async function jugarTurnoIA() {
     }
     hint(T.ia.pensando);
     await esperar(80);                       // deja que la pista se pinte antes de pensar
-    const callados = interferidosIA(bando), otros = [...new Set([...excluidosRA(bando), ...excluidosBA(bando), ...excluidosRE(bando), ...callados])];      // callados: interferidos por los Sucesores Recuperadores
+    const callados = interferidosIA(bando), otros = [...new Set([...excluidosRA(bando), ...excluidosBA(bando), ...excluidosRE(bando), ...excluidosSK(bando), ...callados])];      // callados: interferidos por los Sucesores Recuperadores
          // Rastreadores: la Activación en grupo solo deja activar a otro Shas'la, y el dron telemétrico marca antes que nadie
     let plan = planPersecucion(bando) || await decidirPoco(bando, otros) || (otros.length ? await decidirPoco(bando, callados) : null);   // Persecución obsesiva (Mandrágoras): solo puede activar a la Fauces
     if (!sigo()) return;
     // el rival humano puede responder al inicio de su activación (Vocogrito de la Garra Némesis)
     if (plan && !online()) {
       await ventanaArdides('inicioActivacion', { op: plan.op });
-      if (vocogritoBloquea(plan.op)) plan = await decidirPoco(bando, [...otros, plan.op.id]);
+      // sin los bloqueados; y si los que quedan estaban esperando a una activación en grupo que ya no puede ser, también ellos
+      const sin = async ids => await decidirPoco(bando, [...otros, ...ids]) || (otros.length ? await decidirPoco(bando, [...callados, ...ids]) : null);
+      if (vocogritoBloquea(plan.op)) plan = await sin([plan.op.id]);
       // Susurros atormentadores (Mandrágoras): elige a otro, que también puede oírlos
-      for (const oyeron = [...otros]; plan && susurroBloquea(plan.op);) {
+      for (const oyeron = []; plan && susurroBloquea(plan.op);) {
         oyeron.push(plan.op.id);
-        plan = await decidirPoco(bando, oyeron);
+        plan = await sin(oyeron);
         if (plan && !oyeron.includes(plan.op.id)) await ventanaArdides('inicioActivacion', { op: plan.op });
         if (!sigo()) return;
       }
@@ -245,7 +249,7 @@ export async function jugarTurnoIA() {
       await esperar(control.pausa / 2);
     }
     antesDeActuarDEIA(op);                   // Caballeros del Delirio: se regenera al activarse
-    for (const paso of await antesDeActuarREIA(op, await antesDeActuarBAIA(op, await antesDeActuarRAIA(op, plan.pasos), plan))) {
+    for (const paso of await antesDeActuarSKIA(op, await antesDeActuarREIA(op, await antesDeActuarBAIA(op, await antesDeActuarRAIA(op, plan.pasos), plan)))) {
       if (!op.alive) break;
       if (await pasoMXIA(op, paso) || await pasoLCIA(op, paso) || await pasoBAIA(op, paso) || await pasoEXIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica. Legión de los Condenados: materializarse
         await asentado(); await esperar(control.pausa / 2);
@@ -260,7 +264,7 @@ export async function jugarTurnoIA() {
         const ok = moverA(op, paso.x, paso.y, paso.accion, paso.capa || 0);
         if (ok && !ficha) seguir(op);           // con zoom, el mapa lo acompaña
         volverA(ficha);
-        await asentado(); await esperarBA(); await esperarEX(); await esperarLlamas();      // Llamas fantasmales (Legión de los Condenados)
+        await asentado(); await esperarBA(); await esperarSK(); await esperarEX(); await esperarLlamas();      // Llamas fantasmales (Legión de los Condenados)
         const plantado = await esperarXV();           // Retropropulsores vectorizados (XV26 Sigilo): el blanco de la carga se escapó
         if (plantado) {
           const d = await plantadoXVIA(plantado), k0 = op.weapon;
@@ -276,7 +280,7 @@ export async function jugarTurnoIA() {
         await esperar(control.pausa / 2);
         if (!ok) break;
       } else if (paso.accion === "shoot" || paso.accion === "fight") {
-        if (!paso.blanco.alive) break;
+        if (!paso.blanco.alive || (paso.accion === "fight" && !puede(op, "fight", OPS).ok)) break;      // (se le escapó: ¡Demasiado Rápido para Pegar-Pegar!)
         if (paso.arma) op.weapon = paso.arma;
         mostrar(op, paso.blanco); renderAll();
         if (paso.accion === "shoot") { await antesDeDispararRAIA(op, paso.blanco); await antesDeDispararBAIA(op, paso.blanco); }      // Rastreadores: marca al blanco si le sobra un PA
@@ -293,6 +297,7 @@ export async function jugarTurnoIA() {
     await rematarEXIA(op, ataca(doFight), ataca(doShoot));      // Señores Dragoneros: atacar, curar, proteger, sembrar y vigilar con lo que le quede
     await rematarREIA(op, ataca(doShoot), ataca(doFight));      // Sucesores Recuperadores: marcar, interferir, sus marcadores y Los Ancestros nos observan
     await rematarDEIA(op, ataca(doFight));      // Caballeros del Delirio: segundo Combatir, Carga Imparable, Canto de Guerra y Frenesí Real
+    await rematarSKIA(op, ataca(doShoot), ataca(doFight));      // Marea Skaven: lo que muerde, da LPA o huye con lo que le quede
     await rematarBAIA(op, ataca(doShoot));      // Bandaestirpe Acechante: ojos en las alturas, Pech'ra, Hurtar y lo que le quede
     await rematarPNIA(op, async (o, e, que) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 3); await atacarCon(o, e, que === "shoot" ? doShoot : doFight); });   // Peña de Noblez: lo que le quede
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda

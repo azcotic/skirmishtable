@@ -18,18 +18,20 @@ import logoXV from '../assets/ui/logo-xv.webp';
 import logoEX from '../assets/ui/logo-ex.webp';
 import logoDE from '../assets/ui/logo-de.webp';
 import fotoDE from '../assets/ui/foto-de.webp';
+import logoSK from '../assets/ui/logo-sk.webp';
+import fotoSK from '../assets/ui/foto-sk.webp';
 import fotoSL from '../assets/ui/foto-sl.webp';
 import fotoCG from '../assets/ui/foto-cg.webp';
 import { conexionLenta, modeloInsignia, retratoDeFaccion, retratoDeFaccionEnCache } from '../view3d/retratos.js';
 
 // Los comandos que se ofrecen (ids del catálogo de Steam), en este orden
-export const FACCIONES = ['3352828814', '3348897103', '2272196183', '3272457903', '3466172522', '3348911404', '3464059773', '2591533422', '3604255424', '3592724257', '3356062570', '3352896702', '3499872484', 'legion.condenados', 'pena.noblez', 'xv26.sigilo', '3466150755', 'bandaestirpe.acechante', 'exoditas.dragoneros', 'sucesores.recuperadores', 'delirio.caballeros'];
+export const FACCIONES = ['3352828814', '3348897103', '2272196183', '3272457903', '3466172522', '3348911404', '3464059773', '2591533422', '3604255424', '3592724257', '3356062570', '3352896702', '3499872484', 'legion.condenados', 'pena.noblez', 'xv26.sigilo', '3466150755', 'bandaestirpe.acechante', 'exoditas.dragoneros', 'sucesores.recuperadores', 'delirio.caballeros', 'skaven.marea'];
 export const facciones = () => FACCIONES.filter(id => comandoPorId(id) && TTS_TEAMS.some(t => t.id === id));
 // MB aproximados de bajar el modelo del retrato (medidos en docs/SELECCION-EQUIPO.md §1 y §3)
-const PESO_MB = { '3352828814': 3.3, '3348897103': 3.5, '2272196183': 2.4, '3272457903': 2.1, '3466172522': 4.5, '3348911404': 1.6, '3464059773': 3.0, '2591533422': 1.5, '3604255424': 2.5, '3592724257': 2.0, '3356062570': 3.0, '3352896702': 3.0, '3499872484': 3.0 };
+const PESO_MB = { '3352828814': 3.3, '3348897103': 3.5, '2272196183': 2.4, '3272457903': 2.1, '3466172522': 4.5, '3348911404': 1.6, '3464059773': 3.0, '2591533422': 1.5, '3604255424': 2.5, '3592724257': 2.0, '3356062570': 3.0, '3352896702': 3.0, '3499872484': 3.0, 'skaven.marea': 1.8 };
 export const pesoRetratoMB = id => PESO_MB[id] || 3;
 // el color de cada facción (solo para el respaldo de iniciales)
-const COLOR = { '3352828814': '#6a4fae', '3348897103': '#2f7fb0', '2272196183': '#3c6bb8', '3272457903': '#2f9a73', '3466172522': '#7a8a2d', '3348911404': '#4f8a2d', '3464059773': '#a8452a', '2591533422': '#8a96a3', '3604255424': '#5f8fb5', '3592724257': '#2f9a4a', '3356062570': '#c9822f', '3352896702': '#5b4b9a', '3499872484': '#8a2560', 'legion.condenados': '#b5441a', 'pena.noblez': '#7d6b1f', 'xv26.sigilo': '#3f7f86', '3466150755': '#b0722c', 'bandaestirpe.acechante': '#54762a', 'exoditas.dragoneros': '#1f7a68', 'sucesores.recuperadores': '#a8551f', 'delirio.caballeros': '#7d1f33' };
+const COLOR = { '3352828814': '#6a4fae', '3348897103': '#2f7fb0', '2272196183': '#3c6bb8', '3272457903': '#2f9a73', '3466172522': '#7a8a2d', '3348911404': '#4f8a2d', '3464059773': '#a8452a', '2591533422': '#8a96a3', '3604255424': '#5f8fb5', '3592724257': '#2f9a4a', '3356062570': '#c9822f', '3352896702': '#5b4b9a', '3499872484': '#8a2560', 'legion.condenados': '#b5441a', 'pena.noblez': '#7d6b1f', 'xv26.sigilo': '#3f7f86', '3466150755': '#b0722c', 'bandaestirpe.acechante': '#54762a', 'exoditas.dragoneros': '#1f7a68', 'sucesores.recuperadores': '#a8551f', 'delirio.caballeros': '#7d1f33', 'skaven.marea': '#5f8f2a' };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
 
@@ -37,7 +39,7 @@ export const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2)
 const retratos = new Map();
 export const retratoConocido = id => retratos.get(id);
 // la foto enlazada pesa 30 veces menos que el modelo; la que falla no se vuelve a pedir en esta visita
-const sinFoto = new Set(), FOTO_PROPIA = { '3272457903': fotoSL, '2591533422': fotoCG, 'delirio.caballeros': fotoDE };      // hechas por el usuario
+const sinFoto = new Set(), FOTO_PROPIA = { '3272457903': fotoSL, '2591533422': fotoCG, 'delirio.caballeros': fotoDE, 'skaven.marea': fotoSK };      // hechas por el usuario
 const fotoUtil = id => sinFoto.has(id) ? null : FOTO_PROPIA[id] || fotoDe(id);
 const bajarFoto = url => new Promise(ok => { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.onload = () => ok(true); im.onerror = () => ok(false); im.src = url; });
 
@@ -87,7 +89,7 @@ export function precargarVecinas(lista, idx) {
 }
 
 // Clave del emblema de cada equipo (clase .emb-XX). Lo que se ve es su logo (ponerLogo)
-const EMBLEMA = { '2591533422': 'cg', '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc', '3356062570': 'av', '3352896702': 'md', '3499872484': 'mx', 'legion.condenados': 'lc', 'pena.noblez': 'nz', 'xv26.sigilo': 'xv', '3466150755': 'ra', 'bandaestirpe.acechante': 'ba', 'exoditas.dragoneros': 'ex', 'delirio.caballeros': 'de', 'sucesores.recuperadores': 're', 'delirio.caballeros': 'de' };
+const EMBLEMA = { '2591533422': 'cg', '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc', '3356062570': 'av', '3352896702': 'md', '3499872484': 'mx', 'legion.condenados': 'lc', 'pena.noblez': 'nz', 'xv26.sigilo': 'xv', '3466150755': 'ra', 'bandaestirpe.acechante': 'ba', 'exoditas.dragoneros': 'ex', 'sucesores.recuperadores': 're', 'delirio.caballeros': 'de', 'skaven.marea': 'sk' };
 export const emblemaDe = id => { const e = EMBLEMA[id] || null; if (e) ponerLogo(id, e); return e; };
 // La primera vez que se pide un emblema baja su logo y escribe la regla que lo pinta en todas las pantallas. Son siluetas negras: se aclaran
 const puestos = new Set();
@@ -108,7 +110,7 @@ function ponerLogo(id, e) {
 }
 // Cómo juega cada comando, para las pestañas
 const TIPO = { '3352828814': ['sigilo'], '3348897103': ['disparo', 'aguante'], '2272196183': ['combate', 'disparo'], '3272457903': ['combate'], '3466172522': ['aguante'], '3348911404': ['combate', 'sigilo'], '3464059773': ['combate'],
-  '2591533422': ['disparo', 'aguante'], '3604255424': ['sigilo'], '3592724257': ['disparo', 'aguante'], '3356062570': ['disparo'], '3352896702': ['sigilo'], '3499872484': ['combate', 'sigilo'], 'legion.condenados': ['disparo', 'aguante'], 'pena.noblez': ['combate', 'aguante'], 'xv26.sigilo': ['disparo', 'sigilo'], '3466150755': ['disparo'], 'bandaestirpe.acechante': ['disparo', 'sigilo'], 'exoditas.dragoneros': ['combate', 'disparo'], 'sucesores.recuperadores': ['disparo', 'aguante'], 'delirio.caballeros': ['combate', 'aguante'] };
+  '2591533422': ['disparo', 'aguante'], '3604255424': ['sigilo'], '3592724257': ['disparo', 'aguante'], '3356062570': ['disparo'], '3352896702': ['sigilo'], '3499872484': ['combate', 'sigilo'], 'legion.condenados': ['disparo', 'aguante'], 'pena.noblez': ['combate', 'aguante'], 'xv26.sigilo': ['disparo', 'sigilo'], '3466150755': ['disparo'], 'bandaestirpe.acechante': ['disparo', 'sigilo'], 'exoditas.dragoneros': ['combate', 'disparo'], 'sucesores.recuperadores': ['disparo', 'aguante'], 'delirio.caballeros': ['combate', 'aguante'], 'skaven.marea': ['combate', 'sigilo'] };
 export const FILTROS = ['todos', 'combate', 'disparo', 'sigilo', 'aguante'];
 let filtro = 'todos';
 const pasaFiltro = id => filtro === 'todos' || (TIPO[id] || []).includes(filtro);
@@ -120,7 +122,7 @@ const DIBUJO = {      // siluetas propias, 24 × 24
   aguante: 'M12 1l9 3v7.500c0 5.500-3.600 9.500-9 11.500-5.400-2-9-6-9-11.500V4zM10.700 6v4H7v2.600h3.700V18h2.600v-5.400H17V10h-3.700V6z',
 };
 // El emblema de cada comando: el oficial (battlekit) o, si no tiene, uno propio con el mismo trazo. Si el oficial no carga, el de pixel art
-const LOGO_PROPIO = { '3272457903': logoSL, '2591533422': logoCG, '3604255424': logoEL, 'legion.condenados': logoLC, 'pena.noblez': logoNZ, 'xv26.sigilo': logoXV, 'exoditas.dragoneros': logoEX, 'delirio.caballeros': logoDE };
+const LOGO_PROPIO = { '3272457903': logoSL, '2591533422': logoCG, '3604255424': logoEL, 'legion.condenados': logoLC, 'pena.noblez': logoNZ, 'xv26.sigilo': logoXV, 'exoditas.dragoneros': logoEX, 'delirio.caballeros': logoDE, 'skaven.marea': logoSK };
 export const logoEquipo = id => logoDe(id) || LOGO_PROPIO[id] || null;
 const logo = id => { const u = logoEquipo(id), e = emblemaDe(id); return u ? `<img alt="" src="${u}"${e ? ` onerror="this.parentNode.classList.add('emb-${e}');this.remove()"` : ' onerror="this.remove()"'}>` : ''; };
 

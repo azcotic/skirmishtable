@@ -46,6 +46,7 @@ const FACCIONES = {
   ra: ['#4a3a1e', '#8c7038', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
   ba: ['#1c2c14', '#466424', '#d8901c', .28, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
   re: ['#3a1c0c', '#a8551f', '#e8d4a8', .28, 'panal'],     // Sucesores Recuperadores: naranja de minero y crema
+  sk: ['#1c1f12', '#4a5220', '#7be03a', .24, 'espinas'],   // Marea Skaven: mugre parda y verde de cristal brujo
   de: ['#2a1016', '#6a2230', '#d8c49a', .28, 'quitina'],   // Caballeros del Delirio: granate de capa vieja y hueso
   ex: ['#0c3438', '#1f7468', '#c8482c', .28, 'quitina'],   // Señores Dragoneros Exoditas: verde azulado de escama y rojo de cresta
 };
@@ -139,6 +140,12 @@ const HOJAS = {
   'de-3': ['de:Sed de Sangre Real', 'de:Desprecio por el Dolor', 'de:Grito de Locura', 'de:Carga Imparable', 'de:Banquete Oportuno', 'de:calizDE', null, 'de:unguentoDE', 'de:mantoDE'],
   'de-4': ['de:frenesiRealDE', 'de:Sangre de Reyes', 'de:Señor de la Cacería', 'de:Paso Sobrenatural', 'de:Volar', 'de:Descenso Real', 'de:Regeneración', 'de:Ejemplo Noble', 'de:cantoGuerraDE'],
   'de-5': ['de:Estandarte del Delirio', 'de:Olor a Sangre', 'de:Golpe de Gracia', 'de:reliquiaDE', null, null, null, null, null],
+  'sk-1': ['sk:w/Ametralladora Ratling', 'sk:w/Cañón de Fuego Disforme', 'sk:w/Estrellas arrojadizas', 'sk:w/Globo de Viento Envenenado', 'sk:w/Guantelete Lanzallamas', 'sk:w/Lanzallamas de Disformidad|Arma Pesada', 'sk:w/Pistola maestra robada', 'sk:w/Pistola robada', 'sk:w/Rayo de Disformidad'],
+  'sk-2': ['sk:w/Viento de Plaga', 'sk:w/Alabarda', 'sk:w/Alabarda Jaula de Tormenta', 'sk:w/Arma tosca y escudo', 'sk:w/Báculo con punta de piedra bruja', 'sk:w/Bastón de Piedra Bruja', 'sk:w/Cuchillo oxidado', 'sk:w/Espada forjada en disformidad', 'sk:w/Espadas Lloronas'],
+  'sk-3': ['sk:w/Garras', 'sk:w/Garras y Colmillos', 'sk:w/Garrote', 'sk:muerteSK', 'sk:numeroSK', 'sk:¡Corred-Escabullíos!', 'sk:Liderar desde Atrás', 'sk:Marea Incesante', 'sk:Frenesí de la Manada'],
+  'sk-4': ['sk:¡Demasiado Rápido para Pegar-Pegar!', 'sk:Voluntad de la Rata Cornuda', 'sk:¡Más-Más Poder!', 'sk:Puñalada por la Espalda', 'sk:estofadoSK', 'sk:venenoSK', 'sk:enjambreSK', 'sk:talismanesSK', 'sk:Rata Acorralada'],
+  'sk-5': ['sk:roedSK', 'sk:consumirSK', 'sk:marchitarSK', 'sk:sobrecargaSK', 'sk:Ciencia-Brujería', 'sk:Avalancha de Músculo', 'sk:Monstruo', 'sk:salveseSK', 'sk:Asesino de las Sombras'],
+  'sk-6': ['sk:Acrobacia', 'sk:Aura Pestilente', 'sk:libroSK', 'sk:Guardaespaldas de Élite', 'sk:Granadero', 'sk:Muerte Explosiva', 'sk:ruinaSK', 'sk:Estandarte de la Rata Cornuda', 'sk:Activación en Grupo'],
   'ra-4': ['ra:Analizar', 'ra:Generador de escudos', 'ra:Inhibidor de gravedad', 'ra:Arte de la guerra', null, null, null, null, null],
   // las armas («w/Nombre», sin el modo que va entre paréntesis): src/ui/armas.js. «armas:», las que llevan varios comandos
   'armas-1': ['armas:w/Pistola bólter', 'armas:w/Bólter|w/Rifle bólter', 'armas:w/Rifle bólter automático', 'armas:w/Pistola de plasma', 'armas:w/Rifle de plasma', 'armas:w/Rifle de fusión', 'armas:w/Lanzallamas', 'armas:w/Lanzallamas pesado', 'armas:w/Bólter pesado'],

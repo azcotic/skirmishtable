@@ -263,6 +263,9 @@ export function cleanOps(incoming, local) {
       // Los Caballeros del Delirio: cargó contra la Bestia, Frenesí Real, curas, lo que es una vez por activación o punto de inflexión y Grito de Locura
       ...Object.fromEntries(["bestiaDE", "frenesiRealDE", "curaDE", "cargoDE", "imparableDE", "descensoDE"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
       gritoDE: o.gritoDE && Number.isInteger(o.gritoDE.act) && armas.includes(o.gritoDE.w) ? { act: Math.max(0, Math.min(99, o.gritoDE.act)), w: o.gritoDE.w } : undefined,
+      // Marea Skaven: lo que dura una activación o un punto de inflexión, el Equipo que se retiró y los Guerreros que entraron
+      ...Object.fromEntries(["consumeSK", "sobrecargaSK", "estofadoSK", "marchitaSK", "ruinaSK"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      huidoSK: o.huidoSK ? true : undefined, extraSK: o.extraSK ? true : undefined, volvioSK: o.volvioSK ? true : undefined,
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -341,6 +344,10 @@ export function cleanTray(t, d) {
   for (const k of ['decretoDE', 'ecosDE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => t[k][i] && Number.isInteger(t[k][i].tp) && typeof t[k][i].id === 'string' && (idBA(t[k][i].id) || /^obj:[\w-]{1,24}$/.test(t[k][i].id)) ? { tp: t[k][i].tp, id: t[k][i].id } : null);
   for (const k of ['calizDE', 'unguentoDE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => Number.isInteger(t[k][i]) && t[k][i] >= 0 && t[k][i] < 100 ? t[k][i] : null);
   for (const k of ['mandatoRE', 'sherpaRE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => !!t[k][i]);
+  // Marea Skaven: lo que el comando usa una vez por punto de inflexión, los que volvieron y la Activación en Grupo
+  for (const k of ["guardiaSK", "venenoUsadoSK", "enjambreSK", "estofadoUsadoSK", "vueltasSK"]) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => Number.isInteger(t[k][i]) && t[k][i] >= 0 && t[k][i] < 100 ? t[k][i] : null);
+  if (Array.isArray(t.voluntadSK)) out.voluntadSK = [0, 1].map(i => !!t.voluntadSK[i]);
+  if (t.cadenaSK && Number.isInteger(t.cadenaSK.tp) && (t.cadenaSK.team === 0 || t.cadenaSK.team === 1)) out.cadenaSK = { team: t.cadenaSK.team, tp: t.cadenaSK.tp };
   // equipo de facción elegido por cada bando (ids cortos): los efectos de equipo lo leen (src/ui/ardides.js, kommandos.js...)
   if (Array.isArray(t.equipoFaccion)) out.equipoFaccion = [0, 1].map(i => Array.isArray(t.equipoFaccion[i])
     ? t.equipoFaccion[i].filter(x => typeof x === "string" && /^[a-zA-Z]{1,24}$/.test(x)).slice(0, 8) : []);

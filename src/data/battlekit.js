@@ -22,6 +22,7 @@ export const BATTLEKIT = {
   'sucesores.recuperadores': 'hearthkyn-salvager',   // Sucesores Recuperadores
   '3592724257': 'canoptek',           // Círculo Canóptico
   // Caballeros Grises: comando casero (no son un equipo de Kill Team 2024), sin logo en battlekit
+  // Marea Skaven: comando casero, sin logo ni foto en battlekit
   // Saurios de Lustria: comando casero, sin logo en battlekit (se usa el emblema propio)
 };
 // el de los Exploradores Lobo llega en blanco. Quien no tenga logo aquí lleva un emblema propio con el mismo trazo (facciones.js)
