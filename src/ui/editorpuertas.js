@@ -10,6 +10,7 @@ import { FEATS, G, GRES, rectaAPieza, rectaATablero } from '../engine/grid.js';
 import { MAP, refrescarPuertas } from '../engine/world.js';
 import { PUERTAS_PIEZA } from '../data/volkus-puertas.js';
 import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
+import { ARMAGEDDON_PIECES } from '../data/armageddon-pieces.js';
 import { exportarCodigo, exportarJSON, fijarPuertasUsuario, importarPuertas, puertasUsuario } from '../data/puertas-usuario.js';
 import { T } from '../i18n/es.js';
 import { buildStatic, renderAll } from './board.js';
@@ -25,7 +26,7 @@ let panel = null, capa = null, plegado = false, dibujando = false, sel = null, h
 
 // la pieza colocada de esta clave que se ve en el mapa (la primera): el marco para las flechas
 const colocada = k => (MAP.place || []).find(p => p.k === k);
-const nombrePieza = k => E().pieza[VOLKUS_PIECES.names[k]] || VOLKUS_PIECES.names[k] || k.slice(0, 6);
+const nombrePieza = k => { const n = VOLKUS_PIECES.names[k] || ARMAGEDDON_PIECES.names[k]; return E().pieza[n] || n || k.slice(0, 6); };
 
 // la pieza (clave y colocación) que está bajo un rectángulo de la mesa: la de más celdas de muro entre las que admiten puertas
 function piezaBajo([x0, y0, x1, y1]) {

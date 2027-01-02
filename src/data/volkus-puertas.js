@@ -12,7 +12,7 @@
  * rectángulo se ignora, así que conviene pasarse un poco de ancho (la peana ha de caber).
  *
  * Piezas (ver volkus-pieces.js, names): Fortaleza = CBEB9D46D0A30182 y 31A59AADFE3AB5A2;
- * Ruina grande = 329CEBBDF7CA55AE y 4D2F38A31D165FA8.
+ * Ruina grande = 329CEBBDF7CA55AE y 4D2F38A31D165FA8. También la ruina grande de Armageddon (armageddon-pieces.js).
  *
  * Estado: calibradas a mano por el usuario con el editor de puertas (?editor=puertas), una puerta por pieza.
  *
@@ -24,4 +24,5 @@ export const PUERTAS_PIEZA = {
   "329CEBBDF7CA55AE": [[-0.68, -2.592, 0.423, -2.285]],
   "CBEB9D46D0A30182": [[3.439, -0.545, 4.022, 0.756]],
   "31A59AADFE3AB5A2": [[0.175, -3.92, 1.611, -3.356]],
+  "C1BE7616F8B69F6C": [[-3.55, -1.25, -2.65, -0.1]],   // Armageddon: la puerta roja de la ruina grande
 };
