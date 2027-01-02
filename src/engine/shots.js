@@ -5,6 +5,7 @@
  * the side panel all read this while an operative is selected or being dragged.
  */
 import { foesNear } from './engage.js';
+import { opR } from './geometry.js';
 import { G, LEVELS, layerAt } from './grid.js';
 import { firmaSegmentos, sightAnalysis } from './sight.js';
 import { OPS } from './world.js';
@@ -40,7 +41,7 @@ export function cannotShoot(eye) {
   const silenciosa = !!(op.weapon && WPN[op.weapon] && WPN[op.weapon].rules.some(r => r === "Silent"));   // Silenciosa: dispara aunque esté oculto
   if (RULES.orders && op.order === "conceal" && !silenciosa) return {why: "conceal"};
   if (eye.team === undefined) return null;
-  const by = foesNear(eye.x, eye.y, eye.team, null, undefined, eye.z || 0)[0];
+  const by = foesNear(eye.x, eye.y, eye.team, null, opR(op), eye.z || 0)[0];
   return by && !disparaEnZona.some(f => f(op)) ? {why: "engaged", by} : null;
 }
 
@@ -108,7 +109,8 @@ export function judgeShot(eye, target) {
   // the friend in melee with the target: one of the shooter's side within the target's
   // engagement range (never the shooter itself: it is at the eye point)
   const engagedBy = eye.team === undefined || ignoraAmigos.some(f => f(shooter, target)) ? null
-    : foesNear(target.x, target.y, target.team, shooter.id ?? null, undefined, target.z || 0).find(o => o.team === eye.team && o !== shooter) || null;
+    : foesNear(target.x, target.y, target.team, shooter.id ?? null, opR(target), target.z || 0)      // (con su peana de verdad: las hay de hasta 50 mm)
+      .find(o => o.team === eye.team && o !== shooter) || null;
   const mas = elevado.reduce((n, f) => n + (f(shooter) || 0), 0), pie = standing(eye), up = mas ? { z: pie.z + mas, vantage: true } : pie;
   const V = RULES.vantage, drop = up.z - standing(target).z;
   const onVantage = !!(V && up.vantage);

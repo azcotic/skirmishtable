@@ -6,7 +6,7 @@
  * src/ui/skaven-ia.js. Los SUPUESTOS están anotados en src/game/skaven.js.
  *
  * Ajustes de equilibrio sobre el documento (enero de 2027, tras perder 14 partidas de 14 entre computadoras): el Guerrero del Clan tiene 8 heridas (eran
- * 7), la Pistola robada impacta con 4+ (era 5+) y el Guerrero que vuelve con Marea Incesante no cuenta otra vez como baja (src/game/skaven.js).
+ * 7), la Pistola robada impacta con 4+ (era 5+), el Arma tosca tiene 4 ataques y daño 3/4 (eran 3 y 2/3) y el Guerrero que vuelve con Marea Incesante no cuenta otra vez como baja (src/game/skaven.js).
  *
  * Nombres: los del documento, salvo el Acolyte Globadier, que GW llama en español «Acólito del Viento Envenenado» (perfiles de batalla de Age of Sigmar).
  */
@@ -54,7 +54,7 @@ export default {
     vientoPlaga:    R("Viento de Plaga", 4, 3, 2, 3, ["PSYCHIC", 'Range 6"', 'Torrent 1"', "Saturate"]),
     alabarda:       M("Alabarda", 4, 3, 4, 5),
     alabardaJaula:  M("Alabarda Jaula de Tormenta", 4, 3, 4, 5, ["Lethal 5+"]),
-    armaTosca:      M("Arma tosca y escudo", 3, 4, 2, 3, ["Crude Shield*"]),
+    armaTosca:      M("Arma tosca y escudo", 4, 4, 3, 4, ["Crude Shield*"]),
     baculoPlaga:    M("Báculo con punta de piedra bruja", 4, 4, 3, 4, ["Shock"]),
     bastonBruja:    M("Bastón de Piedra Bruja", 4, 4, 2, 4, ["Shock"]),
     cuchillo:       M("Cuchillo oxidado", 3, 5, 2, 3),

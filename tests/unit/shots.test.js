@@ -247,6 +247,10 @@ describe('Kill Team (2024): a friend in melee with the target', () => {
     expect(j.kind).toBe('engaged');
     expect(j.engagedBy.id).toBe('A2');
     expect(shots.SHOT_KINDS.engaged.valid).toBe(false);
+    // con peanas grandes cuenta la de cada uno: a 0,9" de borde a borde de una de 50 mm sigue trabado
+    ops(['A1', 0, 3, 6], ['B1', 1, 12, 6], ['A2', 0, 12, 6 + 0.984 + 0.551 + 0.9]);
+    opById('B1').base = 50;
+    expect(shotAt('B1').kind).toBe('engaged');
   });
 
   it('a friend outside control range, or another enemy close by, changes nothing', () => {
