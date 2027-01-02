@@ -1,6 +1,6 @@
 /* Elegir comando (src/ui/facciones.js): pestañas por forma de jugar y un estandarte por comando; el tocado se abre ahí mismo */
 .ests { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 8px; font-family: "Big Shoulders", sans-serif; }
-.est-tabs { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 10px solid transparent; border-image: url("./assets/hud/placa.svg") 14 fill / 14px stretch; }
+.est-tabs { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 10px solid transparent; border-image: url("./assets/hud/placa.svg") 14 fill / 14px stretch; }
 .inicio-nuevo .est-tabs button { position: relative; min-width: 0; min-height: 48px; margin: 0; padding: 0 0 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: none; border: 0; border-radius: 0; box-shadow: inset 1px 0 0 rgba(201, 162, 90, .22); color: #a99873; font: 700 15px/1 "Big Shoulders", sans-serif; cursor: pointer; }
 .inicio-nuevo .est-tabs button:first-child { box-shadow: none; } .est-tabs svg { width: 21px; height: 21px; fill: currentColor; }
 .inicio-nuevo .est-tabs button[aria-selected=true] { color: #ffd77a; background: linear-gradient(transparent, rgba(233, 181, 74, .2)); } .est-tabs button[aria-selected=true]::after { content: ""; position: absolute; inset: auto 12% 0; height: 3px; background: #ffd15c; }
@@ -32,7 +32,7 @@
 .est-acc { display: flex; gap: 8px; width: 100%; margin-top: auto; padding-top: 4px; } .inicio .est-acc .pant-secundario { flex: none; width: 96px; min-height: 52px; margin: 0; } .inicio-nuevo .est-acc .tel-principal { flex: 1; min-width: 0; min-height: 52px; margin: 0; }
 .inicio-nuevo .est-mini { min-height: 40px; padding: 0; background: none; border: 0; color: #ffd77a; text-decoration: underline; font: 600 16px/1 "Big Shoulders", sans-serif; } .est-mini[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .est-fig > img { transition: none; } .est.abierto .est-mas { animation: none; } .est-fig.cargando .est-previa { animation: none; } }
-@media (max-width: 380px) { .est { --alto: 92px; } .est-tapa small { font-size: 15px; } .inicio-nuevo .est-tapa { gap: 3px; } .est.abierto { --alto: 290px; } .est.abierto .est-tapa b { font-size: 29px; } .est-tapa b { font-size: 23px; } }
+@media (max-width: 420px) { .inicio-nuevo .est-tabs button { font-size: 13px; } } @media (max-width: 380px) { .est { --alto: 92px; } .est-tapa small { font-size: 15px; } .inicio-nuevo .est-tapa { gap: 3px; } .est.abierto { --alto: 290px; } .est.abierto .est-tapa b { font-size: 29px; } .est-tapa b { font-size: 23px; } }
 /* acostado: dos columnas; el abierto ocupa la fila entera */
 @media (orientation: landscape) and (max-height: 500px), (min-width: 760px) { .est-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; } .est.abierto { grid-column: 1 / -1; } }
 @media (orientation: landscape) and (max-height: 500px) { .est { --alto: 72px; } .est.abierto { --alto: 214px; } .est.abierto .est-fig { right: 24px; } .inicio-nuevo .est-tabs button { min-height: 32px; flex-direction: row; gap: 7px; } }

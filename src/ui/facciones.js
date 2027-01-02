@@ -111,14 +111,17 @@ function ponerLogo(id, e) {
 // Cómo juega cada comando, para las pestañas
 const TIPO = { '3352828814': ['sigilo'], '3348897103': ['disparo', 'aguante'], '2272196183': ['combate', 'disparo'], '3272457903': ['combate'], '3466172522': ['aguante'], '3348911404': ['combate', 'sigilo'], '3464059773': ['combate'],
   '2591533422': ['disparo', 'aguante'], '3604255424': ['sigilo'], '3592724257': ['disparo', 'aguante'], '3356062570': ['disparo'], '3352896702': ['sigilo'], '3499872484': ['combate', 'sigilo'], 'legion.condenados': ['disparo', 'aguante'], 'pena.noblez': ['combate', 'aguante'], 'xv26.sigilo': ['disparo', 'sigilo'], '3466150755': ['disparo'], 'bandaestirpe.acechante': ['disparo', 'sigilo'], 'exoditas.dragoneros': ['combate', 'disparo'], 'sucesores.recuperadores': ['disparo', 'aguante'], 'delirio.caballeros': ['combate', 'aguante'], 'skaven.marea': ['combate', 'sigilo'] };
-export const FILTROS = ['todos', 'combate', 'disparo', 'sigilo', 'aguante'];
+// Comandos caseros: no son equipos oficiales de Kill Team 2024. Tienen su propia pestaña, además de la de su forma de jugar
+const CASEROS = ['3272457903', '2591533422', 'skaven.marea', 'delirio.caballeros'];
+export const FILTROS = ['todos', 'combate', 'disparo', 'sigilo', 'aguante', 'caseros'];
 let filtro = 'todos';
-const pasaFiltro = id => filtro === 'todos' || (TIPO[id] || []).includes(filtro);
+const pasaFiltro = id => filtro === 'todos' || (filtro === 'caseros' ? CASEROS.includes(id) : (TIPO[id] || []).includes(filtro));
 const DIBUJO = {      // siluetas propias, 24 × 24
   todos: 'M12 2c5.5 0 9 3.6 9 8.4 0 2.700-1.200 4.600-3 5.800V20l-2 2h-2v-2.500h-1.200V22h-1.600v-2.500H10V22H8l-2-2v-3.800c-1.800-1.200-3-3.100-3-5.800C3 5.600 6.500 2 12 2zM8.200 9A2.300 2.300 0 1 0 8.200 13.600 2.300 2.300 0 1 0 8.200 9zM15.800 9a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 1 0 0-4.600zM12 13.500 10.700 16.500h2.600z',
   combate: 'M3 2l3.500.500L17 13l2-2 1.500 1.500-2.800 2.800L22 19.600 19.600 22l-4.300-4.300-2.800 2.800L11 19l2-2L2.500 6.500zM21 2l-.500 4.500-6 6-2.500-2.500 5.500-7.500zM9 13l2.300 2.300L8.800 17.800l1.200 1.200-1.500 1.500-2.300-2.300L4.400 22 2 19.600l3.800-1.800-2.300-2.300L5 14l1.200 1.200z',
   disparo: 'M11 1h2v3.100A8 8 0 0 1 19.900 11H23v2h-3.100A8 8 0 0 1 13 19.900V23h-2v-3.100A8 8 0 0 1 4.100 13H1v-2h3.100A8 8 0 0 1 11 4.100zM12 6.500A5.500 5.500 0 1 0 12 17.500 5.500 5.500 0 1 0 12 6.500zM12 9.700a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 1 1 0-4.600z',
   sigilo: 'M12 1c4 1.600 7 5.600 7 10.500L22 23H2l3-11.500C5 6.600 8 2.600 12 1zM12 6c-2.600 1.300-4 3.600-4 6.500 0 2.400 1.600 4.500 4 5.500 2.400-1 4-3.100 4-5.500C16 9.600 14.600 7.300 12 6zM9.300 11.500l2.200 1.200-.300 1.300-1.900-.900zM14.700 11.500v1.600l-1.900.900-.300-1.300z',
+  caseros: 'M3 17.500 13.500 7l3.500 3.500L6.500 21H3zM14.800 5.700l2.200-2.200a1.500 1.500 0 0 1 2.100 0l1.400 1.400a1.500 1.500 0 0 1 0 2.100l-2.200 2.200zM12 19h9v2h-9z',
   aguante: 'M12 1l9 3v7.500c0 5.500-3.600 9.500-9 11.500-5.400-2-9-6-9-11.500V4zM10.700 6v4H7v2.600h3.700V18h2.600v-5.400H17V10h-3.700V6z',
 };
 // El emblema de cada comando: el oficial (battlekit) o, si no tiene, uno propio con el mismo trazo. Si el oficial no carga, el de pixel art

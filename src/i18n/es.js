@@ -956,7 +956,7 @@ export const T = {
     elegir: 'Elegir esta facción', elegirRival: 'Elegir como rival', elegirCorto: 'Elegir', elegirRivalCorto: 'Elegir rival',
     verMiniatura: mb => `Ver miniatura (≈${mb} MB)`,
     dificultadEt: 'Dificultad', agentes: n => pl(n, 'agente', 'agentes'), reglas: 'Reglas',
-    filtrosEt: 'Forma de jugar', filtros: { todos: 'Todos', combate: 'Combate', disparo: 'Disparo', sigilo: 'Sigilo', aguante: 'Aguante' },
+    filtrosEt: 'Forma de jugar', filtros: { todos: 'Todos', combate: 'Combate', disparo: 'Disparo', sigilo: 'Sigilo', aguante: 'Aguante', caseros: 'Caseros' },
     dificultad: { baja: 'Baja', media: 'Media', alta: 'Alta' },
     // descripciones con nuestras palabras
     datos: {
