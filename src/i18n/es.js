@@ -4215,7 +4215,7 @@ export const T = {
         '2272196183': ['Una cápsula de desembarco cae del cielo como un martillo. Dentro, los Ángeles de la Muerte ya sueltan los arneses.'],
         '3604255424': ['La cápsula se clava en la pista. Antes de que caigan las rampas ya se oye un aullido.'],
         '2591533422': ['Una cápsula plateada cae en silencio. Seis voces rezan lo mismo, a la vez, sin mover los labios.'],
-        'skaven.marea': ['No llega nada del cielo. Una losa de la pista se hunde, y del agujero verde sale una nariz. Luego otra. Luego demasiadas.'],
+        'skaven.marea': ['Una nave baja torcida, echando humo verde. La rampa se abre sola y asoma una nariz. Luego otra. Luego demasiadas.'],
         'sucesores.recuperadores': ['Un carguero achaparrado baja sin prisa y toma nota del precio del aterrizaje. Diez pares de botas pesadas pisan la pista.'],
         'bandaestirpe.acechante': ['No aterriza nada. De las rocas, al borde de la pista, se levantan doce sombras con plumas. Llevaban ahí desde ayer.'],
         '3466150755': ['Primero baja un dron. Mira la pista, mira la torre, da una vuelta. Solo entonces bajan los demás, sin hacer ruido.'],

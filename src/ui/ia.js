@@ -200,11 +200,13 @@ export async function jugarTurnoIA() {
     // el rival humano puede responder al inicio de su activación (Vocogrito de la Garra Némesis)
     if (plan && !online()) {
       await ventanaArdides('inicioActivacion', { op: plan.op });
-      if (vocogritoBloquea(plan.op)) plan = await decidirPoco(bando, [...otros, plan.op.id]);
+      // sin los bloqueados; y si los que quedan estaban esperando a una activación en grupo que ya no puede ser, también ellos
+      const sin = async ids => await decidirPoco(bando, [...otros, ...ids]) || (otros.length ? await decidirPoco(bando, [...callados, ...ids]) : null);
+      if (vocogritoBloquea(plan.op)) plan = await sin([plan.op.id]);
       // Susurros atormentadores (Mandrágoras): elige a otro, que también puede oírlos
-      for (const oyeron = [...otros]; plan && susurroBloquea(plan.op);) {
+      for (const oyeron = []; plan && susurroBloquea(plan.op);) {
         oyeron.push(plan.op.id);
-        plan = await decidirPoco(bando, oyeron);
+        plan = await sin(oyeron);
         if (plan && !oyeron.includes(plan.op.id)) await ventanaArdides('inicioActivacion', { op: plan.op });
         if (!sigo()) return;
       }

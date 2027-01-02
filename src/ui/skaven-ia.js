@@ -54,6 +54,12 @@ export async function antesDeActuarSKIA(op, pasos) {
   if (pelea && puedeEstofado(op) && op.wounds >= 7 && !S.esGuerrero(op)) { await respiro(); usarEstofado(op); }
   const m = unica(op, 'marchitarSK') && pa(op) > pasos.length - (tiro ? 0 : 1) ? aMarchitar(op) : null;
   if (m) { await respiro(); await usarUnicaSK(op, 'marchitarSK', m[0]); pasos = quepan(op, pasos); }
+  // mejor que correr tras moverse: azuzar a uno de los fuertes que aún no se activó
+  for (const id of ['roedSK', 'ruinaSK']) {
+    if (pasos.length < 2 || pasos[pasos.length - 1].accion !== 'dash' || !unica(op, id)) continue;
+    const t = fuertes(op, id);
+    if (t && !S.esGuerrero(t)) { await respiro(); await usarUnicaSK(op, id, t); pasos = quepan(op, pasos); }
+  }
   if (tiro && pasos.includes(tiro)) {
     const w = WPN[tiro.arma || op.weapon];
     if (w.rules.includes('PSYCHIC') && op.wounds >= 6 && unica(op, 'consumirSK')) { await respiro(); await usarUnicaSK(op, 'consumirSK'); }
@@ -105,8 +111,9 @@ export async function estrategiaSKIA(s) {
     const p = sitios.sort((a, b) => cerca(a) - cerca(b)).find(q => !sitioMarea(s, q[0], q[1]));
     if (p) { comprar(A.marea); volverGuerrero(s, p); }
   }
-  // ¡Corred-Escabullíos!: los tres que más lejos tienen su objetivo, si de verdad avanzan
-  if (libre(A.corred) && (tray.tp === 1 || tray.cp[s] >= 2)) {
+  // ¡Corred-Escabullíos!: los tres que más lejos tienen su objetivo, si de verdad avanzan. En el primer punto de inflexión no: solo los acerca a los
+  // tiros del rival, y el PM rinde más en el tiroteo
+  if (libre(A.corred) && tray.tp >= 2 && tray.cp[s] >= 2) {
     const jugadas = S.paraCorrer(s).map(o => {
       const m = metaDe(o), max = RULES.moves.secondary.allow(o);
       if (!m || m[1] < 2) return null;

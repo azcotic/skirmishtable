@@ -39,6 +39,8 @@ import { OBJ_R, WPN } from '../config.js';
 import { SKAVEN } from '../data/teams/skaven.js';
 import { cargarOculto, ordenesVetadas } from './acciones.js';
 import { sinAsistir } from './asistencias.js';
+import { susurroBloquea } from './mandragoras.js';
+import { vocogritoBloquea } from './nemesis.js';
 import { unicasExtra, vetoUnica } from './unicas.js';
 
 export const COMANDO = SKAVEN;
@@ -162,7 +164,7 @@ export const guardianesDe = b => !tray || !(esLider(b) || esEspecialista(b)) || 
 export const cubierto = b => (esLider(b) || esEspecialista(b)) && activoSK(b.team, A.liderar) && suyos(b.team).some(o => esGuerrero(o) && o.id !== b.id && opGap(o, b) <= CERCA + 1e-9);
 
 /* ---------- Activación en Grupo (2) ---------- */
-const quedaGuerrero = (s, menos = null) => OPS.some(o => o.team === s && o.id !== menos && esGuerrero(o) && enMesa(o) && o.ready && !o.interferidoRE);
+const quedaGuerrero = (s, menos = null) => OPS.some(o => o.team === s && o.id !== menos && esGuerrero(o) && enMesa(o) && o.ready && !o.interferidoRE && !susurroBloquea(o) && !vocogritoBloquea(o));      // (si al que queda no lo dejan activarse, no hay cadena que esperar)
 export const cadenaSK = () => { const c = tray && tray.cadenaSK; return c && c.tp === tray.tp && quedaGuerrero(c.team) ? c : null; };
 // Terminó la activación de `op`: true si ahora su bando tiene que activar a otro Guerrero (solo uno: el segundo ya no encadena)
 export function encadenar(op) {
