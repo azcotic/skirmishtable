@@ -48,6 +48,7 @@ const FACCION = {
   'bandaestirpe.acechante': [{ id: 'perforanteBA' }, { id: 'toxinasBA' }, { id: 'carneBA' }, { id: 'trofeoBA' }],   // Bandaestirpe Acechante
   'exoditas.dragoneros': [{ id: 'armaduraEX' }, { id: 'talismanesEX' }, { id: 'matricesEX' }, { id: 'joyasEX' }],   // Señores Dragoneros Exoditas
   'sucesores.recuperadores': [{ id: 'cuchillosRE' }, { id: 'anclajesRE' }, { id: 'herramientasRE' }, { id: 'mandatoRE' }],   // Sucesores Recuperadores
+  'skaven.marea': [{ id: 'estofadoSK' }, { id: 'venenoSK' }, { id: 'enjambreSK' }, { id: 'talismanesSK' }],   // Marea Skaven
   'legion.condenados': [{ id: 'proyectilesAparicion' }, { id: 'lectorTarot' }, { id: 'sellosExecracion' }, { id: 'llamasFantasmales' }],   // Legión de los Condenados
 };
 
@@ -72,6 +73,7 @@ const AFECTA = {
   perforanteBA: balaKroot, toxinasBA: balaKroot, carneBA: noMastin, trofeoBA: noMastin,
   armaduraEX: de('montado'), talismanesEX: de('montado'), matricesEX: arma(/^(carabina solar|rifle largo)/i), joyasEX: de('montado'),
   cuchillosRE: sin('medico'), mandatoRE: false,
+  estofadoSK: a => !de('pesada')(a), venenoSK: a => !de('pesada')(a), enjambreSK: a => !de('pesada')(a),
 };
 // Las opciones de facción elegidas que le sirven a ese agente: [id]
 export const equipoDelAgente = (elegidas, agente, clave, armas) => (elegidas || []).filter(id => AFECTA[id] === undefined || (AFECTA[id] && AFECTA[id](agente, clave, armas)));

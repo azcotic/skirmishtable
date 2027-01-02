@@ -27,9 +27,10 @@ import rastreadores from './rastreadores.js';
 import bandaestirpe from './bandaestirpe.js';
 import exoditas from './exoditas.js';
 import sucesores from './sucesores.js';
+import skaven from './skaven.js';
 import { comandoTerror } from '../../pve/datos.js';
 
-export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez, xv26Sigilo, rastreadores, bandaestirpe, exoditas, sucesores];
+export const COMANDOS = [garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez, xv26Sigilo, rastreadores, bandaestirpe, exoditas, sucesores, skaven];
 // "arma bólter" (la usan reglas de los Ángeles de la Muerte): arma a distancia con "bólter" en el nombre
 export const esArmaBolter = w => !!w && w.type === "R" && /bólter/i.test(w.name);
 const TODOS = [...COMANDOS, comandoTerror];      // y los ANJ de la campaña, que no se ofrecen para jugar
@@ -136,14 +137,15 @@ export const TAM_COMANDO = 6;
 const comp = c => c.composicion || { selecciones: TAM_COMANDO };
 // cuánto cuenta un agente: 1 selección, ½ (p. ej. los Tzaangor del Aquelarre Disforme) o 2 (los Kroxigor)
 export const pesoAgente = (c, k) => (comp(c).medio || []).includes(k) ? 0.5 : (comp(c).doble || []).includes(k) ? 2 : 1;
-export const seleccionesMax = c => comp(c).selecciones;
+// Con los agentes que se llevan: `marea` da selecciones de más a quien no lleve ciertos agentes (Marea Skaven: 13 si no hay pieza pesada). Sin ellos, las de siempre
+export const seleccionesMax = (c, claves = null) => { const m = comp(c).marea; return comp(c).selecciones + (m && claves && !claves.some(k => m.sin.includes(k)) ? m.mas : 0); };
 export const selecciones = (c, claves) => claves.reduce((a, k) => a + pesoAgente(c, k), 0);
 const repetible = (c, k) => !comp(c).repetibles || comp(c).repetibles.includes(k);
 
 // ¿Se puede añadir el agente `k` a `claves`? {ok, motivo: "lleno" | "unico" | "maximo" | null, grupo}
 // (grupo: la regla `requiere` que ya está llena, cuando el motivo es "maximo")
 export function puedeAnadir(c, claves, k) {
-  if (selecciones(c, claves) + pesoAgente(c, k) > seleccionesMax(c) + 1e-9) return { ok: false, motivo: "lleno" };
+  if (selecciones(c, claves) + pesoAgente(c, k) > seleccionesMax(c, [...claves, k]) + 1e-9) return { ok: false, motivo: "lleno" };
   // requiere con max (p. ej. un solo líder): no añadir otro del grupo si ya está lleno
   for (const r of comp(c).requiere || [])
     if (r.max && r.claves.includes(k) && claves.filter(x => r.claves.includes(x)).length >= r.max) return { ok: false, motivo: "maximo", grupo: r };
@@ -153,8 +155,8 @@ export function puedeAnadir(c, claves, k) {
 // ¿Cumple el comando sus reglas? Los problemas van como códigos (los textos, en es.js):
 // ["faltan", n] · ["sobran", n] · ["requiere", nombre] · ["maximo", nombre, max] · ["repetido", clave]
 export function validarComando(c, claves) {
-  const errores = [], usadas = selecciones(c, claves), max = seleccionesMax(c);
-  if (usadas < max - 1e-9) errores.push(["faltan", max - usadas]);
+  const errores = [], usadas = selecciones(c, claves), max = seleccionesMax(c, claves), min = seleccionesMax(c);
+  if (usadas < min - 1e-9) errores.push(["faltan", min - usadas]);
   if (usadas > max + 1e-9) errores.push(["sobran", usadas - max]);
   for (const r of comp(c).requiere || [])
     if (claves.filter(k => r.claves.includes(k)).length < r.min) errores.push(["requiere", r.nombre]);

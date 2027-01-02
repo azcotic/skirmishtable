@@ -112,6 +112,14 @@ export function crossingZq(ax, ay, bx, by) {
   }
   return zq;
 }
+// ¿Lo que se cruza en línea recta con la peana es solo terreno ligero? (algo hay, y nada es muro, pesado ni mueble)
+function cruceLigero(ax, ay, bx, by) {
+  const L = dist(ax, ay, bx, by); if (L < 1e-9) return false;
+  const f = NAV_R * 0.82, qx = -(by - ay) / L * f, qy = (bx - ax) / L * f;
+  let hay = false;
+  for (const s of [0, -1, 1]) if (gridWalk(ax + qx * s, ay + qy * s, bx + qx * s, by + qy * s, k => { const c = G.cls[k]; if (c === C_LIGHT) hay = true; return !G.acc[k] && ((c >= C_WALL && c < C_LIGHT) || c === C_MUEBLE); })) return false;
+  return hay;
+}
 // ¿Un cruce recto de la peana (su eje y los dos flancos) solo toca terreno accesible?: cruza al menos
 // una celda accesible por el eje y ninguna celda bloqueante que no lo sea. Las puertas perdonan: los flancos se
 // miden a solo un 35 % del radio (la peana "se aprieta" al pasar), porque las puertas marcadas son apenas más
@@ -737,6 +745,12 @@ export function legCosts(path) {
     const c = out.find(q => q.up > 1e-9), menos = c ? Math.min(BRINCO, c.up) : 0;
     if (c) { c.up -= menos; c.cost -= menos; }
   }
+  // Acrobacia (Marea Skaven): cruzar terreno ligero no cuesta nada, y cada subida, 2″ menos
+  if (path.acrobacia) out.forEach((c, i) => {
+    const a = path[i], b = path[i + 1];
+    if (c.up > 1e-9 && (a[4] || 0) === (b[4] || 0) && cruceLigero(a[0], a[1], b[0], b[1])) { c.cost -= c.up + c.down; c.up = c.down = 0; return; }
+    const menos = Math.min(BRINCO, c.up); c.up -= menos; c.cost -= menos;
+  });
   // Anclajes (Sucesores Recuperadores): cada subida cuesta 2″ como mucho, o bajar no cuesta nada
   if (path.anclaje === "sube") for (const c of out) { if (c.up > BRINCO + 1e-9) { c.cost -= c.up - BRINCO; c.up = BRINCO; } }
   if (path.anclaje === "baja") for (const c of out) { c.cost -= c.down; c.down = 0; }
@@ -758,7 +772,7 @@ export function pathTotalInches(path) {
 // final leg may use exactly the remaining whole inches. Returns {path, total, clamped}.
 export function clampPath(path, cap) {
   const out = [path[0]], lc = legCosts(path);
-  out.split = path.split; if (path.propulsores) out.propulsores = true; if (path.brinco) out.brinco = true; if (path.anclaje) out.anclaje = path.anclaje;
+  out.split = path.split; if (path.propulsores) out.propulsores = true; if (path.brinco) out.brinco = true; if (path.acrobacia) out.acrobacia = true; if (path.anclaje) out.anclaje = path.anclaje;
   let rounded = 0, clamped = false;
   for (let i = 1; i < path.length; i++) {
     const [x1, y1] = path[i-1], [x2, y2] = path[i];
@@ -885,21 +899,24 @@ export const verticalGratis = [];
 // Reglas que ignoran las primeras 2″ de una subida (Brincar): (op) => true. La ruta que lo aprovecha sale con `brinco: true`
 export const brincoGratis = [];
 const BRINCO = 2;
+// Reglas que ignoran el terreno ligero y ahorran 2″ en cada subida (Acrobacia): (op) => true. La ruta que lo aprovecha sale con `acrobacia: true`
+export const acrobatas = [];
 // Reglas que abaratan todo lo vertical de una manera, a elegir (Anclajes): (op) => ['sube', 'baja'], las que aún puede usar. La ruta sale con
 // `anclaje`: la que le sirvió
 export const anclajes = [];
 export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false) {
   const normal = rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas);
   const salta = cap !== undefined && !verticalGratis.some(f => f(op)) && hi >= 0 && brincoGratis.some(f => f(op));
-  const libre = salta || verticalGratis.some(f => f(op)), ancla = cap === undefined || (normal && !normal.partial && pathTotalInches(normal) <= cap) ? [] : anclajes.flatMap(f => f(op) || []);
+  const acro = cap !== undefined && hi >= 0 && acrobatas.some(f => f(op)), de = salta ? BRINCO : 6;
+  const libre = salta || acro || verticalGratis.some(f => f(op)), ancla = cap === undefined || (normal && !normal.partial && pathTotalInches(normal) <= cap) ? [] : anclajes.flatMap(f => f(op) || []);
   if (cap === undefined || (!libre && !ancla.length)) return normal;
   const sinAltura = f => { const antes = SIN_ALTURA; SIN_ALTURA = true; try { return f(); } finally { SIN_ALTURA = antes; } };
   let mejor = normal, total = normal && !normal.partial ? pathTotalInches(normal) : Infinity;
-  const rutas = [normal, rutaNormal(op, gx, gy, lo, hi < 0 ? hi : hi + (salta ? BRINCO : 6), cap + (salta ? BRINCO : 6), charge, gl, sinZonas), sinAltura(() => rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas))];
+  const rutas = [normal, rutaNormal(op, gx, gy, lo, hi < 0 ? hi : hi + de, cap + de, charge, gl, sinZonas), sinAltura(() => rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas))];
   for (const p of rutas) for (const modo of libre ? [null] : ancla) {
     if (!p || p.partial || !p.some((q, i) => i && q[2] > 0)) continue;
     const con = p.map(q => [...q]);
-    if (modo) con.anclaje = modo; else if (salta) con.brinco = true; else con.propulsores = true;
+    if (modo) con.anclaje = modo; else if (salta) con.brinco = true; else if (acro) con.acrobacia = true; else con.propulsores = true;
     const t = pathTotalInches(con);
     if (modo && t > cap + 1e-9) continue;      // si ni así llega, no gasta la de esta activación
     if (t < total - 1e-9) { total = t; mejor = con; }

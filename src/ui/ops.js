@@ -23,6 +23,7 @@ import { marcadoresDe, nuevoMarcador, quitar } from '../game/marcadores.js';
 import { options } from './options.js';
 import { prescindible as garrapato } from '../game/kommandos.js';
 import { prescindibleCC } from '../game/canoptico.js';
+import { llegoDespues, sinCaer, vueltas } from '../game/skaven.js';
 import { cuentaComoBaja } from '../game/fellgor.js';
 import { esDronXV } from '../game/xv26.js';
 // Prescindible (Garrapato Bomba), Constructo prescindible (Combatiente Macrocito del Círculo Canóptico) y los drones de las Exoarmaduras XV26
@@ -279,9 +280,10 @@ export function setNoteEdit(v) {
 /* ---------- operación de asesinato: 1 PV por nota al momento; al final, +1 a la nota más alta ---------- */
 // agentes de cada bando al empezar la batalla, y los que ya cayeron
 // el Garrapato Bomba (Prescindible) no cuenta ni al empezar ni al quedar incapacitado
-const inicial = s => OPS.filter(o => o.team === s && !prescindible(o)).length;
+// (los Guerreros de ¡Sálvese quien pueda!, de la Marea Skaven, no estaban al empezar)
+const inicial = s => OPS.filter(o => o.team === s && !prescindible(o) && !llegoDespues(o)).length;
 // Furia asesina: el Expoliagor con ficha ya cuenta como incapacitado para el rival (cuentaComoBaja)
-const caidos = s => OPS.filter(o => o.team === s && cuentaComoBaja(o) && !prescindible(o)).length;
+const caidos = s => OPS.filter(o => o.team === s && cuentaComoBaja(o) && !prescindible(o) && !sinCaer(o)).length + vueltas(s);      // Marea Skaven: quien huyó no cayó, y quien volvió ya contó
 // la nota de asesinato que lleva `s` y cuántas bajas le faltan para la siguiente
 export const gradoActual = s => gradoDeBajas(inicial(1 - s), caidos(1 - s));
 export const faltanNota = s => faltanParaGrado(inicial(1 - s), caidos(1 - s));

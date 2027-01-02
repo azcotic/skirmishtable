@@ -138,8 +138,8 @@ function vigilarBajas() {
     if (o.alive) { if (o.esfuerzoRE) continue;      // Esfuerzo final (Sucesores Recuperadores): en pie solo mientras hace su última acción
       if (m.bajas.includes(o.id)) { MG.alVolver(m, o.id); cambio = true; } continue; }
     if (!MG.bajaPendiente(m, o.id)) continue;   // (en línea, lo de una táctica que aquí no se conoce lo cuenta su dueño)
-    const k = o.incapacitadoPor ? opPorId(o.incapacitadoPor) : (state.sel && state.sel.team !== o.team ? state.sel : null);
-    const ev = { id: o.id, team: o.team, maxW: o.maxW || 0, prescindible: prescindible(o), x: o.x, y: o.y, z: o.z || 0,
+    const k = o.huidoSK ? null : o.incapacitadoPor ? opPorId(o.incapacitadoPor) : (state.sel && state.sel.team !== o.team ? state.sel : null);
+    const ev = { id: o.id, team: o.team, maxW: o.maxW || 0, prescindible: prescindible(o) || !!o.huidoSK, x: o.x, y: o.y, z: o.z || 0,
       disputados: OBJECTIVES.filter(ob => enRangoDe(o, ob)).map(ob => ob.id),
       asesino: k ? { id: k.id, team: k.team } : null,
       asesinoCercaZona: !!k && MG.aZona(g, o.team, k.x, k.y, opR(k)) <= 6 + 1e-9 };

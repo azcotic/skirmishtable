@@ -8,10 +8,12 @@ import { enZonaDeControl } from './acciones.js';
 
 // Reglas por las que nadie puede asistir contra `b` (Especialistas en asedios): (b) => true
 export const sinAsistirContra = [];
+// Agentes que no asisten a nadie (Equipo de Arma Pesada de la Marea Skaven): (agente) => true
+export const sinAsistir = [];
 const presente = o => o.alive && o.deployed !== false && !o.bajoTierra;
 export function asistentes(a, b, ops = OPS) {
   if (!a || !b || sinAsistirContra.some(f => f(b))) return [];
-  return ops.filter(o => o.id !== a.id && o.team === a.team && presente(o)).filter(o => {
+  return ops.filter(o => o.id !== a.id && o.team === a.team && presente(o) && !sinAsistir.some(f => f(o))).filter(o => {
     const z = enZonaDeControl(o, ops);
     return z.length === 1 && z[0].id === b.id;
   });

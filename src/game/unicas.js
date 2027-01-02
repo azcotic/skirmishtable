@@ -173,6 +173,16 @@ export const UNICAS = {
   evaluacionRE: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, re: true },
   avistarRE: { pa: 1, objetivo: 'enemigo', alcance: null, re: true },
   escaneoRE: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, re: true },
+  // Marea Skaven (src/game/skaven.js, src/ui/skaven.js). Roed sus huesos da 1 LPA; ¡Sálvese quien pueda! cambia al Equipo de Arma Pesada por
+  // Guerreros; Enjambre de Ratas la da el equipo (una por punto de inflexión en el comando)
+  roedSK: { pa: 1, objetivo: 'amigo', alcance: 6, apoyo: true, sk: true },
+  consumirSK: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, sk: true },
+  marchitarSK: { pa: 1, objetivo: 'enemigo', alcance: 6, sk: true },
+  sobrecargaSK: { pa: 0, objetivo: null, alcance: null, sinObjetivo: true, sk: true },
+  salveseSK: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, sk: true },
+  libroSK: { pa: 1, objetivo: 'enemigo', alcance: 6, sk: true },
+  ruinaSK: { pa: 1, objetivo: 'amigo', alcance: 6, sk: true },
+  enjambreSK: { pa: 1, objetivo: null, alcance: 3, sinObjetivo: true, unaPorPI: true, sk: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
   // juegue esa operación; sus vetos (PI 1, objetivo que controla, ya hecha) los pone ops.js en vetoUnica
   misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },

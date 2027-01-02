@@ -8,7 +8,7 @@ import { opGap } from '../engine/geometry.js';
 import { descuentoMision, efectoEn, misionEnZona } from '../game/unicas.js';
 import { tieneApendice } from '../game/aquelarre.js';
 import { ofuscado } from '../engine/shots.js';
-import { conBombazPalo, dentroDeHumo, esGranadero, rebajarPenetracion } from '../game/granadas.js';
+import { conBombazPalo, dentroDeHumo, esAcolitoSK, esGranadero, rebajarPenetracion } from '../game/granadas.js';
 import { T } from '../i18n/es.js';
 import { segmentosCobertura } from '../engine/sight.js';
 import { portatilDe } from '../game/objetos.js';
@@ -52,7 +52,7 @@ ajustesArma.push((w, a, b, modo) => {
 });
 
 // Granadero Intercesor de Asalto: +1 a Impactar con sus granadas (Impactar 3+ pasa a 2+; nunca mejor que 2+)
-ajustesArma.push((w, a) => w && w.granada && esGranadero(a) && !conBombazPalo(a) && w.hit > 2 ? { ...w, hit: w.hit - 1 } : w);
+ajustesArma.push((w, a) => w && w.granada && esGranadero(a) && !conBombazPalo(a) && !esAcolitoSK(a) && w.hit > 2 ? { ...w, hit: w.hit - 1 } : w);
 
 // Apéndice mutante (Don de Tzeentch, src/game/aquelarre.js): acciones de misión aun con enemigos en su zona de control y la
 // primera de cada activación cuesta 1 PA menos

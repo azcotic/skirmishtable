@@ -84,13 +84,15 @@ export function cargaCuerpos(b) {
   const l = b.agentes.map((k, i) => cuerpos.get(claveHueco(b, i))), pendientes = l.filter(v => v === 'cargando').length;
   return { total: l.length, pendientes, listas: l.length - pendientes };
 }
-// La figura de muestra de los agentes sin retrato enlazado (pantalla Añadir)
+// La figura de muestra de los agentes sin retrato enlazado (pantalla Añadir): solo las que este navegador ya tiene guardadas. El modelo de un
+// agente se baja al añadirlo al equipo (pedirCuerpos), no por mirar la lista: pedido del usuario
+const miradas = new Set();
 function pedirMuestras(c) {
   for (const k of Object.keys(c.agentes)) {
-    const clave = claveCuerpo(c, k), fig = !c.agentes[k].imagen && !cuerpos.has(clave) && figuraDeAgente(c.id, k);
+    const clave = claveCuerpo(c, k), fig = !c.agentes[k].imagen && !cuerpos.has(clave) && !miradas.has(clave) && figuraDeAgente(c.id, k);
     if (!fig) continue;
-    cuerpos.set(clave, 'cargando');
-    (conexionLenta() && !forzarCarga ? cuerpoEnCache(c.id, fig) : retratoCuerpo(c.id, fig, {})).then(url => { cuerpos.set(clave, url || null); pintarCuerpo(clave); });
+    miradas.add(clave);
+    cuerpoEnCache(c.id, fig).then(url => { if (!url || cuerpos.has(clave)) return; cuerpos.set(clave, url); pintarCuerpo(clave); });
   }
 }
 const urlCuerpo = (c, k) => urlDe(claveCuerpo(c, k));
@@ -292,7 +294,7 @@ function vistaAnadir(b, ui) {
       ${habilidadesDe(c, k).map((h, n) => `${n ? '' : `<h4 class="fm2-sec">${M.habilidades}</h4>`}<div class="an-hab">${dibujoHab(h, c)}<span><b>${esc(h.nombre)}</b><small>${esc(h.desc)}</small></span></div>`).join('')}</div></div>` : '';
   const cuenta = `<span class="fm2-cuenta${st.ok ? ' ok' : ''}">${I.cuenta(st.usadas, st.max)}${st.ok ? ' ✓' : ''}</span>`;
   return { cuerpo: `<div class="fcv an"><section class="an-equipo marco"><b>${M.tuEquipo}</b><div class="an-caras">${b.agentes.map(x => cara(c, x)).join('') || `<span class="fm2-nota">${M.sinNadie}</span>`}</div></section>
-      <section class="fcv-lista marco"><div class="fc-lista">${filas}</div></section>${ficha}</div>`,
+      <section class="fcv-lista marco">${c.composicion && c.composicion.marea ? `<p class="fm2-nota an-nota">${esc(I.reglas.marea[c.id])}</p>` : ''}<div class="fc-lista">${filas}</div></section>${ficha}</div>`,
     pie: a ? `<div class="fm2-pie marco an-pie"><button class="fm2-btn" data-a="cand:">${M.volverLista}</button><button class="tel-principal" data-a="add:${k}"${p.ok ? '' : ' disabled'}>${p.ok ? M.anadirEste : esc(porQueNo(p))}</button></div>`
       : `<div class="fm2-pie marco an-pie">${cuenta}<button class="tel-principal" data-a="vista:formacion">${M.equipo.listo}</button></div>` };
 }

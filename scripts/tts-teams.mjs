@@ -146,6 +146,21 @@ MAPEOS['3837669956'] = { nombre: 'Hearthkyn Salvagers', bolsa: 'Hearthkyn Salvag
   'Hearthkyn Warrior with Missile Launcher': [['Tirador (Lanzamisiles L7)', 8]], 'Hearthkyn Warrior with Railgun': [['Tirador (Fusil lineal magnético)', 8]],
   'Hearthkyn Warrior with Bolter': [['Combatiente (Bólter modelo Autoch)', 8]], 'Hearthkyn Warrior with Ion Rifle': [['Combatiente (Bláster iónico)', 8]],
 } }] };
+// Marea Skaven (comando casero): los Skaven actuales de «Xeno's 40k 10e Skaven Homebrew», con peanas lisas de 14 KB. `chicas`: las texturas, reducidas por el
+// servidor de Steam (una sola pesaba 68 MB). Lo que ese mod no trae, o trae repetido, sale de otros dos; `base` les pone la misma peana ligera
+const PEANA_SK = { obj: 'https://cdn.steamusercontent.com/ugc/10789802620685497/E769B6A6D7CDF0726DA6E97581218D526F1A414D/', material: 0, color: [0.0863, 0.0863, 0.0863] };
+MAPEOS['3631034212'] = { nombre: 'Skaven', chicas: true, agentes: {
+  '5/5 Clawlord': [['Señor de las Garras', 10]], '5/5 Grey Seer': [['Vidente Gris', 9]], '5/5 Arch-Warlock': [['Archibrujo', 9]],
+  '4/4 Rat Ogors': [['Rata Ogro (Garras y Colmillos)', 14, [0]]], '4/4 Rat Ogors w/ Warpfire Gun': [['Rata Ogro (Cañón de Fuego Disforme)', 14, [0]]],
+  '3/3 Ratling Guns': [['Equipo de Arma Pesada (Ametralladora Ratling)', 10, [0]]], '3/3 Warpfire Throwers': [['Equipo de Arma Pesada (Lanzallamas de Disformidad)', 10, [0]]],
+  '1/1 Plague Monks Champion': [['Sacerdote de Plaga', 8, [0]]], '2/2 Acolyte Globadiers': [['Acólito del Viento Envenenado', 7, [0]]],
+  '1/1 Stormvermin Champion': [['Alimaña', 8, [0]]],
+  '1/1 Clanrats': [['Guerrero del Clan (Arma tosca y escudo)', 7, [0]]], '1/1 Clanrats Champion': [['Guerrero del Clan (Arma tosca y escudo)', 7, [0]]],
+  '1/1 Clanrats Musician': [['Guerrero del Clan (Arma tosca y escudo)', 7, [0]]],
+}, mezclar: [{ id: '2919271193', base: PEANA_SK, agentes: {
+  '5/5 Deathmaster': [['Maestro de la Muerte', 8, [0]]], '1/1 Clanrat Musican': [['Músico del Clan', 7, [0]]], '1/1 Stormvermin': [['Alimaña', 8, [3]]],
+  '1/1 Clanrat': [['Guerrero del Clan (Arma tosca y escudo)', 7, [7, 8]]], '1/1 Clanrat Standard Bearer': [['Portaestandarte del Clan', 7, [2]]],
+} }, { id: '1703264561', agentes: { 'Krrk The Almost-Trusted': [['Guerrero del Clan (Pistola robada)', 7]], 'Lurking Skaven': [['Guerrero del Clan (Pistola robada)', 7]] } }] };
 TEAMS.push(...Object.keys(MAPEOS));
 // Retoques a un mod que se lee solo (serie Yellowscribed): nombres con erratas, heridas que ya no son las vigentes y modelos de otro mod.
 // Rastreadores (Pathfinders): el archivo de su MV7 ya no está en Steam; el de «T'au Faction Tools» es del mismo autor y del mismo lote que sus MV31 y MV33
@@ -156,7 +171,7 @@ const RETOQUES = { '3466150755': {
 } };
 // Un equipo cuyos modelos vienen de otro mod: el catálogo conserva el id con el que lo conoce el resto del código. Los Véspid, de ForceOrg
 // (naranjas, como el arte oficial; los del mod 3356062570 son verdes); y con las piezas T'au repintadas de blanco (src/view3d/repintar.js).
-const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante', '3791306284': 'exoditas.dragoneros', '3837669956': 'sucesores.recuperadores' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
+const ID_CATALOGO = { '3685236310': '3356062570', '3851844456': 'pena.noblez', '3862324754': 'legion.condenados', '3847578993': 'xv26.sigilo', '3284357948': 'bandaestirpe.acechante', '3791306284': 'exoditas.dragoneros', '3837669956': 'sucesores.recuperadores', '3631034212': 'skaven.marea' }, REPINTAR = { '3685236310': '#tau', '3847578993': '#eva', '3284357948': '#kroot' };
 const API = 'https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/';
 const CDN = 'cdn.steamusercontent.com';
 // other hosts kept; imgur over https (a page served over https can't fetch http links)
@@ -266,8 +281,10 @@ for (const d of await details(solo ? [solo] : TEAMS)) {
     const antes = models.length;
     if (dx.result === 1 && dx.file_url) recorrer(await save(dx), nick => x.agentes[nick] || null);
     else console.log(`  mezclar: ${x.id || x.url} no disponible`);
+    if (x.base) for (const m of models.slice(antes)) if (m.parts.length) m.base = { ...x.base };
     if (x.pinta) for (const m of models.slice(antes)) for (const e of [m.base, ...m.parts]) if (e.tex) { e.tex += x.pinta; delete e.color; }   // src/view3d/repintar.js
   }
+  if (mapeo && mapeo.chicas) for (const m of models) for (const e of [m.base, ...m.parts]) if (e.tex) e.tex = chica(e.tex);
   const ok = [];
   for (const m of models) {
     const urls = [m.base, ...m.parts].flatMap(e => [e.obj || e.bundle, e.tex]).filter(Boolean);

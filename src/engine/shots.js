@@ -140,7 +140,7 @@ export function judgeShot(eye, target) {
 let memo = {g: null, key: null, shots: []};
 export function shotsFrom(eye) {
   const foes = OPS.filter(o => o.alive && o.team !== eye.team && !o.bajoTierra);
-  const key = RULES.id + "|" + firmaSegmentos() + "|" + firmaBlancos.map(f => f()).join(",") + "|" + eye.x.toFixed(3) + "," + eye.y.toFixed(3) + "," + (eye.z || 0) + "," + (eye.op ? eye.op.id : "") + "|" +
+  const key = RULES.id + "|" + firmaSegmentos() + "|" + firmaBlancos.map(f => f()).join(",") + "|" + eye.x.toFixed(3) + "," + eye.y.toFixed(3) + "," + (eye.z || 0) + "," + (eye.op ? eye.op.id + ":" + eye.op.weapon : "") + "|" +      // (el arma cuenta: ofuscación o cobertura, y ¡Muerte a todos, sí-sí! de la Marea Skaven)
     OPS.map(o => `${o.id}${o.alive ? "" : "x"}@${o.x.toFixed(3)},${o.y.toFixed(3)},${o.z || 0},${o.order},${o.team}`).join(";");
   if (memo.g === G && memo.key === key) return memo.shots;
   memo = {g: G, key, shots: foes.map(o => judgeShot(eye, o))};

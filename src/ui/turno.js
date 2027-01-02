@@ -17,6 +17,7 @@ import { esperaReserva } from '../game/legion.js';
 import { enDespliegue } from '../engine/deploy.js';
 import { empezo, turnoDeActivacion } from '../game/acciones.js';
 import { cadenaRA, claveRA } from '../game/rastreadores.js';
+import { cadenaSK, esGuerrero } from '../game/skaven.js';
 import { interferidoEspera } from '../game/sucesores.js';
 import { options } from './options.js';
 import { control, esDeLaIA } from './control.js';
@@ -82,6 +83,9 @@ export function porQueNoActua(op) {
   // Activación en grupo (Rastreadores): tras un Shas'la, su bando activa a otro
   const cad = cadenaRA();
   if (cad && op.team === cad.team && claveRA(op) !== 'shasla') return T.rastreadores.soloShasla;
+  // Activación en Grupo (Marea Skaven): tras un Guerrero del Clan, su bando activa a otro
+  const csk = cadenaSK();
+  if (csk && op.team === csk.team && !esGuerrero(op)) return T.skaven.soloGuerrero;
   // Interferir sistemas (Sucesores Recuperadores): primero, los suyos sin interferir
   if (!(per && op.id === per.sig) && !(imp && imp.activo && imp.sig === op.id) && interferidoEspera(op)) return T.sucesores.interferidoEspera(`${op.id} ${queEs(op)}`);
   const t = toca();

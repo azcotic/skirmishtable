@@ -186,6 +186,13 @@ export function applyRoll(what, s, st, die, touched, sides) {
     }
     return null;
   }
+  if (what.k === "skaven") {             // Marea Skaven: daño fijo (2 o 3) de Libro de Aflicciones, Enjambre de Ratas y Avalancha de Músculo
+    const a = st.ops.find(o => o.id === what.by), b = st.ops.find(o => o.id === what.at);
+    if (!a || !b || a.team !== s || b.team === s || !a.alive || !b.alive || !String(a.kind).startsWith("sk.") || ![2, 3].includes(what.n)) return "a bite that can't happen";
+    danarAgente(b, what.n, die);
+    touched.add(b.id);
+    return null;
+  }
   if (what.k === "venenoPlaga") {        // Veneno de los Marines de Plaga: 1 de daño al activarse
     const op = st.ops.find(o => o.id === what.at);
     if (!op || op.team !== s || !op.alive || !(tieneVeneno(op) || what.vent)) return "poison for an operative that has none";
