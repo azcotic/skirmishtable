@@ -46,6 +46,7 @@ const FACCIONES = {
   ra: ['#4a3a1e', '#8c7038', '#d8482a', .3, 'panal'],     // Rastreadores: arena y rojo
   ba: ['#1c2c14', '#466424', '#d8901c', .28, 'panal'],     // Bandaestirpe Acechante: verde bosque y ámbar
   re: ['#3a1c0c', '#a8551f', '#e8d4a8', .28, 'panal'],     // Sucesores Recuperadores: naranja de minero y crema
+  de: ['#2a1016', '#6a2230', '#d8c49a', .28, 'quitina'],   // Caballeros del Delirio: granate de capa vieja y hueso
   ex: ['#0c3438', '#1f7468', '#c8482c', .28, 'quitina'],   // Señores Dragoneros Exoditas: verde azulado de escama y rojo de cresta
 };
 // colores reservados para los demás comandos de esas facciones (al añadir uno, pasar su línea a FACCIONES)
@@ -133,6 +134,11 @@ const HOJAS = {
   're-4': ['re:Ojo de los ancestros', 're:Táctico', 're:herramientasRE', 're:mandatoRE', 're:nudillazoRE', 're:botiquinRE|Botiquín', 're:vayrRE', 're:senalRE|Señal', 're:interferirRE'],
   're-5': ['re:evaluacionRE', 're:avistarRE', 're:escaneoRE', 're:Cresta de campo entrelazado', 're:Peleador', 're:¡Sanitario!', 're:Haz', 're:Propulsor de salto', 're:Impacto brutal'],
   're-6': ['re:Buenos suministros', 're:¡Yo me encargo!', 're:Asegurar restos', null, null, null, null, null, null],
+  'de-1': ['de:w/Alarido Infernal', 'de:w/Grito de Caza', 'de:w/Grito Mortal', 'de:w/Maldición de Sangre', 'de:w/Cuchillas de carnicero', 'de:w/Garrote de hueso', 'de:w/Garras afiladas|w/Garras', 'de:w/Garras aladas', 'de:w/Garras reales'],
+  'de-2': ['de:w/Garras y colmillos reales', 'de:w/Gran maza de hueso', 'de:w/Relicario de huesos', 'de:decretoDE|El Decreto del Rey', 'de:festinDE|Frenesí Alimenticio', 'de:ilusionDE|Armadura de la Ilusión', 'de:Marcha del Festín', 'de:Juramento del Caballo', 'de:Ecos de la Corte'],
+  'de-3': ['de:Sed de Sangre Real', 'de:Desprecio por el Dolor', 'de:Grito de Locura', 'de:Carga Imparable', 'de:Banquete Oportuno', 'de:calizDE', null, 'de:unguentoDE', 'de:mantoDE'],
+  'de-4': ['de:frenesiRealDE', 'de:Sangre de Reyes', 'de:Señor de la Cacería', 'de:Paso Sobrenatural', 'de:Volar', 'de:Descenso Real', 'de:Regeneración', 'de:Ejemplo Noble', 'de:cantoGuerraDE'],
+  'de-5': ['de:Estandarte del Delirio', 'de:Olor a Sangre', 'de:Golpe de Gracia', 'de:reliquiaDE', null, null, null, null, null],
   'ra-4': ['ra:Analizar', 'ra:Generador de escudos', 'ra:Inhibidor de gravedad', 'ra:Arte de la guerra', null, null, null, null, null],
   // las armas («w/Nombre», sin el modo que va entre paréntesis): src/ui/armas.js. «armas:», las que llevan varios comandos
   'armas-1': ['armas:w/Pistola bólter', 'armas:w/Bólter|w/Rifle bólter', 'armas:w/Rifle bólter automático', 'armas:w/Pistola de plasma', 'armas:w/Rifle de plasma', 'armas:w/Rifle de fusión', 'armas:w/Lanzallamas', 'armas:w/Lanzallamas pesado', 'armas:w/Bólter pesado'],

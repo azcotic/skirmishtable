@@ -90,6 +90,10 @@ export const HOJAS = {
  "re": {
   "url": "./iconos/re.webp?v=92b5495955",
   "filas": 8
+ },
+ "de": {
+  "url": "./iconos/de.webp?v=56817bf1dc",
+  "filas": 7
  }
 };
 export const FONDOS = {
@@ -112,7 +116,8 @@ export const FONDOS = {
  "ra": "./iconos/fondo-ra.webp?v=c7cc881d34",
  "ba": "./iconos/fondo-ba.webp?v=e3d9db864e",
  "re": "./iconos/fondo-re.webp?v=84c64571df",
- "ex": "./iconos/fondo-ex.webp?v=6a16077a0e"
+ "de": "./iconos/fondo-de.webp?v=33eb50a009",
+ "ex": "./iconos/fondo-ex.webp?v=6826463179"
 };
 export const SPRITES = {
  "am": {
@@ -1025,5 +1030,50 @@ export const SPRITES = {
   "Buenos suministros": 45,
   "¡Yo me encargo!": 46,
   "Asegurar restos": 47
+ },
+ "de": {
+  "w/Alarido Infernal": 0,
+  "w/Grito de Caza": 1,
+  "w/Grito Mortal": 2,
+  "w/Maldición de Sangre": 3,
+  "w/Cuchillas de carnicero": 4,
+  "w/Garrote de hueso": 5,
+  "w/Garras afiladas": 6,
+  "w/Garras": 6,
+  "w/Garras aladas": 7,
+  "w/Garras reales": 8,
+  "w/Garras y colmillos reales": 9,
+  "w/Gran maza de hueso": 10,
+  "w/Relicario de huesos": 11,
+  "decretoDE": 12,
+  "El Decreto del Rey": 12,
+  "festinDE": 13,
+  "Frenesí Alimenticio": 13,
+  "ilusionDE": 14,
+  "Armadura de la Ilusión": 14,
+  "Marcha del Festín": 15,
+  "Juramento del Caballo": 16,
+  "Ecos de la Corte": 17,
+  "Sed de Sangre Real": 18,
+  "Desprecio por el Dolor": 19,
+  "Grito de Locura": 20,
+  "Carga Imparable": 21,
+  "Banquete Oportuno": 22,
+  "calizDE": 23,
+  "unguentoDE": 24,
+  "mantoDE": 25,
+  "frenesiRealDE": 26,
+  "Sangre de Reyes": 27,
+  "Señor de la Cacería": 28,
+  "Paso Sobrenatural": 29,
+  "Volar": 30,
+  "Descenso Real": 31,
+  "Regeneración": 32,
+  "Ejemplo Noble": 33,
+  "cantoGuerraDE": 34,
+  "Estandarte del Delirio": 35,
+  "Olor a Sangre": 36,
+  "Golpe de Gracia": 37,
+  "reliquiaDE": 38
  }
 };

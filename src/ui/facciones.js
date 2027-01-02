@@ -16,6 +16,8 @@ import logoLC from '../assets/ui/logo-lc.webp';
 import logoNZ from '../assets/ui/logo-nz.webp';
 import logoXV from '../assets/ui/logo-xv.webp';
 import logoEX from '../assets/ui/logo-ex.webp';
+import logoDE from '../assets/ui/logo-de.webp';
+import fotoDE from '../assets/ui/foto-de.webp';
 import fotoSL from '../assets/ui/foto-sl.webp';
 import fotoCG from '../assets/ui/foto-cg.webp';
 import { conexionLenta, modeloInsignia, retratoDeFaccion, retratoDeFaccionEnCache } from '../view3d/retratos.js';
@@ -35,7 +37,7 @@ export const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2)
 const retratos = new Map();
 export const retratoConocido = id => retratos.get(id);
 // la foto enlazada pesa 30 veces menos que el modelo; la que falla no se vuelve a pedir en esta visita
-const sinFoto = new Set(), FOTO_PROPIA = { '3272457903': fotoSL, '2591533422': fotoCG };      // hechas por el usuario
+const sinFoto = new Set(), FOTO_PROPIA = { '3272457903': fotoSL, '2591533422': fotoCG, 'delirio.caballeros': fotoDE };      // hechas por el usuario
 const fotoUtil = id => sinFoto.has(id) ? null : FOTO_PROPIA[id] || fotoDe(id);
 const bajarFoto = url => new Promise(ok => { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.onload = () => ok(true); im.onerror = () => ok(false); im.src = url; });
 
@@ -85,7 +87,7 @@ export function precargarVecinas(lista, idx) {
 }
 
 // Clave del emblema de cada equipo (clase .emb-XX). Lo que se ve es su logo (ponerLogo)
-const EMBLEMA = { '2591533422': 'cg', '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc', '3356062570': 'av', '3352896702': 'md', '3499872484': 'mx', 'legion.condenados': 'lc', 'pena.noblez': 'nz', 'xv26.sigilo': 'xv', '3466150755': 'ra', 'bandaestirpe.acechante': 'ba', 'exoditas.dragoneros': 'ex', 'sucesores.recuperadores': 're', 'delirio.caballeros': 'de' };
+const EMBLEMA = { '2591533422': 'cg', '3352828814': 'gn', '3348897103': 'ad', '2272196183': 'am', '3272457903': 'sl', '3466172522': 'mp', '3348911404': 'ok', '3464059773': 'fg', '3604255424': 'el', '3592724257': 'cc', '3356062570': 'av', '3352896702': 'md', '3499872484': 'mx', 'legion.condenados': 'lc', 'pena.noblez': 'nz', 'xv26.sigilo': 'xv', '3466150755': 'ra', 'bandaestirpe.acechante': 'ba', 'exoditas.dragoneros': 'ex', 'delirio.caballeros': 'de', 'sucesores.recuperadores': 're', 'delirio.caballeros': 'de' };
 export const emblemaDe = id => { const e = EMBLEMA[id] || null; if (e) ponerLogo(id, e); return e; };
 // La primera vez que se pide un emblema baja su logo y escribe la regla que lo pinta en todas las pantallas. Son siluetas negras: se aclaran
 const puestos = new Set();
@@ -118,7 +120,7 @@ const DIBUJO = {      // siluetas propias, 24 × 24
   aguante: 'M12 1l9 3v7.500c0 5.500-3.600 9.500-9 11.500-5.400-2-9-6-9-11.500V4zM10.700 6v4H7v2.600h3.700V18h2.600v-5.400H17V10h-3.700V6z',
 };
 // El emblema de cada comando: el oficial (battlekit) o, si no tiene, uno propio con el mismo trazo. Si el oficial no carga, el de pixel art
-const LOGO_PROPIO = { '3272457903': logoSL, '2591533422': logoCG, '3604255424': logoEL, 'legion.condenados': logoLC, 'pena.noblez': logoNZ, 'xv26.sigilo': logoXV, 'exoditas.dragoneros': logoEX };
+const LOGO_PROPIO = { '3272457903': logoSL, '2591533422': logoCG, '3604255424': logoEL, 'legion.condenados': logoLC, 'pena.noblez': logoNZ, 'xv26.sigilo': logoXV, 'exoditas.dragoneros': logoEX, 'delirio.caballeros': logoDE };
 export const logoEquipo = id => logoDe(id) || LOGO_PROPIO[id] || null;
 const logo = id => { const u = logoEquipo(id), e = emblemaDe(id); return u ? `<img alt="" src="${u}"${e ? ` onerror="this.parentNode.classList.add('emb-${e}');this.remove()"` : ' onerror="this.remove()"'}>` : ''; };
 
