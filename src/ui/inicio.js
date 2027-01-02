@@ -80,6 +80,10 @@ import { estrategiaEXIA } from './exoditas-ia.js';
 import { darSherpa, elegirMarcadorRE, elegirOjo, elegirTactico, fijarMarcador, gastarMandato, marcadorElegido, motivoArdidRE, ojoDelPI, pideMarcador, prepararRE, tacticoUsado, tieneOjo, tieneTactico } from './sucesores.js';
 import { estrategiaREIA, mandatoIA } from './sucesores-ia.js';
 import { puedeMandato } from '../game/sucesores.js';
+import { ecoElegido, elegirEco, fijarEco, marcha, motivoArdidDE, motivoEstrategiaDE, nombreDecreto, pideEco, prepararDE } from './delirio.js';
+import { pedirDecreto } from './delirio-mapa.js';
+import { estrategiaDEIA } from './delirio-ia.js';
+import { ARDID_DE, decretoDe, juegaDE } from '../game/delirio.js';
 import { MAX_ORDENES, juegaBA, ordenesDe, presaDe, trabados } from '../game/bandaestirpe.js';
 import { esGranadaArma } from '../game/granadas.js';
 import { misionActual } from './ops.js';
@@ -115,7 +119,7 @@ import { estadoTutorial, pantallaAprender, siguienteLeccion, yaSabe } from './ap
 const KEY = "skirmishtable.inicio";
 export const KEY_PARTIDA = "skirmishtable.partida";   // la partida guardada (src/ui/guardado.js)
 // los comandos de prueba (ids del catálogo de Steam): Garra Némesis y Aquelarre Disforme
-const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez", "xv26.sigilo", "3466150755", "bandaestirpe.acechante", "exoditas.dragoneros", "sucesores.recuperadores"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
+const COMANDOS_PRUEBA = ["3352828814", "3348897103", "2272196183", "3272457903", "3466172522", "3348911404", "3464059773", "2591533422", "3604255424", "3592724257", "3356062570", "3352896702", "3499872484", "legion.condenados", "pena.noblez", "xv26.sigilo", "3466150755", "bandaestirpe.acechante", "exoditas.dragoneros", "sucesores.recuperadores", "delirio.caballeros"];   // Caballeros Grises al final; Garra Némesis, Aquelarre Disforme, Ángeles de la Muerte, Saurios de Lustria, Marines de Plaga, Orkomandos, Expoliagores Impíos, Círculo Canóptico
 const COMANDO_SAURIOS = "3272457903";
 const ORDEN = ["modo", "mapa", "comando0", "plantilla0", "comando1", "plantilla1", "despliegue", "mision", "resumen"];
 
@@ -445,6 +449,12 @@ function gambitoREHTML(lado, mio) {
   return (tieneOjo(lado) ? opcion("re:ojo", sprite(N.ojo, id) + esc(N.ojo), esc(quienes ? N.ojoEs(quienes) : N.ojoDesc), { activa: !!quienes, deshabilitada: !mio }) : "")
     + (tieneTactico(lado) ? opcion("re:tactico", sprite(N.tactico, id) + esc(N.tactico), esc(tacticoUsado(lado) ? N.tacticoHecho : N.tacticoDesc), { activa: tacticoUsado(lado), deshabilitada: !mio }) : "");
 }
+// Los Caballeros del Delirio: El Decreto del Rey
+function gambitoDEHTML(lado, mio) {
+  if (!juegaDE(lado)) return "";
+  const N = T.delirio, id = (teamOf(lado) || {}).id, d = decretoDe(lado);
+  return opcion("de:decreto", sprite(N.decreto, id) + esc(N.decreto), esc(d ? N.decretoEs(nombreDecreto(d)) : N.decretoDesc), { activa: !!d, deshabilitada: !mio });
+}
 function notaPlan(lado) {
   const f = formacion(lado);
   if (!f) return "";
@@ -620,7 +630,7 @@ function contenido() {
       const usados = (tray[clave] && tray[clave][lado]) || [];
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, clave);
-        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidRA(lado, n) ?? motivoArdidBA(lado, n) ?? motivoArdidEX(lado, n) ?? motivoArdidRE(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
+        const motivo = ver === "tiroteo" && !usado ? motivoArdid(lado, n) ?? motivoArdidMX(lado, n) ?? motivoArdidLC(lado, n) ?? motivoArdidXV(lado, n) ?? motivoArdidRA(lado, n) ?? motivoArdidBA(lado, n) ?? motivoArdidEX(lado, n) ?? motivoArdidRE(lado, n) ?? motivoArdidDE(lado, n) ?? motivoArdidPN(lado, n) : null;   // Aguijones Alados Véspid: cuándo se puede usar
         return { v: "ardidT:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !motivo && puedeUsarArdid(tray.cp, tray.ardidesT || [[], []], lado, n, coste), ...(motivo ? { ahoraNo: true, extra: `<p class="ar-nota">${esc(motivo)}</p>` } : {}) };
       });
       const otro = control.ia === null ? `<button id="pantotrobando">${E.verOtro(esc(TEAMNAME[1 - lado]))}</button>` : "";
@@ -650,7 +660,7 @@ function contenido() {
       const c = comandoPorId(t && t.id);
       const cartas = lista.map(n => {
         const usado = usados.includes(n), [base, coste] = costesArdid(lado, n, "ardides");
-        const noRA = usado ? null : motivoEstrategiaRA(lado, n);      // Barrido de reconocimiento (Rastreadores)
+        const noRA = usado ? null : motivoEstrategiaRA(lado, n) ?? motivoEstrategiaDE(lado, n);      // Barrido de reconocimiento (Rastreadores); Marcha del Festín y Ecos de la Corte
         const carta = { v: "ardid:" + n, nombre: n, desc: T.ardidDescDe(n, t.id), base, coste, usado, puede: mio && !noRA && puedeUsarArdid(tray.cp, tray.ardides || [[], []], lado, n, coste), ...(noRA ? { ahoraNo: true, extra: `<p class="ar-nota">${esc(noRA)}</p>` } : {}) };
         if (usado && n === ARDID.destino) {   // los dos dados: se lanzan con un botón y se ven en pantalla
           const d = dadosGuardados(lado);
@@ -664,6 +674,7 @@ function contenido() {
         // Doctrina de combate: una vez usado, se elige la doctrina
         if (usado && n === ARDID.doctrina) carta.variantes = { titulo: T.doctrinas.titulo, lista: DOCTRINAS.map(d => ({ v: "doc:" + d, id: d, nombre: T.doctrinas[d], activa: doctrina(lado) === d })) };
         if (usado && pideMarcador(lado, n)) carta.extra = `<p class="ar-nota">${esc(T.sucesores.marcadorEs(marcadorElegido(lado, n)))}</p>`;      // Sucesores Recuperadores
+        if (usado && pideEco(lado, n)) carta.extra = `<p class="ar-nota">${esc(T.delirio.ecosEs(ecoElegido(lado)))}</p>`;      // Caballeros del Delirio
         if (usado && n === ARDID_LC.rencor && juegaLC(lado)) carta.extra = `<p class="ar-nota">${esc(T.legion.rencorQuedan(puntosRencor(lado)))}</p>`;
         return carta;
       });
@@ -671,9 +682,9 @@ function contenido() {
       // El destino es mi arma ya elegido pero sin lanzar sus dos dados: no se sigue hasta lanzarlos
       const faltaLanzar = usados.includes(ARDID.destino) && !dadosGuardados(lado).length;
       const faltaMision = mio && faltanGambitos(lado);   // operaciones aprobadas: táctica, primaria (1.er PI) y gambitos de la misión
-      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio) + gambitoRAHTML(lado, mio) + gambitoBAHTML(lado, mio) + gambitoREHTML(lado, mio);
+      const gambitos = notaPlan(lado) + gambitosMisionHTML(lado, mio, opcion) + gambitoNodosHTML(lado, mio) + gambito + gambitoLegionHTML(lado, mio) + gambitoXVHTML(lado, mio) + gambitoRAHTML(lado, mio) + gambitoBAHTML(lado, mio) + gambitoREHTML(lado, mio) + gambitoDEHTML(lado, mio);
       return { propio: pantallaArdides({ titulo: E.ardidesTitulo, equipo: mio ? `${(t && t.name) || TEAMNAME[lado]} · ${E.titulo(tray.tp)}` : E.esperaArdides(TEAMNAME[lado]), comando: t && t.id, lado, pm: tray.cp[lado], cartas, elegida: cartaAr,
-        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (!usados.length && ((tieneControlador(lado) && !controladorUsado(lado)) || (tieneInterferidores(lado) && !interferido(lado)) || (tienePresa(lado) && !presaDe(lado)) || (tieneOjo(lado) && !ojoDelPI(lado).length) || (tieneTactico(lado) && !tacticoUsado(lado)) || (tieneArte(lado) && !arteDelPI(lado) && (arteLibre(lado, "montka") || arteLibre(lado, "kauyon"))))) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
+        gambitos, pestana: pestanaAr || (faltaMision || (tieneTunel(lado) && !tunelUsado(lado)) || faltanMarcas(lado) > 0 || (juegaLC(lado) && tarotDe(lado) && !usados.length) || (!usados.length && ((tieneControlador(lado) && !controladorUsado(lado)) || (tieneInterferidores(lado) && !interferido(lado)) || (tienePresa(lado) && !presaDe(lado)) || (tieneOjo(lado) && !ojoDelPI(lado).length) || (juegaDE(lado) && !decretoDe(lado)) || (tieneTactico(lado) && !tacticoUsado(lado)) || (tieneArte(lado) && !arteDelPI(lado) && (arteLibre(lado, "montka") || arteLibre(lado, "kauyon"))))) ? "gambitos" : "ardides"), aviso: faltaMision, bloqueado: !mio,
         botones: mio ? `<button id="pantardidesok"${faltaLanzar || faltaMision ? " disabled" : ""}>${faltaLanzar ? T.destino.lanzaPrimero : faltaMision ? T.mision.faltanGambitos : ultimo || esDeLaIA(ordenArdides[1]) ? T.pantallaArdides.listo : E.siguiente(esc(TEAMNAME[ordenArdides[1]]))}</button>` : "" }) };
     }
     case "fin": {
@@ -878,6 +889,12 @@ function elegir(v) {
         cerrar();
         return (v === "re:ojo" ? elegirOjo(lado) : elegirTactico(lado)).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
       }
+      if (v === "de:decreto") {             // Caballeros del Delirio: El Decreto del Rey, tocando el mapa
+        const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
+        if (!mayControl({ team: lado })) return;
+        cerrar();
+        return pedirDecreto(lado).then(() => { renderAll(); const el = pantalla(); if (el) el.hidden = false; render(); });
+      }
       if (v === "xv:dron" || v === "xv:interf") {   // Exoarmaduras XV26 Sigilo: con la mesa a la vista
         const lado = ordenArdides[paso === "ardidesA" ? 0 : 1];
         if (!mayControl({ team: lado })) return;
@@ -1038,10 +1055,12 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (motivoArdidEX(lado, n)) return;        // Señores Dragoneros: salen como botones, viendo los dados o a media carrera
     if (motivoArdidBA(lado, n)) return;        // Bandaestirpe Acechante: salen en su ventana o en la barra
     if (motivoArdidRE(lado, n)) return;        // Sucesores Recuperadores: lo mismo
+    if (motivoArdidDE(lado, n)) return;        // Caballeros del Delirio: salen en su ventana o en la barra
     if (motivoArdidRA(lado, n)) return;        // Rastreadores: los cuatro salen en su ventana
     if (motivoArdidPN(lado, n)) return;        // Peña de Noblez: los cuatro salen en su ventana
-  } else if (!usados.includes(n) && motivoEstrategiaRA(lado, n)) return;      // Barrido de reconocimiento: la carta ya dice por qué
+  } else if (!usados.includes(n) && (motivoEstrategiaRA(lado, n) || motivoEstrategiaDE(lado, n))) return;      // Barrido de reconocimiento: la carta ya dice por qué
   if (clave === "ardides" && usados.includes(n) && n === ARDID_RA.barrido && juegaRA(lado)) { hint(T.rastreadores.barridoYa); logLine(T.rastreadores.barridoYa, false, true); return; }
+  if (n === ARDID_DE.marcha && clave === "ardides" && usados.includes(n)) { hint(T.delirio.marchaYa); logLine(T.delirio.marchaYa, false, true); return; }      // Marcha del Festín: ya corrieron
   if (n === ARDID_PN.lio && usados.includes(n) && lioHecho(lado)) { hint(T.noblez.lioYa); logLine(T.noblez.lioYa, false, true); return; }
   snapshot();
   const [base, coste] = costesArdid(lado, n, clave);
@@ -1050,6 +1069,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     devolverHeroico(lado, n);
     if (n === ARDID_XV.emboscada) quitarEmboscada(lado);
     if (pideMarcador(lado, n)) fijarMarcador(lado, n, null);
+    if (pideEco(lado, n)) fijarEco(lado, null);
     if (n === ARDID_P.nube) quitarNube(lado);
     if (n === ARDID_P.nurgletes) quitarNurgletes(lado);
     if (n === ARDID.doctrina) { guerraDoctrinas(lado, null); elegirDoctrina(lado, null); }
@@ -1086,6 +1106,8 @@ function alternarArdid(lado, n, clave = "ardides") {
       });
     }
     if (clave === "ardides" && pideMarcador(lado, n)) { cerrar(); elegirMarcadorRE(lado, n).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Sucesores Recuperadores
+    if (pideEco(lado, n)) { cerrar(); elegirEco(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Caballeros del Delirio
+    if (n === ARDID_DE.marcha) { cerrar(); marcha(lado).then(k => { abre(); if (k) { renderAll(); render(); } else { tray.ardides[lado] = tray.ardides[lado].filter(x => x !== n); tray.cp[lado] += coste; logLine(T.estrategia.logDevuelto(TEAMNAME[lado], n)); renderAll(); render(); } }); }
     if (n === ARDID_XV.emboscada) { cerrar(); pedirEmboscada(lado).then(ok => { abre(); if (ok) { renderAll(); render(); } else devolver(); }); }   // Exoarmaduras XV26 Sigilo
     if (n === ARDID_P.nube) { cerrar(); pedirNube(lado, () => { abre(); render(); }, () => { abre(); devolver(); }); }
     if (n === ARDID_GN.oscuridad) { cerrar(); pedirOscuridad(lado, oDevolver); }
@@ -1132,7 +1154,7 @@ export function abrirArdidesTiroteo() {
 async function aTiroteo() {
   cerrar();
   for (const s of [0, 1]) if (faltanNodos(s)) colocarNodosSolos(s);
-  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); estrategiaEXIA(s); await estrategiaXVIA(s); await estrategiaRAIA(s); await estrategiaBAIA(s); await estrategiaREIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
+  for (const s of [0, 1]) if (esDeLaIA(s)) { escabullirseSolo(s); estrategiaIA(s); estrategiaVespidIA(s); estrategiaMDIA(s, TEAMNAME[s]); estrategiaMXIA(s); estrategiaLCIA(s); estrategiaEXIA(s); await estrategiaXVIA(s); await estrategiaRAIA(s); await estrategiaBAIA(s); await estrategiaDEIA(s); await estrategiaREIA(s); await estrategiaPNIA(s); }   // la computadora: Escabullirse, nodos y ardides de estrategia   // Escabullirse incesantemente de la computadora   // Nodos de obeliscos que nadie colocó (o de la computadora)
   await ventanaInicioPI({ esDeLaIA, mayControl: s => mayControl({ team: s }) });   // Escudriñar las estrellas y Tambores de guerra (Saurios)
   renderAll();
   logLine(T.estrategia.logTiroteo(TEAMNAME[tray.ini]));
@@ -1199,6 +1221,7 @@ function empezarYa(hecho) {
   prepararRA(esGranadaArma);                      // Rastreadores: los drones, sin granadas; fichas y usos a cero
   prepararBA(esGranadaArma);                      // Bandaestirpe Acechante: los mastines, sin granadas; presa y usos a cero
   prepararEX(esGranadaArma);                      // Señores Dragoneros: las Dracolitas, sin granadas; movimiento, PA y usos a cero
+  prepararDE();                                   // Caballeros del Delirio: Decreto, Ecos y equipo a cero
   prepararRE();                                   // Sucesores Recuperadores: cuchillos de plasma; fichas y usos a cero
   prepararPN();                                   // Peña de Noblez: el Jefe Garra, sin granadas; fichas y usos a cero
   for (const s of [0, 1]) {   // el arma de cada agente, si la formación cambió la primera (índice del agente -> clave de arma)

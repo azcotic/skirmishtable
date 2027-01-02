@@ -74,7 +74,8 @@ function planLibre(d, gx, gy, gl) {
   if (rc.vuelo) {
     enLineaRecta(d, gx, gy, gl, rc.max);
     Object.assign(d, { p1: {type: "reposition", allow: rc.max, climb: false}, p2: null, primAllow: rc.max, secondary: null, secAllow: 0, autoCharge: false, vuelo: true });
-    d.why = d.total > rc.max + 1e-6 ? "vueloLejos" : placeBlocked(d.goal[0], d.goal[1], op.id, gl) ? "occupied" : cruzaMuro(op.x, op.y, d.goal[0], d.goal[1]) ? "vueloMuro" : d.foes.length ? "libreEnZona" : null;
+    d.why = d.total > rc.max + 1e-6 ? "vueloLejos" : placeBlocked(d.goal[0], d.goal[1], op.id, gl) ? "occupied" : cruzaMuro(op.x, op.y, d.goal[0], d.goal[1]) ? "vueloMuro" : d.foes.length ? "libreEnZona"
+      : rc.lejos && OPS.some(o => o.alive && o.team !== op.team && o.deployed !== false && opGap({...op, x: d.goal[0], y: d.goal[1]}, o) <= rc.lejos + 1e-9) ? "libreCerca" : null;      // Marcha del Festín
     d.valid = !d.why;
     renderOverlay(); return;
   }

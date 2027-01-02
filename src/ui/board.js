@@ -29,6 +29,7 @@ import { dibujarPechra } from './bandaestirpe-mapa.js';
 import { dibujarPropuesta, dibujarRumbo } from './exoditas-mapa.js';
 import { paInicial } from '../game/acciones.js';
 import { dibujarMarcaRE, esMarcaRE } from './sucesores-mapa.js';
+import { dibujarTrono } from './delirio-mapa.js';
 import { blancosSecundarios, reglaArea, refreshSight, renderCard, renderShots, renderVerdict, tray } from './panels.js';
 import { sincronizarObjetos } from '../game/objetos.js';
 import { sincronizarBrechas } from '../game/kommandos.js';
@@ -445,6 +446,7 @@ function renderOps() {
     }
     if (m.tipo === "lluvia") dibujarLluvia({el, g: gOps, px}, m);   // Lluvia de neutrones (Aguijones Alados Véspid)
     if (m.tipo === "pechra") dibujarPechra({el, g: gOps, px}, m);   // Bandaestirpe Acechante
+    if (m.tipo === "tronoDE") dibujarTrono({el, g: gOps, px}, m);   // Caballeros del Delirio: El Decreto del Rey
     if (esMarcaRE(m.tipo)) dibujarMarcaRE({el, g: gOps, px}, m);   // Sucesores Recuperadores
     if (m.tipo === "emboscadaXV") dibujarEmboscada({el, g: gOps, px}, m);   // Exoarmaduras XV26 Sigilo
     if (m.tipo === "manifestacion") dibujarManifestacion({el, g: gOps, px, derecho}, m);   // Legión de los Condenados

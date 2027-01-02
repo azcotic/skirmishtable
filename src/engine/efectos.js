@@ -50,7 +50,7 @@ function danar(op, dmg, die, callado) {
   op.alive = false;
   if (aguanta(op)) return null;
   if (!die || !puedeRenacer(op)) return null;
-  const dado = die(), ok = renaceCon(dado);
+  const dado = die(), ok = renaceCon(dado, op);
   op.semillaUsada = true;
   if (ok) { op.wounds = 1; op.alive = true; }
   return { dado, ok };

@@ -34,6 +34,7 @@ import './xv26.js';      // Campos de sigilo: los tiros se juzgan con ellos
 import './bandaestirpe.js';
 import { esMontado, puedeReservaEX } from './exoditas.js';
 import './sucesores.js';
+import './delirio.js';
 import './rastreadores.js';   // el Movimiento de sus drones
 
 export const REGLAS_DESPLIEGUE = {
@@ -90,6 +91,10 @@ export const REGLAS_DESPLIEGUE = {
   // Anâlista y el Locâlizador sirven cerca de los suyos; los demás, con sus bólteres de siempre, como uno más
   "sucesores.recuperadores": { papel: { tirador: 'tirador', bulldozer: 'cuerpo', propulsor: 'cuerpo', theyn: 'lider', medico: 'lider', analista: 'lider', localizador: 'normal', radiovinculado: 'lider', granadero: 'normal', sherpa: 'normal', combatiente: 'normal' },
     nota: 'El Ojo de los ancestros y Táctico son gambitos de la fase de estrategia, ya desplegados; el propulsor mueve durante la batalla: no cambian el despliegue.' },
+  // Los Caballeros del Delirio (comando casero): el documento dice que se despliega como siempre. Pelean de cerca, también los que gritan a 6″: nadie se
+  // queda atrás. Archirregente, Cortesano Acechador y Portador sirven cerca de los suyos
+  "delirio.caballeros": { papel: { archirregente: 'lider', rey: 'cuerpo', guardian: 'cuerpo', acechador: 'lider', portador: 'lider', infernal: 'normal', carnicero: 'cuerpo', horror: 'cuerpo', desollador: 'cuerpo' },
+    nota: 'El Decreto del Rey y la Marcha del Festín son de la fase de estrategia, ya desplegados; volar no cambia el despliegue. Regla del comando casero.' },
   // Peña de Noblez: el PDF oficial no dice nada de desplegar (Perzonaliza se elige antes de la batalla, pero no mueve a nadie). El Kema y el
   // Machaka deciden de cerca, y los Kanijoz van a los objetivos: ninguno es un tirador de los que se quedan atrás
   "pena.noblez": { papel: { kema: 'cuerpo', machaka: 'cuerpo', bombaz: 'normal', piztolaz: 'normal', kuchilloz: 'normal' } },

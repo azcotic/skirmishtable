@@ -48,6 +48,7 @@ const FACCION = {
   'bandaestirpe.acechante': [{ id: 'perforanteBA' }, { id: 'toxinasBA' }, { id: 'carneBA' }, { id: 'trofeoBA' }],   // Bandaestirpe Acechante
   'exoditas.dragoneros': [{ id: 'armaduraEX' }, { id: 'talismanesEX' }, { id: 'matricesEX' }, { id: 'joyasEX' }],   // Señores Dragoneros Exoditas
   'sucesores.recuperadores': [{ id: 'cuchillosRE' }, { id: 'anclajesRE' }, { id: 'herramientasRE' }, { id: 'mandatoRE' }],   // Sucesores Recuperadores
+  'delirio.caballeros': [{ id: 'calizDE' }, { id: 'reliquiaDE' }, { id: 'unguentoDE' }, { id: 'mantoDE' }],   // Los Caballeros del Delirio
   'legion.condenados': [{ id: 'proyectilesAparicion' }, { id: 'lectorTarot' }, { id: 'sellosExecracion' }, { id: 'llamasFantasmales' }],   // Legión de los Condenados
 };
 

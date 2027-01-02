@@ -23,10 +23,10 @@ import { GRES, LEVELS, NAV_R, layerAt, layerZ } from '../engine/grid.js';
 import { CABEZA, lineBlocked3D, sightAnalysis } from '../engine/sight.js';
 import { foesNear } from '../engine/engage.js';
 import { threatAllow, threatMapPasos, threatsAt } from '../engine/threat.js';
-import { effMove, isInjured } from '../engine/dice.js';
+import { effMove, isInjured, penalizaLesion } from '../engine/dice.js';
 import { combate, disparo } from '../game/probabilidades.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
-import { DARDO, previstoCombate, previstoDisparo } from '../game/mandragoras.js';
+import { DARDO, previstoCombate, previstoDisparo, previstos } from '../game/mandragoras.js';
 import { aBordeNeutral, aZona, enTerritorio } from '../game/misiones.js';
 
 export const PESOS = {
@@ -75,6 +75,11 @@ export const frenos = [];
 const freno = (op, x, y, z) => frenos.reduce((n, f) => n + (f(op, x, y, z) || 0), 0);
 const oculto = (op, x, y) => ajusteOculto.reduce((n, f) => n + (f(op, x, y) || 0), 0);
 export const armaVetada = [];     // (op, clave del arma, x, y) => true si desde (x, y) no puede usarla (Pesada, tras Reposicionarse)
+// Cargar: pulgadas de más (op), y quien llega volando en línea recta hasta (x, y) aunque a pie no pueda (op, x, y): src/ui/delirio-ia.js
+export const masCarga = [], cargaVolando = [];
+// Las armas de un combate previsto, con las reglas de los comandos que piden contarlas (previstos)
+const enCombate = (w, a, b, modo) => previstos.some(f => f(a, b)) ? previstoCombate(w, a, b, modo) : conAsistencia(w, a, b);
+const lastrado = o => previstos.some(f => f(o, o)) ? penalizaLesion(o) : isInjured(o);      // Armadura de la Ilusión: lesionado, pero sin penalización
 const ajuste = (lista, ...a) => { let n = 0; for (const f of lista) { const v = f(...a); if (v === null) return null; n += v || 0; } return n; };
 
 // sin las armas que se disparan a sí mismo (Explosiva* del Garrapato Bomba) ni la Antorcha celeste (solo con su acción) o el bidón del Jefe Kema: la IA no las usa a propósito
@@ -392,8 +397,8 @@ function* planesPasos(op, rng, ctx) {
   if (rivales.length && ARMAS_CC(op).length) {
     for (const e of rivales) {
       const wB = ARMAS_CC(e)[0];
-      const r = combate(conAsistencia(WPN[ARMAS_CC(op)[0]], op, e), wB ? conAsistencia(WPN[wB], e, op) : null, { heridas: op.wounds }, { heridas: e.wounds },
-        { atacanteLesionado: isInjured(op), blancoLesionado: isInjured(e) });
+      const r = combate(enCombate(WPN[ARMAS_CC(op)[0]], op, e), wB ? enCombate(WPN[wB], e, op, "contraataque") : null, { heridas: op.wounds }, { heridas: e.wounds },
+        { atacanteLesionado: lastrado(op), blancoLesionado: lastrado(e) });
       const puntos = PESOS.dano * r.alBlanco.esperado + PESOS.incapacitar * r.alBlanco.incapacitar
         - PESOS.recibido * r.alAtacante.esperado - PESOS.incapacitar * 0.5 * r.alAtacante.incapacitar
         + (PESOS.romper * valorRomper(op, e) + bonoBaja(op, op.x, op.y, e, mis)) * r.alBlanco.incapacitar + ruido();
@@ -448,7 +453,7 @@ function* planesPasos(op, rng, ctx) {
 
   // 4. cargar y combatir
   if (!cerca.length && puede(comoTrabado, "charge", OPS).ok && ARMAS_CC(op).length) {
-    const allow = effMove(op) + 2, R = opR(op);
+    const allow = effMove(op) + 2 + masCarga.reduce((n, f) => n + (f(op) || 0), 0), R = opR(op);
     useBase(R);
     for (const e of OPS) {
       if (!e.alive || e.team === op.team || dist(op.x, op.y, e.x, e.y) > allow + R + opR(e) + CTRL) continue;
@@ -459,13 +464,15 @@ function* planesPasos(op, rng, ctx) {
       const capa = opLayer(e), z = layerZ(capa);      // a su misma altura: sube al piso (o baja) si hace falta
       const p = nearestFree(e.x + Math.cos(a) * g, e.y + Math.sin(a) * g, op.id, capa, 0.6);
       if (!p || !enControl({ ...op, x: p[0], y: p[1], z }, e)) continue;
-      const raw = planRoute(op, p[0], p[1], 0, allow, allow, true, capa);
-      if (!raw || raw.partial) continue;
-      const ruta = clampPath(raw, allow - freno(op, p[0], p[1], z));
-      if (ruta.clamped || escaladaExcede(op, ruta.path)) continue;
+      if (!cargaVolando.some(f => f(op, p[0], p[1]))) {
+        const raw = planRoute(op, p[0], p[1], 0, allow, allow, true, capa);
+        if (!raw || raw.partial) continue;
+        const ruta = clampPath(raw, allow - freno(op, p[0], p[1], z));
+        if (ruta.clamped || escaladaExcede(op, ruta.path)) continue;
+      }
       const wB = ARMAS_CC(e)[0];
-      const r = combate(conAsistencia(WPN[ARMAS_CC(op)[0]], op, e), wB ? conAsistencia(WPN[wB], e, op) : null, { heridas: op.wounds }, { heridas: e.wounds },
-        { atacanteLesionado: isInjured(op), blancoLesionado: isInjured(e) });
+      const r = combate(enCombate(WPN[ARMAS_CC(op)[0]], op, e), wB ? enCombate(WPN[wB], e, op, "contraataque") : null, { heridas: op.wounds }, { heridas: e.wounds },
+        { atacanteLesionado: lastrado(op), blancoLesionado: lastrado(e) });
       const vo = valorObjetivos(op, p[0], p[1], z), romper = valorRomper(op, e, p[0], p[1], z);
       planes.push({ op, tipo: "cargar", orden: "engage", pasos: [{ accion: "charge", x: p[0], y: p[1], z, capa, blanco: e }, { accion: "fight", blanco: e }],
         puntos: PESOS.dano * r.alBlanco.esperado + PESOS.incapacitar * r.alBlanco.incapacitar - PESOS.recibido * r.alAtacante.esperado

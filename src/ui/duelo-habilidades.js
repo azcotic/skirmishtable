@@ -34,7 +34,8 @@ export function habilidadesDuelo(est, k, ops) {
   const eq = (id, clave) => poner(id, T.equipo.nombre[clave], T.equipo.desc[clave], clave);
   if (r.acida) eq('acida', 'sangreAcida');
   if (r.furia) poner('furia', T.reglasFaccion.furiaAsesina[0], T.reglasFaccion.furiaAsesina[1], 'Furia asesina');
-  if (puedeRenacer(op)) { const n = deFicha(p, 'Rudo veterano') ? 'Rudo veterano' : 'Semilla de renacimiento'; poner('semilla', n, deFicha(p, n)); }
+  if (puedeRenacer(op) && p.comando === 'delirio.caballeros') eq('semilla', 'reliquiaDE');
+  else if (puedeRenacer(op)) { const n = deFicha(p, 'Rudo veterano') ? 'Rudo veterano' : 'Semilla de renacimiento'; poner('semilla', n, deFicha(p, n)); }
   if (r.aura) poner('aura', 'Aura de hierro', deFicha(p, 'Aura de hierro'));
   if (r.quetzl) { if (conEquipo(op, 'trofeos')) eq('quetzl', 'trofeos'); else poner('quetzl', T.saurios.asterismo.quetzl.nombre, T.saurios.asterismo.quetzl.desc, 'Escudo de escamas', 'habDefensa'); }
   if (r.asqueroso) {

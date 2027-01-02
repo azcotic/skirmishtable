@@ -28,6 +28,7 @@ import rastreadores from '../data/teams/rastreadores.js';
 import bandaestirpe from '../data/teams/bandaestirpe.js';
 import exoditas from '../data/teams/exoditas.js';
 import sucesores from '../data/teams/sucesores.js';
+import delirio from '../data/teams/delirio.js';
 import penaNoblez from '../data/teams/pena-noblez.js';
 
 export const COMANDOS = {
@@ -51,6 +52,7 @@ export const COMANDOS = {
   'Farstalker Kinband': 'Bandaestirpe Acechante',
   'Exodite Dragon Masters': 'Señores Dragoneros Exoditas',
   'Hearthkyn Salvagers': 'Sucesores Recuperadores',
+  'Knights of Delusion': 'Los Caballeros del Delirio',      // comando casero, a partir de los Cortes Comecarne de Age of Sigmar
 };
 
 export const AGENTES = {
@@ -205,7 +207,7 @@ export const AGENTES = {
 
 // Ardides de cada comando: viven en el archivo de cada comando (src/data/teams/<comando>.js, campo ardides), junto a sus
 // agentes. Clave: id del comando en el catálogo de Steam (src/data/tts-teams.js).
-export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez, xv26Sigilo, rastreadores, bandaestirpe, exoditas, sucesores]
+export const ARDIDES = Object.fromEntries([garraNemesis, aquelarreDisforme, angelesMuerte, sauriosLustria, marinesPlaga, kommandos, fellgor, caballerosGrises, exploradoresLobo, circuloCanoptico, aguijonesVespid, mandragoras, mantifex, legionCondenados, penaNoblez, xv26Sigilo, rastreadores, bandaestirpe, exoditas, sucesores, delirio]
   .map(c => [c.id, c.ardides]));
 ARDIDES['3352921015'] = aquelarreDisforme.ardides;   // Aquelarre Disforme (modelos de Space Marine 2)
 

@@ -29,6 +29,7 @@ import { desmaterializar, esLC } from '../game/legion.js';
 import { alActivarVeneno, danoCombate, tieneVeneno, venenoDeArma } from '../game/plaga.js';
 import { aturdir, critDanoCombate, danarAgente, danoDevastadoraArea, quemarMente, terrotoxinas, veneno } from '../engine/efectos.js';
 import { cleanDiceTrays } from './protocol.js';
+import { comer as comerDE } from '../game/delirio.js';
 
 const SIDE = ["Ash", "Slate"];
 
@@ -126,6 +127,7 @@ export function applyRoll(what, s, st, die, touched, sides) {
       st.trays[a.team] = { ...st.trays[a.team], dice: r.ra.dice, hit: r.hitA, rerolled: [] };
       st.trays[b.team] = { ...st.trays[b.team], dice: r.rb.dice, hit: r.hitB, rerolled: [] };
       Object.assign(a, r.a); Object.assign(b, r.b);
+      comerDE(a, b);                                // Frenesí Alimenticio (Caballeros del Delirio)
       sincronizarFuria(a); sincronizarFuria(b);     // Furia asesina: sin orden de ocultarse
       aturdir(b, r.wa.rules, r.ra.crit); aturdir(a, r.wb.rules, r.rb.crit);   // Aturdidora
       terrotoxinas(a, b, r.wa.rules, critDanoCombate(r.pasos, 0));             // Terrotoxinas
@@ -166,6 +168,13 @@ export function applyRoll(what, s, st, die, touched, sides) {
     const a = st.ops.find(o => o.id === what.by), b = st.ops.find(o => o.id === what.at);
     if (!a || !b || a.team !== s || b.team === s || a.kind !== "mx.garravil" || !a.alive || !b.alive) return "a lunge that can't happen";
     danarAgente(b, Math.ceil(die() / 2) + 2, die);
+    touched.add(b.id);
+    return null;
+  }
+  if (what.k === "descensoDE") {         // Descenso Real (Guardián Sangriento de los Caballeros del Delirio): 2 de daño tras Cargar
+    const a = st.ops.find(o => o.id === what.by), b = st.ops.find(o => o.id === what.at);
+    if (!a || !b || a.team !== s || b.team === s || a.kind !== "de.guardian" || !a.alive || !b.alive) return "a swoop that can't happen";
+    danarAgente(b, 2, die);
     touched.add(b.id);
     return null;
   }

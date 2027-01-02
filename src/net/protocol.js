@@ -260,6 +260,9 @@ export function cleanOps(incoming, local) {
       agravioRE: Number.isInteger(o.agravioRE) && o.agravioRE > 0 ? Math.min(9, o.agravioRE) : undefined, interferidoRE: o.interferidoRE ? true : undefined, crestaRE: o.crestaRE ? true : undefined,
       ancestrosRE: Number.isInteger(o.ancestrosRE) ? Math.max(0, Math.min(99, o.ancestrosRE)) : undefined,
       anclajeRE: o.anclajeRE && Number.isInteger(o.anclajeRE.act) && ['sube', 'baja'].includes(o.anclajeRE.modo) ? { act: Math.max(0, Math.min(99, o.anclajeRE.act)), modo: o.anclajeRE.modo } : undefined,
+      // Los Caballeros del Delirio: cargó contra la Bestia, Frenesí Real, curas, lo que es una vez por activación o punto de inflexión y Grito de Locura
+      ...Object.fromEntries(["bestiaDE", "frenesiRealDE", "curaDE", "cargoDE", "imparableDE", "descensoDE"].map(k => [k, Number.isInteger(o[k]) ? Math.max(0, Math.min(99, o[k])) : undefined])),
+      gritoDE: o.gritoDE && Number.isInteger(o.gritoDE.act) && armas.includes(o.gritoDE.w) ? { act: Math.max(0, Math.min(99, o.gritoDE.act)), w: o.gritoDE.w } : undefined,
       // Círculo Canóptico: +1 LPA en la matriz, −1 por Reanimar, Brecha molecular pendiente y usos por punto de inflexión
       lpaMatriz: o.lpaMatriz ? true : undefined, reanimarAPL: o.reanimarAPL ? true : undefined, brecha: o.brecha ? true : undefined,
       defensaHecha: o.defensaHecha ? true : undefined, hazTP: Number.isInteger(o.hazTP) ? o.hazTP : undefined,
@@ -334,6 +337,9 @@ export function cleanTray(t, d) {
   if (Array.isArray(t.ojoRE)) out.ojoRE = [0, 1].map(i => t.ojoRE[i] && Number.isInteger(t.ojoRE[i].tp) && Array.isArray(t.ojoRE[i].ids) ? { tp: t.ojoRE[i].tp, ids: t.ojoRE[i].ids.filter(x => idBA(x)).slice(0, 2) } : null);
   if (Array.isArray(t.avistadoRE)) out.avistadoRE = [0, 1].map(i => t.avistadoRE[i] && Number.isInteger(t.avistadoRE[i].tp) && idBA(t.avistadoRE[i].de) && idBA(t.avistadoRE[i].id) ? { tp: t.avistadoRE[i].tp, de: t.avistadoRE[i].de, id: t.avistadoRE[i].id } : null);
   if (Array.isArray(t.tacticoRE)) out.tacticoRE = [0, 1].map(i => Number.isInteger(t.tacticoRE[i]) ? t.tacticoRE[i] : null);
+  // Los Caballeros del Delirio: El Decreto del Rey (un objetivo o un enemigo), Ecos de la Corte y equipo usado
+  for (const k of ['decretoDE', 'ecosDE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => t[k][i] && Number.isInteger(t[k][i].tp) && typeof t[k][i].id === 'string' && (idBA(t[k][i].id) || /^obj:[\w-]{1,24}$/.test(t[k][i].id)) ? { tp: t[k][i].tp, id: t[k][i].id } : null);
+  for (const k of ['calizDE', 'unguentoDE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => Number.isInteger(t[k][i]) && t[k][i] >= 0 && t[k][i] < 100 ? t[k][i] : null);
   for (const k of ['mandatoRE', 'sherpaRE']) if (Array.isArray(t[k])) out[k] = [0, 1].map(i => !!t[k][i]);
   // equipo de facción elegido por cada bando (ids cortos): los efectos de equipo lo leen (src/ui/ardides.js, kommandos.js...)
   if (Array.isArray(t.equipoFaccion)) out.equipoFaccion = [0, 1].map(i => Array.isArray(t.equipoFaccion[i])

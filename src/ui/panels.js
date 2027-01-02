@@ -45,6 +45,9 @@ import { registrarColocacionesEX } from './exoditas-mapa.js';
 import { esMontado, evade, motivoEntrar, motivoEsprintar } from '../game/exoditas.js';
 import { colocacionRE, conectarRE, etiquetasRE, finActivacionRE, hazRE, notasRE, textoPasosRE, usarUnicaRE } from './sucesores.js';
 import { equilibradaRE, esRE } from '../game/sucesores.js';
+import { conectarDE, etiquetasDE, finActivacionDE, regenerarDE, trasCombateDE, usarUnicaDE } from './delirio.js';
+import { colocacionDecreto } from './delirio-mapa.js';
+import { equilibradaDE, esDE } from '../game/delirio.js';
 import { darApoyo, quitarApoyo } from '../game/kommandos.js';
 import { VETOS_PN, anotarFallosPN, ataqueResueltoPN, blancosDePN, boomPN, conectarNoblez, debeBoom, empiezaAtaquePN, etiquetasPN, finActivacionPN, finAtaquePN, finDisparoEnLineaPN, notasPN, reunirDados,
   sinRepetir, trasCombatePN, trasDadoPN, usarUnicaPN, variosBlancos } from './noblez.js';
@@ -142,7 +145,7 @@ async function repetirPorArma(op, roll, hit, w, die, fijos = null, vista = {}) {
     const libres = roll.dice.map((v, i) => i).filter(i => p.puede[i]), cuantos = v => libres.filter(i => roll.dice[i] === v).length;
     const v = roll.dice[[...libres].sort((x, y) => cuantos(roll.dice[y]) - cuantos(roll.dice[x]))[0]];
     for (const i of p.regla === "Relentless" ? libres : p.regla === "Ceaseless" ? libres.filter(i => roll.dice[i] === v) : libres.slice(0, 1)) roll.dice[i] = die();
-    const otro = equilibradaBA(op, p.regla, w) || equilibradaRE(op, p.regla, w) ? libres.find(i => roll.dice[i] !== v && p.puede[i]) : undefined;      // Bandaestirpe Acechante: y un dado más, distinto
+    const otro = equilibradaBA(op, p.regla, w) || equilibradaRE(op, p.regla, w) || equilibradaDE(op, p.regla, w) ? libres.find(i => roll.dice[i] !== v && p.puede[i]) : undefined;      // Bandaestirpe Acechante: y un dado más, distinto
     if (otro !== undefined) roll.dice[otro] = die();
     return true;
   }
@@ -153,7 +156,7 @@ async function repetirPorArma(op, roll, hit, w, die, fijos = null, vista = {}) {
   roll.repetidos = is;
   logLine(T.relanzo.log(op.name, nombre, is.map(i => previos[i]).join(" "), is.map(i => roll.dice[i]).join(" ")), true);
   await celebrarRelanzo({ titulo: nombre, quien: op.name, antes: previos, dados: roll.dice, cuales: is, exito: v => v !== 1 && (v >= cd || v >= hit), critico: v => v !== 1 && v >= cd, fuera: { seguros: roll.acc } });
-  if (equilibradaDespues(op, p.regla, w) || equilibradaBA(op, p.regla, w) || equilibradaRE(op, p.regla, w)) {   // Muerte desde abajo (Mántifex): Incesante y, además, Equilibrada (un dado no repetido)
+  if (equilibradaDespues(op, p.regla, w) || equilibradaBA(op, p.regla, w) || equilibradaRE(op, p.regla, w) || equilibradaDE(op, p.regla, w)) {   // Muerte desde abajo (Mántifex): Incesante y, además, Equilibrada (un dado no repetido)
     roll.porRepetir = { regla: "Balanced", puede: roll.dice.map((v, i) => !is.includes(i) && (v === 1 || (v < cd && v < hit))) };
     await repetirPorArma(op, roll, hit, w, die, fijos, vista);
     delete roll.porRepetir;
@@ -259,6 +262,8 @@ conectarEX(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapsh
   animar: (o, pts) => { registrarMovimiento(o, ['reposition']); animarMovimiento(o, pts); }, trasMover: (...a) => ganchos.trasCarrera(...a) });
 conectarRE(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapshot(), redibujar: () => { refreshSight(); renderAll(); }, enLinea: () => online(), controla: o => mayControl(o), asentado: () => asentado(), revisar: () => revisarFinal(),   // Sucesores Recuperadores
   accionesMision: o => accionesDe(o), hacerMision: (o, id) => esDeLaIA(o.team) ? hacerAccionMision(o, id) : ordenarMision(o, id), cargas: () => misionActual().cargas || [], nombreObjetivo: id => nombreObjetivo(id), nombreCarga: c => T.mision.carga[c.tipo] });
+conectarDE(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapshot(), redibujar: () => { refreshSight(); renderAll(); }, enLinea: () => online(), controla: o => mayControl(o), asentado: () => asentado(), luchar: o => doFight(o),   // Los Caballeros del Delirio
+  nombreObjetivo: id => nombreObjetivo(id), rollFor: (...a) => rollFor(...a), rolled: (n, done) => rolled(n, done), fairNote: n => fairNote(n) });
 conectarNoblez(tray, { registro: logLine, hint: m => hint(m), snapshot: () => snapshot(), redibujar: () => renderAll(), enLinea: () => online(), controla: o => mayControl(o), ventana: (m, c) => ventanaArdides(m, c),   // Peña de Noblez
   asentado: () => asentado(), revisar: () => { revisarFinal(); control.alComprobarFin(); }, luchar: o => doFight(o), rollFor, rolled: (n, done) => rolled(n, done), fairNote,
   secuencias: (a, what, lista, caido, regla) => disparosSecundarios(a, what, lista, caido, regla), secundarios: (a, b, w, shot) => blancosSecundarios(a, b, w, shot) });
@@ -856,6 +861,7 @@ export function doFight(opts = {}) {
       renderAll(); terminar(); return;
     }
     snapshot();
+    if (!online() && esDE(a) && !gratis) regenerarDE(a);      // Regeneración: al empezar su activación, antes de tirar
     let r, pelea = null, escapa = null;
     await empiezaAtaquePN(a, b, true);    // Loz fuertez mandan (Peña de Noblez)
     if (n != null || online()) r = fightRoll(what, a, b, die);   // en línea: decisiones automáticas
@@ -988,6 +994,7 @@ export function doFight(opts = {}) {
     line += trasCombateMD(a, b, r);             // Cosecha de almas y oubliex (Mandrágoras)
     line += trasCombateCC(a, b, die);           // Defensa agresiva (Círculo Canóptico)
     line += trasCombatePN(a, b, r);             // Estrujar y fichas de Cabreado (Peña de Noblez)
+    line += trasCombateDE(a, b);                // Frenesí Alimenticio y Banquete Oportuno (Caballeros del Delirio)
     line += trasCombateMX(a, b, r); anotarAtaqueMX(a, b);   // Mántifex: Veneno, Machacar y Sangre ácida; Emboscada subterránea
     sincronizarFuria(a); sincronizarFuria(b);
     a.danoHecho = (a.danoHecho || 0) + Math.max(0, vidaAntes[1] - b.wounds); b.danoHecho = (b.danoHecho || 0) + Math.max(0, vidaAntes[0] - a.wounds);
@@ -1158,7 +1165,7 @@ export function renderCard() {
   c.innerHTML = `
     <div class="opcabeza">${retratoHtml(state.sel)}
     <div class="opname" style="color:${TEAMCOL_LT[state.sel.team]}">${state.sel.id} · ${state.sel.name} ${KINDS[state.sel.kind] && KINDS[state.sel.kind].comando ? (KINDS[state.sel.kind].lider ? `<span class="tag">${T.fichaDatos.lider}</span>` : "") : `<span class="tag">${T.tipos[state.sel.kind] || state.sel.kind}</span>`}
-      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasRE(state.sel)}${etiquetasVespid(state.sel)}${etiquetasMD(state.sel)}${etiquetasMX(state.sel)}${etiquetasLC(state.sel)}${etiquetasXV(state.sel)}${etiquetasRA(state.sel)}${etiquetasBA(state.sel)}${etiquetasEX(state.sel)}${etiquetasPN(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
+      ${inj ? `<span class="tag warn">${T.ficha.lesionado}</span>` : ''}${etiquetasNemesis(state.sel)}${etiquetasCG(state.sel)}${etiquetasRE(state.sel)}${etiquetasDE(state.sel)}${etiquetasVespid(state.sel)}${etiquetasMD(state.sel)}${etiquetasMX(state.sel)}${etiquetasLC(state.sel)}${etiquetasXV(state.sel)}${etiquetasRA(state.sel)}${etiquetasBA(state.sel)}${etiquetasEX(state.sel)}${etiquetasPN(state.sel)}${state.sel.venenoPlaga === 0 || state.sel.venenoPlaga === 1 ? ` <span class="tag warn">${T.ficha.venenoPlaga}</span>` : ''}${state.sel.terrotoxinas ? ` <span class="tag warn">${T.ficha.terrotoxinas}</span>` : ''}${state.sel.aturdido ? ` <span class="tag warn">${T.ficha.aturdido}</span>` : ''}${state.sel.quemarMente ? ` <span class="tag warn">${T.ficha.quemarMente}</span>` : ''} ${state.sel.ready ? '' : `<span class="tag">${T.ficha.usado}</span>`}</div></div>
     <div class="stats">
       <div><div class="v">${state.sel.apl}</div><div class="k">${T.ficha.stat.lpa}</div></div>
       <div><div class="v">${pulg(RULES.moves.primary.allow(state.sel))}</div><div class="k">${T.ficha.stat.mov}</div></div>
@@ -1438,6 +1445,7 @@ export function registrarColocaciones() {
   registrarColocacion("salidaMX", colocacionSalida); registrarColocacion("tunelMX", colocacionTunel); registrarColocacion("llegadaLC", colocacionLlegada); registrarColocacion("manifLC", colocacionManif); registrarColocacion("emboscadaXV", colocacionEmboscada);   // Mántifex: salir del túnel y marcadores de Túnel
   registrarColocacionesEX();      // Señores Dragoneros: Esprintar, Girar, Salto y entrar en la mesa
   registrarColocacion("pechraBA", colocacionPechra);   // Marcado para la caza (Bandaestirpe Acechante)
+  registrarColocacion("decretoDE", colocacionDecreto);     // El Decreto del Rey (Caballeros del Delirio)
   registrarColocacion("marcadorRE", colocacionRE);     // VÂYR-3, Ataque, Defensa y Escaneo (Sucesores Recuperadores)
   registrarColocacion("lluvia", colocacionLluvia);   // Bombardeo de neutrones (Aguijones Alados Véspid)
   registrarColocacion("quemarPN", colocacionQuemar);   // Quemar (Jefe Kema, Peña de Noblez)
@@ -1630,6 +1638,11 @@ async function usarUnica(op, id) {
   if (UNICAS[id].re) {               // Sucesores Recuperadores: nudillazo, botiquín, VÂYR-3, señal, interferir, evaluación, avistar y escaneo
     usandoUnica = true;
     try { await usarUnicaRE(op, id); } finally { usandoUnica = false; }
+    return;
+  }
+  if (UNICAS[id].de) {               // Los Caballeros del Delirio: Frenesí Real y Canto de Guerra
+    usandoUnica = true;
+    try { await usarUnicaDE(op, id); } finally { usandoUnica = false; }
     return;
   }
   if (UNICAS[id].noblez) {           // Peña de Noblez: Kortar y Machakar
@@ -1858,7 +1871,7 @@ function terminarActivacion(op) {
   const activacion = !op.reaccion;
   if (activacion) { comprobarVenenoPlaga(op); comprobarAtaud(op); }   // si no hizo ninguna acción, lo de «al activarse» ocurre ahora
   delete op.movido; delete op.drenado;   // Lentos y mortíferos, Drenaalmas
-  finActivacionMX(op); finActivacionLC(op); finActivacionXV(op); finActivacionRA(op); finActivacionBA(op); finActivacionEX(op); finActivacionRE(op);
+  finActivacionMX(op); finActivacionLC(op); finActivacionXV(op); finActivacionRA(op); finActivacionBA(op); finActivacionEX(op); finActivacionRE(op); finActivacionDE(op);
   if (!op.reaccion) op.activaciones = (op.activaciones || 0) + 1;   // efectos que duran hasta su siguiente activación (unicas.js)
   if (!op.reaccion) finUltimoDeber(op.team);   // Solo en la muerte termina el deber: al terminar la siguiente activación de su bando
   if (!op.reaccion && tray.marcadores && tray.marcadores.length) tray.marcadores = trasActivacion(tray.marcadores);   // el humo dura unas activaciones

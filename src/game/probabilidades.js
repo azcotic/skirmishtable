@@ -60,7 +60,7 @@ function ataque(arma, { certera = 0, ofuscado = false, lesionado = false } = {})
     for (let { n, c, f, p } of variantes) {
       if (ofuscado) { n += c; c = 0; if (n > 0 && !arma.filtros) n--; }                  // ofuscado: no se guarda ningún crítico, así que las demás no valen
       else {
-        const ag = Math.min(regla(R, "Grudge") || 0, n);                  // Agravio (Sucesores Recuperadores): antes que las demás
+        const ag = Math.min((regla(R, "Grudge") || 0) + (regla(R, "Royal Decree*") ? 1 : 0), n);      // Agravio (Sucesores Recuperadores) y Decreto (Caballeros del Delirio): antes que las demás
         n -= ag; c += ag;
         const conCrit = c > 0;
         if (regla(R, "Rending") && conCrit && n - Math.max(0, acc - ag) > 0) { n--; c++; }  // Desgarradora (no toca los dados de Certera)

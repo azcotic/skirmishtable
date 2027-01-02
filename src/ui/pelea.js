@@ -10,6 +10,7 @@
 import { T } from '../i18n/es.js';
 import { esAliado } from '../config.js';
 import { KINDS } from '../engine/world.js';
+import { umbralRenace } from '../engine/dice.js';
 import { cuerpoDe as figuraEntera, retrato } from '../view3d/units.js';
 import { emblemaDe } from './facciones.js';
 import { iconoArmaDe, nombreArma } from './armas.js';
@@ -158,7 +159,7 @@ export function abrirPelea({ est, ops }) {
     await fin();
   }
   // Semilla de renacimiento (tira 1D6) o Rudo veterano (sin tirar)
-  const renacer = async (k, { dado, ok }) => (await actua(k, "semilla", P.pasa.semilla(ops[k].name, dado, ok), { ok, tira: dado === null ? null : { antes: P.tira(4), dados: [{ v: dado, ok }] } }))();
+  const renacer = async (k, { dado, ok }) => (await actua(k, "semilla", P.pasa.semilla(ops[k].name, dado, ok, umbralRenace(ops[k])), { ok, tira: dado === null ? null : { antes: P.tira(umbralRenace(ops[k])), dados: [{ v: dado, ok }] } }))();
   // lo que ocurre al terminar de luchar (Mordisco, Luchadores salvajes, ¿Ez lo mejor…?, Cazacabezas)
   async function despues(p) {
     const k = p.quien, r = 1 - k, n = ops[r].name;

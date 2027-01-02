@@ -74,6 +74,21 @@ export function setEscaleras(lista) { ESCALERAS = lista || []; }
 export const conEscalera = (ax, ay, bx, by) => ESCALERAS.some(e => dist(e.x, e.y, ax, ay) <= NAV_R + CTRL && dist(e.x, e.y, bx, by) <= NAV_R + CTRL);
 // SIN_ALTURA: se busca una ruta como si trepar y bajar no costara nada (Propulsores al máximo, planRoute)
 let SIN_ALTURA = false;
+// LIGERO: se mueve un agente que ignora el terreno ligero (pisaLigero): cruzar lo que solo sea ligero no cuenta como trepar ni como bajar
+let LIGERO = false;
+const soloLigero = (ax, ay, bx, by) => {
+  const L = dist(ax, ay, bx, by); if (L < 1e-9) return false;
+  const f = NAV_R * 0.82, qx = -(by - ay) / L * f, qy = (bx - ax) / L * f;      // su eje y los dos flancos, como crossingZq
+  let hay = false;
+  for (const s of [0, -1, 1]) if (gridWalk(ax + qx * s, ay + qy * s, bx + qx * s, by + qy * s, k => {
+    const c = G.cls[k];
+    if (((c < C_WALL || c > C_LIGHT) && c !== C_MUEBLE) || G.acc[k]) return false;
+    if (c !== C_LIGHT) return true;
+    hay = true; return false;
+  })) return false;
+  return hay;
+};
+const cruzaLigero = (ax, ay, bx, by) => LIGERO && soloLigero(ax, ay, bx, by);
 const bajar = h => SIN_ALTURA ? 0 : climbDown(h);
 const subir = (h, ax, ay, bx, by) => SIN_ALTURA ? 0 : ESCALERAS.length && conEscalera(ax, ay, bx, by) ? Math.min(1, climbUp(h)) : climbUp(h);
 export const climbCost = h => h > 0 ? climbUp(h) + climbDown(h) : 0;   // walking legs: no climb, no cost
@@ -483,10 +498,11 @@ export function buildField(sx, sy, lo, hi, bound, sl = 0) {
     if (k > S0) {                       // a portal endpoint: climb up (and over) to its mate, or drop
       const e = k - NC - 1, mate = NC + 1 + (e ^ 1), P = PORTALS[e >> 1], drop = P.lvl && (e & 1), alReves = P.salto && !drop;   // un salto no se deshace
       const door = P.z === Z_PUERTA;        // terreno accesible: en cualquier movimiento, sin esperar ni trepar
-      if (!closed[mate] && !alReves && (!epOK || epOK[e >> 1]) && (door || drop || hi >= 0)) {
-        const base = door || drop ? g[k] : Math.max(g[k], lo);
-        const c = base + P.len + (door ? COSTE_ACCESIBLE : !P.lvl ? subir(P.z, P.ax, P.ay, P.bx, P.by) + bajar(P.z) : drop ? bajar(P.salto ? P.baja : P.z) : subir(P.z, P.ax, P.ay, P.bx, P.by));
-        if ((door || drop || c <= hi + 1e-9) && c < g[mate] - 1e-9) {
+      const lig = LIGERO && !door && !P.lvl && cruzaLigero(P.ax, P.ay, P.bx, P.by);
+      if (!closed[mate] && !alReves && (!epOK || epOK[e >> 1]) && (door || drop || lig || hi >= 0)) {
+        const base = door || drop || lig ? g[k] : Math.max(g[k], lo);
+        const c = base + P.len + (door ? COSTE_ACCESIBLE : lig ? 0 : !P.lvl ? subir(P.z, P.ax, P.ay, P.bx, P.by) + bajar(P.z) : drop ? bajar(P.salto ? P.baja : P.z) : subir(P.z, P.ax, P.ay, P.bx, P.by));
+        if ((door || drop || lig || c <= hi + 1e-9) && c < g[mate] - 1e-9) {
           g[mate] = c; par[mate] = k; vz[mate] = P.z;
           vpad[mate] = Math.max(0, Math.ceil(base - g[k] - 1e-9));
           H.push(c, mate);
@@ -499,7 +515,7 @@ export function buildField(sx, sy, lo, hi, bound, sl = 0) {
 }
 export function getField(sx, sy, lo, hi, bound, sl = 0) {
   if (ZONES && ZONES.inside) return buildField(sx, sy, lo, hi, bound, sl);   // small, and new every pointer move
-  const key = `${SIN_ALTURA ? "s" : ""}${NAVVER}|${NAV_R}|${ZONES ? ZONES.key : ""}|${sx}|${sy}|${sl}|${lo}|${hi}|${bound}`;
+  const key = `${SIN_ALTURA ? "s" : ""}${LIGERO ? "l" : ""}${NAVVER}|${NAV_R}|${ZONES ? ZONES.key : ""}|${sx}|${sy}|${sl}|${lo}|${hi}|${bound}`;
   let F = FIELDS.get(key);
   if (!F) { if (FIELDS.size >= 6) FIELDS.clear(); F = buildField(sx, sy, lo, hi, bound, sl); FIELDS.set(key, F); }
   return F;
@@ -608,10 +624,10 @@ export function optimizeIncrements(p, tol, lo, hi) {
         z = crossingHeight(A.x, A.y, B.x, B.y);
         setLayer(0);                     // climbs over terrain are on the table
         if (!isFinite(z) || z <= 0 || !zoneSegFree(A.x, A.y, B.x, B.y)) continue;
-        const base = Math.max(C[a], lo);
+        const lig = cruzaLigero(A.x, A.y, B.x, B.y), base = lig ? C[a] : Math.max(C[a], lo);
         pad = Math.max(0, base - enteras(C[a]));
-        c = base + legCost(L) + subir(z, A.x, A.y, B.x, B.y) + bajar(z);
-        if (c > hi + 1e-9) continue;
+        c = base + legCost(L) + (lig ? 0 : subir(z, A.x, A.y, B.x, B.y) + bajar(z));
+        if (!lig && c > hi + 1e-9) continue;
       }
       const lx = Lx[a] + L;
       if (c < C[b] - 1e-9 || (c < C[b] + 1e-9 && lx < Lx[b] - 1e-9)) { C[b] = c; Lx[b] = lx; prev[b] = a; vz[b] = z; vp[b] = pad; }
@@ -715,8 +731,9 @@ export function legCosts(path) {
       const c = {walk, up: 0, down: 0, pad: 0, rise: 0, fall: 0, acc: COSTE_ACCESIBLE, cost: walk + COSTE_ACCESIBLE};
       run += c.cost; out.push(c); continue;
     }
-    const rise = !z ? 0 : la === lb || sube(la, lb) ? z : 0;
-    const fall = !z ? 0 : la === lb || layerZq(lb) < layerZq(la) ? z : 0;
+    const ligero = !!z && la === lb && (LIGERO || path.ligero) && soloLigero(a[0], a[1], b[0], b[1]);
+    const rise = !z || ligero ? 0 : la === lb || sube(la, lb) ? z : 0;
+    const fall = !z || ligero ? 0 : la === lb || layerZq(lb) < layerZq(la) ? z : 0;
     let down = 0;
     if (fall) {
       if (free0 === undefined) down = climbDown(fall);
@@ -758,7 +775,7 @@ export function pathTotalInches(path) {
 // final leg may use exactly the remaining whole inches. Returns {path, total, clamped}.
 export function clampPath(path, cap) {
   const out = [path[0]], lc = legCosts(path);
-  out.split = path.split; if (path.propulsores) out.propulsores = true; if (path.brinco) out.brinco = true; if (path.anclaje) out.anclaje = path.anclaje;
+  out.split = path.split; if (path.propulsores) out.propulsores = true; if (path.brinco) out.brinco = true; if (path.anclaje) out.anclaje = path.anclaje; if (path.ligero) out.ligero = true;
   let rounded = 0, clamped = false;
   for (let i = 1; i < path.length; i++) {
     const [x1, y1] = path[i-1], [x2, y2] = path[i];
@@ -888,7 +905,11 @@ const BRINCO = 2;
 // Reglas que abaratan todo lo vertical de una manera, a elegir (Anclajes): (op) => ['sube', 'baja'], las que aún puede usar. La ruta sale con
 // `anclaje`: la que le sirvió
 export const anclajes = [];
+// Reglas por las que un agente ignora el terreno ligero al moverse (Paso Sobrenatural): (op) => true. Su ruta sale con `ligero: true`
+export const pisaLigero = [];
+const conLigero = (op, f) => { const antes = LIGERO; LIGERO = pisaLigero.some(g => g(op)); try { return f(); } finally { LIGERO = antes; } };
 export function planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas = false) {
+  if (!LIGERO && pisaLigero.some(f => f(op))) { const p = conLigero(op, () => planRoute(op, gx, gy, lo, hi, cap, charge, gl, sinZonas)); if (p) p.ligero = true; return p; }
   const normal = rutaNormal(op, gx, gy, lo, hi, cap, charge, gl, sinZonas);
   const salta = cap !== undefined && !verticalGratis.some(f => f(op)) && hi >= 0 && brincoGratis.some(f => f(op));
   const libre = salta || verticalGratis.some(f => f(op)), ancla = cap === undefined || (normal && !normal.partial && pathTotalInches(normal) <= cap) ? [] : anclajes.flatMap(f => f(op) || []);
@@ -986,6 +1007,7 @@ export function frontSteps(steps, r) {
 // zonas de control enemigas rodeadas igual que en planRoute (la que ya ocupa queda abierta), hasta `cap` pulgadas.
 // Lo usa la interfaz para sombrear a dónde llega (src/ui/alcance.js); el que manda al soltar sigue siendo planRoute.
 export function campoAlcance(op, lo, hi, cap, sinZonas = false) {
+  if (!LIGERO && pisaLigero.some(f => f(op))) return conLigero(op, () => campoAlcance(op, lo, hi, cap, sinZonas));
   const sx = op.x, sy = op.y, sl = opLayer(op);
   if (!RULES.moves.charge || sinZonas || cruzaZonas.some(f => f(op))) return withZones(null, () => buildField(sx, sy, lo, hi, cap, sl));
   const R = NAV_R, foes = OPS.filter(o => o.alive && o.team !== op.team && o.id !== op.id && o.deployed !== false && estorba(o, op));

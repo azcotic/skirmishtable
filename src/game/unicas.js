@@ -173,6 +173,9 @@ export const UNICAS = {
   evaluacionRE: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, re: true },
   avistarRE: { pa: 1, objetivo: 'enemigo', alcance: null, re: true },
   escaneoRE: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, re: true },
+  // Los Caballeros del Delirio (src/game/delirio.js, src/ui/delirio.js): Frenesí Real (Archirregente) y Canto de Guerra (Cortesano Infernal)
+  frenesiRealDE: { pa: 1, objetivo: 'amigo', propio: true, alcance: 6, de: true },
+  cantoGuerraDE: { pa: 1, objetivo: 'enemigo', alcance: 6, de: true },
   // Acciones de misión de la operación crítica (src/game/misiones.js, src/ui/ops.js): las tiene cualquier agente mientras se
   // juegue esa operación; sus vetos (PI 1, objetivo que controla, ya hecha) los pone ops.js en vetoUnica
   misionAsegurar: { pa: 1, objetivo: null, alcance: null, sinObjetivo: true, mision: true },

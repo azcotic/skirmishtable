@@ -33,6 +33,7 @@ import { nuevoMarcador } from '../game/marcadores.js';
 import { UNICAS, alcanceUnica, efectoEn, ponerEfecto, puedeUnica, unicasExtra, vetoUnica } from '../game/unicas.js';
 import * as V from '../game/vespid.js';
 import { conPropulsor } from '../game/sucesores.js';
+import { vuelaDE } from '../game/delirio.js';
 import { opcionesDe } from '../data/teams/index.js';
 import { ajusteBlanco, ajusteCarga, armaVetada, vuelanSiempre } from '../ai/facil.js';
 import { RULES } from '../rules/index.js';
@@ -60,7 +61,7 @@ const vivo = o => !!o && o.alive && o.deployed !== false;
 const d3 = () => 1 + Math.floor(Math.random() * 3);
 const enemigosEn = op => OPS.filter(e => vivo(e) && e.team !== op.team && enControl(op, e));
 const act = op => op.activaciones || 0;
-export const esAlado = op => V.esVespid(op) || conPropulsor(op);      // y el Propulsor de salto (Sucesores Recuperadores)
+export const esAlado = op => V.esVespid(op) || conPropulsor(op) || vuelaDE(op);      // y el Propulsor de salto (Sucesores Recuperadores) y los alados de los Caballeros del Delirio
 export const juegaVespid = s => OPS.some(o => o.team === s && V.esVespid(o));
 
 /* =========================================== Comunión =========================================== */

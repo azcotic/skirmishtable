@@ -85,7 +85,9 @@ export function previstoDisparo(w, a, b) {
   return { w: armaPara(w, a, b, 'disparo'), blanco: { save: effSave(b), heridas: b.wounds, lpa: b.apl,
     guardados: esMD(b) && activoMD(b.team, 'Mortaja de crepúsculo') && ensombrecido(b) ? 1 : 0 } };
 }
-export const previstoCombate = (w, a, b, modo = 'combate') => (w && (esMD(a) || esMD(b) || conRA(a, b)) ? armaPara(w, a, b, modo) : conAsistencia(w, a, b));
+// Otros comandos cuyas reglas cambian el arma y se quieren contar en la previsión (Caballeros del Delirio): (a, b) => true
+export const previstos = [];
+export const previstoCombate = (w, a, b, modo = 'combate') => (w && (esMD(a) || esMD(b) || conRA(a, b) || previstos.some(f => f(a, b))) ? armaPara(w, a, b, modo) : conAsistencia(w, a, b));
 
 /* ---------- Paso sombrío ---------- */
 // Con qué puede hacer ahora el Paso: { normal: queda el del comando, desde: portales junto a ella } (o null si no puede ninguno)

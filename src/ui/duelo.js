@@ -10,7 +10,7 @@ import { enControl } from '../engine/control.js';
 import { T, G } from '../i18n/es.js';
 import { state } from '../state.js';
 import { TEAMCOL, WPN } from '../config.js';
-import { effHit, isInjured } from '../engine/dice.js';
+import { effHit, isInjured, penalizaLesion } from '../engine/dice.js';
 import { retrato } from '../view3d/units.js';
 import { disparo, combate } from '../game/probabilidades.js';
 import { SHOT_KINDS } from '../engine/shots.js';
@@ -50,7 +50,7 @@ function resumen(a, b) {
     const k = WPN[a.weapon] && WPN[a.weapon].type === "M" ? a.weapon : a.weapons.find(x => WPN[x].type === "M");
     if (!k) return { lineas: [D.sinArma], confirmar: null };
     const w = WPN[k], wb = b.weapons.map(x => WPN[x]).find(x => x.type === "M");
-    const wp = previstoCombate(w, a, b), r = combate(wp, previstoCombate(wb, b, a, "contraataque") || null, { heridas: a.wounds }, { heridas: b.wounds }, { atacanteLesionado: isInjured(a), blancoLesionado: isInjured(b) });
+    const wp = previstoCombate(w, a, b), r = combate(wp, previstoCombate(wb, b, a, "contraataque") || null, { heridas: a.wounds }, { heridas: b.wounds }, { atacanteLesionado: penalizaLesion(a), blancoLesionado: penalizaLesion(b) });
     return { tipo: D.tipoCombate, lineas: [D.impactar(effHit(a, wp), w.atk) + (wp.asiste ? ` (${D.asistido(wp.asiste)})` : ""), D.esperado(fmt(r.alBlanco.esperado)), D.incapacitar(Math.round(100 * r.alBlanco.incapacitar)),
       D.recibe(fmt(r.alAtacante.esperado)), wb && guarnecida(a, b) ? D.guarnecida : ""].filter(Boolean), confirmar: { id: "fightbtn", texto: G.combatir.es } };
   }
@@ -60,7 +60,7 @@ function resumen(a, b) {
   if (!w || w.type !== "R") return { tipo: D.tipoDisparo, lineas: [D.sinArma], confirmar: null };
   const q = previstoDisparo(w, a, b);   // Mandrágoras: Rompealmas, Entes umbríos, Mortaja…
   const r = disparo(q.w, q.blanco,
-    { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: isInjured(a) });
+    { cubierto: !!sh.save, alto: !!sh.vantage, ofuscado: sh.kind === "obscured" && !w.sinOfuscar, certera: sh.accurate || 0, lesionado: penalizaLesion(a) });
   return { tipo: D.tipoDisparo, lineas: [D.impactar(effHit(a, w), w.atk), D.esperado(fmt(r.esperado)), D.incapacitar(Math.round(100 * r.incapacitar)), sh.accurate ? D.arriba(sh.accurate) : sh.vantage ? D.arribaVe : "", q.w.compacta ? D.compacta : ""].filter(Boolean),
     confirmar: { id: "shootbtn", texto: G.disparar.es } };
 }

@@ -62,8 +62,11 @@ export function clasificarAtaque(dice, hit, rules, acc = 0) {
   const notes = [];
   // Castigadora y Desgarradora piden haber guardado un crítico de la tirada; Severa, ninguno (y el
   // crítico que crea Severa no activa las otras dos)
-  const agravio = Math.min(numero(rules, "Grudge"), norm + acc), deCertera = Math.min(agravio, acc);
-  if (agravio > 0) { crit += agravio; norm -= agravio; notes.push("grudge:" + agravio); }
+  // El Decreto del Rey (Caballeros del Delirio) hace lo mismo con uno
+  const decreto = regla(rules, "Royal Decree*") ? 1 : 0, agravio = Math.min(numero(rules, "Grudge"), norm + acc), cambia = Math.min(agravio + decreto, norm + acc), deCertera = Math.min(cambia, acc);
+  if (agravio > 0) notes.push("grudge:" + agravio);
+  if (cambia > agravio) notes.push("decreto");
+  crit += cambia; norm -= cambia;
   const libres = norm + deCertera;         // normales que se pueden convertir: los que no guardó otra regla
   if (regla(rules, "Punishing") && crit > 0 && fail > 0) { fail--; norm++; notes.push("punishing"); }
   if (regla(rules, "Rending") && crit > 0 && libres > 0) { norm--; crit++; notes.push("rending"); }
@@ -131,7 +134,8 @@ export const esRompealmas = w => !!w && (w.rules || []).includes("Soulstrike*");
 // enseña los dados de defensa (ventanas, escena de combate).
 // cubierto: va a guardar una salvación por cobertura (¡A cubierto! de los Rastreadores le mejora la Salvación)
 export function salvaCon(w, b, cubierto = false) {
-  const save = Math.max(2, effSave(b) - (cubierto ? mejoraConCobertura.reduce((n, f) => n + (f(b) || 0), 0) : 0));
+  // w.mantoSalva: Salvación mejor contra este disparo si no guarda una salvación por cobertura (Manto de Espejismo)
+  const save = Math.max(2, effSave(b) - (!cubierto && w && w.mantoSalva || 0) - (cubierto ? mejoraConCobertura.reduce((n, f) => n + (f(b) || 0), 0) : 0));
   if (!esRompealmas(w)) return { lpa: null, save, exito: v => v === 6 || (v !== 1 && v >= save), critico: v => v === 6 };
   const lpa = Math.max(1, Math.min(5, b.apl ?? 4));
   return { lpa, save, exito: v => v <= lpa, critico: v => v === 1 };
@@ -230,7 +234,10 @@ export const puedeRenacer = op => !!op && !op.semillaUsada && (renaceDe.some(f =
 // Reglas que, la primera vez en la batalla, dejan al agente con 1 herida sin tirar (Rudo veterano): (agente) => true
 export const renaceSeguro = [];
 export const seguro = op => renaceSeguro.some(f => f(op));
-export const renaceCon = v => v >= 4;
+// Reglas que se salvan con otro resultado (Reliquia del Santo Rey: 3+): (agente) => el mínimo, o null
+export const renaceUmbral = [];
+export const umbralRenace = op => renaceUmbral.reduce((m, f) => Math.min(m, f(op) || 9), 9) % 9 || 4;
+export const renaceCon = (v, op = null) => v >= (op ? umbralRenace(op) : 4);
 // Salvación efectiva (p. ej. Cohortes ordenadas): la mejor entre la base y la que den las reglas: (agente) => número o null
 export const ajustesSalvacion = [];
 export const effSave = op => ajustesSalvacion.reduce((m, f) => { const v = f(op); return typeof v === "number" ? Math.min(m, v) : m; }, op.save);
@@ -274,7 +281,7 @@ export function danarVida(est, i, dmg, die = est.die, con = null) {
     for (const p of est.pools) { p.crit = 0; p.norm = 0; }
     return { dado: null, ok: true, rudo: true };
   }
-  const dado = die(), ok = renaceCon(dado);
+  const dado = die(), ok = renaceCon(dado, est.ops[i]);
   v.semillaUsada = true;
   if (ok) { v.wounds = 1; v.alive = true; }
   return { dado, ok };
@@ -370,6 +377,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     break;
   }
   if (dfn.cover) notes.push("cover save banked");
+  if (!cover && w.mantoSalva) notes.push("mantoDE");
   if (cover && mejoraConCobertura.some(f => f(b) > 0)) notes.push("mejoraCobertura");      // ¡A cubierto! (Rastreadores)
   // desde terreno aventajado contra un blanco oculto tras terreno ligero: su cobertura mejora (otra salvación guardada, o la suya como
   // crítico): la opción que deje pasar menos daño
@@ -441,7 +449,7 @@ export function resolverDisparo(what, w, hit, atk, b, die = d6, dfnDados = null,
     if (seguro(b)) semilla = { dado: null, ok: true, rudo: true };
     else {
       if (what.semillaDado == null) what.semillaDado = die();
-      semilla = { dado: what.semillaDado, ok: renaceCon(what.semillaDado) };
+      semilla = { dado: what.semillaDado, ok: renaceCon(what.semillaDado, b) };
     }
     if (semilla.ok) dmgTotal = b.wounds - 1;
   }

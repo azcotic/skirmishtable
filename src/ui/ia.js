@@ -31,6 +31,7 @@ import { acecharBAIA, antesDeActuarBAIA, antesDeDispararBAIA, excluidosBA, pasoB
 import { esperarBA } from './bandaestirpe.js';
 import { esperarEX } from './exoditas.js';
 import { TEXTOS_EX, pasoEXIA, rematarEXIA } from './exoditas-ia.js';
+import { antesDeActuarDEIA, rematarDEIA } from './delirio-ia.js';
 import { antesDeActuarREIA, excluidosRE, interferidosIA, rematarREIA } from './sucesores-ia.js';
 import { claveLC, esLC } from '../game/legion.js';
 import { reaccionPNIA, rematarPNIA } from './noblez-ia.js';
@@ -231,6 +232,7 @@ export async function jugarTurnoIA() {
       renderAll();
       await esperar(control.pausa / 2);
     }
+    antesDeActuarDEIA(op);                   // Caballeros del Delirio: se regenera al activarse
     for (const paso of await antesDeActuarREIA(op, await antesDeActuarBAIA(op, await antesDeActuarRAIA(op, plan.pasos), plan))) {
       if (!op.alive) break;
       if (await pasoMXIA(op, paso) || await pasoLCIA(op, paso) || await pasoBAIA(op, paso) || await pasoEXIA(op, paso)) {          // Mántifex: Excavar, Embestida tóxica. Legión de los Condenados: materializarse
@@ -278,6 +280,7 @@ export async function jugarTurnoIA() {
     await rematarRAIA(op, ataca(doShoot));      // Rastreadores: señal, botiquín, interferir, acelerador y fichas con lo que le quede
     await rematarEXIA(op, ataca(doFight), ataca(doShoot));      // Señores Dragoneros: atacar, curar, proteger, sembrar y vigilar con lo que le quede
     await rematarREIA(op, ataca(doShoot), ataca(doFight));      // Sucesores Recuperadores: marcar, interferir, sus marcadores y Los Ancestros nos observan
+    await rematarDEIA(op, ataca(doFight));      // Caballeros del Delirio: segundo Combatir, Carga Imparable, Canto de Guerra y Frenesí Real
     await rematarBAIA(op, ataca(doShoot));      // Bandaestirpe Acechante: ojos en las alturas, Pech'ra, Hurtar y lo que le quede
     await rematarPNIA(op, async (o, e, que) => { mostrar(o, e); renderAll(); await esperar(control.pausa / 3); await atacarCon(o, e, que === "shoot" ? doShoot : doFight); });   // Peña de Noblez: lo que le quede
     // las acciones de misión (de la crítica, de su táctica y Recoger marcador): al terminar sus pasos hace las que pueda

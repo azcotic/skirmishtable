@@ -25,6 +25,7 @@ export const FACCION_INSIGNIA = {
   "bandaestirpe.acechante": "Negociamuertes (Rifle Kroot)",   // Bandaestirpe Acechante
   "exoditas.dragoneros": "Filo del Clan",   // Señores Dragoneros Exoditas
   "sucesores.recuperadores": "Theyn",   // Sucesores Recuperadores
+  "delirio.caballeros": "Archirregente Abominable",   // Los Caballeros del Delirio
   "pena.noblez": "Jefe Kazike (Akribillador pezado ezpezial)",   // Peña de Noblez
 };
 /**
