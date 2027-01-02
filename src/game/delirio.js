@@ -138,19 +138,19 @@ export function curar(op, n) { const antes = op.wounds; op.wounds = Math.min(op.
 export const tocaRegenerar = op => regenera(op) && enSuActivacion(op) && !!tray && op.curaDE !== tray.tp;
 export function regenerar(op) { if (!tocaRegenerar(op)) return null; op.curaDE = tray.tp; return curar(op, CURA.regenera); }
 
-// Frenesí Alimenticio, Golpe de Gracia y Banquete Oportuno tras un combate de `a` contra `b`: [{ op, n, banquete? }] con lo que recuperó cada uno
+// Frenesí Alimenticio, Golpe de Gracia y Banquete Oportuno tras un combate de `a` contra `b`: [{ op, n, queda, banquete? }] con lo que recuperó cada uno y cómo queda
 export function comer(a, b) {
   const out = [];
   for (const [k, r] of [[a, b], [b, a]]) {
     if (!esDE(k) || !k.alive || r.alive || k.team === r.team) continue;
-    out.push({ op: k, n: curar(k, claveDE(k) === 'carnicero' ? CURA.golpeGracia : CURA.frenesi) });
-    if (k === a && a.banqueteDE) out.push({ op: k, n: curar(k, CURA.banquete), banquete: true });
+    out.push({ op: k, n: curar(k, claveDE(k) === 'carnicero' ? CURA.golpeGracia : CURA.frenesi), queda: k.wounds });
+    if (k === a && a.banqueteDE) out.push({ op: k, n: curar(k, CURA.banquete), queda: k.wounds, banquete: true });
   }
   delete a.banqueteDE;
   return out.filter(x => x.n > 0);
 }
 
 /* ---------- Carga Imparable y Marcha del Festín ---------- */
-export const puedeImparable = op => esDE(op) && claveDE(op) !== 'rey' && enMesa(op) && enSuActivacion(op) && op.cargoDE === act(op) && op.imparableDE !== act(op) && enemigosEn(op).length > 0;
+export const puedeImparable = op => esDE(op) && claveDE(op) !== 'rey' && enMesa(op) && enSuActivacion(op) && op.cargoDE === act(op) && (op.used || []).includes('charge') && op.imparableDE !== act(op) && enemigosEn(op).length > 0;
 const lejosDe = (o, d) => !rivales(o.team).some(e => opGap(o, e) <= d + 1e-9);
 export const puedeMarchar = o => enMesa(o) && o.order === 'conceal' && lejosDe(o, ALCANCE.marchaLejos);

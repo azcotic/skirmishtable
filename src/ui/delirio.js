@@ -70,7 +70,7 @@ registrarDisparador({
 // Frenesí Alimenticio (Golpe de Gracia, el Carnicero) y Banquete Oportuno, al terminar un combate. Texto para el registro
 export function trasCombateDE(a, b) {
   let t = '';
-  for (const r of D.comer(a, b)) t += ' ' + N().logCura(r.banquete ? A.banquete : claveDE(r.op) === 'carnicero' ? N().golpeGracia : N().frenesi, r.op.name, r.n, vida(r.op));
+  for (const r of D.comer(a, b)) t += ' ' + N().logCura(r.banquete ? A.banquete : claveDE(r.op) === 'carnicero' ? N().golpeGracia : N().frenesi, r.op.name, r.n, `${r.queda}/${r.op.maxW} H`);
   delete a.unguentoDE; delete b.unguentoDE;
   return t;
 }
@@ -84,7 +84,7 @@ alMover.push((op, tipos) => {
   if (claveDE(op) === 'guardian' && op.descensoDE !== tray.tp && c.length) {
     op.descensoDE = tray.tp;
     descenso(op, c).catch(e => console.error('Caballeros del Delirio:', e));
-  }
+  } else if (c.length) h.redibujar();      // la barra ya se pintó sin Carga Imparable
 });
 async function descenso(op, c) {
   let e = [...c].sort((x, y) => x.wounds - y.wounds)[0];

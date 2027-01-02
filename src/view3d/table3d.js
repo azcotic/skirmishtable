@@ -554,6 +554,14 @@ function dibujarMarcador3D(g, m) {
     g.add(pie); g.add(ob);
     return;
   }
+  if (m.tipo === "tronoDE") {   // El Decreto del Rey (Caballeros del Delirio): disco del color del bando sobre el objetivo y una corona encima, a la vista
+    const col = TEAMCOL[m.equipo === 1 ? 1 : 0], pie = new THREE.Mesh(geo("disco", () => new THREE.CylinderGeometry(1, 1, 0.04, 32)), flatMat(parseInt(col.slice(1), 16), 0.9));
+    pie.scale.set(m.r, 3, m.r); pie.position.set(m.x, (m.z || 0) + 0.12, m.y);
+    const corona = cachedText("♛", "#ffd24a", "#2a1408", 1.1);
+    corona.position.set(m.x, (m.z || 0) + 1.3, m.y);
+    g.add(pie); g.add(corona);
+    return;
+  }
   if (m.tipo === "humo" || m.tipo === "nube" || m.tipo === "tinieblas") {
     obj = new THREE.Mesh(geo("humo", () => new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), flatMat(hex, 0.5));
     obj.scale.setScalar(m.r); obj.position.set(m.x, 0.01, m.y);

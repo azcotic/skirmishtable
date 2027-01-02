@@ -110,7 +110,7 @@ import { botonesEX, iconosEX, marcasEX, soltarColocacionEX } from './ui/exoditas
 import { vigilarRE } from './ui/sucesores.js';
 import { botonesRE, iconosRE, marcasRE } from './ui/sucesores-mapa.js';
 import { vigilarDE } from './ui/delirio.js';
-import { botonesDE, iconosDE, marcasDE } from './ui/delirio-mapa.js';
+import { botonesDE, capasDE, iconosDE, marcasDE } from './ui/delirio-mapa.js';
 import { botonesRA, capasRA, iconosRA, marcasRA, notaDestinoRA } from './ui/rastreadores-mapa.js';
 import { wirePVE } from './pve/juego.js';
 import { bandoEnTurno } from './ui/turno.js';
@@ -148,7 +148,7 @@ antesDePintar.push(vigilarRA); marcasAgente.push(marcasRA); capasMapa.push(capas
 antesDePintar.push(vigilarBA); marcasAgente.push(marcasBA); estadosExtra.push(iconosBA); accionesHooks.extra.push(botonesBA);   // Bandaestirpe Acechante: presa marcada, Pech'ra, Carne, Trofeo, Escabullirse y Hurtar
 antesDePintar.push(vigilarEX, soltarColocacionEX); marcasAgente.push(marcasEX); estadosExtra.push(iconosEX); accionesHooks.extra.push(botonesEX);   // Señores Dragoneros: Velocidad, carrera, guardia, semillas y Joyas espirituales
 antesDePintar.push(vigilarRE); marcasAgente.push(marcasRE); estadosExtra.push(iconosRE); accionesHooks.extra.push(botonesRE);
-antesDePintar.push(vigilarDE); marcasAgente.push(marcasDE); estadosExtra.push(iconosDE); accionesHooks.extra.push(botonesDE);   // Sucesores Recuperadores: Agravio, Interferir, Avistar y Los Ancestros nos observan
+antesDePintar.push(vigilarDE); marcasAgente.push(marcasDE); capasMapa.push(capasDE); estadosExtra.push(iconosDE); accionesHooks.extra.push(botonesDE);   // Sucesores Recuperadores: Agravio, Interferir, Avistar y Los Ancestros nos observan
 wireReglas();                     // reglas de facción y ardides de cada comando
 wireMirar();                      // ver el mapa desde los ardides, y la barra de la regla
 wireColocar();                    // todo lo que se coloca en el mapa se confirma o se deja sin gastar nada

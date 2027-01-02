@@ -3,7 +3,7 @@
  * tocando un objetivo o un enemigo y se confirma con Colocar / Volver (src/ui/colocar.js); el marcador del Trono, la marca de la Bestia, los demás
  * estados de cada ficha y los botones de la barra (Grito de Locura y Carga Imparable).
  */
-import { TEAMCOL } from '../config.js';
+import { S, TEAMCOL } from '../config.js';
 import { dist } from '../engine/geometry.js';
 import { T } from '../i18n/es.js';
 import { mayControl } from '../net/sync.js';
@@ -11,7 +11,7 @@ import { state } from '../state.js';
 import * as D from '../game/delirio.js';
 import { proponer } from './colocar.js';
 import { esDeLaIA } from './control.js';
-import { estadosDE, fijarDecreto, h, nombreDecreto, ofreceImparable, puedeGrito, usarGrito, usarImparable } from './delirio.js';
+import { estadosDE, fijarDecreto, h, ofreceImparable, puedeGrito, usarGrito, usarImparable } from './delirio.js';
 import { porQueNoActua } from './turno.js';
 import { vista } from './vista.js';
 
@@ -21,11 +21,11 @@ const N = () => T.delirio;
 let pide = null, cual = null;      // pide: { s, fin }; cual: la opción que se está enseñando
 const acabar = ok => { const p = pide; pide = null; cual = null; state.mode = null; h.hint(T.ayuda.inicio); if (p) p.fin(ok); };
 export const colocacionDecreto = {
-  tipo: 'tronoDE', coste: () => N().gratis, nombre: () => cual ? nombreDecreto(cual) : N().decreto,
+  tipo: 'tronoDE', coste: () => N().gratis, nombre: () => cual ? (cual.obj ? N().elTrono : N().laBestia) : N().decreto,
   // siempre cae en lo más cercano al toque: un objetivo o un enemigo
   ajusta: (x, y) => { cual = pide ? D.opcionesDecreto(pide.s).sort((a, b) => dist(a.x, a.y, x, y) - a.r - (dist(b.x, b.y, x, y) - b.r))[0] || null : null; return cual ? [cual.x, cual.y] : [x, y]; },
   forma: () => cual ? { r: cual.r } : {},
-  valida: () => cual ? null : N().decretoNada, detalle: () => cual ? (cual.obj ? N().tronoDetalle : N().bestiaDetalle) : null,
+  valida: () => cual ? null : N().decretoNada, detalle: () => cual ? (cual.obj ? N().tronoDetalle(h.nombreObjetivo(cual.obj.id)) : N().bestiaDetalle(cual.op.name)) : null,
   volver: () => acabar(false),
   hacer: () => { const s = pide && pide.s, d = cual; if (d) { h.snapshot(); fijarDecreto(s, d.id); } acabar(!!d); },
 };
@@ -52,6 +52,13 @@ const DIBUJO = { bestia: CALAVERA, decreto: CORONA, eco: CORONA, frenesi: GARRAS
 const FONDO = { bestia: ['#8a1420', '#ffe08a', '♛'], eco: ['#6a4a12', '#ffe08a', '♕'], frenesi: ['#7a1f2a', '#ffd6c8', '✹'] };
 export const marcasDE = op => estadosDE(op).filter(e => FONDO[e.id]).map(e => ({ lado: 'der', fill: FONDO[e.id][0], color: FONDO[e.id][1], d: DIBUJO[e.id], texto: '', glifo: FONDO[e.id][2], titulo: e.titulo }));
 export const iconosDE = op => estadosDE(op).map(e => ({ k: 'de:' + e.id, ico: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="r" fill="currentColor" fill-rule="evenodd" d="${DIBUJO[e.id]}"/></svg>`, ini: '', cls: 'enuso', titulo: e.titulo, texto: e.texto }));
+// Mientras se elige la Bestia, un halo a su alrededor: el marcador queda debajo de su ficha
+export function capasDE() {
+  const p = state.propuesta, q = v => (v * S).toFixed(1);
+  if (!p || p.modo !== 'decretoDE' || !cual || !cual.op) return [];
+  const r = cual.r + 0.9;
+  return [{ d: `M${q(cual.x - r)} ${q(cual.y)}a${q(r)} ${q(r)} 0 1 0 ${q(2 * r)} 0a${q(r)} ${q(r)} 0 1 0 ${q(-2 * r)} 0z`, fill: '#ffc02e', opacidad: 0.55, borde: '#8a1420', nombre: 'bestia' }];
+}
 // El marcador del Trono (board.js): una corona sobre el objetivo
 export function dibujarTrono({ el, g: padre, px: P }, m) {
   const x = P(m.x), y = P(m.y), r = P(0.5), g = el('g', { 'pointer-events': 'none', 'data-trono': m.equipo ?? '' }, padre), k = r * 1.700 / 24;

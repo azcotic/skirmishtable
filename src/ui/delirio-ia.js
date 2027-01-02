@@ -37,10 +37,10 @@ export async function rematarDEIA(op, combatir) {
   if (!D.esDE(op) || !op.alive || !op.ready || op.reaccion) return;
   const debil = () => D.enemigosEn(op).sort((a, b) => a.wounds - b.wounds)[0];
   for (let n = 0; n < 2 && op.alive && op.ready && debil() && puede(op, 'fight', OPS).ok; n++) { await respiro(); await combatir(op, debil()); await h.asentado(); }
-  const canto = () => objetivosDE(op, 'cantoGuerraDE').filter(e => e.ready).sort((a, b) => b.apl - a.apl || b.wounds - a.wounds)[0];
+  const canto = () => objetivosDE(op, 'cantoGuerraDE').sort((a, b) => b.ready - a.ready || b.apl - a.apl || b.wounds - a.wounds)[0];
   if (op.alive && unica(op, 'cantoGuerraDE') && canto()) { await respiro(); await usarUnicaDE(op, 'cantoGuerraDE', canto()); }
   // Frenesí Real, al apostado que tenga más cerca a quién morder
-  const cerca = o => Math.min(...D.rivales(o.team).map(e => opGap(o, e)), 99), frenetico = () => objetivosDE(op, 'frenesiRealDE').filter(o => o.ready && o !== op && cerca(o) <= effMove(o) + 2).sort((a, b) => cerca(a) - cerca(b))[0];
+  const cerca = o => Math.min(...D.rivales(o.team).map(e => opGap(o, e)), 99), frenetico = () => objetivosDE(op, 'frenesiRealDE').filter(o => o.ready && o !== op && cerca(o) <= effMove(o) + 3).sort((a, b) => cerca(a) - cerca(b))[0];
   if (op.alive && unica(op, 'frenesiRealDE') && frenetico()) { await respiro(); await usarUnicaDE(op, 'frenesiRealDE', frenetico()); }
   if (op.alive && op.ready && ofreceImparable(op) && debil() && !((op.ap ?? 0) > 0 && puede(op, 'fight', OPS).ok)) {
     const e = debil();

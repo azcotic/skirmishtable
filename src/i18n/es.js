@@ -965,7 +965,7 @@ export const T = {
       'pena.noblez': { desc: 'Cinco jefazos orkos enormes y malhumorados con tres Kanijoz que les llevan la munición: pegan dos veces y, cuanto más les pegas, más se cabrean.', dificultad: 'media', estilo: 'Choque y aguante' },
       '3499872484': { desc: 'Cinco depredadores tiránidos que cavan un túnel por la mesa, salen de golpe junto a su presa y vuelven a desaparecer.', dificultad: 'alta', estilo: 'Emboscada y combate' },
       'exoditas.dragoneros': { desc: 'Tres jinetes de dragón, cada uno un ejército, y sus dos Dracolitas: entran a toda carrera por el borde de la mesa y se activan dos veces. Cada uno que cae se nota.', dificultad: 'alta', estilo: 'Caballería de élite' },
-      'delirio.caballeros': { desc: 'Comando casero. Seis nobles caballeros de modales exquisitos, según ellos. Los demás ven monstruos hambrientos que se curan mientras comen.', dificultad: 'media', estilo: 'Choque y aguante' },
+      'delirio.caballeros': { desc: 'Comando casero. Seis nobles caballeros, según ellos. Según los demás, monstruos que se curan comiendo.', dificultad: 'media', estilo: 'Choque y aguante' },
       'sucesores.recuperadores': { desc: 'Diez enanos de armadura gruesa que avanzan despacio y no sueltan lo que agarran. Casi todos son especialistas, y quien tumba a uno se gana el rencor de los demás.', dificultad: 'media', estilo: 'Aguante, marcadores y revancha' },
       'bandaestirpe.acechante': { desc: 'Doce cazadores Kroot y sus mastines: marcan una presa, la rastrean entre el terreno y la rematan entre todos. Muchos, rápidos y frágiles.', dificultad: 'media', estilo: 'Caza en grupo y emboscada' },
       '3466150755': { desc: 'Once o doce exploradores T’au y sus drones: marcan al enemigo con láser entre todos y lo derriban a distancia. De cerca son frágiles.', dificultad: 'alta', estilo: 'Disparo en equipo y drones' },
@@ -2243,7 +2243,7 @@ export const T = {
   delirio: {
     // El Decreto del Rey
     decreto: 'El Decreto del Rey', gratis: 'Gratis', decretoDesc: 'Señala un objetivo (el Trono) o a un enemigo (la Bestia): ahí los tuyos pelean mejor en este punto de inflexión.', decretoEs: n => `${n}. Toca para cambiarlo.`,
-    trono: n => `El Trono: ${n}`, bestia: n => `La Bestia: ${n}`, tronoDetalle: 'Quien lo dispute saca un crítico más al combatir y al defenderse', bestiaDetalle: 'Quien cargue contra ella saca un crítico más en ese duelo',
+    trono: n => `El Trono: objetivo ${n}`, bestia: n => `La Bestia: ${n}`, elTrono: 'El Trono', laBestia: 'La Bestia', tronoDetalle: n => `Objetivo ${n}`, bestiaDetalle: n => n,
     decretoPista: 'Toca un objetivo o un enemigo', decretoNada: 'Ahí no hay nada que decretar', logDecreto: (b, d) => `El Decreto del Rey, ${b}: ${d}.`, logBestia: (n, e) => `${n} carga contra la Bestia: ${e}.`,
     // ardides de estrategia
     ecosElige: '¿Junto a quién resuena el Decreto? Vale también para él y para los que estén a 2″.', ecosSinDecreto: 'Aún no hay Decreto: sin él, los Ecos no hacen nada. ¿Junto a quién resonará?', ecosCerca: n => n === 1 ? '1 más a 2″' : `${n} más a 2″`,
@@ -2257,7 +2257,7 @@ export const T = {
     descenso: 'Descenso Real', descensoTexto: '¿Sobre quién cae? Sufre 2 de daño.', logDescenso: (a, b, d) => `Descenso Real: ${a} cae sobre ${b} y le hace ${d} de daño.`, logUnguento: n => `Ungüento de Sangre Real: los golpes de ${n} solo se bloquean con críticos en este combate.`,
     dolorTexto: 'Elige el dado de defensa que repites.', dolorTextoCombate: 'Elige el dado de ataque que repites.', dolorElige: 'Está lesionado: puede dar por bueno un fallo en lugar de repetirlo.', dolorPasa: 'Dar por bueno un fallo', dolorPasaDet: 'Pasa a ser un éxito normal', dolorRepite: 'Repetir un dado', dolorRepiteDet: 'Puede salir un crítico',
     logDolor: (n, a, b) => `Desprecio por el Dolor: ${n} repite un ${a} y saca ${b}.`, logDolorPasa: (n, a) => `Desprecio por el Dolor: ${n} ni se inmuta, y su ${a} cuenta como éxito.`,
-    gritoElige: '¿Con qué arma? Tendrá Aturdidora en esta activación.', logGrito: (n, w) => `Grito de Locura: ${w}, de ${n}, tiene Aturdidora en esta activación.`, imparableElige: '¿Contra quién?', logImparable: (n, e) => `Carga Imparable: ${n} vuelve a combatir contra ${e}, gratis.`,
+    gritoElige: '¿Con qué arma? Tendrá Aturdidora en esta activación.', logGrito: (n, w) => `Grito de Locura: ${w}, de ${n}, tiene Aturdidora en esta activación.`, imparableElige: '¿Contra quién?', logImparable: (n, e) => `Carga Imparable: ${n} combate gratis contra ${e}, y con eso termina.`,
     logFrenesiReal: (a, b) => a === b ? `Frenesí Real: ${a} se enardece y tiene Incesante al combatir.` : `Frenesí Real: ${a} enardece a ${b}, que tiene Incesante al combatir.`, logCanto: (a, b) => `Canto de Guerra: ${a} canta y ${b} pierde 1 LPA hasta el final de su siguiente activación.`, logCantoNada: b => `Canto de Guerra: ${b} no pierde LPA.`,
     boton: { grito: ['Grito', 'Grito de Locura: una de sus armas tiene Aturdidora en esta activación'], imparable: ['Imparable', 'Carga Imparable: un Combatir gratis para cerrar su activación'] },
     cuando: {
