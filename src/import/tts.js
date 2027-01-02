@@ -188,7 +188,7 @@ export function convertVolkusBag(bag, label, source) {
   if (!place.length) throw new Error("no recognisable killzone pieces");
   // every model exactly as TTS places it (raw transform + the board frame), for the 3D table
   // (una pieza puede venir en varias mallas en el mismo sitio: las hijas se dibujan, pero el terreno es la pieza entera)
-  const conHijas = it => [it.k, ...(ARMAGEDDON_PIECES.hijas[it.k] || [])].map(k => ({...it, k}));
+  const conHijas = it => [it.k, ...(ARMAGEDDON_PIECES.hijas[it.k] || [])].map(k => ({...it, k, y: +(it.y - (ARMAGEDDON_PIECES.hunde[it.k] || 0)).toFixed(4)}));
   const models3d = items.filter(it => it.k).flatMap(conHijas).map(it => ({k: it.k, p: [it.x, it.y, it.z], r: [it.rx, it.r, it.rz],
     s: [it.s, it.sy, it.sz], tint: it.tint && it.tint.some(v => Math.abs(v - 1) > 1e-3) ? it.tint : null}));
   return {name: label, source: source || "imported from TTS", w: W, h: H, fine: true,

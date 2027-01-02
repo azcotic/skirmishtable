@@ -13,7 +13,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // vertical: cada comando en un borde corto; horizontal: en un borde largo (así se ve con el teléfono de pie)
 export const orientacionDe = m => (m.dropEdge === 'long' ? 'horizontal' : 'vertical');
-export const nombreMapa = k => { const m = MAPS[k]; return const z = m && /^(Volkus|Armageddon) (20\d\d)$/.exec(m.group || ''); return !m ? k : z ? T.modoMapa.nombre(m.short, z[2], z[1]) : m.name; };
+export const nombreMapa = k => { const m = MAPS[k]; const z = m && /^(Volkus|Armageddon) (20\d\d)$/.exec(m.group || ''); return !m ? k : z ? T.modoMapa.nombre(m.short, z[2], z[1]) : m.name; };
 // los mapas que se ofrecen con esa orientación: [[clave, mapa], ...]
 export const mapasOfrecidos = (orientacion = 'azar') => Object.entries(MAPS)
   .filter(([k, m]) => m && !/^imp/.test(k) && mapaVisible(k, m) && (orientacion === 'azar' || orientacionDe(m) === orientacion));

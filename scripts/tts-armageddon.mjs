@@ -20,6 +20,7 @@ const COMUNES = new Set(['9C8BD76749A0A723', '2AA481BF3BB82CD4']);   // guías d
 const TIPOS = { Bunker: ['Bunker', 'heavy'], 'Large Ruin': ['Large ruin', 'heavy'], 'Small Ruin': ['Small ruin', 'heavy'], 'Heavy Wreck': ['Heavy wreck', 'heavy'],
   'Light Wreck': ['Light wreck', 'light'], 'Light Debris': ['Light debris', 'light'] };
 const TECHO = { Bunker: 5 };   // techo macizo al que se sube, en medias pulgadas (la misma altura que el piso de la ruina grande)
+const HUNDE = { 'Large Ruin': 0.25 };   // su piso está a unas 2,7″ en el modelo: se dibuja algo hundida para que las miniaturas pisen encima
 
 const CACHE = new URL('../cache/', import.meta.url), dir = d => { const u = new URL(d + '/', CACHE); mkdirSync(u, { recursive: true }); return u; };
 async function partida(ruta) {
@@ -74,7 +75,7 @@ if (Object.keys(bolsas).length !== 6) throw new Error(`faltan mapas: ${Object.ke
 
 // filas: [clave, posX, posZ, rotY, escalaX, posY, rotX, rotZ, escalaY, escalaZ, tinte?], igual que las de Volkus
 const r4 = v => +(+v).toFixed(4), quieta = t => !t || [t.posX, t.posY, t.posZ, t.rotX, t.rotY, t.rotZ].every(v => Math.abs(v || 0) < 0.01);
-const mapas = {}, piezas = { names: {}, kinds: {}, techos: {}, hijas: {} }, usadas = {};
+const mapas = {}, piezas = { names: {}, kinds: {}, techos: {}, hunde: {}, hijas: {} }, usadas = {};
 for (const id of Object.keys(bolsas).sort()) {
   const items = [];
   for (const o of bolsas[id].ContainedObjects) {
@@ -88,6 +89,7 @@ for (const id of Object.keys(bolsas).sort()) {
       usadas[k] = { name: apodo, cm };
       [piezas.names[k], piezas.kinds[k]] = tipo;
       if (TECHO[apodo]) piezas.techos[k] = TECHO[apodo];
+      if (HUNDE[apodo]) piezas.hunde[k] = HUNDE[apodo];
       const hijas = (o.ChildObjects || []).filter(h => h.CustomMesh);
       if (!hijas.every(h => quieta(h.Transform))) throw new Error(`${id}: ${o.Nickname} trae mallas desplazadas`);
       if (hijas.length) piezas.hijas[k] = hijas.map(h => { const q = key(h.CustomMesh.MeshURL); usadas[q] = { name: apodo, cm: h.CustomMesh }; return q; });
@@ -130,6 +132,7 @@ writeFileSync(new URL('../src/data/armageddon-pieces.js', import.meta.url), `/**
  *   names  : qué es cada una (en inglés, como en volkus-pieces.js; src/i18n/es.js las traduce)
  *   kinds  : su clase de terreno según las reglas oficiales (heavy = pesado, light = ligero)
  *   techos : piezas macizas con un techo al que se sube, y su altura en medias pulgadas (buildLevels, src/engine/grid.js)
+ *   hunde  : pulgadas que baja el dibujo 3D de la pieza para que su piso coincida con la altura de las reglas
  *   hijas  : mallas que completan el modelo de la pieza; se dibujan en su mismo sitio y no cuentan como terreno aparte
  * La huella de cada una (todas sus mallas juntas) está en fine-pieces.js.
  */

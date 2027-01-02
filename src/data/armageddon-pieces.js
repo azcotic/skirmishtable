@@ -3,6 +3,7 @@
  *   names  : qué es cada una (en inglés, como en volkus-pieces.js; src/i18n/es.js las traduce)
  *   kinds  : su clase de terreno según las reglas oficiales (heavy = pesado, light = ligero)
  *   techos : piezas macizas con un techo al que se sube, y su altura en medias pulgadas (buildLevels, src/engine/grid.js)
+ *   hunde  : pulgadas que baja el dibujo 3D de la pieza para que su piso coincida con la altura de las reglas
  *   hijas  : mallas que completan el modelo de la pieza; se dibujan en su mismo sitio y no cuentan como terreno aparte
  * La huella de cada una (todas sus mallas juntas) está en fine-pieces.js.
  */
@@ -39,6 +40,9 @@ export const ARMAGEDDON_PIECES = {
   },
   techos: {
     "458DB3C0B08DDDD6": 5,
+  },
+  hunde: {
+    "C1BE7616F8B69F6C": 0.25,
   },
   hijas: {
     "3D7F5B56786D24FA": ["49070A93BD92D204"],
