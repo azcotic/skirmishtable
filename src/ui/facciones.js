@@ -16,6 +16,8 @@ import logoLC from '../assets/ui/logo-lc.webp';
 import logoNZ from '../assets/ui/logo-nz.webp';
 import logoXV from '../assets/ui/logo-xv.webp';
 import logoEX from '../assets/ui/logo-ex.webp';
+import fotoSL from '../assets/ui/foto-sl.webp';
+import fotoCG from '../assets/ui/foto-cg.webp';
 import { conexionLenta, modeloInsignia, retratoDeFaccion, retratoDeFaccionEnCache } from '../view3d/retratos.js';
 
 // Los comandos que se ofrecen (ids del catálogo de Steam), en este orden
@@ -33,8 +35,8 @@ export const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2)
 const retratos = new Map();
 export const retratoConocido = id => retratos.get(id);
 // la foto enlazada pesa 30 veces menos que el modelo; la que falla no se vuelve a pedir en esta visita
-const sinFoto = new Set();
-const fotoUtil = id => sinFoto.has(id) ? null : fotoDe(id);
+const sinFoto = new Set(), FOTO_PROPIA = { '3272457903': fotoSL, '2591533422': fotoCG };      // hechas por el usuario
+const fotoUtil = id => sinFoto.has(id) ? null : FOTO_PROPIA[id] || fotoDe(id);
 const bajarFoto = url => new Promise(ok => { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.onload = () => ok(true); im.onerror = () => ok(false); im.src = url; });
 
 function pintarRetrato(id) {
