@@ -6,9 +6,6 @@
  * { [id del comando en el catálogo de Steam]: nombre del equipo en battlekit }
  */
 const BASE = 'https://battlekit.killteam.ru/img';
-// Fotos de miniaturas por comando, recortadas y sin fondo (unos 230 px, 80 KB): ${BASE}/facciones/<nombre>.png. Ahí están también los que no
-// tienen logo: exodite-dragon-master, nobz-mob, legion-of-the-damned, xv26-stealth-battlesuit, wolf-scout, hearthkyn-salvager. Idea del usuario
-// (1-ene-2027): usarlas, enlazadas, en la elección de comando en vez de la miniatura 3D, con el emblema detrás
 export const BATTLEKIT = {
   '3352828814': 'nemesis-claw',       // Garra Némesis
   '3348897103': 'warpcoven',          // Aquelarre Disforme
@@ -30,3 +27,11 @@ export const BATTLEKIT = {
 // el de los Exploradores Lobo llega en blanco. Quien no tenga logo aquí lleva un emblema propio con el mismo trazo (facciones.js)
 const SIN_LOGO = ['3604255424'];
 export const logoDe = id => BATTLEKIT[id] && !SIN_LOGO.includes(id) ? `${BASE}/faction_icons/${BATTLEKIT[id]}.svg` : null;
+
+// Foto de la miniatura de cada comando, recortada y sin fondo (unos 230 px, de 25 a 90 KB), para la elección de comando: un enlace, como los
+// logos. Sin foto a propósito: Ángeles de la Muerte y Saurios (el usuario eligió su miniatura 3D) y Caballeros Grises (no hay)
+const FOTO = {
+  ...BATTLEKIT, '2272196183': null,
+  'exoditas.dragoneros': 'exodite-dragon-master', 'pena.noblez': 'nobz-mob', 'legion.condenados': 'legion-of-the-damned', 'xv26.sigilo': 'xv26-stealth-battlesuit',
+};
+export const fotoDe = id => FOTO[id] ? `${BASE}/facciones/${FOTO[id]}.png` : null;

@@ -1,13 +1,14 @@
 /**
  * Elegir comando: una lista de estandartes, uno por comando, con su color, su emblema y su figura. Tocar uno lo abre ahí mismo, con la
- * descripción, sus reglas y el botón de elegir; arriba, pestañas por forma de jugar. La figura sale de `retratoDeFaccion`
+ * descripción, sus reglas y el botón de elegir; arriba, pestañas por forma de jugar. La figura es una foto enlazada (battlekit.js, fotoDe);
+ * si no hay o no carga, sale de `retratoDeFaccion`
  * (src/view3d/retratos.js: baja UN solo modelo y lo guarda como imagen en la caché del navegador); mientras no está, el emblema del
  * comando, que no hay que esperar. Los textos (con nuestras palabras) están en T.facciones.
  */
 import { T } from '../i18n/es.js';
 import { TTS_TEAMS } from '../data/tts-teams.js';
 import { comandoPorId, seleccionesMax } from '../data/teams/index.js';
-import { logoDe } from '../data/battlekit.js';
+import { fotoDe, logoDe } from '../data/battlekit.js';
 import logoSL from '../assets/ui/logo-sl.webp';
 import logoCG from '../assets/ui/logo-cg.webp';
 import logoEL from '../assets/ui/logo-el.webp';
@@ -31,6 +32,10 @@ export const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2)
 // lo que se sabe de cada retrato en esta sesión: id -> dataURL | null (no hay) | 'cargando'
 const retratos = new Map();
 export const retratoConocido = id => retratos.get(id);
+// la foto enlazada pesa 30 veces menos que el modelo; la que falla no se vuelve a pedir en esta visita
+const sinFoto = new Set();
+const fotoUtil = id => sinFoto.has(id) ? null : fotoDe(id);
+const bajarFoto = url => new Promise(ok => { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.onload = () => ok(true); im.onerror = () => ok(false); im.src = url; });
 
 function pintarRetrato(id) {
   if (typeof document === 'undefined') return;
@@ -38,6 +43,7 @@ function pintarRetrato(id) {
   for (const caja of document.querySelectorAll(`[data-retrato="${id}"]`)) {
     caja.classList.toggle('con-imagen', hay);
     caja.classList.toggle('cargando', url === 'cargando');
+    caja.classList.toggle('foto', hay && url === fotoUtil(id));
     const img = caja.querySelector('img');
     if (hay && img) img.src = url;
   }
@@ -47,6 +53,12 @@ function pintarRetrato(id) {
 
 // Pide el retrato de `id` (primero la caché; si no, baja el modelo salvo ahorro de datos). Pinta al llegar.
 export async function cargarRetrato(id, { forzar = false } = {}) {
+  const foto = retratos.get(id) === undefined && fotoUtil(id);
+  if (foto) {
+    retratos.set(id, 'cargando'); pintarRetrato(id);
+    if (await bajarFoto(foto)) { retratos.set(id, foto); pintarRetrato(id); return foto; }
+    sinFoto.add(id); retratos.delete(id);
+  }
   if (!modeloInsignia(id)) { retratos.set(id, null); return null; }
   if (retratos.get(id) === 'cargando') return null;
   if (typeof retratos.get(id) === 'string' && retratos.get(id) !== 'cargando') { pintarRetrato(id); return retratos.get(id); }
@@ -113,7 +125,7 @@ function estandarte(id, k, abierto, estado) {
   const url = retratoConocido(id), hay = typeof url === 'string' && url !== 'cargando';
   return `<article class="est${abierto ? ' abierto' : ''}" data-k="${k}" data-id="${id}" style="--fac:${COLOR[id] || '#555'}"${pasaFiltro(id) ? '' : ' hidden'}>
     <span class="est-emb" aria-hidden="true">${logo(id)}</span>
-    <span class="est-fig${hay ? ' con-imagen' : ''}${url === 'cargando' ? ' cargando' : ''}" data-retrato="${id}" aria-hidden="true"><img alt=""${hay ? ` src="${url}"` : ''}>
+    <span class="est-fig${hay ? ' con-imagen' : ''}${hay && url === fotoUtil(id) ? ' foto' : ''}${url === 'cargando' ? ' cargando' : ''}" data-retrato="${id}" aria-hidden="true"><img alt=""${hay ? ` src="${url}"` : ''}>
       <span class="est-previa">${logo(id)}</span></span>
     <button class="est-tapa" data-a="faccion:${k}" aria-expanded="${abierto}"><b>${esc(nombre)}</b><small>${esc(d.estilo || '')} · ${F.agentes(c ? seleccionesMax(c) : 0).replace(' ', '\u00a0')}</small></button>
     <div class="est-mas"><p>${esc(d.desc || '')}</p><p class="est-dif dif-${d.dificultad || 'media'}">${F.dificultadEt}: <b>${F.dificultad[d.dificultad || 'media']}</b> · ${F.agentes(c ? seleccionesMax(c) : 0).replace(' ', '\u00a0')}</p>
@@ -144,6 +156,8 @@ export function abrirEstandarte(raiz, k, { mover = true } = {}) {
   const a = este.offsetTop - lista.offsetTop, b = a + este.offsetHeight;
   const alto = lista.clientHeight, top = a < lista.scrollTop + 8 || b - a > alto - 16 ? a - 8 : b > lista.scrollTop + alto - 8 ? b - alto + 8 : null;
   if (top !== null) lista.scrollTo({ top: Math.max(0, top), behavior: mover ? suave() : 'auto' });
+  // los estandartes que aún no se pintaron miden lo estimado: al llegar se comprueba que el abierto quedó entero
+  if (mover) setTimeout(() => { if (!este.classList.contains('abierto') || !este.isConnected) return; const r = este.getBoundingClientRect(), l = lista.getBoundingClientRect(); if (r.bottom > l.bottom - 4 && r.height < l.height) lista.scrollBy({ top: r.bottom - l.bottom + 10, behavior: suave() }); }, 450);
 }
 // Cambia la pestaña. Devuelve el comando que queda abierto: el mismo si sigue a la vista o el primero de la pestaña
 export function filtrar(raiz, f, idx) {
@@ -158,8 +172,12 @@ export const verTodos = () => { filtro = 'todos'; };
 // Las figuras que este navegador ya guardó, sin bajar nada
 export async function figurasGuardadas() {
   for (const id of facciones()) {
-    if (retratos.get(id) !== undefined || !modeloInsignia(id)) continue;
+    if (retratos.get(id) !== undefined) continue;
+    if (fotoUtil(id)) { if (!conexionLenta()) await cargarRetrato(id); continue; }      // las fotos, una tras otra: son ligeras
+    if (!modeloInsignia(id)) continue;
     const u = await retratoDeFaccionEnCache(id).catch(() => null);
     if (u && retratos.get(id) === undefined) { retratos.set(id, u); pintarRetrato(id); }
   }
+  // las dos o tres que no tienen foto se generan de fondo, de una en una (con ahorro de datos, solo al pedirlas)
+  for (const id of facciones()) if (!conexionLenta() && retratos.get(id) === undefined && document.querySelector('.ests')) await cargarRetrato(id);
 }
