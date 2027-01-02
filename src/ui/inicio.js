@@ -80,7 +80,7 @@ import { estrategiaEXIA } from './exoditas-ia.js';
 import { darSherpa, elegirMarcadorRE, elegirOjo, elegirTactico, fijarMarcador, gastarMandato, marcadorElegido, motivoArdidRE, ojoDelPI, pideMarcador, prepararRE, tacticoUsado, tieneOjo, tieneTactico } from './sucesores.js';
 import { estrategiaREIA, mandatoIA } from './sucesores-ia.js';
 import { puedeMandato } from '../game/sucesores.js';
-import { corred, hayCorredores, marea, motivoArdidSK, motivoMarea, prepararSK } from './skaven.js';
+import { corred, hayCorredores, marea, motivoArdidSK, motivoMarea, prepararSK, sinDevolucion } from './skaven.js';
 import { estrategiaSKIA } from './skaven-ia.js';
 import { ARDID_SK, juegaSK } from '../game/skaven.js';
 import { MAX_ORDENES, juegaBA, ordenesDe, presaDe, trabados } from '../game/bandaestirpe.js';
@@ -1046,6 +1046,7 @@ function alternarArdid(lado, n, clave = "ardides") {
     if (motivoArdidPN(lado, n)) return;        // Peña de Noblez: los cuatro salen en su ventana
   } else if (!usados.includes(n) && motivoEstrategiaRA(lado, n)) return;      // Barrido de reconocimiento: la carta ya dice por qué
   if (clave === "ardides" && usados.includes(n) && n === ARDID_RA.barrido && juegaRA(lado)) { hint(T.rastreadores.barridoYa); logLine(T.rastreadores.barridoYa, false, true); return; }
+  if (clave === "ardides" && usados.includes(n) && juegaSK(lado) && sinDevolucion(lado, n)) { hint(T.skaven.yaNo); logLine(T.skaven.yaNo, false, true); return; }
   if (n === ARDID_PN.lio && usados.includes(n) && lioHecho(lado)) { hint(T.noblez.lioYa); logLine(T.noblez.lioYa, false, true); return; }
   snapshot();
   const [base, coste] = costesArdid(lado, n, clave);

@@ -189,7 +189,7 @@ function escena(b, ui) {
   const prog = `<p class="fm2-progreso" ${pendientes ? '' : 'hidden'}>${M.cargandoMinis(pedidas - pendientes, pedidas)}</p>`;
   const ver = faltanCuerpos(b) ? `<button class="fm2-ver" data-a="ver-minis">${conexionLenta() ? M.verMinis : M.reintentar}</button>` : '';
   return `<section class="fm2-escena" aria-label="${T.formacion.escena}"><div class="fm2-suelo"></div>
-    <div class="fm2-filas filas-${filas}">${filasHtml}</div>${b.agentes.length ? '' : `<p class="fm2-vacio">${M.sinAgentes}</p>`}${prog}${ver}
+    <div class="fm2-filas filas-${filas}${filas === 2 && n % 2 ? " desigual" : ""}">${filasHtml}</div>${b.agentes.length ? '' : `<p class="fm2-vacio">${M.sinAgentes}</p>`}${prog}${ver}
     ${ui.colores && !ui.hoja && coloresDe(b.comando) ? tiraColores(b) : ''}${ui.hoja ? hoja(b, ui) : ''}</section>`;
 }
 
@@ -275,7 +275,7 @@ function pieFormacion(b, ctx) {
 // − y + en la misma fila. Tocar la fila abre su ficha antes de decidir.
 const cara = (c, k, cls = '') => { const url = urlCuerpo(c, k), img = c.agentes[k].imagen;
   return `<span class="fm2-busto ${cls}${url ? ' con-imagen' : ''}" data-cuerpo="${claveCuerpo(c, k)}"${url ? ` style="background-image:url('${url}')"` : ''}>${img ? `<img class="fm2-busto-img" alt="" loading="lazy" src="${esc(img)}" onerror="this.remove()">` : ''}</span>`; };
-const porQueNo = p => p.motivo === 'unico' ? T.inicio.soloUno : T.inicio.alMaximo(p.grupo ? (p.grupo.plural || p.grupo.nombre) : '', p.grupo ? p.grupo.max : '');
+const porQueNo = p => p.motivo === 'unico' ? T.inicio.soloUno : p.motivo === 'lleno' ? T.inicio.noCabe : T.inicio.alMaximo(p.grupo ? (p.grupo.plural || p.grupo.nombre) : '', p.grupo ? p.grupo.max : '');
 // primero los que se pueden añadir; el orden se fija al entrar, para que las filas no salten bajo el dedo
 const ordenAnadir = (c, b) => { const ks = Object.keys(c.agentes), si = k => puedeAnadir(c, b.agentes, k).ok; return [...ks.filter(si), ...ks.filter(k => !si(k))]; };
 function vistaAnadir(b, ui) {

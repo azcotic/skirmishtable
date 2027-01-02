@@ -739,6 +739,7 @@ dialog.ficha::backdrop { background: rgba(10, 8, 6, .7); }
   position: absolute; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
 .fm2-fila.f0 { bottom: 4px; z-index: 3; }
 .fm2-fila.f1 { bottom: calc(var(--w) * .62 + 4px); z-index: 2; transform: translateX(calc(var(--w) * .75)); }
+.desigual .fm2-fila.f1 { transform: none; }      /* 7 y 6: centradas ya quedan al tresbolillo */
 /* arco: los de los lados, más atrás y algo más pequeños */
 .filas-1 .fm2-ped { --d: 0; transform: translateY(calc(var(--d) * var(--w) * var(--alza, -.42))) scale(calc(1 - var(--d) * .12)); transform-origin: 50% 100%; }
 /* escena alta (tablet, PC): una V profunda que aprovecha el alto, con figuras más grandes */

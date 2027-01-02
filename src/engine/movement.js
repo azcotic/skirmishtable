@@ -747,7 +747,8 @@ export function legCosts(path) {
   }
   // Acrobacia (Marea Skaven): cruzar terreno ligero no cuesta nada, y cada subida, 2″ menos
   if (path.acrobacia) out.forEach((c, i) => {
-    const a = path[i], b = path[i + 1];
+    if (!i) return;
+    const a = path[i - 1], b = path[i];
     if (c.up > 1e-9 && (a[4] || 0) === (b[4] || 0) && cruceLigero(a[0], a[1], b[0], b[1])) { c.cost -= c.up + c.down; c.up = c.down = 0; return; }
     const menos = Math.min(BRINCO, c.up); c.up -= menos; c.cost -= menos;
   });

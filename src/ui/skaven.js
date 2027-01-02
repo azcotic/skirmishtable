@@ -116,7 +116,7 @@ export async function usarUnicaSK(op, id, t = null) {
   if (id === 'salveseSK') return salvese(op);
   if (id === 'consumirSK' || id === 'sobrecargaSK') {
     h.snapshot(); pagar(op, id);
-    op[id] = act(op);
+    op[id === 'consumirSK' ? 'consumeSK' : id] = act(op);
     if (id === 'consumirSK') { propio(op, S.DANO); contar(N().logConsumir(op.name)); sonar('golpe'); } else { contar(N().logSobrecarga(op.name), false); sonar('ardid'); }
     return volverA(op, true);
   }
@@ -175,7 +175,7 @@ function entraGuerrero(team, [x, y]) {
   op.opciones = { armasGuerreroSK: 'escudo' }; aplicarOpciones(op);
   Object.assign(op, { ready: false, order: 'conceal', base: KINDS['sk.guerrero'].peana, extraSK: true });
   OPS.push(op);
-  const i = modelosPara([op], teamOf(team))[op.id];
+  const i = modelosPara(OPS.filter(o => o.team === team && S.esGuerrero(o)), teamOf(team))[op.id];      // una miniatura distinta de las que ya están, si la hay
   if (i !== undefined && minis.sides[team]) setPick(team, op.id, i);
   return op;
 }
@@ -275,11 +275,13 @@ export function trasDisparoSK(a, b, r) {
   let t = '';
   if (!unos) return t;
   if (S.quema(a, r.w) && a.alive) { propio(a, unos * S.DANO); t += ' ' + N().logQuema(a.name, unos * S.DANO) + cae(a); }
+  const sufren = new Map();
   if (a.team !== b.team && !S.deArea(r.w)) for (let k = 0; k < unos; k++) {
     const o = S.pegados(a, b)[0];
     if (!o) break;
-    propio(o, S.DANO); t += ' ' + N().logMuerte(o.name, S.DANO) + cae(o);
+    propio(o, S.DANO); sufren.set(o, (sufren.get(o) || 0) + S.DANO);
   }
+  for (const [o, n] of sufren) t += ' ' + N().logMuerte(o.name, n) + cae(o);
   if (t) sonar('golpe');
   return t;
 }
@@ -310,7 +312,7 @@ export const esperarSK = () => flujo || Promise.resolve();
 const huye = o => sitiosLibres(o, 3, true, true).length > 0;
 alMover.push((op, tipos) => {
   if (!tray || !tipos.includes('charge') || !op.alive) return;
-  if (claveSK(op) === 'maestroMuerte' && op.order === 'conceal') { op.order = 'engage'; h.registro(T.orden.pasaATrabarse(op.name)); }
+  if (claveSK(op) === 'maestroMuerte' && op.order === 'conceal') { op.order = 'engage'; h.registro(T.orden.pasaATrabarse(op.name)); h.redibujar(); }
   if (flujo || tray.ini === null) return;
   const avalancha = claveSK(op) === 'rataOgro' && enemigosEn(op).length > 0;
   if (!avalancha && (h.enLinea() || !candidatos(tray, 'cargaSK', { op }).length)) return;
@@ -347,7 +349,7 @@ registrarDisparador({
       const lejos = p => Math.min(...S.rivales(s).map(e => Math.hypot(e.x - p[0], e.y - p[1]))), p = sitiosLibres(o, 3, true).sort((a, b) => lejos(b) - lejos(a))[0];
       hecho = p && ganchos.moverLibre(o, p[0], p[1], 3, N().logRapido, null, true) ? 1 : null;
       await h.asentado();
-    } else hecho = await mover(o, { max: 3, trepa: true, rotulo: [A.rapido, T.acciones.ardidPM(COSTE_SK)], texto: N().rapidoPista(o.name), log: N().logRapido });
+    } else hecho = await mover(o, { max: 3, trepa: true, rotulo: [N().rapidoCorto, T.acciones.ardidPM(COSTE_SK)], texto: N().rapidoPista(o.name), log: N().logRapido });
     if (hecho === null) { tray.cp[s] += COSTE_SK; tray.ardidesT[s] = tray.ardidesT[s].filter(x => x !== A.rapido); h.registro(T.estrategia.logDevuelto(TEAMNAME[s], A.rapido)); }
     else Object.assign(o, { ready: false, ap: o.apl, used: [] });
     state.sel = esDeLaIA(op.team) ? null : antes && antes.alive ? antes : op; state.target = null;
@@ -390,6 +392,10 @@ export function usarEstofado(op) {
 }
 
 /* =========================================== fase de estrategia =========================================== */
+// Lo que ya movió o puso a alguien en la mesa no se devuelve (inicio.js)
+const hecho = (s, n) => S.delBando('hechoSK', s, { tp: tray.tp, l: [...(yaHizo(s) || []), n] });
+const yaHizo = s => { const t = (tray.hechoSK || [])[s]; return t && t.tp === tray.tp ? t.l : null; };
+export const sinDevolucion = (s, n) => (yaHizo(s) || []).includes(n);
 // ¡Corred-Escabullíos!: hasta tres, de uno en uno; terminan a más de 3″ de los enemigos. false si no corrió nadie
 export const hayCorredores = s => S.paraCorrer(s).length > 0;
 export async function corred(s) {
@@ -404,6 +410,7 @@ export async function corred(s) {
     if (d !== null) ya.push(o);
   }
   state.sel = null; h.redibujar();
+  if (ya.length) hecho(s, A.corred);
   return ya.length > 0;
 }
 // Marea Incesante: un Guerrero caído vuelve, entero en su zona de descenso. false si no se colocó
@@ -416,7 +423,7 @@ export function volverGuerrero(s, [x, y]) {
   Object.assign(o, { alive: true, wounds: o.maxW, x, y, z: 0, ready: true, ap: o.apl, used: [], order: 'conceal', fx: [] });
   for (const k of ['incapacitadoPor', 'finalOfrecido', 'aturdido', 'aturdidoAct', 'apoyo', 'reaccion', 'reacciono', 'marchitaSK', 'venenoPlaga', 'terrotoxinas', 'quemarMente']) delete o[k];
   o.apl = KINDS[o.kind].apl; o.ap = o.apl;
-  tray.vueltasSK = [0, 1].map(i => S.vueltas(i) + (i === s ? 1 : 0));
+  tray.vueltasSK = [0, 1].map(i => S.vueltas(i) + (i === s ? 1 : 0)); hecho(s, A.marea);
   contar(N().logMarea(o.name)); sonar('ardid'); h.redibujar();
   return true;
 }
@@ -447,7 +454,7 @@ export function vigilarSK() {
 // Al empezar una partida
 export function prepararSK() {
   for (const k of ['guardiaSK', 'venenoUsadoSK', 'enjambreSK', 'estofadoUsadoSK']) tray[k] = [null, null];
-  tray.voluntadSK = [false, false]; tray.vueltasSK = [0, 0]; delete tray.cadenaSK; pide = null; flujo = null;
+  tray.voluntadSK = [false, false]; tray.vueltasSK = [0, 0]; delete tray.cadenaSK; delete tray.hechoSK; pide = null; flujo = null;
 }
 // Lo que se ve de cada agente, suyo o enemigo: [{ id, titulo, texto }] (marcas de la ficha, iconos de la franja y etiquetas)
 export function estadosSK(op) {
