@@ -29,9 +29,9 @@ const SIN_LOGO = ['3604255424'];
 export const logoDe = id => BATTLEKIT[id] && !SIN_LOGO.includes(id) ? `${BASE}/faction_icons/${BATTLEKIT[id]}.svg` : null;
 
 // Foto de la miniatura de cada comando, recortada y sin fondo (unos 230 px, de 25 a 90 KB), para la elección de comando: un enlace, como los
-// logos. Sin foto a propósito: Ángeles de la Muerte y Saurios (el usuario eligió su miniatura 3D) y Caballeros Grises (no hay)
+// logos. Sin foto: Saurios (el usuario hará la suya) y Caballeros Grises (no hay); salen con su miniatura 3D
 const FOTO = {
-  ...BATTLEKIT, '2272196183': null,
+  ...BATTLEKIT,
   'exoditas.dragoneros': 'exodite-dragon-master', 'pena.noblez': 'nobz-mob', 'legion.condenados': 'legion-of-the-damned', 'xv26.sigilo': 'xv26-stealth-battlesuit',
 };
 export const fotoDe = id => FOTO[id] ? `${BASE}/facciones/${FOTO[id]}.png` : null;
