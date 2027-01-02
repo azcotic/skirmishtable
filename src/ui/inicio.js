@@ -1221,6 +1221,7 @@ function empezarYa(hecho) {
   prepararRA(esGranadaArma);                      // Rastreadores: los drones, sin granadas; fichas y usos a cero
   prepararBA(esGranadaArma);                      // Bandaestirpe Acechante: los mastines, sin granadas; presa y usos a cero
   prepararEX(esGranadaArma);                      // Señores Dragoneros: las Dracolitas, sin granadas; movimiento, PA y usos a cero
+  tray.estiloIA = null;                           // la computadora sortea su estilo en cada batalla (src/ai/estilo.js)
   prepararDE();                                   // Caballeros del Delirio: Decreto, Ecos y equipo a cero
   prepararRE();                                   // Sucesores Recuperadores: cuchillos de plasma; fichas y usos a cero
   prepararPN();                                   // Peña de Noblez: el Jefe Garra, sin granadas; fichas y usos a cero

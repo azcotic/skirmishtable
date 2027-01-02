@@ -12,7 +12,7 @@
  * SUPUESTOS (fáciles de cambiar):
  *  - El Decreto vale en cada tirada de combate y de defensa. Contra la Bestia, solo cuando el rival es ella; en el Trono, contra cualquiera. Pasar un
  *    normal a crítico nunca empeora nada, así que se aplica solo.
- *  - Ungüento de Sangre Real da Penetración 1 en el documento, pero al Combatir no hay dados de defensa: mientras el usuario decide, da Brutal (UNGUENTO).
+ *  - Ungüento de Sangre Real da Penetración 1 en el documento, pero al Combatir no hay dados de defensa: por decisión del usuario da Letal 5+.
  *  - Manto de Espejismo: Salvación 1 mejor contra disparos a más de 6″, nunca mejor que 2+, y solo si no guarda una salvación por cobertura.
  *  - Reliquia del Santo Rey: la primera vez que uno de los tuyos vaya a caer, sola. Se sabe gastada porque alguno del bando tiene op.semillaUsada.
  *  - Señor de la Cacería y Carga Imparable no se acumulan: el Rey no puede usar el ardid.
@@ -37,7 +37,7 @@ export const ARDID_DE = {
   dolor: 'Desprecio por el Dolor', grito: 'Grito de Locura', imparable: 'Carga Imparable', banquete: 'Banquete Oportuno',
 };
 const A = ARDID_DE;
-export const CURA = { regenera: 2, frenesi: 2, golpeGracia: 4, banquete: 2, caliz: 2 }, UNGUENTO = 'Brutal', DANO_DESCENSO = 2, RELIQUIA = 3;
+export const CURA = { regenera: 2, frenesi: 2, golpeGracia: 4, banquete: 2, caliz: 2 }, DANO_DESCENSO = 2, RELIQUIA = 3;
 export const ALCANCE = { ecos: 2, ejemplo: 3, estandarte: 6, manto: 6, marcha: 3, marchaLejos: 3 }, MAX_MARCHA = 3;
 
 export const esDE = op => !!op && (KINDS[op.kind] || {}).comando === COMANDO;
@@ -101,7 +101,7 @@ ajustesArma.push((w, a, b, modo) => {
       if (conFrenesi(a)) x = con(x, 'Ceaseless');
       if (conEjemplo(a) || (contra && isInjured(b) && activoDE(a.team, A.sed))) x = con(x, 'Balanced');
       if (contra && claveDE(a) === 'carnicero' && isInjured(b)) x = conLetal5(x);                // Olor a Sangre
-      if (a.unguentoDE) x = con(x, UNGUENTO);
+      if (a.unguentoDE) x = conLetal5(x);
       if (contra && decretoVale(a, b)) x = con(x, 'Royal Decree*');
     }
     if (a.gritoDE && a.gritoDE.act === act(a) && enSuActivacion(a) && (WPN[a.gritoDE.w] || {}).name === w.name) x = con(x, 'Stun');

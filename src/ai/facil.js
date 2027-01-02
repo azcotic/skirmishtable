@@ -27,8 +27,10 @@ import { effMove, isInjured, penalizaLesion } from '../engine/dice.js';
 import { combate, disparo } from '../game/probabilidades.js';
 import { enZonaDeControl, puede } from '../game/acciones.js';
 import { DARDO, previstoCombate, previstoDisparo, previstos } from '../game/mandragoras.js';
+import { FACTORES } from './estilo.js';
 import { aBordeNeutral, aZona, enTerritorio } from '../game/misiones.js';
 
+// Los pesos de una jugada equilibrada. El estilo de la batalla (estilo.js) los multiplica mientras la computadora piensa: ponerEstilo
 export const PESOS = {
   dano: 1,            // por punto de daño esperado
   incapacitar: 12,    // por probabilidad de incapacitar (0–1)
@@ -56,7 +58,13 @@ export const PESOS = {
   dominar: 2,         // Dominación: por baja (la ficha la da quien incapacita)
   robar: 2,           // Robar inteligencia: por baja (deja un marcador de Inteligencia)
   barrer: 2,          // Barrer y despejar: por baja de un enemigo que disputa un objetivo
+  acosar: 0,          // solo la agresiva: los de cuerpo a cuerpo que no van a un objetivo buscan al enemigo más cercano
 };
+const BASE = { ...PESOS };
+export function ponerEstilo(estilo) {
+  Object.assign(PESOS, BASE);
+  for (const [k, v] of Object.entries(FACTORES[estilo] || {})) PESOS[k] = k === 'acosar' ? v : BASE[k] * v;
+}
 
 // Ganchos de las reglas de cada comando (src/ui/vespid.js): dispararle a `e` desde (x, y, z), o cargar contra él -> puntos que se restan a
 // la jugada, o null si no puede; y los agentes que vuelan a (x, y): no hace falta buscarles ruta
@@ -117,6 +125,18 @@ function metaDe(op, mis) {
   const o = objetivoMeta(op), mm = metaMision(op, mis);
   const vo = o ? 1 / (1 + dist(op.x, op.y, o.x, o.y) / 8) : 0;
   return mm && mm.valor > vo ? mm : o;
+}
+// El enemigo al que va quien pega más de cerca que de lejos, si se juega a la ofensiva y no es de los que van a un objetivo
+const pega = (op, ks) => Math.max(0, ...ks.map(k => WPN[k].atk * (7 - WPN[k].hit) * (WPN[k].dmgN + WPN[k].dmgC)));
+function presaDe(op) {
+  if (!PESOS.acosar || pega(op, ARMAS_CC(op)) < 1.2 * pega(op, ARMAS_DIST(op)) || objetivoControladoPor(op)) return null;
+  let mejor = null, dmin = Infinity;
+  for (const e of OPS) {
+    if (!e.alive || e.team === op.team || e.deployed === false || e.bajoTierra) continue;
+    const d = dist(op.x, op.y, e.x, e.y);
+    if (d < dmin) { dmin = d; mejor = e; }
+  }
+  return mejor && { x: mejor.x, y: mejor.y, motivo: 'presa' };
 }
 // Lo que vale para la misión terminar en (x, y) con `pa` PA libres y la orden `orden`. vo: valorObjetivos ahí; rg: riesgo.
 // -> { puntos, motivo: 'accion' | 'recoger' | 'territorio' | 'rastrear' | null, tac }
@@ -416,7 +436,7 @@ function* planesPasos(op, rng, ctx) {
 
   // 3. moverse (y disparar si puede), ir a un objetivo o ponerse a cubierto
   if (!cerca.length && op.apl >= 1) {
-    const vistos = new Set(), meta = metaDe(op, mis);
+    const vistos = new Set(), meta = (!corre && presaDe(op)) || metaDe(op, mis);
     let avance = null;   // el mejor "reposicionarse y correr hacia la meta" (uno por agente: correr cuesta pensarlo)
     for (const p of yield* destinos(op, "reposition", vistos, memo)) {
       yield;
@@ -525,12 +545,13 @@ const respiro = () => new Promise(ok => { const c = new MessageChannel(); c.port
 // Lo que mira la IA para decidir: si cambia mientras piensa (deshacer, otro mapa…), lo pensado ya no vale
 const firmaMesa = () => NAVVER + "|" + JSON.stringify(OPS) + "|" + JSON.stringify(OBJECTIVES);
 // Como decidirActivacion, pero en trozos de unos `ms` milisegundos. Una promesa con el mismo plan.
-export async function decidirActivacionPoco(team, rng = Math.random, excluir = [], mis = null, ms = 12) {
+export async function decidirActivacionPoco(team, rng = Math.random, excluir = [], mis = null, ms = 12, estilo = null) {
   for (let intento = 0; intento < 3; intento++) {
     const firma = firmaMesa(), g = decidirPasos(team, rng, excluir, mis);
     let t = performance.now();
     for (;;) {
-      const r = g.next();
+      ponerEstilo(estilo);                 // entre trozo y trozo pueden pensar otros (¿Qué haría la IA?): cada uno con sus pesos
+      let r; try { r = g.next(); } finally { ponerEstilo(null); }
       if (r.done) return r.value;
       if (performance.now() - t < ms) continue;
       const base = NAV_R;         // quien dibuje entre medias puede cambiar la peana con la que se calculan las rutas
@@ -540,5 +561,6 @@ export async function decidirActivacionPoco(team, rng = Math.random, excluir = [
       t = performance.now();
     }
   }
-  return decidirActivacion(team, rng, excluir, mis);   // la mesa no se está quieta: de una vez
+  ponerEstilo(estilo);
+  try { return decidirActivacion(team, rng, excluir, mis); } finally { ponerEstilo(null); }   // la mesa no se está quieta: de una vez
 }

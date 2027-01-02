@@ -104,7 +104,7 @@ async function descenso(op, c) {
 registrarDisparador({
   id: 'unguentoDE', ardid: 'Ungüento de Sangre Real', momento: 'elegirBlanco', gratis: true, callado: true,
   quien: ctx => ctx.a.team,
-  condicion: ctx => !!ctx.combate && esDE(ctx.a) && D.equipoDE(ctx.a.team, 'unguentoDE') && !D.usadoPI('unguentoDE', ctx.a.team) && !(ctx.a.weapons || []).some(k => WPN[k].type === 'M' && WPN[k].rules.includes(D.UNGUENTO)),
+  condicion: ctx => !!ctx.combate && esDE(ctx.a) && D.equipoDE(ctx.a.team, 'unguentoDE') && !D.usadoPI('unguentoDE', ctx.a.team) && !(ctx.a.weapons || []).some(k => WPN[k].type === 'M' && WPN[k].rules.includes('Lethal 5+')),
   ia: () => true,
   efecto: ctx => { D.delBando('unguentoDE', ctx.a.team, tray.tp); ctx.a.unguentoDE = true; contar(N().logUnguento(ctx.a.name), false); },
 });

@@ -151,6 +151,12 @@ en un piso. Lo que se ve desde cada sitio se calcula una vez por decisión y sir
 
 4. **Explicación**: el plan elegido guarda sus 2–3 términos más grandes para escribir el porqué en el registro.
 
+### Estilos (`src/ai/estilo.js`)
+Cada comando tiene un estilo natural (agresivo, equilibrado o defensivo). Al empezar la batalla se sortea: 60 % el suyo, 20 % cada uno de los
+otros dos. Desde el tercer punto de inflexión, perder por 3 PV o más lo hace un paso más agresivo, y ganar por 3 o más, un paso más prudente.
+El estilo multiplica los pesos de `PESOS` mientras la computadora piensa (`ponerEstilo`); «¿Qué haría la IA?» usa siempre los equilibrados.
+Un comando nuevo se añade a `NATURAL`; si falta, es equilibrado.
+
 ### Probabilidades de dados (sin simular)
 
 Con `n` dados de ataque, Impactar `h` (6 siempre crítico, 1 siempre fallo) y la salvación del blanco, el

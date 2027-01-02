@@ -8,9 +8,10 @@
  */
 import { T } from '../i18n/es.js';
 import { TEAMNAME, WPN } from '../config.js';
-import { OPS } from '../engine/world.js';
+import { KINDS, OPS } from '../engine/world.js';
 import { state } from '../state.js';
 import { decidirActivacion, decidirActivacionPoco } from '../ai/facil.js';
+import { estiloAhora, sortearEstilo } from '../ai/estilo.js';
 import { cierreActivacion, doFight, doShoot, endActivation, refreshSight, snapshot, tray, ventanaArdides } from './panels.js';
 import { puedeUnica } from '../game/unicas.js';
 import { accionesDe, contextoIA, hacerAccionMision } from './misionjuego.js';
@@ -95,9 +96,20 @@ const decidir = (bando, rng = Math.random, excluir = []) => {
   if (plan) plan.mis = mis;
   return plan;
 };
+// Cómo juega ese bando ahora (src/ai/estilo.js). Se sortea la primera vez que piensa en la batalla y se guarda con la partida
+function estiloDe(bando) {
+  const e = tray.estiloIA = [0, 1].map(i => (tray.estiloIA || [])[i] || null);
+  if (!e[bando]) {
+    const uno = OPS.find(o => o.team === bando && (KINDS[o.kind] || {}).comando);
+    e[bando] = { base: sortearEstilo(uno ? KINDS[uno.kind].comando : null), dicho: null };
+  }
+  const ahora = estiloAhora(e[bando].base, tray.tp, tray.vp[bando] - tray.vp[1 - bando]);
+  if (e[bando].dicho !== ahora) { logLine((e[bando].dicho ? T.ia.estiloCambia : T.ia.estilo)[ahora]); e[bando].dicho = ahora; }
+  return ahora;
+}
 // lo mismo cediendo el hilo: la pantalla responde mientras la computadora piensa
 const decidirPoco = async (bando, excluir = []) => {
-  const mis = contextoIA(bando), plan = await decidirActivacionPoco(bando, Math.random, excluir, mis);
+  const mis = contextoIA(bando), plan = await decidirActivacionPoco(bando, Math.random, excluir, mis, 12, estiloDe(bando));
   if (plan) plan.mis = mis;
   return plan;
 };

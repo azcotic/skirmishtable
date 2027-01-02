@@ -44,13 +44,13 @@ export default {
   agentes: {
     archirregente: { nombre: "Archirregente Abominable", lider: true, peana: 40, apl: 3, move: 6, save: 4, wounds: 14, armas: ["reales", "maldicion"], palabras: ["lider", "abominable", "regenera"], unicas: ["frenesiRealDE"] },
     rey:           { nombre: "Rey Necrófago Abominable", lider: true, peana: 32, apl: 3, move: 7, save: 4, wounds: 14, armas: ["colmillos"], palabras: ["lider", "abominable"] },
-    guardian:      { nombre: "Guardián Sangriento Abominable", lider: true, peana: 40, apl: 3, move: 7, save: 5, wounds: 13, armas: ["aladas", "gritoCaza"], palabras: ["lider", "abominable", "vuela"] },
+    guardian:      { nombre: "Guardián Sangriento Abominable", lider: true, peana: 40, apl: 3, move: 7, save: 4, wounds: 13, armas: ["aladas", "gritoCaza"], palabras: ["lider", "abominable", "vuela"] },
     acechador:     { nombre: "Cortesano Acechador", peana: 50, apl: 3, move: 6, save: 4, wounds: 15, armas: ["maza"], palabras: ["cortesano", "regenera"] },
-    infernal:      { nombre: "Cortesano Infernal", peana: 50, apl: 3, move: 7, save: 5, wounds: 13, armas: ["alarido", "garras"], palabras: ["cortesano", "vuela"], unicas: ["cantoGuerraDE"] },
+    infernal:      { nombre: "Cortesano Infernal", peana: 50, apl: 3, move: 7, save: 4, wounds: 13, armas: ["alarido", "garras"], palabras: ["cortesano", "vuela"], unicas: ["cantoGuerraDE"] },
     portador:      { nombre: "Portador del Relicario", peana: 50, apl: 3, move: 6, save: 4, wounds: 15, armas: ["relicario"], palabras: ["portador", "regenera"] },
     carnicero:     { nombre: "Carnicero de la Cripta", peana: 50, apl: 3, move: 6, save: 4, wounds: 14, armas: ["cuchillas"], palabras: ["carnicero"] },
     horror:        { nombre: "Horror de la Cripta", peana: 50, apl: 3, move: 6, save: 4, wounds: 15, armas: ["garrote"], palabras: ["horror", "regenera"] },
-    desollador:    { nombre: "Desollador de la Cripta", peana: 50, apl: 3, move: 7, save: 5, wounds: 13, armas: ["gritoMortal", "afiladas"], palabras: ["desollador", "vuela"] },
+    desollador:    { nombre: "Desollador de la Cripta", peana: 50, apl: 3, move: 7, save: 4, wounds: 13, armas: ["gritoMortal", "afiladas"], palabras: ["desollador", "vuela"] },
   },
   // composición: 1 líder y 5 agentes más; los especialistas, uno de cada; Horrores y Desolladores, sin límite
   composicion: {
