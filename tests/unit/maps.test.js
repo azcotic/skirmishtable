@@ -12,22 +12,23 @@ const CARD_DEPLOYMENT = {
   v1: 'short', v2: 'short', v3: 'short', v4: 'long', v5: 'long', v6: 'long',
   y1: 'short', y2: 'short', y3: 'short', y4: 'long', y5: 'long', y6: 'long',
   z1: 'long', z2: 'long', z3: 'long', z4: 'short', z5: 'short', z6: 'short',
+  a1: 'long', a2: 'long', a3: 'long', a4: 'short', a5: 'short', a6: 'short',   // Armageddon: según las guías del mod
 };
 
 describe('built-in maps', () => {
-  it('registers all eighteen Volkus layouts plus the hand-made and Gallowdark maps', () => {
+  it('registers all eighteen Volkus layouts and the six Armageddon ones plus the hand-made and Gallowdark maps', () => {
     const keys = Object.keys(world.MAPS).filter(k => world.MAPS[k]);
-    expect(keys).toEqual(['volkus', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'gd1', 'gd2', 'devlan1', 'devlan2', 'devlan6', 'devlan3', 'devlan4', 'devlan5', 'devlan7', 'devlan8', 'devlan9']);
+    expect(keys).toEqual(['volkus', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'y1', 'y2', 'y3', 'y4', 'y5', 'y6', 'z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'gd1', 'gd2', 'devlan1', 'devlan2', 'devlan6', 'devlan3', 'devlan4', 'devlan5', 'devlan7', 'devlan8', 'devlan9']);
   });
 
   for (const [key, edge] of Object.entries(CARD_DEPLOYMENT)) {
-    it(`${key}: card deployment, 3 objectives, 14 traced pieces, roster on free ground`, () => {
+    it(`${key}: card deployment, 3 objectives, every traced piece, roster on free ground`, () => {
       world.buildWorld(world.MAPS[key]);
       expect(world.MAP.fine).toBe(true);
       expect(world.MAP.dropEdge).toBe(edge);
       expect(world.OBJECTIVES).toHaveLength(3);
-      expect(grid.FEATS.length - 1).toBe(14);
-      expect(world.TERRAIN.length).toBeGreaterThan(900);   // merged footprint rects
+      expect(grid.FEATS.length - 1).toBe(key[0] === 'a' ? 15 : 14);
+      expect(world.TERRAIN.length).toBeGreaterThan(key[0] === 'a' ? 850 : 900);   // merged footprint rects
       expect(world.OPS).toHaveLength(12);
       for (const op of world.OPS) {
         expect(grid.ptFree(op.x, op.y)).toBe(true);

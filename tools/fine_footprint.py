@@ -92,7 +92,60 @@ def encode(cls, zz):
         out += bytes([flat[i], j - i]); i = j
     return base64.b64encode(bytes(out)).decode()
 
-if __name__ == "__main__":
+# ---- zona de aniquilación Armageddon ----
+# Las piezas vienen en 2 o 3 mallas (sin desplazamiento): se unen antes de trazar. Qué es ligero o pesado no sale de la altura, sino
+# de las reglas de terreno (`kind` en armageddon-pieces.js), y cada celda guarda la altura máxima de la pieza en ese punto.
+def load_piece(paths):
+    """Varias mallas de una misma pieza como una sola: (V, F)."""
+    Vs, Fs, n = [], [], 0
+    for p in paths:
+        V, F = load_obj_tris(p); Vs.append(V); Fs.append(F + n); n += len(V)
+    return np.concatenate(Vs), np.concatenate(Fs)
+
+PISO_RUINA = 5                     # piso de la ruina grande y techo del búnker: 2,5" (las reglas los ponen a la misma altura)
+def armageddon_raster(V, F, name, kind, techo):
+    """La huella de una pieza de Armageddon: (x0, z0, clases, alturas en pulgadas)."""
+    from scipy import ndimage
+    x0, z0, cls, zz = local_raster(V, F, 1.0)
+    P = sample_surface(V, F, spacing=0.03)
+    top = np.zeros(cls.size)
+    np.maximum.at(top, ((P[:, 2] - z0) / RES).astype(int) * cls.shape[1] + ((P[:, 0] - x0) / RES).astype(int), P[:, 1] - V[:, 1].min())
+    top = top.reshape(cls.shape)
+    base = (cls == CLS["wall"]) | (cls == CLS["light"])          # hay algo a ras de peana
+    alto = cls == CLS["overhead"]                                # solo hay algo por encima
+    # huecos por dentro de la pieza (ventanas selladas, ventiladores, recovecos): terreno bloqueado, se dan por macizos
+    lleno = ndimage.binary_fill_holes(ndimage.binary_closing(np.pad(base, 4), np.ones((3, 3)), iterations=2))[4:-4, 4:-4]
+    if name == "Bunker": lleno = ndimage.binary_fill_holes(base | alto)   # cerrado: nadie camina por dentro
+    macizo = lleno if name == "Bunker" else base if name == "Large ruin" else base | (alto & lleno)   # en la ruina grande, lo de arriba es piso
+    q = np.clip(np.round(top * 2), 1, 15)
+    if name == "Large ruin": q = np.where((top >= 2.0) & (top < 3.25), PISO_RUINA, q)
+    if techo: q = np.where((top >= 2.0) & (top < 2.75) | (macizo & (top == 0)), techo, q)   # lo que pasa de ahí es la almena
+    out = np.where(macizo, CLS[kind], 0).astype(np.uint8)
+    if name == "Large ruin": out = np.where(~macizo & alto, CLS["overhead"], out).astype(np.uint8)
+    return x0, z0, out, np.where(out > 0, q, 0) / 2.0
+
+def armageddon():
+    """python tools/fine_footprint.py armageddon -> añade sus piezas a src/data/fine-pieces.js (después de `npm run tts:armageddon`)."""
+    from paths import MESH_DIR, PARSED_DIR, SRC_DATA
+    out = os.path.join(SRC_DATA, "fine-pieces.js")
+    texto = open(out, encoding="utf-8").read()
+    marca = "export const FINE_PIECES = "
+    i = texto.index(marca) + len(marca)
+    tabla = json.loads(texto[i:].rstrip().rstrip(";"))
+    for k, p in json.load(open(os.path.join(PARSED_DIR, "armageddon_pieces.json"))).items():
+        V, F = load_piece([os.path.join(MESH_DIR, m + ".obj") for m in p["mallas"]])
+        x0, z0, cls, zz = armageddon_raster(V, F, p["name"], p["kind"], p["techo"])
+        tabla[k] = [1.0, round(x0, 3), round(z0, 3), int(cls.shape[1]), int(cls.shape[0]), encode(cls, zz)]
+        print(f"{k} {p['name']}: {cls.shape[1]}x{cls.shape[0]}", {n: int((cls == v).sum()) for n, v in CLS.items() if v and (cls == v).any()})
+        if "-v" in sys.argv:
+            for a, b in zip(cls, zz): print("".join("." if not c else "*" if c == 5 else format(int(z * 2), "x") for c, z in zip(a, b)))
+    open(out, "w", encoding="utf-8", newline="\n").write(texto[:i] + json.dumps(tabla, separators=(",", ":")) + ";\n")
+    print("wrote", out, os.path.getsize(out), "bytes")
+
+if __name__ == "__main__" and "armageddon" in sys.argv[1:]:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    armageddon()
+elif __name__ == "__main__":
     # python tools/fine_footprint.py  ->  cache/fine/fine_pieces.json (+ .npy rasters for inspection)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from paths import FINE_DIR, MESH_DIR, PARSED_DIR, ensure_dir

@@ -349,6 +349,14 @@ These were all verified against the official map cards (`tools/verify_maps.py`):
 - `tools/build_data.py` recodes the fire-step mesh as non-blocking steps and keeps the scanned
   light rubble as light terrain only.
 
+### Armageddon
+
+The six 2026 Armageddon layouts use the same row format. `npm run tts:armageddon` writes the layouts, the piece table and the Steam
+links, and downloads the meshes to `cache/`; `python tools/fine_footprint.py armageddon` then traces the footprints into
+`fine-pieces.js`. Differences from Volkus: a piece comes as 2-3 meshes at the same spot (`hijas` in `armageddon-pieces.js`: all drawn,
+one terrain feature); heavy or light comes from the terrain rules (`kinds`), not from the height; and the bunker is one solid
+block whose roof (`techos`) `buildLevels()` turns into a level.
+
 ## 3D table
 
 `view3d/table3d.js` is the default view and shares input with the 2D map: `ui/input.js` exposes

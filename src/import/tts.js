@@ -3,6 +3,7 @@
  */
 import { FINE_PIECES } from '../data/fine-pieces.js';
 import { VOLKUS_PIECES } from '../data/volkus-pieces.js';
+import { ARMAGEDDON_PIECES } from '../data/armageddon-pieces.js';
 
 // Minimal BSON reader — enough for TTS WorkshopUpload files (double, string,
 // document, array, binary(skipped), bool, datetime, null, int32, int64).
@@ -111,13 +112,13 @@ export function convertGallowdark(saveDoc, label) {
 }
 // Volkus: a save (like the KT24 Killzone Mod) holds each Approved Ops layout as a
 // Bag of terrain pieces. We find those bags and turn each into piece placements on the
-// board; loadMap() then lays every piece's traced footprint onto the terrain grid.
+// board; loadMap() then lays every piece's traced footprint onto the terrain grid. Las bolsas «Armageddon 0N» tienen el mismo formato.
 export function findVolkusBags(root) {
   const bags = [];
   (function visit(o) {
     if (!o || typeof o !== "object") return;
     if (Array.isArray(o)) { o.forEach(visit); return; }
-    if (o.Name === "Bag" && /volkus/i.test(o.Nickname || "") && (o.ContainedObjects || []).length >= 15)
+    if (o.Name === "Bag" && /volkus|armageddon/i.test(o.Nickname || "") && (o.ContainedObjects || []).length >= 15)
       bags.push(o);
     for (const k in o) if (k !== "LuaScript") visit(o[k]);
   })(root);
@@ -135,10 +136,11 @@ export const VOLKUS_CARD_FIX = {
 };
 export function convertVolkusBag(bag, label, source) {
   const P = VOLKUS_PIECES, W = 30, H = 22;
+  const tapete = /armageddon/i.test(bag.Nickname || "") ? "-ARM" : "";   // el mismo tapete con otro dibujo: su propia entrada en tts-sources.js
   const hashOf = u => { const p = (u || "").split("/").filter(Boolean); return (p[p.length-1] || "").slice(-16); };
   const keyOf = o => {
     const u = (o.CustomMesh && o.CustomMesh.MeshURL) || (o.CustomAssetbundle && o.CustomAssetbundle.AssetbundleURL);
-    return u ? hashOf(u) : null;
+    return u ? hashOf(u) + (tapete && hashOf(u) === P.surface ? tapete : "") : null;
   };
   // R(a): the same rotation the composer and the 3D view use
   const rotXZ = (deg, x, z) => { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
@@ -183,9 +185,11 @@ export function convertVolkusBag(bag, label, source) {
     place.push({k: it.k, x: +X.toFixed(3), y: +Y.toFixed(3), a: +(((a % 360) + 360) % 360).toFixed(2), s: +(+it.s).toFixed(4),
       ...(FINE_PIECES[it.k] && Math.abs(it.sz - it.s) > 0.02 ? {sz: +(+it.sz).toFixed(4)} : {})});
   }
-  if (!place.length) throw new Error("no recognisable Volkus pieces");
+  if (!place.length) throw new Error("no recognisable killzone pieces");
   // every model exactly as TTS places it (raw transform + the board frame), for the 3D table
-  const models3d = items.filter(it => it.k).map(it => ({k: it.k, p: [it.x, it.y, it.z], r: [it.rx, it.r, it.rz],
+  // (una pieza puede venir en varias mallas en el mismo sitio: las hijas se dibujan, pero el terreno es la pieza entera)
+  const conHijas = it => [it.k, ...(ARMAGEDDON_PIECES.hijas[it.k] || [])].map(k => ({...it, k, y: +(it.y - (ARMAGEDDON_PIECES.hunde[it.k] || 0)).toFixed(4)}));
+  const models3d = items.filter(it => it.k).flatMap(conHijas).map(it => ({k: it.k, p: [it.x, it.y, it.z], r: [it.rx, it.r, it.rz],
     s: [it.s, it.sy, it.sz], tint: it.tint && it.tint.some(v => Math.abs(v - 1) > 1e-3) ? it.tint : null}));
   return {name: label, source: source || "imported from TTS", w: W, h: H, fine: true,
           dropEdge: edge, dropDepth: depth, objectives, place,
